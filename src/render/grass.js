@@ -164,6 +164,7 @@ export class Grass {
       }
       if (keep * 3 > dens) continue; // candidates are generated at 3x density, regions keep a share
       if (T.surfaceAt(x, z) !== 'grass') continue;
+      if (T.isCovered(x, z)) continue;
       const y = T.heightAt(x, z);
       if (y < T.waterLevel + 0.15) continue;
       if (T.slopeAt(x, z) > this.maxSlope) continue;

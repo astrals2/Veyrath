@@ -1,6 +1,6 @@
 # design/SCHEMA.md — Contrato Programador ⇄ Designer
 
-Mantido pelo **programador** (Claude). O **designer** (Codex) preenche os arquivos abaixo.
+Mantido pelo **programador** (Claude). O **designer** (Astra / Codex) preenche os arquivos abaixo.
 A engine lê tudo em `design/**/*.json`. Salvar um JSON com `npm run dev` rodando recarrega o jogo.
 
 ## Convenções globais
@@ -729,3 +729,254 @@ torção ombros × quadril guiada pelos pés).
 **hud.json → map**: `fogColor` (névoa do não descoberto, só sobre terra), `fogOpacity` (0–1, default
 1 − `undiscovered`), `pathColor`, `seaColor` (fora do mundo; default `waterColor` escurecido), `badgeColor`
 (fundo dos ícones), `contour` (m entre curvas de nível, 0 = sem).
+
+## 23. Água interativa, areia física, pisos e nado (v5)
+
+Todos os campos são opcionais; sem eles a engine usa valores neutros.
+
+**map.json → water.interaction** (simulação de ondas real em volta do jogador)
+| campo | unidade | faixa | default | significado |
+|---|---|---|---|---|
+| `range` | m | 12–40 | 24 | lado da área simulada que acompanha o jogador |
+| `speed` | m/s | 0.5–4 | 2.2 | velocidade com que a ondulação se espalha |
+| `damping` | 1/s | 0.1–4 | 0.9 | quanto a ondulação perde força por segundo |
+| `strength` | × | 0–3 | 1 | força com que o corpo empurra a água |
+| `foam` | × | 0–2 | 1 | espuma deixada por passos, braçadas e mergulhos |
+| `foamLife` | s | 0.3–8 | 2.2 | tempo até a espuma sumir |
+
+**map.json → water.surface** (aparência)
+| campo | faixa | default | significado |
+|---|---|---|---|
+| `detail` | 0–2 | 1 | força da ondulação fina (3 escalas do `normalMap`) |
+| `detailFade` | 20–400 m | 120 | distância em que o detalhe fino some (evita cintilação) |
+| `scatterColor` | cor | `shallowColor` | luz atravessando as cristas |
+| `scatter` | 0–2 | 0.5 | intensidade dessa luz |
+| `sparkle` | 0–3 | 1 | brilhos do sol |
+| `reflection` | 0–1 | 0.75 | reflexo máximo do céu |
+| `crestFoam` | 0–2 | 0.4 | espuma nas cristas das ondas |
+| `foamScale` | 0.3–6 m | 1.6 | tamanho do desenho da espuma |
+
+**map.json → water.splash** (coroa de água em 3D na entrada na água)
+`{ "height": 0.9, "radius": 0.7, "duration": 0.7, "color": "#..", "opacity": 0.8, "minSpeed": 3 }` — metros, segundos;
+`minSpeed` = velocidade de queda (m/s) a partir da qual a coroa aparece. Escala com a força do impacto.
+
+**map.json → terrain.sand** (areia que deforma)
+| campo | unidade | faixa | default | significado |
+|---|---|---|---|---|
+| `depth` | m | 0–0.15 | 0.05 | profundidade da pegada |
+| `footLength`, `footWidth` | m | 0.1–0.6 | 0.26 / 0.12 | tamanho da pegada |
+| `rim` | × | 0–1 | 0.5 | fração da areia deslocada que vira borda |
+| `repose` | graus | 15–45 | 32 | ângulo de repouso: acima dele a areia desmorona |
+| `recover` | s | 5–600 | 60 | tempo até o vento apagar a pegada (a onda apaga na hora) |
+| `shade` | × | 0–2 | 1 | contraste da marca |
+| `drag` | fração | 0–0.5 | 0.12 | perda de velocidade ao correr na areia fofa |
+| `slide` | m/s² | 0–12 | 4 | escorregão em duna mais inclinada que `repose` × 0.6 |
+
+**map.json → terrain.colors**: `sandBlend` (m de altura, 0.1–4, default 0.82) transição areia→grama;
+`sandNoise` (m de altura, 0–4, default 0) irregularidade dessa fronteira.
+
+**Shape novo `area`** (map.terrain.shapes e locations[].terrain): contorno orgânico fechado, suavizado pela engine.
+```jsonc
+{ "type": "area", "points": [[x,z], ...],   // ≥3 pontos, em ordem; vira uma curva fechada lisa
+  "height": 0,                              // m; absoluto no mapa, relativo a baseHeight no local
+  "blend": 8,                               // m de transição para fora do contorno
+  "edgeNoise": 3, "edgeScale": 18,          // m: quanto e em que escala o contorno ondula (default 0 / 18)
+  "relief": 0.3, "reliefScale": 14 }        // m: dunas suaves dentro da área (default 0 / 14)
+```
+
+**Pisos: `paint`** em `map.terrain.paint` (absoluto) e `locations[].paint` (relativo). Troca a superfície do terreno
+(cor, textura, som do passo, e tira a grama), até no máximo 255 entradas somadas:
+```jsonc
+{ "points": [[x,z], ...],                   // polígono, OU  "rect": { "x":0,"z":0,"width":20,"depth":12,"rotation":0 }
+  "surface": "rock", "color": "#rrggbb",    // grass|dirt|rock|sand|snow; color opcional
+  "blend": 0.6 }                            // m de borda suave, 0–10 (default 0.6)
+```
+
+**structures[].settle** (default `true`): a engine rebaixa o terreno 10 cm sob todo piso visível que ficaria na mesma
+cota ou furado por ele (de 50 cm acima a 6 cm abaixo). Acaba com a cintilação piso × chão. `false` desliga.
+A grama nunca nasce sob pisos. `node scripts/shot.mjs` com `scripts/audit-floors.js` mede o que restou.
+
+**locations[].waypoint** aceita os mesmos campos de `structures` (`spin`, `animate`, `shading`, `outline`, `sway`...).
+Com `"shading": "original"` o material PBR do GLB (metalness, roughness, normal, AO, emissive) recebe reflexo do céu.
+
+**presets.json**: campo `collide`: `none` (default) | `die` | `bounce` | `settle` — contato com chão/água
+(`settle` = para no chão até sumir); `bounce` (0–1, default 0.3). Texturas novas: `drop` (gota), `foam` (espuma
+rendada), `grain` (grão nítido). Eventos novos (todos opcionais): `splashBig` (queda forte na água), `splashJet` (jato central,
+0,18 s depois), `swimHand` (mão entrando na água), `swimKick` (pés batendo, contínuo via `rate`), `wade` (andar na água
+rasa, contínuo), `waterDrip` (pingos ao sair da água, contínuo por 2,5 s), `sandStep`, `sandLand`,
+`sandSlide` (areia escorrendo na duna, contínuo), `sandFall` (grãos caindo do pé ao pular da areia).
+
+**hero.json → animations.clips**
+- Papel novo `air`: UM clipe com o voo inteiro (impulso → ápice → queda). A engine não toca no tempo: posiciona
+  o clipe pela velocidade vertical (0 = saída do chão, `apex` = ápice, 1 = queda rápida). `"apex": 0.5`.
+  Quando existe, substitui `jump` e `fall`.
+- `swim` / `swimIdle` / papel novo `swimSprint` (nado rápido, com corrida pressionada).
+- `"cadence": [min, max]` em `swim`/`swimSprint`: ciclos por segundo permitidos (nado crawl real: 0.45–0.9).
+- `"strokes": [ { "phase": 0.02, "hand": "L" }, { "phase": 0.52, "hand": "R" } ]`: fase (0–1) em que cada mão entra na
+  água: respingo, som e ondulação saem dali.
+
+**feel.json → movement**: `swimSprint` (× sobre `swimSpeed`, 1–2.5, default 1.6), `swimSurge` (0–0.5, default 0: a
+velocidade pulsa com as braçadas).
+**feel.json → animation**: `swimRoll` (graus, 0–45, default 0: rotação do tronco no crawl por cima do clipe).
+
+**sounds.json → events**: `splashBig`, `sandSlide`, `footstepWood` (decks), opcionais.
+**structures[].floor**: `rock` (default) | `wood` | `sand` | `dirt` — som do passo sobre a estrutura.
+
+---
+
+## 24. Jogabilidade: inimigos, NPCs, mikis, combate
+
+Estatísticas, moedas, missões e spawn são **código** (`src/game/catalog.js`). O design só dá o **visual e o som**.
+Todos os arquivos e campos abaixo são *opcionais*: sem eles a engine desenha cápsulas de depuração e um "M" magenta.
+
+### `design/game/enemies.json`
+```jsonc
+{ "enemies": {
+  "goblin": {
+    "model": "assets/enemies/goblin.glb",   // .glb/.gltf riggado, ≤ 25k triângulos, pés na origem, olhando +Z
+    "scale": 1,                             // 0.01–100
+    "height": 1.3, "radius": 0.45,          // m (colisão, barra de vida)
+    "animations": { "idle": "Idle", "move": "Walk", "run": "Run", "fly": "Fly", "attack": "Attack", "hit": "Hit", "death": "Death" }
+  }
+} }
+```
+Ids: `slime_green`, `slime_blue`, `slime_red`, `wolf`, `goblin`, `goblin_archer`, `goblin_armored`, `skeleton`, `golem`,
+`goblin_chief`, `dragon_young`, `dragon`. `fly` só para os dragões. Papéis ausentes caem em `idle`.
+Duração ideal: `attack` ≈ o tempo de preparo (0,6–1,3 s), `hit` ≤ 0,3 s, `death` ≤ 0,9 s.
+
+### `design/game/npcs.json`
+```jsonc
+{ "default": { "model": "assets/npcs/aldeao.glb", "animations": { "idle": "Idle" } },
+  "npcs": { "avelume/feirante": { "name": "Feirante", "greeting": "…", "model": "…", "scale": 1, "height": 1.8, "animations": { "idle": "Idle" } } } }
+```
+A chave é `<id do local>/<id da âncora npc>` de `locations.json`.
+
+### `hud.json → game`
+`mikiIcon` (caminho do logo dos mikis, .svg ou .png quadrado), e cores: `mikiColor`, `hpColor`, `hpBackground`,
+`enemyHpColor`, `panelBackground`, `panelAccent`.
+
+### `hero.json → animations.clips`
+Papéis novos `attack1`, `attack2`, `attack3` (combo de espada, tocam uma vez; golpe conta a 0,14 s do início;
+duração ideal 0,36 / 0,36 / 0,62 s).
+
+### Eventos de som e VFX
+`sounds.json → events`: `attack`, `enemyHit`, `enemyDeath`, `playerHurt`, `playerDeath`, `coin`, `potion`, `purchase`,
+`questAccept`, `questReady`, `puzzleFail`, `puzzleSolved`.
+`presets.json → events`: `attack1`, `attack2`, `attack3` (arco do golpe; direção = frente da personagem), `enemyHit`,
+`enemyDeath`, `playerHurt`, `potion`, `puzzleSolved`.
+
+---
+
+## 25. Arma — `design/character/weapon.json` *(opcional)*
+
+Referencial das poses: o da personagem (+Z frente, +X esquerda), posições **relativas aos quadris em repouso**.
+
+| Campo | Significado |
+|---|---|
+| `model` | .glb com os nós `Katana` e `Saya` no mesmo espaço: lâmina em +X, fio para -Y |
+| `points` | x (m) no espaço da espada: `grip` (mão direita), `leftGrip`, `mouth` (boca da bainha), `bladeBase`, `tip`, `sayaHold` (mão esquerda na bainha) |
+| `sheath` | `position` da boca, `direction` (para a ponta), `up` (lado do fio); `biki`: posição/direção quando a mão esquerda recua a bainha |
+| `sheatheAfter` | s sem atacar até guardar |
+| `comboReset` | s de pausa que reinicia o combo |
+| `trail` | `color`, `coreColor` do rastro |
+| `guard`, `carry` | pose parada e pose correndo (um quadro-chave sem `t`) |
+| `moves` | `draw`, `slash1`, `slash2`, `slash3`, `sheathe`: `duration`, `keys`, e opcionais `hit` (s do impacto), `cancel` (s a partir do qual o próximo golpe entra), `lunge` {t, speed m/s}, `trail` [início, fim] |
+
+Quadro-chave: `t` (s) e **ou** `grip`+`blade`+`edge` (vetores), **ou** `slide` (0 = dentro da bainha, 1 = ponta na boca).
+Opcionais: `biki` 0–1, `arm` 0–1 (peso do braço direito), `left` (`saya` | `hilt`), `twist`/`lean` (graus do tronco),
+`hips` [x,y,z], `footL`/`footR` [x,z] (passos, só parado). Sons novos opcionais: `swordDraw`, `swordSheathe`.
+
+---
+
+## 26. Combate v2 — `weapon.json` (campos novos) e `hero.json`
+
+Todos opcionais. Sem um golpe no arquivo, a engine simplesmente não o oferece.
+
+`weapon.moves` passa a aceitar: `iai` (primeiro golpe, sai cortando da bainha; se faltar, usa `draw`), `draw`,
+`slash1`…`slash5` (o combo usa os `slashN` presentes, em ordem), `charge` (preparação, segura a última pose),
+`charged` (solta), `air` (ataque no ar), `dashcut` (ataque logo após a esquiva), `block` (guarda, segura a última
+pose), `deflect` (desvio bem-sucedido), `sheathe`.
+
+Cada golpe é animado **ou** por quadros-chave (`keys`, §25) **ou** por um clipe de corpo inteiro:
+
+| Campo | Significado |
+|---|---|
+| `clip` | `{ "source": 2, "clip": "Corte1", "speed": 1 }`: clipe de `hero.animations.sources[source]`, no mesmo rig e `boneMap` dos outros `.glb` de animação. Dispensa `keys` |
+| `attach` | s em que a espada passa da bainha para a mão (`iai`/`draw`) ou da mão para a bainha (`sheathe`). Só com `clip` |
+| `twoHanded` | `[início, fim]` em s: a mão esquerda vai ao cabo (IK) |
+| `duration`, `hit`, `cancel`, `lunge`, `trail` | como no §25; `hit` aceita um número ou uma lista |
+
+`draw` e `sheathe` podem ter `clip` e `keys`: os quadros-chave são usados quando a personagem está andando.
+
+`weapon.hold` (obrigatório se algum golpe usa `clip`): como a espada fica na mão direita, no espaço do osso
+normalizado da mão (VRM, pose T: eixos do personagem): `{ "offset": [x,y,z], "blade": [x,y,z], "edge": [x,y,z] }`
+(`offset` = centro do punho no cabo).
+
+`weapon.chargeTime` (s segurando o ataque até o golpe carregado, 0,2–2), `weapon.deflectWindow` (s desde o toque na
+defesa em que o golpe recebido é desviado, 0,08–0,5).
+
+`hero.model.armOut` (graus, 0–30): abre os braços para fora em todos os estados, para as mãos não entrarem na roupa.
+
+## 27. Movimento v6 — `feel.json → movement`
+
+```jsonc
+"glide":     { "speed": 7, "fallSpeed": 1.7, "acceleration": 9, "turnSpeed": 4, "minHeight": 1.6 },
+"climb":     { "speed": 1.8, "jumpDistance": 1.6, "offset": 0.34 },
+"waterLeap": { "height": 1.6, "speed": 7.5 },
+"stamina":   { "glideCost": 6, "climbCost": 9, "climbJumpCost": 20 }
+```
+Unidades: m, m/s, m/s², 1/s, stamina por segundo (`climbJumpCost` por salto).
+
+Papéis novos em `hero.animations.clips` (mesmo formato dos demais): `glide` (loop), `climbIdle` (loop),
+`climb` (loop, ciclo completo dos 4 apoios; `stride` = metros por ciclo), `mantle` (uma vez, subir a borda),
+`leap` (uma vez, salto de golfinho), `helm` (loop, pilotando o barco). No clipe de escalada o personagem olha +Z,
+para a parede, com os pés na origem.
+
+`design/character/glider.json`:
+```jsonc
+{ "model": "assets/glider/pipa.glb",           // origem = entre as mãos, frente +Z
+  "position": [0, 2.0, 0.1], "rotation": [0, 0, 0], "scale": 1,   // position só sem o clipe glide; com ele a
+                                               // origem do modelo segue o ponto médio das duas mãos
+  "openTime": 0.25 }
+```
+
+## 28. Penhascos — `design/world/cliffs.json`
+
+```jsonc
+{ "model": "assets/props/penhascos.glb",   // várias rochas; cada nó `Rock_*` é uma variante (frente +Z para fora da encosta)
+  "minSlope": 0.45,      // mesma medida de `terrain.slopeAt` usada por `maxSlope` no scatter
+  "spacing": 5,          // m entre rochas
+  "scale": [0.8, 1.6], "embed": 0.6,       // m que a rocha afunda no terreno
+  "maxInstances": 900, "seed": 7 }
+```
+A engine espalha as variantes nas encostas íngremes. Se existir um nó `COL_<nome>` (≤ 100 triângulos), ele é a
+colisão escalável daquela variante; sem ele a rocha é só visual. Cada variante ≤ 1.500 triângulos.
+
+## 29. Barcos — `design/world/boats.json`
+
+```jsonc
+{ "model": "assets/boats/barco.glb",   // proa em +Z, linha d'água em y = 0
+  "length": 4.6, "width": 1.8,         // m (colisão)
+  "seat": [0, 0.35, -1.4],             // posição dos pés de quem pilota
+  "speed": 9, "acceleration": 3.5, "turnSpeed": 1.3,
+  "licenseNpc": "vila/barqueiro",      // "<local>/<âncora npc>" de locations.json; a âncora precisa existir
+  "boats": [ { "position": [x, z], "rotation": 90 } ] }   // atracados, em água navegável
+```
+
+## 30. Interface temática — `design/ui/theme.css`
+
+Folha de estilo opcional carregada **depois** de `src/ui/*.css`: redefine a aparência de HUD, diálogos, loja,
+diário, mapa, minimapa e menu de pausa usando as classes que o código já gera (ler `src/ui/*.js` e `*.css`).
+Fontes (licença OFL, woff2/ttf) em `design/assets/fonts/`, ícones SVG em `design/assets/ui/`, referenciados por
+`url('../assets/...')`. Não usar `!important` em `display`, `position` de elementos que o código posiciona por
+`transform`/`left`/`top`, nem em `pointer-events`.
+
+## 31. Música e eventos novos
+
+`sounds.json → music`: `{ "crossfade": 2, "explore": { "file": "assets/music/explorar.ogg", "volume": 0.4 },
+"combat": {…}, "boss": {…} }` (loops; .ogg, .mp3 ou .wav).
+
+Eventos novos em `sounds.json → events`: `block`, `deflect`, `charge`, `chargedAttack`, `glideOpen`, `glideClose`,
+`leap`, `climb`, `boatBoard`, `license`, `uiHover`, `uiClick`.
+Eventos novos em `presets.json → events` (direção = frente da personagem): `attack4`, `attack5`, `iai`, `charged`,
+`airSlash`, `block`, `deflect`, `glideTrail` (contínuo), `leap`, `boatWake` (contínuo), `coinDrop` (no inimigo morto).

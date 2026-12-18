@@ -20,6 +20,12 @@ export function loadDesign() {
     sfx: need('sfx/sounds.json'),
     hud: need('ui/hud.json'),
     locations: get('world/locations.json') || { locations: [] }, // optional (v3)
+    enemies: get('game/enemies.json') || {}, // optional (SCHEMA §24)
+    weapon: get('character/weapon.json') || null, // optional (SCHEMA §25)
+    npcs: get('game/npcs.json') || {},       // optional (SCHEMA §24)
+    glider: get('character/glider.json') || null, // optional (SCHEMA §27)
+    cliffs: get('world/cliffs.json') || null,     // optional (SCHEMA §28)
+    boats: get('world/boats.json') || null,       // optional (SCHEMA §29)
   };
   return { design, missing };
 }

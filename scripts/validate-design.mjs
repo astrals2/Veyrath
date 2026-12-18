@@ -2,6 +2,7 @@
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ENEMIES } from '../src/game/catalog.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -113,7 +114,7 @@ function part(p, pt, mats, { character }) {
   if (pt.mirror && character && pt.bone?.endsWith('.R')) warn(`${p}.mirror`, 'espelhar a partir de osso .R — normalmente use .L');
 }
 
-const SHAPE_TYPES = ['hill', 'crater', 'flatten', 'plateau', 'ridge', 'channel', 'rect', 'ramp'];
+const SHAPE_TYPES = ['hill', 'crater', 'flatten', 'plateau', 'ridge', 'channel', 'rect', 'ramp', 'area'];
 const pts = (p, v) => { if (!Array.isArray(v) || v.length < 2 || !v.every((q) => isVec(q, 2))) err(p, 'precisa ≥2 pontos [x,z]'); };
 function shapes(base, list) {
   (list || []).forEach((s, i) => {
@@ -123,6 +124,11 @@ function shapes(base, list) {
     if (s.type === 'ridge' || s.type === 'channel') { pts(`${p}.points`, s.points); num(`${p}.width`, s.width, { min: 0.5 }); num(`${p}.height`, s.height); }
     if (s.type === 'rect') { num(`${p}.x`, s.x); num(`${p}.z`, s.z); num(`${p}.width`, s.width, { min: 0.5 }); num(`${p}.depth`, s.depth, { min: 0.5 }); num(`${p}.height`, s.height); }
     if (s.type === 'ramp') { vec(`${p}.from`, s.from, 3, true); vec(`${p}.to`, s.to, 3, true); num(`${p}.width`, s.width, { min: 0.5 }); }
+    if (s.type === 'area') {
+      pts(`${p}.points`, s.points); if ((s.points || []).length < 3) err(`${p}.points`, 'area precisa ≥3 pontos'); num(`${p}.height`, s.height);
+      for (const [k, max] of [['edgeNoise', 40], ['relief', 10]]) num(`${p}.${k}`, s[k], { min: 0, max, required: false });
+      for (const k of ['edgeScale', 'reliefScale']) num(`${p}.${k}`, s[k], { min: 2, max: 200, required: false });
+    }
     num(`${p}.blend`, s.blend, { min: 0, max: 300, required: false });
   });
 }
@@ -134,6 +140,24 @@ function paths(base, list) {
     if (pa.surface !== undefined && !SURF.includes(pa.surface)) err(`${base}[${i}].surface`, `inválido "${pa.surface}"`);
   });
 }
+
+let paintCount = 0;
+function paint(base, list) {
+  (list || []).forEach((a, i) => {
+    const p = `${base}[${i}]`;
+    if (++paintCount > 255) err(p, 'máximo 255 pinturas no total');
+    if (a.rect) {
+      for (const k of ['x', 'z']) num(`${p}.rect.${k}`, a.rect[k]);
+      for (const k of ['width', 'depth']) num(`${p}.rect.${k}`, a.rect[k], { min: 0.5 });
+      num(`${p}.rect.rotation`, a.rect.rotation, { required: false });
+    } else { pts(`${p}.points`, a.points); if ((a.points || []).length < 3) err(`${p}.points`, 'precisa ≥3 pontos (ou rect)'); }
+    if (!SURF.includes(a.surface)) err(`${p}.surface`, `inválido "${a.surface}"`);
+    color(`${p}.color`, a.color, false);
+    num(`${p}.blend`, a.blend, { min: 0, max: 10, required: false });
+  });
+}
+/** Optional numeric fields: { name: [min, max] }. */
+function nums(base, obj, fields) { for (const [k, [min, max]] of Object.entries(fields)) num(`${base}.${k}`, obj?.[k], { min, max, required: false }); }
 
 // ---------- materials ----------
 const materials = load('design/materials.json') || {};
@@ -154,7 +178,11 @@ if (hero) {
     for (const role of ['idle', 'run']) if (!clips[role]) err(`hero.animations.clips.${role}`, 'obrigatório com model');
     for (const [role, c] of Object.entries(clips)) {
       const list = Array.isArray(c) ? c : [c];
-      list.forEach((cl) => { if (!(A.sources || [])[cl.source ?? 0]) err(`hero.animations.clips.${role}`, `source ${cl.source} não existe`); if (!cl.clip) err(`hero.animations.clips.${role}.clip`, 'nome do clipe obrigatório'); });
+      list.forEach((cl) => { if (!(A.sources || [])[cl.source ?? 0]) err(`hero.animations.clips.${role}`, `source ${cl.source} não existe`); if (!cl.clip) err(`hero.animations.clips.${role}.clip`, 'nome do clipe obrigatório');
+        num(`hero.animations.clips.${role}.apex`, cl.apex, { min: 0.05, max: 0.95, required: false });
+        if (cl.cadence !== undefined) vec(`hero.animations.clips.${role}.cadence`, cl.cadence, 2, true);
+        (cl.strokes || []).forEach((st, i) => { num(`hero.animations.clips.${role}.strokes[${i}].phase`, st.phase, { min: 0, max: 1 }); if (!['L', 'R'].includes(st.hand)) err(`hero.animations.clips.${role}.strokes[${i}].hand`, 'L ou R'); });
+      });
     }
   }
   const P = hero.proportions || {};
@@ -228,6 +256,14 @@ if (map) {
   num('map.water.shore.clarity', sh.clarity, { min: 0, max: 1, required: false });
   num('map.water.shore.foam', sh.foam, { min: 0, max: 2, required: false });
   num('map.water.shore.wetness', sh.wetness, { min: 0, max: 1, required: false });
+  nums('map.water.interaction', w.interaction, { range: [12, 40], speed: [0.5, 4], damping: [0.1, 4], strength: [0, 3], foam: [0, 2], foamLife: [0.3, 8] });
+  nums('map.water.surface', w.surface, { detail: [0, 2], detailFade: [20, 400], scatter: [0, 2], sparkle: [0, 3], reflection: [0, 1], crestFoam: [0, 2], foamScale: [0.3, 6] });
+  color('map.water.surface.scatterColor', w.surface?.scatterColor, false);
+  nums('map.water.splash', w.splash, { height: [0.1, 4], radius: [0.1, 4], duration: [0.1, 3], opacity: [0, 1], minSpeed: [0, 20] });
+  color('map.water.splash.color', w.splash?.color, false);
+  nums('map.terrain.sand', t.sand, { depth: [0, 0.15], footLength: [0.1, 0.6], footWidth: [0.1, 0.6], rim: [0, 1], repose: [15, 45], recover: [5, 600], shade: [0, 2], drag: [0, 0.5], slide: [0, 12] });
+  nums('map.terrain.colors', c, { sandBlend: [0.1, 4], sandNoise: [0, 4] });
+  paint('map.terrain.paint', t.paint);
   const ef = map.terrain?.edgeFalloff;
   if (ef) {
     if (ef.shape !== undefined && !['circle', 'square'].includes(ef.shape)) err('map.terrain.edgeFalloff.shape', 'circle ou square');
@@ -286,7 +322,8 @@ if (feel) {
   num('feel.movement.swimGlide', fm.swimGlide, { min: 0.02, max: 1, required: false });
   num('feel.movement.buoyancy', fm.buoyancy, { min: 10, max: 80, required: false });
   num('feel.movement.waterDrag', fm.waterDrag, { min: 1, max: 20, required: false });
-  for (const k of ['jumpTuck', 'jumpLean', 'swimHeadLift', 'swimBodyTilt', 'runTwist']) num(`feel.animation.${k}`, fa[k], { min: 0, max: 60, required: false });
+  for (const k of ['jumpTuck', 'jumpLean', 'swimHeadLift', 'swimBodyTilt', 'runTwist', 'swimRoll']) num(`feel.animation.${k}`, fa[k], { min: 0, max: 60, required: false });
+  nums('feel.movement', fm, { swimSprint: [1, 2.5], swimSurge: [0, 0.5] });
   num('feel.animation.headLook', feel.animation?.headLook, { min: 0, max: 1, required: false });
   num('feel.animation.headLookMax', feel.animation?.headLookMax, { min: 0, max: 90, required: false });
   num('feel.animation.leanDash', feel.animation?.leanDash, { min: -45, max: 45, required: false });
@@ -296,13 +333,15 @@ if (feel) {
 const vfx = load('design/vfx/presets.json');
 if (vfx) {
   const pres = vfx.presets || {};
-  const TEX = ['soft', 'spark', 'ring', 'star', 'leaf', 'square'];
+  const TEX = ['soft', 'spark', 'ring', 'star', 'leaf', 'square', 'drop', 'foam', 'grain'];
   for (const [k, v] of Object.entries(pres)) {
     const p = `vfx.presets.${k}`;
     range(`${p}.lifetime`, v.lifetime);
     color(`${p}.colorStart`, v.colorStart); color(`${p}.colorEnd`, v.colorEnd, false);
     if (v.texture && !TEX.includes(v.texture)) err(`${p}.texture`, `inválido "${v.texture}"`);
     if (v.blending && !['additive', 'normal'].includes(v.blending)) err(`${p}.blending`, `inválido "${v.blending}"`);
+    if (v.collide && !['none', 'die', 'bounce', 'settle'].includes(v.collide)) err(`${p}.collide`, `inválido "${v.collide}"`);
+    num(`${p}.bounce`, v.bounce, { min: 0, max: 1, required: false });
     num(`${p}.maxParticles`, v.maxParticles, { min: 1, max: 200, required: false });
   }
   for (const [k, a] of Object.entries(vfx.afterimages || {})) {
@@ -377,6 +416,7 @@ if (LOC) {
     if (map && isVec(L.position, 2) && L.position.some((c) => Math.abs(c) > (map.size || 0) / 2)) err(`${p}.position`, 'fora do mapa');
     shapes(`${p}.terrain`, L.terrain);
     paths(`${p}.paths`, L.paths);
+    paint(`${p}.paint`, L.paint);
     (L.structures || []).forEach((st, j) => {
       const q = `${p}.structures[${j}]`;
       file(`${q}.model`, st.model);
@@ -384,6 +424,7 @@ if (LOC) {
       xz(`${q}.position`, st.position);
       if (st.collision !== undefined && !['mesh', 'none'].includes(st.collision)) err(`${q}.collision`, `inválido "${st.collision}"`);
       if (st.shading !== undefined && !['toon', 'original'].includes(st.shading)) err(`${q}.shading`, `inválido "${st.shading}"`);
+      if (st.floor !== undefined && !['rock', 'wood', 'sand', 'dirt'].includes(st.floor)) err(`${q}.floor`, `inválido "${st.floor}"`);
       (st.spin || []).forEach((sp, k) => { if (!sp.node) err(`${q}.spin[${k}].node`, 'obrigatório'); vec(`${q}.spin[${k}].axis`, sp.axis, 3, true); });
       if (st.model && existsSync(resolve(root, 'design', st.model))) {
         const tr = triangles(st.model);
@@ -408,6 +449,116 @@ if (LOC) {
   });
   if (structTris > 700000) err('locations', `${structTris} triângulos em estruturas > 700k`);
   else if (structTris) console.log(`(estruturas: ${structTris} triângulos)`);
+}
+
+// ---------- gameplay visuals (SCHEMA §24) ----------
+function body(p, d) {
+  file(`${p}.model`, d.model, false);
+  if (d.model && existsSync(resolve(root, 'design', d.model))) {
+    if (!/\.(glb|gltf)$/i.test(d.model)) err(`${p}.model`, 'use .glb ou .gltf');
+    const tr = triangles(d.model);
+    if (tr > 25000) err(`${p}.model`, `${tr} triângulos > 25k`);
+  }
+  num(`${p}.scale`, d.scale, { min: 0.01, max: 100, required: false });
+  num(`${p}.height`, d.height, { min: 0.3, max: 8, required: false });
+  num(`${p}.radius`, d.radius, { min: 0.2, max: 4, required: false });
+  for (const [k, v] of Object.entries(d.animations || {})) if (typeof v !== 'string') err(`${p}.animations.${k}`, 'nome do clipe (string)');
+}
+const EN = load('design/game/enemies.json', false);
+for (const [id, d] of Object.entries(EN?.enemies || {})) {
+  if (!ENEMIES[id]) err(`enemies.${id}`, `inimigo desconhecido; válidos: ${Object.keys(ENEMIES).join(', ')}`);
+  body(`enemies.${id}`, d);
+}
+const NPC = load('design/game/npcs.json', false);
+if (NPC) {
+  const anchors = new Set((LOC?.locations || []).flatMap((L) => (L.anchors || []).filter((a) => a.kind === 'npc').map((a) => `${L.id}/${a.id}`)));
+  if (NPC.default) body('npcs.default', NPC.default);
+  for (const [id, d] of Object.entries(NPC.npcs || {})) {
+    if (!anchors.has(id)) err(`npcs.${id}`, 'não há âncora npc com esse "<local>/<id>"');
+    body(`npcs.${id}`, d);
+  }
+}
+for (const [k, v] of Object.entries(hud?.game || {})) {
+  if (k === 'mikiIcon') file('hud.game.mikiIcon', v);
+  else color(`hud.game.${k}`, v);
+}
+
+// ---------- weapon (SCHEMA §25) ----------
+const WP = load('design/character/weapon.json', false);
+if (WP) {
+  file('weapon.model', WP.model);
+  for (const k of ['grip', 'leftGrip', 'mouth', 'bladeBase', 'tip', 'sayaHold']) num(`weapon.points.${k}`, WP.points?.[k], { min: -3, max: 3 });
+  for (const k of ['position', 'direction', 'up']) vec(`weapon.sheath.${k}`, WP.sheath?.[k], 3, true);
+  num('weapon.sheatheAfter', WP.sheatheAfter, { min: 1, max: 120 });
+  num('weapon.comboReset', WP.comboReset, { min: 0, max: 5 });
+  for (const k of ['color', 'coreColor']) color(`weapon.trail.${k}`, WP.trail?.[k]);
+  const key = (p, k) => {
+    if (k.slide !== undefined) return num(`${p}.slide`, k.slide, { min: 0, max: 1 });
+    for (const f of ['grip', 'blade', 'edge']) vec(`${p}.${f}`, k[f], 3, true);
+    if (k.left !== undefined && !['saya', 'hilt'].includes(k.left)) err(`${p}.left`, 'use "saya" ou "hilt"');
+  };
+  key('weapon.guard', WP.guard || {});
+  key('weapon.carry', WP.carry || {});
+  const MOVES = /^(iai|draw|slash\d+|charge|charged|air|dashcut|block|deflect|sheathe)$/;
+  for (const name of ['draw', 'slash1', 'sheathe']) if (!WP.moves?.[name]) err(`weapon.moves.${name}`, 'movimento obrigatório');
+  let clips = false;
+  const sources = load('design/character/hero.json', false)?.animations?.sources || [];
+  for (const [name, m] of Object.entries(WP.moves || {})) {
+    const p = `weapon.moves.${name}`;
+    if (!MOVES.test(name)) err(p, 'movimento desconhecido (SCHEMA §26)');
+    num(`${p}.duration`, m.duration, { min: 0.1, max: 4 });
+    for (const h of [m.hit].flat()) if (h !== undefined) num(`${p}.hit`, h, { min: 0, max: m.duration });
+    if (/^(slash|iai|charged|air|dashcut)/.test(name) && m.hit === undefined) err(`${p}.hit`, 'golpe sem momento de impacto');
+    num(`${p}.attach`, m.attach, { min: 0, max: m.duration, required: false });
+    vec(`${p}.twoHanded`, m.twoHanded, 2);
+    if (m.clip) {
+      clips = true;
+      num(`${p}.clip.source`, m.clip.source, { min: 0, max: sources.length - 1 });
+      if (typeof m.clip.clip !== 'string') err(`${p}.clip.clip`, 'nome do clipe (string)');
+      if (!m.keys) continue;
+    }
+    if (!(m.keys?.length >= 2)) { err(`${p}.keys`, 'pelo menos 2 quadros-chave ou um clip'); continue; }
+    let prev = -1;
+    m.keys.forEach((k, i) => { if (!(k.t > prev)) err(`${p}.keys[${i}].t`, 'deve crescer'); prev = k.t; key(`${p}.keys[${i}]`, k); });
+    if (m.keys[0].t !== 0 || prev !== m.duration) err(`${p}.keys`, 'primeiro t = 0 e último t = duration');
+  }
+  if (clips) for (const k of ['offset', 'blade', 'edge']) vec(`weapon.hold.${k}`, WP.hold?.[k], 3, true);
+  num('weapon.chargeTime', WP.chargeTime, { min: 0.2, max: 2, required: false });
+  num('weapon.deflectWindow', WP.deflectWindow, { min: 0.08, max: 0.5, required: false });
+}
+
+// ---------- glider, cliffs, boats, music (SCHEMA §27-31) ----------
+const GL = load('design/character/glider.json', false);
+if (GL) {
+  file('glider.model', GL.model);
+  vec('glider.position', GL.position); vec('glider.rotation', GL.rotation);
+  num('glider.scale', GL.scale, { min: 0.01, max: 100, required: false });
+  num('glider.openTime', GL.openTime, { min: 0.05, max: 2, required: false });
+}
+const CL = load('design/world/cliffs.json', false);
+if (CL) {
+  file('cliffs.model', CL.model);
+  num('cliffs.minSlope', CL.minSlope, { min: 0.1, max: 1, required: false });
+  num('cliffs.spacing', CL.spacing, { min: 2, max: 40, required: false });
+  range('cliffs.scale', CL.scale, false);
+  num('cliffs.embed', CL.embed, { min: 0, max: 10, required: false });
+  num('cliffs.maxInstances', CL.maxInstances, { min: 1, max: 2500, required: false });
+}
+const BO = load('design/world/boats.json', false);
+if (BO) {
+  file('boats.model', BO.model);
+  for (const [k, lim] of Object.entries({ length: [1, 20], width: [0.5, 8], speed: [1, 30], acceleration: [0.5, 20], turnSpeed: [0.2, 6] })) num(`boats.${k}`, BO[k], { min: lim[0], max: lim[1], required: false });
+  vec('boats.seat', BO.seat);
+  const anchors = new Set((load('design/world/locations.json', false)?.locations || []).flatMap((L) => (L.anchors || []).filter((x) => x.kind === 'npc').map((x) => `${L.id}/${x.id}`)));
+  if (!anchors.has(BO.licenseNpc)) err('boats.licenseNpc', 'precisa ser uma âncora npc "<local>/<id>"');
+  if (!BO.boats?.length) err('boats.boats', 'pelo menos um barco');
+  (BO.boats || []).forEach((x, i) => { vec(`boats.boats[${i}].position`, x.position, 2, true); num(`boats.boats[${i}].rotation`, x.rotation, { required: false }); });
+}
+const MU = load('design/sfx/sounds.json', false)?.music;
+if (MU) for (const k of ['explore', 'combat', 'boss']) {
+  if (!MU[k]) { if (k === 'explore') err('sounds.music.explore', 'obrigatório quando há música'); continue; }
+  file(`sounds.music.${k}.file`, MU[k].file);
+  num(`sounds.music.${k}.volume`, MU[k].volume, { min: 0, max: 1, required: false });
 }
 
 // ---------- assets folder size ----------

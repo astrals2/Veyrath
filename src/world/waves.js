@@ -39,13 +39,16 @@ export class Waves {
 export const WAVES_GLSL = /* glsl */ `
   uniform vec4 uWaves[4]; uniform float uWaveSpeeds[4];
   // Gerstner displacement + normal
-  vec3 gerstner(vec2 p, float t, out vec3 nrm) {
+  // cell = vertex spacing of the mesh (0 for per-pixel use): waves too short for the grid are left to the normals
+  vec3 gerstnerLod(vec2 p, float t, float cell, out vec3 nrm) {
     vec3 disp = vec3(0.0);
     vec3 n = vec3(0.0, 1.0, 0.0);
     for (int i = 0; i < 4; i++) {
       vec4 w = uWaves[i];
       if (w.w <= 0.0) continue;
       vec2 d = w.xy; float k = w.z; float a = w.w;
+      a *= smoothstep(2.2, 4.0, 6.28318 / (k * max(cell, 1e-3)));
+      if (a <= 1e-5) continue;
       float f = k * dot(d, p) - k * uWaveSpeeds[i] * t;
       float steep = min(0.85 / (k * a * 4.0 + 1e-4), 1.0) * 0.6;
       disp.xz += d * (steep * a * cos(f));
@@ -56,4 +59,5 @@ export const WAVES_GLSL = /* glsl */ `
     nrm = normalize(n);
     return disp;
   }
+  vec3 gerstner(vec2 p, float t, out vec3 nrm) { return gerstnerLod(p, t, 0.0, nrm); }
 `;

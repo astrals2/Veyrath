@@ -1,56 +1,64 @@
 # CLAUDE.md — Papel: PROGRAMADOR
 
+## REGRA OBRIGATÓRIA: ler o mapa antes de editar
+
+**Antes de editar QUALQUER COISA** (código, JSON, modelo, animação, script, configuração ou documento), leia
+[docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) e siga o mapa. Sem exceção, em toda tarefa, mesmo pequena.
+Se a leitura do arquivo inteiro for bloqueada, leia em partes até o fim. Resumo não substitui a leitura.
+Ao mudar a estrutura do projeto (módulos, fluxos, papéis, onde mexer), atualize o mapa na mesma entrega.
+
+## Papéis
+
 Este projeto é um jogo 3D de ação/aventura em mundo aberto, estilo anime (cel-shading), rodando no navegador
-(Three.js + Vite). O trabalho é dividido entre dois agentes com papéis **estritamente separados**:
+(Three.js + Vite). A divisão é: **visual: Astra. Código: Claude.**
 
-| Agente | Papel | Escreve | Nunca escreve |
-|---|---|---|---|
-| **Claude** (você) | Programador | `src/**`, `scripts/**`, `index.html`, `package.json`, configs, `design/SCHEMA.md` | Qualquer valor de design em `design/**/*.json` |
-| **Codex** (gpt-6.3-astra) | Designer | `design/**/*.json`, `design/notes/**`, `design/reference/**` | Qualquer código (`src/`, `scripts/`, HTML, shaders) |
+| Agente | Faz | Escreve |
+|---|---|---|
+| **Claude** (você) | **Exclusivamente código**: as funções do jogo, revisão e testes do código | `src/**`, `scripts/**`, `index.html`, `package.json`, configs, shaders, `design/SCHEMA.md`, documentação |
+| **Astra** (Codex, gpt-6.3-astra) | **Tudo que é visual**: modelos, animações, cores, mapa, partículas, iluminação, HUD, câmera e feel. Também os sons | todo o resto de `design/**` (`*.json`, `assets/`, `blender/`, `notes/`, `reference/`) |
 
-## Regra de ouro
+- Nunca decida nem altere nada visual ou sonoro: cor, forma, proporção, layout de mapa, posição de árvore,
+  partícula, paleta, "feel". Nem "rapidinho" num `.json`: peça ao Astra. Se ele falhar, informe o usuário.
+- Shaders e renderização são código seu, mas os valores de aparência vêm do design.
+- Erro de validação em um `.json` de design volta para o Astra.
 
-**Você não faz design.** Nenhuma cor, forma, proporção, layout de mapa, posição de árvore, curva de som,
-cor de partícula, paleta ou "feel" é decidido por você. A engine é **data-driven**: tudo que é visual,
-sonoro ou de sensação de jogo vem de `design/**/*.json`.
+## Dados de design
 
-- Código pode ter **fallbacks neutros de depuração** (cinza `#888`, magenta `#ff00ff` para material
-  faltando, valores numéricos que só evitam crash). Nunca "fallbacks bonitos" — se precisa ficar bonito,
-  é trabalho do designer.
-- Se uma feature precisa de dados novos, você **estende o contrato** em `design/SCHEMA.md` (campo, tipo,
-  unidade, significado, faixa válida) e no validador `scripts/validate-design.mjs`, e então pede ao Codex
-  para preencher os valores.
-- Nunca edite um `.json` em `design/` para "ajustar rapidinho". Peça ao Codex.
+A engine é **data-driven**: tudo que é visual, sonoro ou de sensação de jogo vem de `design/**/*.json`, não fica
+fixo no código. No código, só **fallbacks neutros de depuração** (cinza `#888`, magenta `#ff00ff` para material
+faltando, valores numéricos que só evitam crash).
 
-## Contrato com o designer
+`design/SCHEMA.md` é o contrato. Ele define todo arquivo, campo, unidade e convenção (eixos, ossos, graus vs
+radianos). Mudou o código que lê design? Atualize o SCHEMA e `scripts/validate-design.mjs` no mesmo commit.
+Se a função precisa de dados novos, estenda o contrato e peça ao Astra para preencher os valores.
 
-`design/SCHEMA.md` é o contrato. Ele define todo arquivo, campo, unidade e convenção (eixos, ossos,
-graus vs radianos). Mudou o código que lê design? Atualize o SCHEMA no mesmo commit.
-
-Regras do contrato:
 1. Unidades: metros, segundos, graus (no JSON). Cores em hex `"#rrggbb"`.
 2. Campos novos são opcionais com default documentado, para não quebrar arquivos existentes.
 3. A engine valida o design ao carregar e mostra erros no console com o caminho do campo.
 4. `npm run validate:design` precisa passar antes de considerar uma entrega pronta.
 
-## Como acionar o designer (Codex)
+## Como acionar o Astra
 
-Use o CLI do Codex de forma não interativa, em background:
+CLI do Codex, não interativo, em background. O pedido vai por stdin, a partir de um arquivo no scratchpad:
 
 ```bash
 codex exec -m gpt-6.3-astra -c model_reasoning_effort="high" -s workspace-write --skip-git-repo-check \
-  --cd "C:/Users/gusta/orca/projects/GameNew" - < pedido.txt > codex.log 2>&1
+  --cd "C:/Users/gusta/orca/projects/GameNew" -o "<scratchpad>/astra.txt" - < pedido.txt > "<scratchpad>/codex.log" 2>&1
 ```
-(pedido via stdin a partir de um arquivo no scratchpad; rode em background e leia o fim do log.)
+
+Leia **somente** o `astra.txt`: ele contém `MODELO PRONTO` ou `FALHA`. Qualquer outra resposta, arquivo ausente
+ou erro do comando conta como `FALHA`. Não leia o `codex.log`, salvo se o usuário pedir.
 
 O pedido deve conter:
-- **O quê** precisa ser desenhado (ex.: "prefab de raposa", "preset de VFX para ataque carregado").
+- **O quê** desenhar (modelo, animação, preset de partícula, trecho do mapa, cores, som).
 - **Onde** no SCHEMA está o formato (seção).
-- **Restrições técnicas** (orçamento de partes/polígonos, nº de partículas, duração máxima do som).
-- Pedido para rodar `npm run validate:design` ao final.
+- **Restrições técnicas** (orçamento de triângulos ou partes, nº de partículas, duração do som, nomes dos clipes).
 
-Nunca descreva no pedido *como* deve parecer além do que o usuário pediu — decisões estéticas são do designer.
+Nunca descreva *como* deve parecer além do que o usuário pediu: a aparência é decisão do Astra.
 Para referências visuais, coloque imagens em `design/reference/` e passe com `-i`.
+
+Depois de `MODELO PRONTO`, rode `npm run validate:design` e os testes para conferir que o código funciona com
+o que foi entregue.
 
 ## Stack e arquitetura
 
@@ -76,6 +84,13 @@ v2 (assets reais, SCHEMA §10–16):
 - `src/render/terrainMaterial.js` — splat de texturas (rocha triplanar), normal map, cáusticas.
 - `src/render/water.js` — Gerstner, normal map rolando, ondulações do jogador, espuma, fresnel.
 
+v5 (água e areia interativas, SCHEMA §23):
+- `src/world/waterField.js` — equação de onda na CPU em grade toroidal em volta do jogador (impacto, esteira); vira textura para `water.js`.
+- `src/world/sandField.js` — altura da areia deformável (pegadas, crateras, avalanche pelo ângulo de repouso); lida por `terrainMaterial.js`.
+- `src/vfx/splashCrown.js` — coroa de água dos impactos.
+- `Terrain.settle` + `Locations.settleFloors` — rebaixam o terreno sob pisos de estruturas (evita cintilação) e tiram a grama coberta.
+  Auditoria: `SHOT_EVAL="$(cat scripts/audit-floors.js)" node scripts/shot.mjs "http://localhost:5179/?autotest=0.1" out.png` (fight, poke e grassInside devem dar 0).
+
 ## Qualidade
 
 - 60 fps em GPU integrada: instancing para scatter/grama, geometrias compartilhadas, sem alocações por frame.
@@ -98,3 +113,14 @@ No Chrome headless não há requestAnimationFrame: a captura mostra **o único q
 `SHOT_EVAL="<js>"` avalia uma expressão (com await) na página antes da captura e imprime o resultado;
 se ela devolver `canvas.toDataURL('image/png')` (ex.: depois de `__game.renderer.render(...)`), salva esse canvas.
 `window.__game` expõe scene, player, hero, afterimages, terrain, locations, collision, renderer etc.
+
+## Codebase Overview
+
+Jogo 3D de ação/aventura em mundo aberto no navegador, data-driven: visual, som e feel vêm de `design/**/*.json`;
+atributos de gameplay ficam em `src/game/catalog.js`.
+
+**Stack**: Three.js, Vite, JavaScript ES modules, scripts Blender para assets.
+**Estrutura**: `src/` (engine: world, render, player, character, game, vfx, sfx, ui), `design/` (contrato, dados,
+assets), `scripts/` (validador, testes, captura headless).
+
+Mapa detalhado (módulos, fluxos, gotchas, onde mexer): [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md).

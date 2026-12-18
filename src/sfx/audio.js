@@ -125,6 +125,28 @@ export class Audio {
     setTimeout(() => out.disconnect(), (end - now) * 1000 + 200);
   }
 
+  /** Crossfades to the music loop of a state: 'explore' | 'combat' | 'boss' (sounds.json → music). */
+  async music(state) {
+    const M = this.cfg.music;
+    if (!this.ctx || !M || this.musicState === state) return;
+    this.musicState = state;
+    const track = M[state] || M.explore, fade = opt(M.crossfade, 2) / 3;
+    if (track?.file && !this.buffers.has(track.file)) {
+      try { const b = await loadAudio(track.file, this.ctx); if (b) this.buffers.set(track.file, b); } catch (e) { console.warn(`[design] música: ${e.message}`); }
+    }
+    if (this.musicState !== state || this.track?.name === track?.file) return;
+    if (this.track) { const old = this.track; old.g.gain.setTargetAtTime(0, this.ctx.currentTime, fade); setTimeout(() => old.src.stop(), fade * 6000); this.track = null; }
+    if (!track?.file || !this.buffers.has(track.file)) return;
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+    src.buffer = this.buffers.get(track.file);
+    src.loop = true;
+    g.gain.value = 0;
+    g.gain.setTargetAtTime(opt(track.volume, 0.4), this.ctx.currentTime, fade);
+    src.connect(g).connect(this.master);
+    src.start();
+    this.track = { src, g, name: track.file };
+  }
+
   /** Plays the sound mapped to a gameplay event. */
   event(ev, opts) {
     const name = this.events[ev];

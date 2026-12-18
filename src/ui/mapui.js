@@ -282,6 +282,11 @@ export class WorldMap {
       else if (!known && hot) label(ctx, '???', s.x, s.y + 30, this.font, 13);
     }
 
+    for (const m of this.markers?.() || []) {
+      const s = this.toScreen(m.x, m.z);
+      drawMark(ctx, s.x, s.y - 18, 10, m, this.font, 0);
+    }
+
     // player: view cone + arrow
     const p = this.toScreen(player.pos.x, player.pos.z);
     if (camYaw !== null) {
@@ -361,6 +366,13 @@ export class WorldMap {
       this.drawBadge(ctx, L.type, 0, 0, 11 * u, true, MP.markerColor || '#ffffff', false);
       ctx.restore();
     }
+    // gameplay markers (quest targets, givers); far ones stick to the rim
+    for (const m of this.markers?.() || []) {
+      let dx = (m.x - px) * k, dz = (m.z - pz) * k;
+      const d = Math.hypot(dx, dz), rim = S / 2 - 10 * u;
+      if (d > rim) { dx *= rim / d; dz *= rim / d; }
+      drawMark(ctx, dx, dz, 7 * u, m, this.font, -rot);
+    }
     ctx.rotate(-rot);
     // view cone (always up when the map rotates)
     const a = this.mmRotate ? -Math.PI / 2 : Math.atan2(-Math.cos(camYaw), -Math.sin(camYaw));
@@ -394,6 +406,17 @@ export class WorldMap {
     }
     if (text !== this.lastLabel) { this.regionEl.textContent = text; this.lastLabel = text; }
   }
+}
+
+function drawMark(ctx, x, y, r, mark, font, rot) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = mark.color || '#ffffff'; ctx.fill();
+  ctx.fillStyle = '#000000';
+  ctx.font = `700 ${r * 1.5}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(mark.glyph || '!', 0, r * 0.1);
+  ctx.restore();
 }
 
 function drawArrow(ctx, x, y, ang, size, color) {

@@ -37,6 +37,29 @@
       "volume": 0.405,
       "pitchVariance": 0.061
     },
+    "woodStep": {
+      "volume": 0.44, "pitchVariance": 0.083,
+      "layers": [
+        { "source": "noise", "attack": 0.002, "decay": 0.032, "release": 0.017, "gain": 0.28,
+          "filter": { "type": "bandpass", "freq": [1840,620], "q": 0.82 } },
+        { "source": "sine", "freq": [176,106], "attack": 0.003, "decay": 0.085, "release": 0.025, "gain": 0.22 },
+        { "source": "pinkNoise", "delay": 0.006, "attack": 0.004, "decay": 0.116, "sustain": 0.06, "release": 0.06, "gain": 0.31,
+          "filter": { "type": "bandpass", "freq": [412,281], "q": 2.7 } },
+        { "source": "noise", "delay": 0.043, "attack": 0.003, "decay": 0.036, "release": 0.014, "gain": 0.12,
+          "filter": { "type": "bandpass", "freq": [1070,540], "q": 1.35 } }
+      ]
+    },
+    "sandSlide": {
+      "volume": 0.56, "pitchVariance": 0.12,
+      "layers": [
+        { "source": "pinkNoise", "attack": 0.032, "hold": 0.043, "decay": 0.11, "sustain": 0.32, "release": 0.115, "gain": 0.46,
+          "filter": { "type": "bandpass", "freq": [1280,445], "q": 0.68 } },
+        { "source": "noise", "attack": 0.013, "decay": 0.12, "sustain": 0.08, "release": 0.084, "gain": 0.24,
+          "filter": { "type": "bandpass", "freq": [4660,1780], "q": 0.89 } },
+        { "source": "noise", "delay": 0.086, "attack": 0.021, "decay": 0.094, "release": 0.053, "gain": 0.16,
+          "filter": { "type": "bandpass", "freq": [2250,3480], "q": 1.4 } }
+      ]
+    },
     "wade": {
       "files": [
         "assets/sfx/water_01.ogg",
@@ -80,10 +103,19 @@
     },
     "plunge": {
       "files": [
+        "assets/sfx/water_02.ogg",
+        "assets/sfx/stroke_01.ogg",
+        "assets/sfx/stroke_02.ogg"
+      ],
+      "volume": 0.46,
+      "pitchVariance": 0.065
+    },
+    "splashBig": {
+      "files": [
         "assets/sfx/splash_01.ogg",
         "assets/sfx/splash_02.ogg"
       ],
-      "volume": 0.54,
+      "volume": 0.64,
       "pitchVariance": 0.075
     },
     "stroke": {
@@ -531,12 +563,15 @@
     "footstepGrass": "grassStep",
     "footstepRock": "rockStep",
     "footstepSand": "sandStep",
+    "footstepWood": "woodStep",
+    "sandSlide": "sandSlide",
     "footstepWater": "wade",
     "jump": "leap",
     "land": "touchDown",
     "landHard": "hardImpact",
     "dash": "silkRush",
     "splash": "plunge",
+    "splashBig": "splashBig",
     "swimStroke": "stroke",
     "staminaEmpty": "outOfBreath",
     "discover": "discover",

@@ -42,7 +42,7 @@ function meanColor(image) {
   } catch { return [1, 1, 1]; }
 }
 
-export async function createTerrainMaterial(map, terrain, materialsDef) {
+export async function createTerrainMaterial(map, terrain, materialsDef, sand) {
   const t = map.terrain || {};
   const tex = t.textures || {};
   const base = materialsDef.terrain || { color: '#ffffff', type: 'toon', outline: false };
@@ -85,6 +85,11 @@ export async function createTerrainMaterial(map, terrain, materialsDef) {
       uCausticScale: { value: opt(caustics?.scale, 2.5) },
       uWetness: { value: opt(water.shore?.wetness, 1) },
       uSandRipples: { value: opt(tex.sand?.ripples, 1) },
+      uSandTex: { value: sand.texture },
+      uSandInfo: { value: new THREE.Vector3(sand.cell, 0, sand.size) },
+      uSandSun: { value: new THREE.Vector3(...(map.lighting?.sunDirection || [0.4, 1, 0.3])).normalize() },
+      uSandCenter: { value: sand.center },
+      uSandShade: { value: sand.shade },
     });
     for (const L of LAYERS) {
       const l = loaded[L];
@@ -124,6 +129,18 @@ export async function createTerrainMaterial(map, terrain, materialsDef) {
           return vec2(sin(a) * 0.5 + 0.5, cos(a));
         }
         uniform vec3 uCausticColor;
+        // trodden sand (SandField): height in m and slope, fading out at the border of the simulated window
+        uniform sampler2D uSandTex; uniform vec3 uSandInfo; uniform vec2 uSandCenter; uniform float uSandShade; uniform vec3 uSandSun;
+        vec3 sandMark(vec2 p) {
+          vec2 d = abs(p - uSandCenter) / uSandInfo.z;
+          float f = 1.0 - smoothstep(0.36, 0.48, max(d.x, d.y));
+          if (f <= 0.0) return vec3(0.0);
+          vec2 uv = p / uSandInfo.z; float e = uSandInfo.x / uSandInfo.z;
+          float h = texture2D(uSandTex, uv).r;
+          float hx = texture2D(uSandTex, uv + vec2(e, 0.0)).r - texture2D(uSandTex, uv - vec2(e, 0.0)).r;
+          float hz = texture2D(uSandTex, uv + vec2(0.0, e)).r - texture2D(uSandTex, uv - vec2(0.0, e)).r;
+          return vec3(h, vec2(hx, hz) / (2.0 * uSandInfo.x)) * f;
+        }
         varying vec3 vWPos;
         vec4 triplanar(sampler2D t, vec3 p, vec3 n, float s) {
           vec3 b = pow(abs(n), vec3(4.0)); b /= (b.x + b.y + b.z);
@@ -137,12 +154,13 @@ export async function createTerrainMaterial(map, terrain, materialsDef) {
             c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / inten), p.y / (cos(i.y + tt) / inten)));
           }
           c /= 4.0; c = 1.17 - pow(c, 1.4);
-          return pow(abs(c), 8.0);
+          return pow(max(c, 0.0), 8.0); // the sum explodes near the world origin: negative means no light, not a flash
         }
         vec2 terrainUV() { return ((vWPos.xz + uHalf) / uStep + 0.5) / float(uN); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 tWN;
         vec4 tW;
+        vec3 tMark = vec3(0.0);
         {
           vec2 suv = terrainUV();
           tWN = normalize(texture(uData, vec3(suv, 0.0)).xyz * 2.0 - 1.0);
@@ -163,6 +181,11 @@ export async function createTerrainMaterial(map, terrain, materialsDef) {
           vec3 s = texture(uCols, vec3(suv, 3.0)).rgb * mix(sAvg, sTex, 0.22)
                  * (1.0 + sTone * 0.12 + (rp.x - 0.5) * 0.07 * uSandRipples + sGrain * 0.045);
           vec3 sn = texture(uCols, vec3(suv, 4.0)).rgb * texture2D(uT_snow, uvw * uS_snow).rgb;
+          tMark = tW.w > 0.02 ? sandMark(uvw) * smoothstep(0.25, 0.7, tW.w) * (1.0 - snow) : vec3(0.0);
+          // pits are darker (packed, less sky), the loose rim catches more light
+          s *= 1.0 + clamp(tMark.x * 9.0, -0.42, 0.14) * uSandShade;
+          // relief lit by the sun: the toon ramp flattens small slopes, so the marks are shaded here
+          s *= 1.0 + clamp(-dot(tMark.yz, uSandSun.xz / max(uSandSun.y, 0.25)) * 0.55, -0.45, 0.22) * uSandShade;
           vec3 c = g * tW.x + d * tW.y + r * tW.z + s * tW.w;
           diffuseColor.rgb *= mix(c, sn, snow);
           // wet band along the waterline (darker sand/dirt), rising and falling with the swash
@@ -180,7 +203,7 @@ export async function createTerrainMaterial(map, terrain, materialsDef) {
                   + (texture2D(uN_sand, uvw * uS_sand).xyz * 2.0 - 1.0) * tW.w * 0.35;
           vec2 rpn = sandRipple(uvw);
           tn.xy -= vec2(2.6, -1.1) * rpn.y * 0.09 * tW.w * uSandRipples;
-          vec3 wn = normalize(tWN + vec3(tn.x, 0.0, -tn.y) * 0.6);
+          vec3 wn = normalize(tWN + vec3(tn.x, 0.0, -tn.y) * 0.6 - vec3(tMark.y, 0.0, tMark.z) * uSandShade);
           normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
         }`)
       .replace('#include <opaque_fragment>', `
@@ -194,7 +217,7 @@ export async function createTerrainMaterial(map, terrain, materialsDef) {
         #include <opaque_fragment>`);
   };
   const prevKey = mat.customProgramCacheKey;
-  mat.customProgramCacheKey = () => `terrain3|${prevKey()}`;
+  mat.customProgramCacheKey = () => `terrain5|${prevKey()}`;
 
   const depthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   depthMaterial.onBeforeCompile = (shader) => {

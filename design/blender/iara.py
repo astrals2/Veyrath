@@ -3,7 +3,10 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
 from atelier import *
+import atelier
 j,d=load(T/'Victoria_Rubin.vrm')
+T=atelier.T=OUT.parent/'blender'/'provas_v6'
+T.mkdir(exist_ok=True)
 old=j['extensions']['VRM'];nodes=j['nodes'];mats=j['materials'];meshes=j['meshes']
 # Bake the change of forward axis into the bind pose, including all facial shapes.
 flip=vec([-1,1,-1])
@@ -65,16 +68,16 @@ def dye(i):
             c[seam]=vec([.94,.71,.31])
         if i==18:c[:]=np.where((g>b+.04)[:,:,None],vec([1,.72,.29]),vec([.32,.16,.125]))*r[:,:,None]
         if i==15:
-            socks=(y>.493)&(np.ones_like(x)>0)
+            socks=(y>.493)&((abs(x-.5)>.26)|(y<.77))
             c[socks]=vec([.125,.155,.255])*(.36+.64*g[socks,None])
             c[socks & (y<.638)]=vec([.09,.115,.197])*(.36+.64*g[socks & (y<.638),None])
-        if i==9:
-            c[:,:,0]=.7*r;c[:,:,1]=np.minimum(1,g*1.12+.065);c[:,:,2]=.86*b
+        from aurora import pigment
+        pigment(i,c,x,y)
     return brush
-for i in (9,15,17,18):
+for i in (9,11,15,17,18,22,25):
     v=j['bufferViews'][j['images'][i]['bufferView']];o=v.get('byteOffset',0)
     src=T/f'tear_{i}.png';src.write_bytes(d[o:o+v['byteLength']])
-    tex(j,d,i,src,dye(i),2048 if i==17 else 1024)
+    tex(j,d,i,src,dye(i),2048 if i in (17,15,11) else 1024)
 def toon(m,shade,width=0):
     m.pop('normalTexture',None);m.pop('emissiveTexture',None)
     mt=dict(specVersion='1.0',shadeColorFactor=shade,shadingShiftFactor=-.085,shadingToonyFactor=.79,giEqualizationFactor=.86,outlineWidthMode='worldCoordinates' if width else 'none',outlineWidthFactor=width,outlineColorFactor=rgb('271c40'),outlineLightingMixFactor=.12)
@@ -86,7 +89,8 @@ for i,m in enumerate(mats):
     p=m['pbrMetallicRoughness'];c={2:'37203c',3:'27152f',4:'473356',12:'433e80',13:'433879',14:'464087',15:'e9a533'}.get(i)
     if c:p['baseColorFactor']=rgb(c)+[1]
     shade=vec(p['baseColorFactor'][:3])*vec([.74,.54,.56] if i in [7,9] else [.49,.55,.76])
-    toon(m,shade.tolist(),.00165 if i in (7,9,10,11,13,14) else 0)
+    toon(m,shade.tolist(),.00115 if i in (7,9,10,11,13,14) else 0)
+    if i in (13,14):m['extensions']['VRMC_materials_mtoon'].update(parametricRimColorFactor=[.16,.115,.23],parametricRimFresnelPowerFactor=4.0,rimLightingMixFactor=.65)
 def material(name,color,width=.001):
     c=rgb(color);m=dict(name=name,pbrMetallicRoughness=dict(baseColorFactor=c+[1],metallicFactor=0,roughnessFactor=.8),doubleSided=True)
     toon(m,(vec(c)*[.52,.51,.68]).tolist(),width);mats.append(m)
@@ -175,10 +179,11 @@ for mat,y,w in [(hide,1.112,.052),(suede,1.128,.013),(gold,1.089,.005)]:
     add(mat,loft([oval(0,h,.031,.144-(h-1.085)*.39,.12-(h-1.085)*.58,36,0,.012)for h in (y-w/2,y+w/2)]),12)
 orb(gold,(.014,1.108,.145),(.038,.03,.009),12)
 orb(dark,(.014,1.108,.153),(.024,.015,.006),12)
-for mat,x,y,z,r in [(hide,.17,1.017,-.027,(.067,.08,.086)),(suede,.182,1.046,-.03,(.065,.057,.084)),(gold,.24,1.025,-.055,(.01,.012,.012))]:orb(mat,(x,y,z),r,3)
+for mat,x,y,z,r in [(hide,.111,1.017,-.096,(.066,.079,.055)),(suede,.116,1.046,-.102,(.067,.055,.057)),(gold,.148,1.025,-.15,(.01,.012,.012))]:orb(mat,(x,y,z),r,3)
 for sign,bind in [(1,147),(-1,160)]:
     for mat,profile in [(hide,[(.125,.045,-.03,.046),(.181,.043,-.034,.047),(.215,.044,-.04,.043),(.325,.058,-.045,.058),(.413,.067,-.04,.069),(.465,.064,-.032,.065)]),(suede,[(.428,.07,-.038,.071),(.482,.074,-.032,.071)]),(gold,[(.454,.073,-.033,.072),(.461,.074,-.033,.073)]),(dark,[(.171,.05,-.033,.052),(.196,.05,-.034,.051)])]:
         add(mat,loft([oval(sign*(.044+(y-.14)*.041),y,z,rx*.842,rz,20,0,.008*sign) for y,rx,z,rz in profile]),bind)
+exec((Path(__file__).parent/'filigrana.py').read_text(encoding='utf8'))
 # Pack one set of weighted accessories. The original skeleton has identity rest rotations.
 joints=sorted(set(q for _,_,weights in geo.values() for w in weights for q in ([w] if isinstance(w,int)else w[:2])))
 ib=[]
@@ -192,6 +197,7 @@ for mat,(v,f,weights) in geo.items():
         a,b,t=(w,w,0) if isinstance(w,int) else w
         idx.append([joints.index(a),joints.index(b),0,0]);wt.append([1-t,t,0,0])
     attributes=dict(POSITION=acc(j,d,v),NORMAL=acc(j,d,norms(v,f)),JOINTS_0=acc(j,d,idx,'VEC4',5123),WEIGHTS_0=acc(j,d,wt,'VEC4'))
+    attributes['COLOR_0']=acc(j,d,patina(mat,vec(v)))
     prim.append(dict(material=mat,indices=acc(j,d,np.ravel(f),'SCALAR',5123),attributes=attributes))
 j['scenes'][0]['nodes'].append(len(nodes));nodes.append(dict(name='Iara_Atelier',mesh=len(meshes),skin=len(j['skins'])))
 j['skins'].append(skin);meshes.append(dict(name='Traje da cartógrafa',primitives=prim))

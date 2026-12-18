@@ -1,0 +1,413 @@
+/** Glue of the gameplay systems: combat, enemies, loot, economy, NPC dialogs, quests, puzzles, chests, saving. */
+import { opt } from '../design/loader.js';
+import { ENEMIES, PLAYER, SHOP, MERCHANTS, NPC_GREETINGS } from './catalog.js';
+import { rollCoins, inArc } from './rules.js';
+import { Wallet } from './economy.js';
+import { QuestBoard } from './quests.js';
+import { SequencePuzzle } from './puzzles.js';
+import { EnemyManager } from './enemies.js';
+import { Npcs } from './npcs.js';
+import { GameUI } from '../ui/gameui.js';
+import { SwordState } from './swordState.js';
+import { createWeapon } from '../character/weapon.js';
+
+const STORE = 'gn.game.v1';
+
+export class Game {
+  constructor(ctx) {
+    Object.assign(this, ctx); // design, scene, camera, hud, hudRoot, hero, animator, player, terrain, collision, locations, vfx, audio, input, spawnPoint, random, onModal, onRespawn
+    let save;
+    try { save = JSON.parse(localStorage.getItem(STORE)); } catch { /* corrupt or private mode */ }
+    this.save = save || {};
+    this.save.wallet ||= {}; this.save.quests ||= {}; this.save.chests ||= []; this.save.puzzles ||= {};
+    const persist = () => this.persist();
+    this.wallet = new Wallet(this.save.wallet, persist);
+    this.ui = new GameUI(this.hudRoot, this.design);
+    this.ui.onClose = () => { this.modal = false; this.onModal(false); };
+    this.modal = false;
+
+    this.enemies = new EnemyManager({
+      scene: this.scene, terrain: this.terrain, collision: this.collision, locations: this.locations, design: this.design,
+      spawnPoint: this.spawnPoint, random: this.random, vfx: this.vfx, audio: this.audio,
+      onDeath: (e) => this.onKill(e), onHurtPlayer: (dmg, from, attacker) => this.hurt(dmg, from, attacker), onCampCleared: (loc) => this.progress('camp', loc),
+    });
+    this.npcs = new Npcs({ scene: this.scene, locations: this.locations, design: this.design });
+
+    const locs = this.locations.list.map((L) => ({ id: L.id, name: L.name }));
+    this.puzzleAnchors = {};
+    for (const a of this.locations.anchors) if (a.kind === 'puzzle') (this.puzzleAnchors[a.loc.id] ||= []).push(a.a.id);
+    this.puzzles = {};
+    this.quests = new QuestBoard(this.save.quests, {
+      enemies: Object.values(ENEMIES), locations: locs, puzzles: Object.keys(this.puzzleAnchors).filter((k) => this.puzzleAnchors[k].length > 1),
+      camps: this.enemies.campLocations, npcs: this.npcs.list,
+    }, Math.random, persist);
+
+    this.hp = this.maxHp;
+    this.combo = 0; this.attackT = 0; this.sinceAttack = 9; this.hitIn = -1; this.invuln = 0; this.calm = 99; this.dead = 0; this.saveT = 10;
+    this.sinceDash = 9; this.combatT = 0;
+    this.baseStamina = this.player.staminaMax;
+    this.applyUpgrades();
+
+    const chain = this.locations.onInteract;
+    this.locations.onInteract = (ev) => { chain?.(ev); this.interact(ev); };
+  }
+
+  async load() {
+    await Promise.all([this.enemies.load(), this.npcs.load()]);
+    try { this.weapon = await createWeapon(this.design.weapon, this.hero); } catch (e) { console.error(`[design] arma: ${e.message}`); }
+    if (this.weapon) {
+      this.sword = new SwordState(this.design.weapon);
+      this.weapon.onStow = () => this.sword.reset();
+    }
+    // &spawn=slime_red,goblin : group in front of the player (testing)
+    const list = new URLSearchParams(location.search).get('spawn')?.split(',').filter((t) => ENEMIES[t]);
+    if (list?.length) this.enemies.spawnGroup(list, this.player.pos.x + Math.sin(this.player.yaw) * 7, this.player.pos.z + Math.cos(this.player.yaw) * 7);
+  }
+
+  persist() { try { localStorage.setItem(STORE, JSON.stringify(this.save)); } catch { /* private mode */ } }
+
+  get maxHp() { return PLAYER.hp + this.wallet.count('hp') * 20; }
+  get attackPower() { return PLAYER.attack + this.wallet.count('attack') * 5; }
+  applyUpgrades() {
+    this.player.staminaMax = this.baseStamina + this.wallet.count('stamina') * 15;
+  }
+
+  earn(n, source) {
+    this.wallet.earn(n);
+    this.ui.drop(n, source);
+    this.audio.event('coin');
+  }
+
+  // ------------------------------------------------------------------ combat
+  attack() {
+    const p = this.player;
+    if (this.dead > 0 || p.swimming || p.climbing || p.gliding || p.boating) return;
+    // draw / next slash / special, timed by the animation
+    if (this.sword) return this.sword.press({ air: !p.grounded && p.airTime > 0.15, dash: this.sinceDash < 0.35 });
+    if (this.attackT > 0 || p.dashing) return;
+    this.combo = this.sinceAttack < PLAYER.comboReset ? (this.combo + 1) % PLAYER.comboTime.length : 0;
+    this.attackT = PLAYER.comboTime[this.combo];
+    this.sinceAttack = 0;
+    this.hitIn = PLAYER.hitAt;
+    this.swing();
+  }
+
+  /** Start of a swing: aim assist, sound and effects. */
+  swing(move) {
+    const p = this.player;
+    // aim assist: face the closest enemy within reach
+    let best = null, bd = PLAYER.range + 1.5;
+    for (const e of this.enemies.list) {
+      if (e.state === 'dead' || e.alt > 2.2) continue;
+      const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - e.radius;
+      if (d < bd && Math.abs(e.pos.y - p.pos.y) < 3) { bd = d; best = e; }
+    }
+    if (best) p.yaw = Math.atan2(best.pos.x - p.pos.x, best.pos.z - p.pos.z);
+    this.animator.attack?.(this.combo);
+    this.audio.event(move === 'charged' ? 'chargedAttack' : 'attack');
+    this.vfx.emit({ iai: 'iai', charged: 'charged', air: 'airSlash' }[move] || `attack${this.combo + 1}`, _at(p, 1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
+  }
+
+  updateSword(dt, active) {
+    if (!this.sword) return;
+    const p = this.player, W = this.weapon, moving = p.speed > 0.6;
+    const canFight = active && this.dead <= 0 && !p.swimming && !p.climbing && !p.gliding && !p.boating;
+    this.sword.block(canFight && this.input.held('block'));
+    // a sheathe that only exists as a full-body clip waits for the hero to stand still
+    if (moving && this.sword.state === 'ready' && W.clips.has('sheathe') && !this.design.weapon.moves.sheathe.keys) this.sword.idle = Math.min(this.sword.idle, this.design.weapon.sheatheAfter - 0.1);
+    for (const ev of this.sword.update(dt, canFight && this.input.held('attack'))) {
+      if (ev.type === 'move') {
+        W.play(ev.name);
+        if (/^slash/.test(ev.name)) { this.combo = this.sword.combo; this.swing(ev.name); }
+        else if (/^(iai|charged|air|dashcut)$/.test(ev.name)) { this.combo = 0; this.swing(ev.name); }
+        else if (ev.name === 'draw' || ev.name === 'sheathe') this.audio.event(ev.name === 'draw' ? 'swordDraw' : 'swordSheathe');
+        else if (ev.name === 'charge') this.audio.event('charge');
+      } else if (ev.type === 'hit') this.strike(ev.move);
+      else if (ev.type === 'lunge' && p.grounded) {
+        p.vel.x += Math.sin(p.yaw) * ev.speed;
+        p.vel.z += Math.cos(p.yaw) * ev.speed;
+      }
+    }
+    W.sync(this.sword.state, this.sword.t);
+    // attacks and guard root the hero; a full-body clip would otherwise slide
+    const st = this.sword.state;
+    p.moveScale = st === 'block' || st === 'charge' || st === 'deflect' ? 0 : W.an.move && st !== 'draw' && st !== 'sheathe' ? 0.12 : 1;
+  }
+
+  strike(move) {
+    const p = this.player, wide = move === 'charged';
+    const raw = this.attackPower * (PLAYER.moveDamage[move] ?? PLAYER.comboDamage[Math.min(this.combo, PLAYER.comboDamage.length - 1)]);
+    for (const e of [...this.enemies.list]) {
+      if (Math.abs(e.pos.y - p.pos.y) > 3) continue;
+      if (!inArc(p.pos.x, p.pos.z, p.yaw, e.pos.x, e.pos.z, PLAYER.range + e.radius + (wide ? 0.8 : 0), wide ? 240 : PLAYER.arc)) continue;
+      const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) || 1;
+      const dmg = this.enemies.hit(e, raw, (e.pos.x - p.pos.x) / d, (e.pos.z - p.pos.z) / d);
+      if (dmg) this.ui.damage(e.pos.x, e.pos.y + e.height, e.pos.z, dmg);
+    }
+  }
+
+  hurt(dmg, from, attacker) {
+    const p = this.player;
+    if (this.dead > 0 || this.invuln > 0 || p.dashing) return; // dashing dodges
+    // the guard only covers the front
+    const facing = Math.cos(Math.atan2(from.x - p.pos.x, from.z - p.pos.z) - p.yaw) > 0.1;
+    const guard = facing ? this.sword?.guard() : null;
+    if (guard === 'deflect') {
+      this.invuln = 0.25;
+      this.audio.event('deflect');
+      this.vfx.emit('deflect', _at(p, 1.1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
+      this.enemies.stagger(attacker, 1.4);
+      return;
+    }
+    if (guard === 'block') {
+      dmg = Math.max(1, Math.round(dmg * (1 - PLAYER.blockReduction)));
+      this.audio.event('block');
+      this.vfx.emit('block', _at(p, 1.1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
+    }
+    this.hp -= dmg;
+    this.invuln = 0.6;
+    this.calm = 0;
+    const dx = p.pos.x - from.x, dz = p.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
+    p.vel.x += (dx / d) * 5; p.vel.z += (dz / d) * 5;
+    this.ui.hurt();
+    this.audio.event('playerHurt');
+    this.vfx.emit('playerHurt', _at(p, 1));
+    if (this.hp <= 0) {
+      this.hp = 0; this.dead = 3;
+      this.ui.banner('Você caiu', 'voltando ao último ponto seguro…');
+      this.audio.event('playerDeath');
+    }
+  }
+
+  respawn() {
+    const p = this.player.pos;
+    const wp = this.locations.waypoints.filter((w) => w.active)
+      .sort((a, b) => a.pos.distanceToSquared(p) - b.pos.distanceToSquared(p))[0];
+    this.enemies.clearAll();
+    this.weapon?.stow();
+    this.hp = this.maxHp;
+    this.onRespawn(wp);
+  }
+
+  potion() {
+    if (this.dead > 0 || this.hp >= this.maxHp || !this.save.wallet.potions) return;
+    this.save.wallet.potions--;
+    this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.6);
+    this.audio.event('potion');
+    this.vfx.emit('potion', _at(this.player, 0.5));
+    this.persist();
+  }
+
+  onKill(e) {
+    this.earn(rollCoins(e.def), e.def.name);
+    this.vfx.emit('coinDrop', e.pos.clone().setY(e.pos.y + 0.6));
+    this.progress('kill', e.def.id);
+    const wanted = this.save.quests.active.some((q) => q.type === 'gather' && q.target === e.def.id && q.status === 'active');
+    if (wanted && Math.random() < 0.7) { this.ui.drop(1, e.def.name, e.def.loot); this.progress('loot', e.def.id); }
+  }
+
+  // ------------------------------------------------------------------ quests / interaction
+  progress(kind, target) {
+    for (const q of this.quests.event(kind, target)) {
+      const d = this.quests.describe(q);
+      if (q.status === 'ready') { this.ui.banner('Missão cumprida', `${d.title} — volte para receber`); this.audio.event('questReady'); }
+    }
+  }
+
+  interact(ev) {
+    const id = `${ev.location}/${ev.anchor}`;
+    if (ev.kind === 'npc') this.talk(this.npcs.list.find((n) => n.id === id));
+    else if (ev.kind === 'puzzle') this.press(ev.location, ev.anchor);
+    else if (ev.kind === 'chest') {
+      if (this.save.chests.includes(id)) return this.ui.banner('Baú vazio', '');
+      this.save.chests.push(id);
+      this.earn(40 + Math.floor(Math.random() * 80), 'Baú');
+    }
+  }
+
+  press(loc, anchor) {
+    const ids = this.puzzleAnchors[loc];
+    if (!ids || ids.length < 2) return;
+    if ((this.save.puzzles[loc] || 0) > this.save.quests.time && !this.questFor('puzzle', loc)) return this.ui.banner('Os mecanismos descansam', 'volte mais tarde');
+    const p = (this.puzzles[loc] ||= new SequencePuzzle(ids));
+    const r = p.press(anchor);
+    if (r === 'step') this.ui.banner('Um estalo…', `${p.step}/${p.order.length}`);
+    else if (r === 'wrong') { this.ui.banner('Tudo volta ao começo', 'ordem errada'); this.audio.event('puzzleFail'); }
+    else {
+      this.audio.event('puzzleSolved');
+      this.vfx.emit('puzzleSolved', _at(this.player, 1));
+      this.ui.banner('Enigma resolvido!', '');
+      delete this.puzzles[loc]; // a new order next time
+      this.save.puzzles[loc] = this.save.quests.time + 600;
+      this.earn(100, 'Enigma');
+      this.progress('puzzle', loc);
+    }
+  }
+
+  questFor(type, target) { return this.save.quests.active.find((q) => q.type === type && q.target === target && q.status === 'active'); }
+
+  openPanel(title, text, options) {
+    if (!this.modal) { this.modal = true; this.onModal(true); }
+    this.ui.panel(title, text, options);
+  }
+  closePanel() { if (this.modal) this.ui.close(); }
+
+  talk(npc) {
+    if (!npc) return;
+    this.progress('talk', npc.id);
+    const Q = this.quests, bye = { label: 'Até logo', fn: () => this.closePanel() };
+    const greet = this.design.npcs?.npcs?.[npc.id]?.greeting || NPC_GREETINGS[[...npc.id].reduce((s, c) => s + c.charCodeAt(0), 0) % NPC_GREETINGS.length];
+    const options = [];
+    let text = greet;
+    const mine = Q.activeOf(npc.id);
+    if (mine) {
+      const d = Q.describe(mine);
+      if (mine.status === 'active') {
+        text = `E então? ${d.text} (${mine.progress}/${mine.count})`;
+        options.push({ label: 'Desistir da missão', fn: () => { Q.abandon(mine.id); this.talk(npc); } });
+      } else {
+        const done = Q.turnIn(npc.id);
+        text = done.reward ? 'Excelente trabalho! Aqui está sua recompensa.' : 'O tempo acabou… fica para a próxima.';
+        if (done.reward) this.earn(done.reward, npc.name);
+      }
+    } else {
+      const q = Q.offer(npc.id);
+      if (q) {
+        const d = Q.describe(q);
+        text = `${greet}\n\n${d.title}\n${d.text}\nRecompensa: ${q.reward} mikis`;
+        options.push({
+          label: 'Aceitar missão',
+          fn: () => {
+            if (!Q.accept(npc.id)) return this.openPanel(npc.name, 'Você já tem missões demais. Termine alguma antes.', [bye]);
+            if (q.type === 'puzzle') delete this.puzzles[q.target];
+            this.audio.event('questAccept');
+            this.closePanel();
+          },
+        }, { label: 'Recusar', fn: () => { Q.decline(npc.id); this.closePanel(); } });
+      }
+    }
+    if (npc.id === this.design.boats?.licenseNpc) {
+      if (this.save.license) text += '\n\nSua licença está em dia. Os barcos do cais são seus para navegar.';
+      else options.push({
+        label: 'Pedir licença de barco',
+        fn: () => {
+          this.save.license = true;
+          this.persist();
+          this.audio.event('license');
+          this.openPanel(npc.name, 'Pronto, a licença é sua. Chegue perto de um barco e aperte o botão de interagir.', [bye]);
+        },
+      });
+    }
+    if (MERCHANTS.includes(npc.id)) options.push({ label: 'Comprar', fn: () => this.shop(npc) });
+    options.push(bye);
+    this.openPanel(npc.name, text, options);
+  }
+
+  shop(npc, note = 'O que vai levar?') {
+    const W = this.wallet;
+    this.openPanel(npc.name, `${note}\nVocê tem ${W.mikis} mikis e ${this.save.wallet.potions} poções.`, [
+      ...SHOP.map((it) => ({
+        label: it.id !== 'potion' && W.count(it.id) >= it.max ? `${it.name} — esgotado` : `${it.name} — ${W.price(it)} mikis`,
+        fn: () => {
+          const ok = W.buy(it);
+          if (ok) { this.applyUpgrades(); if (it.id === 'hp') this.hp = this.maxHp; this.audio.event('purchase'); }
+          this.shop(npc, ok ? 'Bom negócio!' : 'Não vai dar.');
+        },
+      })),
+      { label: 'Voltar', fn: () => this.talk(npc) },
+    ]);
+  }
+
+  journal() {
+    const Q = this.quests, active = this.save.quests.active;
+    const text = active.length ? active.map((q) => {
+      const d = Q.describe(q), giver = this.npcs.list.find((n) => n.id === q.giver)?.name;
+      const state = q.status === 'ready' ? `pronta — volte a ${giver}` : q.status === 'failed' ? 'falhou' : `${q.progress}/${q.count}`;
+      return `${d.title} (${state})\n${d.text} · ${q.reward} mikis · de ${giver}`;
+    }).join('\n\n') : 'Nenhuma missão ativa. Procure moradores com "!".';
+    this.openPanel(`Diário · ${this.save.quests.done} concluídas`, text, [{ label: 'Fechar', fn: () => this.closePanel() }]);
+  }
+
+  /** Keys handled before the other UI ones; true = swallow the frame. */
+  handleKeys() {
+    if (this.modal) {
+      if (this.input.tapped('quests') || this.input.hit('Escape')) this.closePanel();
+      for (let i = 0; i < 6; i++) if (this.input.hit(`Digit${i + 1}`)) { this.ui.choose(i); break; }
+      return true;
+    }
+    if (this.input.tapped('quests')) { this.journal(); return true; }
+    return false;
+  }
+
+  /** Where each active quest points to (world x, z), or null. */
+  targetOf(q) {
+    const at = (x, z, glyph) => ({ x, z, glyph, color: q.status === 'ready' ? '#ffd400' : '#40e0ff' });
+    if (q.status !== 'active') { const n = this.npcs.list.find((x) => x.id === q.giver); return n && at(n.pos.x, n.pos.z, '?'); }
+    if (q.type === 'deliver') { const n = this.npcs.list.find((x) => x.id === q.target); return n && at(n.pos.x, n.pos.z, '!'); }
+    if (['visit', 'race', 'puzzle', 'camp'].includes(q.type)) {
+      const L = this.locations.list.find((x) => x.id === q.target);
+      return L && at(L.position[0], L.position[1], '!');
+    }
+    // hunting: the closest living target, if any is around
+    let best = null, bd = Infinity;
+    for (const e of this.enemies.list) {
+      const d = e.pos.distanceToSquared(this.player.pos);
+      if (e.def.id === q.target && e.state !== 'dead' && d < bd) { best = e; bd = d; }
+    }
+    return best && at(best.pos.x, best.pos.z, '!');
+  }
+
+  markers() { return this.save.quests.active.map((q) => this.targetOf(q)).filter(Boolean); }
+
+  /** Exploration, combat or boss theme (sounds.json → music). */
+  updateMusic(dt) {
+    let fight = false, boss = false;
+    for (const e of this.enemies.list) {
+      if (!['chase', 'windup', 'recover', 'hurt'].includes(e.state) || e.pos.distanceToSquared(this.player.pos) > 1600) continue;
+      fight = true;
+      if (e.camp?.boss) boss = true;
+    }
+    if (fight) { this.combatT = 5; this.bossFight = boss; } else this.combatT -= dt;
+    this.audio.music(this.combatT > 0 ? (this.bossFight ? 'boss' : 'combat') : 'explore');
+  }
+
+  // ------------------------------------------------------------------ frame
+  update(dt, active) {
+    const p = this.player;
+    if (dt > 0) {
+      this.quests.tick(dt);
+      this.attackT -= dt; this.sinceAttack += dt; this.invuln -= dt; this.calm += dt;
+      this.sinceDash = p.dashing ? 0 : this.sinceDash + dt;
+      if (active && this.input.tapped('attack')) this.attack();
+      if (active && this.input.tapped('potion')) this.potion();
+      if (this.hitIn > 0 && (this.hitIn -= dt) <= 0) this.strike();
+      this.updateSword(dt, active);
+      this.updateMusic(dt);
+      if (this.dead > 0) {
+        p.vel.set(0, p.vel.y, 0);
+        if ((this.dead -= dt) <= 0) this.respawn();
+      } else if (this.calm > PLAYER.regenDelay) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * PLAYER.regen * dt);
+      this.enemies.update(dt, p);
+      this.npcs.update(dt, p.pos);
+      const here = this.locations.current?.id;
+      if (here) this.progress('visit', here);
+      if ((this.saveT -= dt) <= 0) { this.saveT = 10; this.persist(); }
+    }
+    for (const n of this.npcs.list) {
+      const q = this.quests.activeOf(n.id);
+      n.mark = q ? (q.status === 'active' ? '…' : '?') : (this.save.quests.cooldown[n.id] || 0) > this.save.quests.time ? null : '!';
+    }
+    this.ui.update(dt, {
+      camera: this.camera, hp: this.hp, maxHp: this.maxHp, mikis: this.wallet.mikis, potions: this.save.wallet.potions,
+      potionKey: this.input.label('potion'), enemies: this.enemies.list, npcs: this.npcs.list, playerPos: p.pos,
+      tracker: this.save.quests.active.map((q) => {
+        const t = this.targetOf(q), d = this.quests.describe(q);
+        const status = q.status === 'ready' ? 'entregar' : q.status === 'failed' ? 'falhou' : q.type === 'race' ? `${Math.max(0, Math.ceil(q.deadline - this.save.quests.time))} s`
+          : `${q.progress}/${q.count}`;
+        return { title: d.title, status, distance: t ? opt(Math.round(Math.hypot(t.x - p.pos.x, t.z - p.pos.z)), 0) : null };
+      }),
+    });
+  }
+}
+
+const _at = (player, h) => player.pos.clone().setY(player.pos.y + h);

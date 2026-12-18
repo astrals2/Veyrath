@@ -32,6 +32,24 @@ function polyDist(px, pz, poly) {
   return inside ? -best : best;
 }
 
+/** Closed Catmull-Rom curve through the points, sampled as a polygon. */
+function smoothLoop(pts, per = 8) {
+  const n = pts.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    for (let k = 0; k < per; k++) {
+      const t = k / per, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map((c) => 0.5 * (2 * p1[c] + (p2[c] - p0[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * t3)));
+    }
+  }
+  return out;
+}
+const bounds = (poly) => {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, z] of poly) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); }
+  return b;
+};
+
 /**
  * Heightfield + surface fields for the whole map (CPU), with GPU data textures for the chunked renderer.
  * Generation is per-shape over each shape's bounding box, so big maps with many shapes stay fast.
@@ -57,7 +75,9 @@ export class Terrain {
     const N = this.N;
     const seed = opt(map.seed, 1);
     const noise = createNoise2D(seed);
+    this.noise = noise;
     this.colorNoise = createNoise2D(seed + 77);
+    this.covered = new Uint8Array(N * N); // 1 = under a structure floor (no grass), see settle()
 
     // ---- height: noise -> global shapes -> edge falloff -> location shapes
     const H = (this.heights = new Float32Array(N * N));
@@ -92,6 +112,7 @@ export class Terrain {
       }
     }
     this.locationBase = new Map();
+    const paints = (t.paint || []).map((p) => ({ p, frame: IDENTITY_FRAME }));
     this.paths = (t.paths || []).map((p) => ({ ...p, points: p.points }));
     for (const L of locations) {
       if (!L?.position) continue;
@@ -99,10 +120,12 @@ export class Terrain {
       const b = L.baseHeight ?? this.heightAt(L.position[0], L.position[1]);
       this.locationBase.set(L.id, b);
       for (const s of L.terrain || []) this.applyShape(s, frame, b);
+      for (const p of L.paint || []) paints.push({ p, frame });
       for (const p of L.paths || []) this.paths.push({ ...p, points: p.points.map(([x, z]) => frame.point(x, z)) });
     }
 
     this.buildPathField();
+    this.buildPaintField(paints);
     this.buildRegions(map.regions || []);
     this.buildSurface(t);
   }
@@ -186,6 +209,21 @@ export class Terrain {
         });
         break;
       }
+      case 'area': {
+        if ((s.points || []).length < 3) return;
+        const poly = smoothLoop(s.points.map(([x, z]) => frame.point(x, z)));
+        const en = opt(s.edgeNoise, 0), es = Math.max(1, opt(s.edgeScale, 18)), rl = opt(s.relief, 0), rs = Math.max(1, opt(s.reliefScale, 14));
+        const [x0, z0, x1, z1] = bounds(poly), R = bl + en, target = abs(s.height);
+        this.forBox(x0 - R, z0 - R, x1 + R, z1 + R, (k, x, z) => {
+          let d = polyDist(x, z, poly);
+          if (en) d += en * fbm(this.noise, x / es + 31.4, z / es - 12.7, 3);
+          const w = d <= 0 ? 1 : bl > 0 ? 1 - smootherstep(d / bl) : 0;
+          if (w <= 0) return;
+          const r = rl ? rl * fbm(this.noise, x / rs - 7.3, z / rs + 55.1, 2) : 0;
+          H[k] = lerp(H[k], target + r, w);
+        });
+        break;
+      }
       default:
         console.warn(`[design] shape desconhecido "${s.type}"`);
     }
@@ -207,6 +245,56 @@ export class Terrain {
       }
     });
   }
+
+  /** Painted floors: last entry wins; weight fades over its blend border. */
+  buildPaintField(list) {
+    const N = this.N;
+    this.paintW = new Uint8Array(N * N);
+    this.paintId = new Uint8Array(N * N);
+    this.paints = list.slice(0, 255).map(({ p }) => ({ layer: COLOR_LAYERS.indexOf(p.surface), surface: p.surface, color: p.color ? new THREE.Color(p.color) : null }));
+    list.slice(0, 255).forEach(({ p, frame }, pi) => {
+      let poly;
+      if (p.rect) {
+        const r = p.rect, a = deg(opt(r.rotation, 0)), c = Math.cos(a), s = Math.sin(a), hw = r.width / 2, hd = r.depth / 2;
+        poly = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([x, z]) => frame.point(opt(r.x, 0) + x * c + z * s, opt(r.z, 0) - x * s + z * c));
+      } else if (p.points?.length >= 3) poly = p.points.map(([x, z]) => frame.point(x, z));
+      else return;
+      if (this.paints[pi].layer < 0) return;
+      const bl = Math.max(0.01, opt(p.blend, 0.6)), [x0, z0, x1, z1] = bounds(poly);
+      this.forBox(x0 - bl, z0 - bl, x1 + bl, z1 + bl, (k, x, z) => {
+        const w = 1 - smoothstep(0, bl, polyDist(x, z, poly));
+        if (w * 255 >= this.paintW[k] || w > 0.5) { this.paintW[k] = Math.round(w * 255); this.paintId[k] = pi + 1; }
+      });
+    });
+  }
+
+  /**
+   * Lowers the terrain under structure floors that would be coplanar with it or pierced by it (no flicker, no
+   * ground showing through). tris = Float32Array of world-space floor triangles. Returns the vertices moved.
+   */
+  settle(tris, { above = 0.5, below = 0.06, drop = 0.1 } = {}) {
+    const H = this.heights, target = new Map(), m = this.step * 0.5;
+    // irregular offsets: plank floors have gaps at regular spacings that a regular pattern can hit every time
+    const off = [[0, 0], [0.26, 0.22], [-0.34, 0.14], [0.92, 0.42], [-0.92, -0.38], [0.38, 0.92], [-0.42, -0.92]].map(([a, b]) => [a * m, b * m]);
+    for (let i = 0; i < tris.length; i += 9) {
+      const ax = tris[i], ay = tris[i + 1], az = tris[i + 2], bx = tris[i + 3], by = tris[i + 4], bz = tris[i + 5], cx = tris[i + 6], cy = tris[i + 7], cz = tris[i + 8];
+      const D = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+      if (Math.abs(D) < 1e-9) continue;
+      this.forBox(Math.min(ax, bx, cx) - m, Math.min(az, bz, cz) - m, Math.max(ax, bx, cx) + m, Math.max(az, bz, cz) + m, (k, x, z) => {
+        for (const [ox, oz] of off) {
+          const u = ((bz - cz) * (x + ox - cx) + (cx - bx) * (z + oz - cz)) / D, v = ((cz - az) * (x + ox - cx) + (ax - cx) * (z + oz - cz)) / D;
+          if (u < 0 || v < 0 || u + v > 1) continue;
+          const y = u * ay + v * by + (1 - u - v) * cy, d = y - H[k];
+          if (d > -above && d < 0.6) this.covered[k] = 1;
+          if (d > -above && d < below && !(target.get(k) <= y - drop)) target.set(k, y - drop);
+          break;
+        }
+      });
+    }
+    for (const [k, y] of target) H[k] = y;
+    return target.size;
+  }
+  isCovered(x, z) { return this.covered[this.vertexIndex(x, z)] === 1; }
 
   buildRegions(regions) {
     const N = this.N;
@@ -271,6 +359,7 @@ export class Terrain {
     this.regionColors = regC;
     const pathC = this.paths.map((p) => (p.color ? new THREE.Color(p.color) : null));
     const rockSlope = opt(c.rockSlope, 0.55), sandH = opt(c.sandHeight, 0.6), snowH = opt(c.snowHeight, 1e9);
+    const sandBl = opt(c.sandBlend, sandH * 0.4), sandN = opt(c.sandNoise, 0);
     const variation = opt(c.variation, 0.1);
 
     this.surface = new Uint8Array(NN);
@@ -322,12 +411,21 @@ export class Terrain {
         const pathW = 1 - smoothstep(-0.6, 0.5, pd);
         const path = this.pathId[k] ? this.paths[this.pathId[k] - 1] : null;
         if (pathW > 0) { mixW(1, pathW); if (pathW > 0.5) surf = SURFACE[path?.surface || 'dirt'] ?? SURFACE.dirt; }
-        const sandW = 1 - smoothstep(this.waterLevel + sandH * 0.6, this.waterLevel + sandH, y);
+        // noisy border between sand and grass (never below the waterline band, where it is always sand)
+        const sandTop = this.waterLevel + sandH + (sandN ? sandN * fbm(this.noise, x * 0.07 + 3.1, z * 0.07 - 8.6, 3) : 0);
+        const sandW = 1 - smoothstep(sandTop - sandBl, sandTop, y);
         if (sandW > 0) { mixW(3, sandW); if (sandW > 0.5) surf = SURFACE.sand; }
         const rockW = smoothstep(rockSlope - 0.08, rockSlope + 0.05, slope);
         if (rockW > 0) { mixW(2, rockW); if (rockW > 0.5) surf = SURFACE.rock; }
-        const snowW = smoothstep(snowH - 1.5, snowH + 1.5, y + (n2 - 0.5) * 2);
+        let snowW = smoothstep(snowH - 1.5, snowH + 1.5, y + (n2 - 0.5) * 2);
         if (snowW > 0.5) surf = SURFACE.snow;
+        // painted floors go over everything else
+        const pw = this.paintW[k] / 255, pa = pw > 0 ? this.paints[this.paintId[k] - 1] : null;
+        if (pa) {
+          if (pa.surface === 'snow') snowW = Math.max(snowW, pw);
+          else { mixW(pa.layer, pw); snowW *= 1 - pw; }
+          if (pw > 0.5) surf = SURFACE[pa.surface];
+        }
         this.surface[k] = surf;
 
         let o = k * 4;
@@ -343,6 +441,7 @@ export class Terrain {
         put(2, k, blend.rock, vf);
         put(3, k, blend.sand, vf);
         put(4, k, blend.snow, vf);
+        if (pa?.color) put(pa.layer, k, pa.color, vf);
       }
     }
     this.dataLayers = data;

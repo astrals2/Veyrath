@@ -25,11 +25,13 @@ function toToon(mat) {
   if (mat.userData.toon) return mat;
   const m = new THREE.MeshToonMaterial({
     color: mat.color?.clone() || new THREE.Color(1, 1, 1), map: mat.map || null, normalMap: mat.normalMap || null,
+    aoMap: mat.aoMap || null, aoMapIntensity: mat.aoMapIntensity ?? 1,
     alphaMap: mat.alphaMap || null, alphaTest: mat.alphaTest || (mat.transparent && mat.map ? 0.5 : 0),
     side: mat.side, vertexColors: mat.vertexColors, gradientMap: TOON_STEPS,
     emissive: mat.emissive?.clone() || new THREE.Color(0), emissiveMap: mat.emissiveMap || null,
     emissiveIntensity: mat.emissiveIntensity ?? 1,
   });
+  if (mat.normalScale) m.normalScale.copy(mat.normalScale);
   m.name = mat.name;
   m.userData.toon = true;
   return m;
@@ -40,7 +42,8 @@ function toToon(mat) {
  * future missions, waypoints (teleport), discovery, ambient VFX / lights / sound per location.
  */
 export class Locations {
-  constructor(design, terrain, collision, { debug = false } = {}) {
+  constructor(design, terrain, collision, { debug = false, envMap = null } = {}) {
+    this.envMap = envMap; // sky reflections for shading "original"
     this.design = design;
     this.terrain = terrain;
     this.collision = collision;
@@ -85,6 +88,7 @@ export class Locations {
       onProgress?.(L.id);
     }
     this.collision.build();
+    this.settleFloors();
     // everything that snaps to the ground needs the collision world
     for (const L of this.list) {
       const frame = makeFrame(L.position, L.rotation);
@@ -111,6 +115,44 @@ export class Locations {
       }
     }
     if (this.debug) this.addDebugMarkers();
+  }
+
+  /**
+   * Visible structure floors versus terrain: the terrain sinks under them (Terrain.settle), and floors the file
+   * left without collision become walkable, so feet always match what is drawn.
+   */
+  settleFloors() {
+    const T = this.terrain, C = this.collision;
+    const floors = [], bare = [];
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
+    for (const s of this.structures) {
+      if (s.st.settle === false) continue;
+      s.root.traverse((o) => {
+        if (!o.isMesh || !o.visible || o.userData.hull) return;
+        const P = o.geometry.attributes.position, I = o.geometry.index, N = I ? I.count : P.count;
+        const flip = o.matrixWorld.determinant() < 0 ? -1 : 1;
+        for (let i = 0; i + 2 < N; i += 3) {
+          const g = (k) => (I ? I.getX(i + k) : i + k);
+          a.fromBufferAttribute(P, g(0)).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, g(1)).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, g(2)).applyMatrix4(o.matrixWorld);
+          n.subVectors(b, a).cross(e.subVectors(c, a));
+          const len = n.length();
+          if (len < 0.02 || (n.y * flip) / len < 0.9) continue;
+          const mx = (a.x + b.x + c.x) / 3, my = (a.y + b.y + c.y) / 3, mz = (a.z + b.z + c.z) / 3;
+          floors.push( // no shortcut by distance: a long deck triangle reaches from the beach to the open sea
+            a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+          if (s.collide && my - T.heightAt(mx, mz) < 0.5 && Math.abs(C.floorAt(mx, mz, my + 0.3, 1) - my) > 0.06) bare.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+        }
+      });
+    }
+    const moved = T.settle(new Float32Array(floors));
+    C.extend(new Float32Array(bare));
+    console.log(`[load] pisos: ${moved} vértices do terreno rebaixados, ${bare.length / 9} triângulos de piso ganharam colisão`);
+  }
+
+  /** Step sound of the structure under a point ("rock" unless the designer says otherwise). */
+  floorType(pos) {
+    for (const s of this.structures) if (s.st.floor && s.box.containsPoint(pos)) return s.st.floor;
+    return 'rock';
   }
 
   async addStructure(st, frame, base) {
@@ -157,6 +199,7 @@ export class Locations {
         const key = `${m.uuid}|${toon}|${sway > 0}`;
         if (!this.matCache.has(key)) {
           let mm = toon ? toToon(m) : m;
+          if (!toon && this.envMap && m.isMeshStandardMaterial) { m.envMap = this.envMap; m.needsUpdate = true; }
           if (sway > 0) { mm = mm === m ? m.clone() : mm; addWind(mm); }
           this.matCache.set(key, mm);
         }
@@ -173,6 +216,7 @@ export class Locations {
       if (outlineMat && !o.isSkinnedMesh) {
         const hull = new THREE.Mesh(o.geometry, outlineMat);
         hull.castShadow = false;
+        hull.userData.hull = true;
         o.add(hull);
       }
     }
@@ -189,7 +233,7 @@ export class Locations {
     }
     const box = new THREE.Box3().setFromObject(root);
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    this.structures.push({ root, sphere, spins, mixer });
+    this.structures.push({ root, sphere, spins, mixer, st, collide, box: box.clone().expandByScalar(0.3) });
   }
 
   addDebugWaypoint(pos) {

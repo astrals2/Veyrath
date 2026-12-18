@@ -53,3 +53,15 @@ X cresce para leste, Z para sul. A altura é a base local em metros acima do mar
 - O mapa abre com as seis regiões na tela. Pisos, pontes e passarelas usam areia clara (`#f2c995`) no mapa e no minimapa para destacar travessias sobre a água azul.
 - A câmera ganhou 0,25 m de margem de colisão para reduzir a obstrução de Iara nas quinas.
 - Validação sem avisos. Conferência visual pendente porque o Chrome e o Edge não responderam ao `shot.mjs` antes da navegação.
+
+## 18/12/2026 · v5 — Cais das Agulhas, água, areia e pisos
+
+- Troquei os cortes retangulares por uma enseada com baixios, duas pontas rochosas e um canal de atracação. Mantive a base do armazém a 1,35 m e rebaixei 18 cm sob a entrada do píer para liberar as tábuas.
+- A areia tem uma faixa irregular de transição, pegadas de até 5,6 cm na configuração base, recuperação de 48 s e arrasto de 8,5% na corrida. Separei grãos de passo, aterrissagem, deslizamento e salto.
+- O mar combina quatro ondas, espuma nas margens, reflexo do céu, ondulação local e coroa de impacto. Oito eventos distinguem entrada, jato, braçadas, pernadas, esteira, travessia rasa e gotejamento.
+- Apliquei 53 pinturas nos 15 locais e ajustei o terreno sob passarelas, pisos circulares e soleiras. O som segue o piso predominante de cada GLB. A engine ainda precisa distinguir materiais dentro de modelos mistos.
+- Reservei as duas gravações de splash para impactos fortes. Passos em tábuas e areia escorrendo usam síntese com variação de tom. A mixagem precisa de escuta em tempo real.
+- Registrei [nos créditos](../assets/CREDITS.md) a textura `textures/marulho_n.png`, um mapa de normais RGB periódico de 512 × 512 com quatro escalas de ondulação.
+- Nos 12 marcos de viagem, preservei os materiais do astrolábio e ativei a colisão da malha. Só a Agulha gira, uma volta a cada 15 s.
+- Conferi o porto, o templo, o castelo, a corrida, a queda do píer e o nado em capturas, além dos testes de 5 e 18 s. Nas três embarcações medi 3,61 a 3,90 m de profundidade em 15 amostras. Reduzi a coroa de água para preservar a silhueta.
+- Auditoria de 18 estruturas, sem marcos de viagem, com os GLBs disponíveis durante o teste. Grama sob teto, sobreposição e terreno atravessando pisos chegaram a 0 m². O indicador `noCol` ainda soma 559,8 m², com 281,3 m² em `mae.glb` e 154 m² em `castelo.glb`. Conferir as faces e a colisão desses modelos.

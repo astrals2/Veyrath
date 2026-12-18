@@ -38,6 +38,24 @@ function spriteTexture(kind) {
       g.beginPath(); g.ellipse(0, 0, S * 0.18, S * 0.42, 0.3, 0, Math.PI * 2); g.fill();
       g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-S * 0.1, S * 0.35); g.lineTo(S * 0.1, -S * 0.35); g.stroke();
       break;
+    case 'drop': // round bead with a bright core and a crisp edge (stretch turns it into a streak)
+      g.fillStyle = radial(S * 0.34, [[0, 1], [0.55, 0.85], [0.8, 0.55], [1, 0]]);
+      g.fillRect(-S / 2, -S / 2, S, S);
+      break;
+    case 'grain':
+      g.fillStyle = radial(S * 0.3, [[0, 1], [0.75, 1], [1, 0]]);
+      g.fillRect(-S / 2, -S / 2, S, S);
+      break;
+    case 'foam': { // broken spray: separate beads of many sizes with clear gaps, never a solid puff
+      let a = 1.7;
+      for (let i = 0; i < 22; i++) {
+        a += 2.399;
+        const q = Math.abs(Math.sin(i * 7.3)), d = Math.sqrt((i + 0.5) / 22) * S * 0.44, r = S * (0.012 + 0.05 * q * q * q);
+        g.fillStyle = `rgba(255,255,255,${0.55 + 0.45 * q})`;
+        g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, r, 0, Math.PI * 2); g.fill();
+      }
+      break;
+    }
     case 'square':
       g.fillStyle = 'white'; g.fillRect(-S * 0.3, -S * 0.3, S * 0.6, S * 0.6);
       break;
@@ -50,11 +68,14 @@ function spriteTexture(kind) {
   return tex;
 }
 
-const _c0 = new THREE.Color(), _c1 = new THREE.Color(), _dir = new THREE.Vector3(), _tmp = new THREE.Vector3();
+const _c0 = new THREE.Color(), _c1 = new THREE.Color(), _dir = new THREE.Vector3(), _tmp = new THREE.Vector3(), _side = new THREE.Vector3();
 
 /** One pool of billboard quads per preset. */
 class Emitter {
-  constructor(name, def, scene, texCache) {
+  constructor(name, def, scene, texCache, owner) {
+    this.owner = owner; // VFX: ground / water queries for colliding particles
+    this.collide = def.collide && def.collide !== 'none' ? def.collide : null;
+    this.bounce = opt(def.bounce, 0.3);
     this.name = name;
     this.def = def;
     this.max = Math.min(200, opt(def.maxParticles, 120));
@@ -110,7 +131,7 @@ class Emitter {
             vec3 vv = (viewMatrix * vec4(iVel, 0.0)).xyz;
             float sp = length(vv.xy);
             vec2 d = sp > 1e-4 ? vv.xy / sp : vec2(0.0, 1.0);
-            vec2 n = vec2(-d.y, d.x);
+            vec2 n = vec2(d.y, -d.x); // keeps the quad front-facing
             q = n * position.x * iSR.x + d * position.y * iSR.x * (1.0 + sp * uStretch);
           } else {
             float c = cos(iSR.y), s = sin(iSR.y);
@@ -153,7 +174,7 @@ class Emitter {
       const ang = Math.random() * Math.PI * 2;
       const ortho = Math.abs(_dir.y) < 0.9 ? _c0.set(0, 1, 0) : _c0.set(1, 0, 0);
       const u = _tmp.set(ortho.r, ortho.g, ortho.b).cross(_dir).normalize();
-      const v = new THREE.Vector3().crossVectors(_dir, u);
+      const v = _side.crossVectors(_dir, u);
       const sp = pick(d.speed || [0, 0]);
       const cs = Math.cos(spread), sn = Math.sin(spread);
       this.v[i * 3] = (_dir.x * cs + (u.x * Math.cos(ang) + v.x * Math.sin(ang)) * sn) * sp;
@@ -165,6 +186,26 @@ class Emitter {
       this.rot[i] = Math.random() * Math.PI * 2;
       this.rotV[i] = pick(d.rotationSpeed || [0, 0]);
     }
+  }
+
+  /** Contact with the ground or the water surface. */
+  touch(i) {
+    const O = this.owner, x = this.p[i * 3], z = this.p[i * 3 + 2], y = this.p[i * 3 + 1];
+    if (!O.ground) return;
+    const g = Math.max(O.ground(x, z), O.floorY ?? -Infinity), w = O.water ? O.water(x, z) : -Infinity;
+    if (w > g && y < w) { // falls into the water: gone, leaving a tiny ring
+      this.age[i] = this.life[i];
+      O.onDrop?.(x, z, this.size0[i]);
+      return;
+    }
+    if (y > g) return;
+    this.p[i * 3 + 1] = g + 0.004;
+    if (this.collide === 'die') { this.age[i] = Math.max(this.age[i], this.life[i] * 0.92); this.v.fill(0, i * 3, i * 3 + 3); return; }
+    const b = this.collide === 'bounce' ? this.bounce : 0;
+    this.v[i * 3 + 1] *= -b;
+    this.v[i * 3] *= b ? 0.7 : 0; this.v[i * 3 + 2] *= b ? 0.7 : 0;
+    if (b < 0.02 || Math.abs(this.v[i * 3 + 1]) < 0.25) this.v.fill(0, i * 3, i * 3 + 3);
+    this.rotV[i] = 0;
   }
 
   update(dt) {
@@ -186,6 +227,7 @@ class Emitter {
       this.v[i * 3 + 2] = this.v[i * 3 + 2] * drag + this.windVec.z * this.windK * dt;
       this.p[i * 3] += this.v[i * 3] * dt; this.p[i * 3 + 1] += this.v[i * 3 + 1] * dt; this.p[i * 3 + 2] += this.v[i * 3 + 2] * dt;
       this.rot[i] += this.rotV[i] * dt;
+      if (this.collide && this.v[i * 3 + 1] < 0) this.touch(i);
       i++;
     }
     const P = this.aPos.array, V = this.aVel.array, C = this.aCol.array, SR = this.aSR.array;
@@ -207,12 +249,14 @@ class Emitter {
 }
 
 export class VFX {
-  constructor(cfg, scene) {
+  constructor(cfg, scene, { ground = null, water = null, onDrop = null } = {}) {
+    this.ground = ground; this.water = water; this.onDrop = onDrop;
+    this.floorY = null; // structure floor under the player, so droplets land on decks too
     this.cfg = cfg || {};
     this.events = this.cfg.events || {};
     this.emitters = {};
     const tex = {};
-    for (const [name, def] of Object.entries(this.cfg.presets || {})) this.emitters[name] = new Emitter(name, def, scene, tex);
+    for (const [name, def] of Object.entries(this.cfg.presets || {})) this.emitters[name] = new Emitter(name, def, scene, tex, this);
     this.continuous = []; // { emitter, getPos, active }
     const amb = this.events.ambient;
     this.ambient = (Array.isArray(amb) ? amb : amb ? [amb] : []).map((n) => this.emitters[n]).filter(Boolean);

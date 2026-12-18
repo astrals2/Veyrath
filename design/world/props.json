@@ -58,6 +58,15 @@
     },
     "lodDistance": 134
   },
+  "reef": {
+    "model": "assets/props/mossRock.glb",
+    "scale": 0.86, "sinkDepth": 0.46, "castShadow": true,
+    "collider": { "radius": 1.02, "height": 1.18 }, "lodDistance": 162
+  },
+  "shingle": {
+    "model": "assets/props/flatRock.glb",
+    "scale": 0.23, "sinkDepth": 0.095, "castShadow": true, "lodDistance": 58
+  },
   "flatRock": {
     "model": "assets/props/flatRock.glb",
     "scale": 0.54,

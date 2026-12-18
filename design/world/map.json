@@ -387,12 +387,10 @@
         "falloff": 0.8
       },
       {
-        "type": "flatten",
-        "x": -119,
-        "z": 366,
-        "radius": 98,
-        "height": 2.3,
-        "falloff": 0.79
+        "type": "area",
+        "points": [[-187,337],[-172,318],[-140,323],[-112,316],[-89,327],[-64,321],[-50,345],[-69,366],[-119,370],[-167,363]],
+        "height": 4.1, "blend": 33,
+        "edgeNoise": 5.4, "edgeScale": 24, "relief": 1.15, "reliefScale": 20
       },
       {
         "type": "flatten",
@@ -568,13 +566,10 @@
         "blend": 12
       },
       {
-        "type": "rect",
-        "x": -120,
-        "z": 405,
-        "width": 99,
-        "depth": 79,
-        "height": -4,
-        "blend": 11
+        "type": "area",
+        "points": [[-185,373],[-155,362],[-131,356],[-108,358],[-86,368],[-55,358],[-34,376],[-62,400],[-103,411],[-151,402],[-173,394]],
+        "height": -4.7, "blend": 21,
+        "edgeNoise": 3.4, "edgeScale": 19, "relief": 0.65, "reliefScale": 15
       },
       {
         "type": "rect",
@@ -586,13 +581,9 @@
         "blend": 22
       },
       {
-        "type": "rect",
-        "x": 317,
-        "z": 415,
-        "width": 115,
-        "depth": 55,
-        "height": -7,
-        "blend": 10
+        "type": "area",
+        "points": [[250,399],[269,385],[287,391],[311,385],[333,392],[359,383],[389,395],[380,424],[348,444],[301,440],[267,429]],
+        "height": -7, "blend": 15, "edgeNoise": 3.6, "edgeScale": 22
       },
       {
         "type": "rect",
@@ -1033,7 +1024,7 @@
         "to": [
           -120,
           338,
-          1.35
+          2.45
         ],
         "width": 9,
         "blend": 8
@@ -1609,6 +1600,11 @@
         "blend": 12
       }
     ],
+    "sand": {
+      "depth": 0.056, "footLength": 0.275, "footWidth": 0.135,
+      "rim": 0.58, "repose": 31, "recover": 48,
+      "shade": 1.16, "drag": 0.085, "slide": 4.6
+    },
     "colors": {
       "grass": "#ddfff1",
       "grassDry": "#fff8dd",
@@ -1617,7 +1613,9 @@
       "sand": "#fffdf5",
       "snow": "#f2fbff",
       "rockSlope": 0.235,
-      "sandHeight": 2.05,
+      "sandHeight": 2.32,
+      "sandBlend": 1.08,
+      "sandNoise": 1.18,
       "snowHeight": 96,
       "variation": 0.13
     },
@@ -1640,7 +1638,8 @@
       "sand": {
         "albedo": "assets/textures/sand_albedo.jpg",
         "normal": "assets/textures/sand_normal.jpg",
-        "scale": 2.7
+        "scale": 3.4,
+        "ripples": 0.68
       }
     },
     "paths": [
@@ -2081,71 +2080,84 @@
   },
   "water": {
     "level": 0,
-    "shallowColor": "#39d3bf",
-    "deepColor": "#075581",
-    "foamColor": "#d4fcfc",
-    "opacity": 0.85,
-    "waveHeight": 0.064,
-    "waveSpeed": 0.67,
-    "depthFade": 3.2,
+    "shallowColor": "#43d7c4",
+    "deepColor": "#09527b",
+    "foamColor": "#e5fffa",
+    "opacity": 0.91,
+    "waveHeight": 0.115,
+    "waveSpeed": 0.84,
+    "depthFade": 5.2,
+    "surface": {
+      "detail": 0.92, "detailFade": 94,
+      "scatterColor": "#73ffe1", "scatter": 0.74, "sparkle": 1.08,
+      "reflection": 0.54, "crestFoam": 0.54, "foamScale": 1.24
+    },
+    "interaction": {
+      "range": 22, "speed": 2.45, "damping": 1.04,
+      "strength": 1.26, "foam": 1.14, "foamLife": 1.85
+    },
+    "splash": {
+      "height": 0.76, "radius": 0.55, "duration": 0.54,
+      "color": "#acfff6", "opacity": 0.53, "minSpeed": 2.8
+    },
     "waves": [
       {
         "direction": [
-          0.94,
-          0.34
+          0.39,
+          -0.92
         ],
-        "wavelength": 8.3,
-        "amplitude": 0.045,
-        "speed": 1.5
+        "wavelength": 12.8,
+        "amplitude": 0.102,
+        "speed": 2.32
       },
       {
         "direction": [
-          0.31,
-          0.95
+          -0.52,
+          -0.85
         ],
-        "wavelength": 4.7,
-        "amplitude": 0.026,
-        "speed": 1.1
+        "wavelength": 6.15,
+        "amplitude": 0.056,
+        "speed": 1.64
       },
       {
         "direction": [
           0.87,
           -0.49
         ],
-        "wavelength": 2.9,
-        "amplitude": 0.014,
-        "speed": 0.85
+        "wavelength": 3.37,
+        "amplitude": 0.031,
+        "speed": 1.25
       },
       {
         "direction": [
-          -0.42,
-          0.91
+          0.2,
+          0.98
         ],
-        "wavelength": 1.7,
-        "amplitude": 0.008,
-        "speed": 0.65
+        "wavelength": 1.86,
+        "amplitude": 0.013,
+        "speed": 0.88
       }
     ],
-    "normalMap": "assets/textures/water_normal.png",
-    "normalScale": 3.8,
+    "normalMap": "assets/textures/marulho_n.png",
+    "normalScale": 6.4,
     "ripples": {
       "color": "#ccf6ee",
-      "strength": 0.56
+      "strength": 0.84
     },
     "caustics": {
       "color": "#a3ffed",
-      "intensity": 0.38,
-      "scale": 0.042
+      "intensity": 0.46,
+      "scale": 2.1
     },
     "refraction": 0.026,
     "buoyancy": 1,
     "shore": {
-      "waveDepth": 1.6,
-      "period": 5.5,
-      "reach": 0.7,
-      "clarity": 0.22,
-      "foam": 1,
-      "wetness": 1
+      "waveDepth": 1.45,
+      "period": 4.6,
+      "reach": 0.87,
+      "clarity": 0.16,
+      "foam": 1.12,
+      "wetness": 0.9
     }
   },
   "wind": {

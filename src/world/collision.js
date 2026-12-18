@@ -37,6 +37,16 @@ export class StaticCollision {
     this.triangles = merged.attributes.position.count / 3;
   }
 
+  /** Adds world-space triangles (Float32Array) to the already built world and rebuilds the BVH. */
+  extend(tris) {
+    if (!tris.length) return;
+    const extra = new THREE.BufferGeometry();
+    extra.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
+    const base = this.geometry ? this.geometry.toNonIndexed() : null;
+    this.parts = base ? [base, extra] : [extra];
+    this.build();
+  }
+
   /** True when (x, z) is inside any structure footprint (expanded by margin). */
   blocked(x, z, margin = 1) {
     for (const b of this.boxes) {
@@ -119,6 +129,18 @@ export class StaticCollision {
         ctx.fill(); ctx.stroke();
       }
     }
+  }
+
+  /** Like raycast, returning { distance, point, normal } (normal facing the ray origin) or null. */
+  raycastHit(origin, dir, far) {
+    if (!this.bvh) return null;
+    _ray.origin.copy(origin);
+    _ray.direction.copy(dir);
+    const hit = this.bvh.raycastFirst(_ray, THREE.DoubleSide, 0, far);
+    if (!hit?.face) return null;
+    const normal = hit.face.normal.clone();
+    if (normal.dot(dir) > 0) normal.negate();
+    return { distance: hit.distance, point: hit.point.clone(), normal };
   }
 
   raycast(origin, dir, far) {

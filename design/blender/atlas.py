@@ -6,6 +6,8 @@ import sys, random
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
 from atelier import *
+from pisos import assentar
+from encaixes import aparar
 from math import atan2, hypot, radians, tau
 from mathutils import Matrix
 from collections import defaultdict
@@ -28,16 +30,18 @@ rgb=lru_cache(None)(rgb)
 def start():
     global groups
     groups=defaultdict(lambda:[[],[],[]])
-def mesh(c,geo,p=(0,0,0),R=I,g='Oficina'):
+def mesh(c,geo,p=(0,0,0),R=I,g='Oficina',visiveis=None):
     vs,fs=geo
-    def add(key):
+    def add(key,faces):
         v,f,k=groups[key];off=len(v)
-        v.extend(np.array(vs)@R.T+p);f.extend(np.asarray(fs)+off)
+        v.extend(np.array(vs)@R.T+p);f.extend(np.asarray(faces)+off)
         k.extend([rgb(c or 'ffffff')]*len(vs))
-    if c:add(g)
+    if c:add(g,fs if visiveis is None else visiveis)
     if not c or g=='solid':
-        add('COL_Piso')
+        add('COL_Piso',fs)
 def finish(name,pivot=None):
+    assentar(name,mesh,box,lathe,ry)
+    aparar(groups)
     j=dict(asset=dict(version='2.0',generator='Blender 5.3 / Atlas da Aurora'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[dict(name='Esmalte',doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.91))],accessors=[],bufferViews=[])
     buf=bytearray();total=0
     for key,(v,f,k) in groups.items():
@@ -71,15 +75,15 @@ def beam(c,a,b,r,s=None,n=7,g='Oficina'):
 def hoop(c,x,y,z,r,t,R=I,n=32,g='Oficina'):
     ring=[(sin(a)*r,cos(a)*r,0) for a in np.linspace(0,tau,n+1)]
     mesh(c,pathmesh(ring,[t]*(n+1),n=6,axis=(0,0,1)),(x,y,z),R,g)
-def gem(x,y,z,r,c=glass):
-    lathe(c,x,y,z,[(-1.7*r,.015*r),(-.12*r,r),(.4*r,.91*r),(1.8*r,.012*r)],6)
+def gem(x,y,z,r,c=glass,R=I):
+    lathe(c,x,y,z,[(-1.7*r,.015*r),(-.12*r,r),(.4*r,.91*r),(1.8*r,.012*r)],6,R=R)
 def post(x,z,h=6,y=0,r=.62):
     lathe(chalk,x,y,z,[(0,1.5*r),(.22,1.5*r),(.45,r),(.6,.87*r),(h-.6,.73*r),(h-.25,1.32*r),(h,1.32*r)],10)
     for a in [.52,h-.59]:lathe(gold,x,y+a,z,[(0,1.08*r),(.13,1.08*r)],10)
     box(None,x,y+h/2,z,1.68*r,h,1.68*r)
 def altar(x,z,y=0,r=1):
     lathe(slate,x,y,z,[(0,r),(.15,r),(.26,.78*r),(.93,.55*r),(1.1,r),(1.24,r)],8)
-    lathe(gold,x,y+1,z,[(0,r),(.12,r)],8)
+    lathe(gold,x,y+1,z,[(0,r+.017),(.12,r+.017)],8)
     box(None,x,y+.6,z,1.56*r,1.24,1.56*r)
     gem(x,y+1.91,z,.34*r)
 def torch(x,z,y=0):
@@ -94,12 +98,13 @@ def flag(x,y,z,h=5,c=red):
     beam(wood,(x,y,z),(x,y+h,z),.09);gem(x,y+h,z,.12,gold)
     for i in range(10):
         a=i*.36
-        box(c if i!=2 else gold,x+.14+.25*i,y+h-.89+.12*sin(a),z+.31*sin(a),.29,1.45-.06*i,.045,R=ry(-.41*cos(a)))
+        box(c if i!=2 else gold,x+.14+.25*i,y+h-.89+.12*sin(a),z+.31*sin(a),.29,1.45-.06*i+(.05 if i==2 else 0),.045,R=ry(-.41*cos(a)))
 def stairs(x,z,w,h,n,d=0.58,y=0,c=chalk):
     for i in range(n):
         a=h*(i+1)/n
         box(c if i%3 else 'bcc2d0',x,y+a/2-.04,z-d*(i+.5),w,a+.08,d+.01,True)
         box(stone,x,y+a-.1,z-d*i,w,.092,.042)
+        box(None,x,y+a-.1,z-d*i,w,.092,.042)
 def panel(x,y,z,w,h,c=jade):
     box(ink,x,y,z,w+.28,h+.26,.15)
     box(c,x,y,z+.085,w,h,.05)
@@ -112,7 +117,8 @@ def gable(x,y,z,w,d,h,c=tile):
         angle=-s*atan2(h,w/2)
         for k in range(6):
             u=(k+.5)/6
-            box(c if k%2 else {'cf533b':'db6444','205577':'286786','218987':'299b93'}.get(c,c),x+s*w*u/2,y+h*(1-u),z,hypot(w/2,h)/6+.12,.23,d+.1*k,False,rz(angle))
+            # Telhas alternadas em relevo nas duas faces da água.
+            box(c if k%2 else {'cf533b':'db6444','205577':'286786','218987':'299b93'}.get(c,c),x+s*w*u/2,y+h*(1-u),z,hypot(w/2,h)/6+.12,.246 if k%2 else .214,d+.1*k,False,rz(angle))
         for a in [-1,1]:box(wood,x+s*w/4,y+h/2-.07,z+a*(d/2+.31),hypot(w/2,h)+.44,.32,.27,R=rz(angle))
     box(copper,x,y+h+.12,z,.39,.36,d+1.1)
     for a in [-1,1]:gem(x,y+h+.17,z+a*(d/2+.54),.21,gold)
@@ -175,7 +181,7 @@ def stand(x,z,c):
     for s in [-1,1]:box(wood,x+2.1*s,1.48,z,.18,3.4,.2)
     for i in range(9):
         a=x+(i-4)*.59;t=c if i%2==0 else ivory
-        box(t,a,3.05,z,.6,.12,3.1,R=rx(.19))
+        box(t,a,3.05,z,.59,.12,3.1,R=rx(.19))
         box(t,a,2.52,z+1.5,.59,.47,.105)
         for j in range(3):
             lathe([red,gold,moss][i//3],x+(i-4)*.45,1.1,z-.5+j*.46,[(0,.12),(.18,.24),(.35,.15)],6)
@@ -185,8 +191,7 @@ def board(x,z):
     for i in range(4):box(ivory,x-.91+.6*i,rand(1.52,1.88),z+.13,.52,rand(.68,1.17),.04,R=rz(rand(-.14,.14)))
     box(sea,x,2.76,z,3.34,.24,.87)
 start()
-altar(0,0,0,.71);hoop(gold,0,1.94,0,.73,.059);gem(0,2.94,0,.168)
-finish('waypoint')
+# O marco de viagem tem sua própria oficina e bake em astrolabio.py.
 for x,z,c,h in [(-16,-18,sea,1),(-4,-20,tile,0),(18,-18,jade,1.6),(-21,-3,tile,0),(21,-1,sea,0),(-21,13,jade,.5),(20,15,tile,1.1)]:house(x,z,c,x==-4,h)
 for x,z,c in [(-11,-5,jade),(11,-5,red),(11,4,gold)]:stand(x,z,c)
 lathe(stone,0,0,0,[(0,3.2),(.19,3.2),(.34,2.55),(.79,2.88),(.91,2.84)],24,True)
@@ -211,7 +216,9 @@ for i in range(3):
 finish('vila')
 def spiral(x,z,turns,beacon):
     h=13*turns
-    lathe(chalk,x,0,z,[(-.4,4),(h,4)],32,True)
+    # O último disco de ardósia fecha a torre. A tampa de cal fica só no colisor.
+    torre=loft([oval(0,y,0,4,4,32) for y in (-.4,h)])
+    mesh(chalk,torre,(x,0,z),g='solid',visiveis=[face for face in torre[1] if min(face)<32])
     for j in range(2*turns):
         y=j*6.5
         lathe(red if beacon else slate,x,y,z,[(0,4.055),(1.62,4.055)],32)
@@ -226,6 +233,7 @@ def spiral(x,z,turns,beacon):
             mesh(c,loft(rings),(x,0,z),R,solid(col))
         tread(3.91,7.55,y,.59,chalk if i%2 else 'c2c7d1',True)
         tread(7.52,7.67,y-.21,.28,copper,False)
+        tread(7.52,7.67,y-.21,.28,None,False)
         if i%3==0:beam(ink,(x+7.44*sin(a),y,z+7.44*cos(a)),(x+7.44*sin(a),y+1,z+7.44*cos(a)),.09)
         if i>1 and i<turns*52-2:
             beam(gold,(x+7.44*sin(a-.062),y+.84,z+7.44*cos(a-.062)),(x+7.44*sin(a+.062),y+1.09,z+7.44*cos(a+.062)),.068)
@@ -235,7 +243,7 @@ def spiral(x,z,turns,beacon):
         if i in [0,7]:continue
         post(x+3.75*sin(a),z+3.75*cos(a),5.1,h,.32)
     lathe(sea if beacon else jade,x,h+5,z,[(0,5.26),(.35,5.37),(.76,4.09),(3.6,1.36),(4.25,1.26),(6.5,.08)],16)
-    for dy,r in [(5,5.42),(8.6,1.42)]:lathe(gold,x,h+dy,z,[(0,r),(.19,r)],16)
+    for dy,r in [(4.985,5.42),(8.6,1.42)]:lathe(gold,x,h+dy,z,[(0,r),(.19,r)],16)
     if beacon:
         altar(x,z,h);gem(x,h+2.46,z,.86,'ffba33');hoop(gold,x,h+2.55,z,1.62,.105)
         box(oak,x-.1,12.73,z+8.7,4,.54,2.81,True)
@@ -258,18 +266,18 @@ def arch(x,z,w,h,y=0,c=chalk):
     for s in [-1,1]:post(x+s*w/2,z,h,y,.115*w)
     for i in range(13):
         a=(i-6)*pi/13;r=w*.5
-        box(c if i%2 else stone,x+r*sin(a),y+h+r*cos(a),z,.134*w,.162*w,.22*w,R=rz(-a))
+        box(c if i%2 else stone,x+r*sin(a),y+h+r*cos(a),z,.134*w,.162*w,.22*w+(.032 if i%2 else 0),R=rz(-a))
     box(None,x,y+h+w*.24,z,w,w*.34,1)
     gem(x,y+h+w*.6,z,.065*w,gold)
 def curtain(x,z,w,h,a=0):
     R=ry(a)
     def local(u,v,t):return vec([x,v,z])+R@[u,0,t]
     box(stone,x,h/2,z,w,h,2.45,True,R)
-    for y in [1,h-.52]:box(slate,x,y,z,w,.54,2.79,R=R)
+    for y in [1,h-.52]:box(slate,x,y,z,w+.034,.54,2.79,R=R)
     for i in range(int(w/3)):box(chalk,*local(-w/2+1.5+3*i,h+.72,0),1.8,1.44,2.6,R=R)
     for i in range(int(w/5)):
         u=-w/2+2.5+5*i
-        box('b6b7c5',*local(u,h*.46,0),1,h*.92,3.15,R=R)
+        box('b6b7c5',*local(u,h*.46-.01,0),1,h*.92+.02,3.15,R=R)
         for j in range(5):box(pick(palette),*local(u+rand(-1.9,1.9),rand(1.25,h-.75),1.235),rand(.67,1.48),.39,.051,R=R)
 spiral(0,0,2,True)
 for x in [-10,10]:torch(x,8)
@@ -349,7 +357,7 @@ def lintel(x,z,y=0,a=0):
         p=vec([x,y,z])+R@[s*3,0,0]
         lathe(red,*p,[(-.58,.52),(.54,.49),(5.9,.32),(6.38,.48)],10,True)
         lathe(gold,*p,[(.53,.52),(.8,.51)],10)
-    for h,w,c in [(4.69,8,red),(5.81,9,ink),(6.12,9.3,gold)]:box(c,x,y+h,z,w,.32,.64,R=R)
+    for h,w,c in [(4.69,8,red),(5.81,9,ink),(6.12,9.3,gold)]:box(c,x,y+h,z,w,.32,.67 if c==gold else .64,R=R)
     for s in [-1,1]:box(ink,*(vec([x,y+6.1,z])+R@[4.56*s,0,0]),1.72,.34,.75,R=R@rz(.37*s))
     gem(x,y+4.76,z,.39)
 lintel(0,9);altar(0,-4,0,1.8)
@@ -365,7 +373,14 @@ def guardian(x,z,h,a,broken=False,y=0):
         rings=[]
         for u,v,w,r,t in levels:
             rings.append([(u+sin(b)*r*(1+fold*cos(10*b)),v,w+cos(b)*t*(1+fold*cos(10*b))) for b in np.arange(n)*tau/n])
-        vs,fs=loft(rings);mesh(c,(vec(vs)*h,fs),origin,R)
+        # O leque a partir da borda invertia triângulos nas reentrâncias da saia.
+        vs,fs=loft(rings,cap=not fold)
+        if fold:
+            for base,sign in [(0,-1),(len(vs)-n,1)]:
+                centro=len(vs)
+                vs.append(np.mean(vs[base:base+n],axis=0))
+                fs.extend((centro,base+i,base+(i+sign)%n) for i in range(n))
+        mesh(c,(vec(vs)*h,fs),origin,R)
     def line(c,pts,rs,n=9):
         mesh(c,pathmesh([p(*pt) for pt in pts],vec(rs)*h,n=n,axis=(0,0,1)))
     sculpt('b9d3cf',[(0,0,0,.19,.14),(0,.035,0,.2,.15),(0,.18,0,.15,.115),(.01,.41,0,.099,.082),(.022,.53,0,.085,.073),(0,.66,.008,.119,.089),(0,.711,0,.135,.068),(0,.734,0,.044,.043),(0,.79,0,.039,.042)],40,.072)
@@ -407,7 +422,9 @@ for s in [-1,1]:
     box(None,s*18.55,-.43,0,35.1,.86,6.4)
     for j in range(54):
         x=s*(1.325+.65*j)
-        box(pick([honey,oak,'b37650']),x,-.14,0,.638,.28,rand(6.3,6.66))
+        c=pick([honey,oak,'b37650']);width=rand(6.3,6.66)
+        box(c,x,-.14,0,.638,.28,width)
+        if width>6.4:box(None,x,-.14,0,.638,.28,width)
     for e in [-1,1]:
         box(wood,s*18.55,-.54,2.75*e,35.1,.58,.45)
         for j in range(9):
@@ -472,11 +489,11 @@ for s in [-1,1]:
     for j in range(13):crag(s*rand(9,20),0,rand(5,11),rand(3,6),rand(8,19))
     box(None,s*14,5.5,9,18,11,12)
     for j in range(20):crag(6.22*s,0,14-1.8*j,2.23,7.6)
-    for j in range(10):crag(s*11,0,-21-j*2,2.43,8.8)
+    for j in range(10):crag(s*11,0,-21-j*2,2.43,8.84 if s==1 and j==8 else 8.8)
     box(ink,s*1.13,.22,-6,.18,.17,45)
 box(slate,0,4,-40,24,8,1.4,True)
 box(slate,0,8,-3,12,1.61,36,True);box(slate,0,8,-30,24,1.61,20,True)
-for i in range(24):crag(rand(-6,6),6.72,rand(8,13),rand(2,4),rand(4,10))
+for i in range(24):crag(rand(-6,6),6.76 if i==18 else 6.72,rand(8,13),rand(2,4),rand(4,10))
 for j in range(38):box(wood,0,.085,16-j*1.2,3.15,.17,.34)
 for z in range(-20,16,5):
     for s in [-1,1]:box(wood,s*3.84,3.38,z,.49,6.76,.54,True)
@@ -487,7 +504,9 @@ for z in [6,-14]:
         for e in [-1,1]:lathe(ink,s*1.14,.59,z+e*.95,[(-.16,.38),(.16,.38)],10,R=rz(pi/2))
         box(ink,0,1.52+s*.36,z,2.51,.18,2.8)
 for x,z in [(-7,-28),(7,-33),(-5,-37),(3,-7)]:
-    for i in range(9):gem(x+rand(-1,1),1.11,z+rand(-1,1),rand(.24,1.25),pick([glass,'88acff','a97bfe']))
+    for i in range(9):
+        p=(x+rand(-1,1),1.11,z+rand(-1,1));r=rand(.24,1.25)
+        gem(*p,r,pick([glass,'88acff','a97bfe']),ry(i*.137))
 box(wood,0,2.65,-39,5.21,5.3,.54,True)
 for s in [-1,1]:box(oak,0,2.63,-38.65,6.7,.43,.24,R=rz(s*.78))
 finish('mina')
@@ -525,7 +544,7 @@ def foliage(x,y,z,r,c):
         rings.append([(x+r*t*sin(a)*rand(.83,1.13),y+r*(h+rand(-.12,.12)),z+r*t*cos(a)*rand(.86,1.1)) for a in np.arange(10)*tau/10])
     mesh(c,loft(rings))
 for j in range(3):
-    mesh(['59374a','774151','8c5352'][j],loft([oval(1.8*sin(h*.24+j*2),h,1.7*cos(h*.24+j*2),r,r,12)for h,r in [(-1,4.66),(4,3.16),(8,2.47),(14,2.16),(18,2.35),(26,1.58),(33,.52)]]))
+    mesh(['59374a','774151','8c5352'][j],loft([oval(1.8*sin(h*.24+j*2),h,1.7*cos(h*.24+j*2),r,r,12)for h,r in [(-1-.02*j,4.66),(4,3.16),(8,2.47),(14,2.16),(18,2.35),(26,1.58),(33,.52)]]))
 lathe(None,0,0,0,[(0,5.21),(6,4.1),(18,3.74),(29,2)],14)
 for i in range(19):
     a=tau*i/19;h=rand(13,23);r=rand(12,22)
@@ -534,6 +553,9 @@ for i in range(19):
     mesh(pick([wood,'855058','633847']),pathmesh(pts,[2,1.58,1.02,.38],n=9,axis=(cos(a),0,-sin(a))))
     for k in range(6):
         x,y,z=branch(r+rand(-4,4),h+rand(9,14),rand(-.31,.15))
+        # Desencontrar as cristas que se tangenciavam entre ramos vizinhos.
+        if (i,k)==(4,2):y-=.033
+        if (i,k) in {(16,0),(18,0),(18,2)}:y+=.036
         foliage(x,y,z,rand(3.8,7.6),pick(['982d59','ce4262','ef657a','ff9486','ffb999']) if k<4 else 'ff9797')
     if i%2==0:
         x,y,z=pts[-1];beam(gold,(x,y,z),(x,y-7,z),.038);gem(x,y-7,z,.48)
@@ -546,7 +568,9 @@ for i in range(19):
             b=k*tau/4+i
             u=x+cos(b)*.53;v=y-k*.25;w=z+sin(b)*.53
             lathe(['f57178','ff9694','ffbbb1','ffdee0'][k],u,v,w,[(-.55,.16),(-.12,.79),(.28,.62),(.56,.18)],6,ratio=.81)
-for i in range(16):foliage(rand(-8,8),rand(33,39),rand(-8,8),rand(5,9),pick(['ff998b','fe7473','ffb796']))
+for i in range(16):
+    altura={12:.036,14:-.023,15:-.015}.get(i,0)
+    foliage(rand(-8,8),rand(33,39)+altura,rand(-8,8),rand(5,9),pick(['ff998b','fe7473','ffb796']))
 for i in range(9):
     a=(i+.5)*tau/9;R=ry(a)
     for j in range(16):
@@ -592,8 +616,8 @@ for i in range(4):
     R=rz(i*pi/2)
     def wing(c,x,y,w,h,d=.14):box(c,*(R@[x,y,0]+pivot),w,h,d,R=R,g='Pas')
     wing(wood,0,4.41,.27,9,.33);wing(ivory,.98,5.67,1.81,6.17)
-    wing(red,.98,8.22,1.81,.81,.17);wing(oak,1.91,5.67,.17,6.41,.22)
-    for j in range(8):wing(honey,.93,2.64+j*.86,2.22,.108,.26)
+    wing(red,.98,8.22,1.84,.81,.17);wing(oak,1.91,5.67,.17,6.41,.22)
+    for j in range(8):wing(honey,.93,2.62+j*.86,2.22,.108,.26)
 lathe(gold,*pivot,[(-.43,.87),(.4,.87),(.72,.41)],12,R=rx(pi/2),g='Pas')
 house(-17,-10,tile,True,.3)
 for s in [-1,1]:

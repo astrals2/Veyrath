@@ -26,6 +26,7 @@ const MIXAMO = {
   LeftUpLeg: 'leftUpperLeg', LeftLeg: 'leftLowerLeg', LeftFoot: 'leftFoot', LeftToeBase: 'leftToes',
   RightUpLeg: 'rightUpperLeg', RightLeg: 'rightLowerLeg', RightFoot: 'rightFoot', RightToeBase: 'rightToes',
 };
+const SWIM_STROKES = [{ phase: 0, hand: 'L' }, { phase: 0.5, hand: 'R' }];
 const firstOf = (spec, has) => (spec ? spec.split('|').find(has) || null : null);
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
@@ -143,8 +144,10 @@ export async function buildModelHero(hero, feel) {
   return { root, bones, height, hipHeight: hipsHeight, vrm, animator: anim, isModel: true, swimDepth: opt(hero.model.swimDepth, height * 0.62) };
 }
 
-const LOOP_ROLES = ['idle', 'walk', 'run', 'sprint', 'fall', 'swimIdle', 'swim'];
-const ONESHOT = ['jump', 'land', 'dash', 'idleVariant'];
+const LOOP_ROLES = ['idle', 'walk', 'run', 'sprint', 'fall', 'air', 'swimIdle', 'swim', 'swimSprint', 'glide', 'climbIdle', 'climb', 'helm'];
+const ATTACK_ROLES = ['attack1', 'attack2', 'attack3'];
+const EXTRA_SHOTS = ['mantle', 'leap'];
+const ONESHOT = ['jump', 'land', 'dash', 'idleVariant', ...EXTRA_SHOTS, ...ATTACK_ROLES];
 
 class LocomotionAnimator {
   constructor({ hero, feel, vrm, gltf, holder, target, height, hipsHeight }) {
@@ -157,10 +160,18 @@ class LocomotionAnimator {
     this.roles = {};      // role -> { action, src, stride, speed, duration }
     this.weights = {};    // role -> current weight
     this.phase = 0;
+    this.swimPhase = 0;     // strokes keep their own cadence, apart from the running steps
+    this.strokePulse = 0;
+    this.airU = 0;
+    this.onStroke = null;   // (hand 'L'|'R', world position)
     this.onStep = null;
-    this.lastHalf = 0;
+    this.feet = ['L', 'R'].map((side) => ({ side, y: 0, top: 0, down: false }));
     this.time = 0;
     this.jumpT = 99; this.landT = 99; this.dashT = 99; this.varT = 99;
+    this.attackT = 99; this.attackRole = null;
+    this.move = null;        // { name, t }: full-body sword clip, driven by the weapon
+    this.shotT = { mantle: 99, leap: 99 };
+    this.climbPhase = 0;
     this.idleTimer = 8;
     this.lean = 0;
     this.pitch = 0;
@@ -205,18 +216,20 @@ class LocomotionAnimator {
       return {
         action, src: s, stride: typeof spec.stride === 'number' ? spec.stride : null, autoStride: typeof spec.stride !== 'number',
         speed: opt(spec.speed, 1), duration: t1 - t0, t0, phaseOffset: opt(spec.phaseOffset, 0),
-        blendIn: spec.blendIn, blendOut: spec.blendOut,
+        blendIn: spec.blendIn, blendOut: spec.blendOut, apex: opt(spec.apex, 0.5),
+        cadence: Array.isArray(spec.cadence) ? spec.cadence : [0.2, 1], strokes: spec.strokes || null,
       };
     };
-    for (const role of [...LOOP_ROLES, 'jump', 'land', 'dash']) this.roles[role] = mk(clips[role]);
+    this.mk = mk;
+    for (const role of [...LOOP_ROLES, 'jump', 'land', 'dash', ...EXTRA_SHOTS, ...ATTACK_ROLES]) this.roles[role] = mk(clips[role]);
     this.variants = (clips.idleVariants || []).map(mk).filter(Boolean);
-    for (const r of ['jump', 'land', 'dash']) {
+    for (const r of ['jump', 'land', 'dash', ...EXTRA_SHOTS, ...ATTACK_ROLES]) {
       const R = this.roles[r];
       if (R) { R.action.setLoop(THREE.LoopOnce, 1); R.action.clampWhenFinished = true; }
     }
     for (const v of this.variants) { v.action.setLoop(THREE.LoopOnce, 1); v.action.clampWhenFinished = true; }
     // fallbacks for missing roles
-    const fb = { walk: 'run', sprint: 'run', fall: 'idle', swim: 'run', swimIdle: 'idle', run: 'idle' };
+    const fb = { walk: 'run', sprint: 'run', fall: 'idle', swim: 'run', swimIdle: 'idle', run: 'idle', swimSprint: 'swim', glide: 'fall', climb: 'idle', climbIdle: 'idle', helm: 'idle' };
     for (const [r, alt] of Object.entries(fb)) if (!this.roles[r] && this.roles[alt]) this.roles[r] = { ...this.roles[alt], alias: true };
     for (const r of Object.keys(this.roles)) this.weights[r] = r === 'idle' ? 1 : 0;
     this.prepareRetarget();
@@ -299,11 +312,31 @@ class LocomotionAnimator {
     }
   }
 
+  /** Full-body clips of sword moves (weapon.json `clip`). Returns the names that loaded. */
+  addMoveClips(moves) {
+    const done = new Set();
+    for (const [name, m] of Object.entries(moves)) {
+      const info = m.clip && this.mk({ speed: 1, ...m.clip });
+      if (!info) continue;
+      info.action.setLoop(THREE.LoopOnce, 1); info.action.clampWhenFinished = true;
+      this.roles[`move:${name}`] = info;
+      this.weights[`move:${name}`] = 0;
+      done.add(name);
+    }
+    return done;
+  }
+  shot(role) { if (this.roles[role]) { this.shotT[role] = 0; this.start(role); } }
+
   start(role) {
     const R = this.roles[role];
     if (!R) return;
     R.action.reset().play();
     R.action.time = R.t0;
+  }
+  /** Sword swing `i` (0..2) of the combo; optional clips attack1..attack3 (SCHEMA §24). */
+  attack(i) {
+    const role = this.roles[ATTACK_ROLES[i]] ? ATTACK_ROLES[i] : ATTACK_ROLES[0];
+    if (this.roles[role]) { this.attackRole = role; this.attackT = 0; this.start(role); }
   }
   land(impact) { if (this.roles.land) { this.landT = 0; this.landImpact = impact; this.start('land'); } }
   jump() { if (this.roles.jump) { this.jumpT = 0; this.start('jump'); } }
@@ -314,13 +347,25 @@ class LocomotionAnimator {
     for (const r of Object.keys(this.roles)) T[r] = 0;
     const R = this.roles;
     const dur = (r) => (R[r] ? R[r].duration / R[r].speed : 0);
+    if (this.move && R[`move:${this.move.name}`]) { T[`move:${this.move.name}`] = 1; return T; }
+    if (s.boating) { T.helm = 1; return T; }
+    if (R.mantle && this.shotT.mantle < dur('mantle') * 0.85) { T.mantle = 1; return T; }
+    if (s.climbing) {
+      const k = clamp(s.climbSpeed / 0.6, 0, 1);
+      T.climb = k; T.climbIdle = 1 - k; return T;
+    }
+    if (s.gliding) { T.glide = 1; return T; }
+    if (R.leap && !s.grounded && !s.swimming && this.shotT.leap < dur('leap') * 0.9) { T.leap = 1; return T; }
     if (s.swimming) {
       const k = clamp(s.speed / Math.max(0.3, opt(this.M.swimSpeed, 2.5) * 0.6), 0, 1);
-      T.swim = k; T.swimIdle = 1 - k;
+      this.swimFast = damp(this.swimFast || 0, s.swimSprinting ? 1 : 0, 4, this.dt);
+      const q = R.swimSprint && !R.swimSprint.alias ? this.swimFast : 0;
+      T.swim = k * (1 - q); T.swimSprint = k * q; T.swimIdle = 1 - k;
     } else if (s.dashing && R.dash && this.dashT < dur('dash')) {
       T.dash = 1;
     } else if (!s.grounded) {
-      if (R.jump && this.jumpT < dur('jump') * 0.9 && s.vy > -2) T.jump = 1;
+      if (R.air) T.air = 1;
+      else if (R.jump && this.jumpT < dur('jump') * 0.9 && s.vy > -2) T.jump = 1;
       else T.fall = 1;
     } else {
       const walk = opt(this.M.walkSpeed, 2), run = opt(this.M.runSpeed, 5), sprint = opt(this.M.sprintSpeed, 8);
@@ -335,12 +380,21 @@ class LocomotionAnimator {
         T.land = w;
       }
     }
+    const swing = this.attackRole && R[this.attackRole];
+    if (swing && !s.swimming && !s.dashing && this.attackT < dur(this.attackRole) * 0.85) {
+      for (const r of Object.keys(T)) T[r] = 0;
+      T[this.attackRole] = 1;
+    }
     return T;
   }
 
   update(dt, s) {
+    this.dt = dt;
     this.time += dt;
-    this.jumpT += dt; this.landT += dt; this.dashT += dt; this.varT += dt;
+    this.jumpT += dt; this.landT += dt; this.dashT += dt; this.varT += dt; this.attackT += dt;
+    this.shotT.mantle += dt; this.shotT.leap += dt;
+    if (s.mantled) this.shot('mantle');
+    if (s.leapt) this.shot('leap');
     if (s.jumped) this.jump();
     if (s.dashStarted) this.dash();
     const T = this.targetWeights(s);
@@ -367,7 +421,8 @@ class LocomotionAnimator {
     for (const r of Object.keys(T)) {
       const info = this.roles[r];
       const cur = this.weights[r] || 0;
-      const t = cur < T[r] ? info?.blendIn ?? (ONESHOT.includes(r) ? 0.08 : null) : info?.blendOut ?? (ONESHOT.includes(r) ? 0.15 : null);
+      const shot = ONESHOT.includes(r) || r.startsWith('move:');
+      const t = cur < T[r] ? info?.blendIn ?? (shot ? 0.07 : null) : info?.blendOut ?? (shot ? 0.15 : null);
       const rr = t !== null && t !== undefined ? 2.2 / Math.max(0.02, t) : rate;
       this.weights[r] = damp(cur, T[r], rr, dt);
       sum += this.weights[r];
@@ -376,14 +431,21 @@ class LocomotionAnimator {
     // shared locomotion phase: distance / blended stride
     const R = this.roles;
     let stride = 0, sw = 0;
-    for (const r of ['walk', 'run', 'sprint', 'swim']) if (R[r] && this.weights[r] > 0.001) { stride += R[r].stride * this.weights[r]; sw += this.weights[r]; }
+    for (const r of ['walk', 'run', 'sprint']) if (R[r] && this.weights[r] > 0.001) { stride += R[r].stride * this.weights[r]; sw += this.weights[r]; }
     stride = sw > 0 ? stride / sw : 2;
-    const prev = this.phase;
     this.phase = (this.phase + (s.speed * dt) / Math.max(0.3, stride)) % 1;
-    const half = Math.floor(this.phase * 2);
-    if (half !== this.lastHalf && sw > 0.3 && s.speed > 0.3 && this.onStep) this.onStep(half ? 'R' : 'L');
-    this.lastHalf = half;
+    this.advanceSwim(dt, s);
+    // whole-jump clip: posed by the vertical speed, so rise, apex and fall always match the actual flight
+    if (R.air) {
+      const v0 = Math.sqrt(2 * opt(this.M.gravity, 24) * opt(this.M.jumpHeight, 1.3)), ax = R.air.apex;
+      const u = s.vy > 0 ? ax * (1 - clamp(s.vy / v0, 0, 1)) : ax + (1 - ax) * clamp(-s.vy / (v0 * 1.25), 0, 1);
+      if (s.jumped) this.airU = 0;
+      else if (s.grounded) this.airU = Math.max(0, u * 0.6);
+      else this.airU = damp(this.airU, u, 18, dt);
+    }
 
+    const climb = R.climb;
+    if (climb && !climb.alias && s.climbing) this.climbPhase = (this.climbPhase + (s.climbSpeed * dt) / Math.max(0.3, climb.stride || 1.2)) % 1;
     // apply weights (aliases share an action: sum them)
     const actionW = new Map();
     for (const [r, info] of Object.entries(R)) {
@@ -392,14 +454,26 @@ class LocomotionAnimator {
     }
     for (const [action, w] of actionW) action.setEffectiveWeight(w);
     if (this.curVariant) this.curVariant.action.setEffectiveWeight(varW / Math.max(sum, 1e-4));
-    for (const r of ['walk', 'run', 'sprint', 'swim']) {
+    for (const r of ['swim', 'swimSprint']) {
+      const info = R[r];
+      if (!info || (r === 'swimSprint' && info.alias)) continue;
+      info.action.timeScale = 0;
+      info.action.time = info.t0 + ((this.swimPhase + info.phaseOffset) % 1) * info.duration;
+    }
+    if (R.air) { R.air.action.timeScale = 0; R.air.action.time = R.air.t0 + Math.min(0.9999, this.airU) * R.air.duration; }
+    for (const r of ['walk', 'run', 'sprint']) {
       const info = R[r];
       if (!info) continue;
       info.action.timeScale = 0;
       info.action.time = info.t0 + ((this.phase + info.phaseOffset) % 1) * info.duration;
     }
     for (const r of ['idle', 'fall', 'swimIdle']) if (R[r]) R[r].action.timeScale = R[r].speed;
-    for (const r of ['jump', 'land', 'dash']) {
+    if (climb && !climb.alias) { climb.action.timeScale = 0; climb.action.time = climb.t0 + this.climbPhase * climb.duration; }
+    if (this.move) {
+      const info = R[`move:${this.move.name}`];
+      if (info) { info.action.timeScale = 0; info.action.time = info.t0 + Math.min(info.duration * 0.999, this.move.t * info.speed); }
+    }
+    for (const r of ['jump', 'land', 'dash', ...EXTRA_SHOTS, ...ATTACK_ROLES]) {
       const info = R[r];
       if (!info) continue;
       info.action.timeScale = info.speed;
@@ -429,7 +503,7 @@ class LocomotionAnimator {
     this.pitch = damp(this.pitch, clamp(pitchT, -0.5, 0.6), s.dashing ? 16 : 7, dt);
     const spine = this.target.spine || this.target.hips;
     const chest = this.target.chest || null;
-    if (spine && !this.direct) {
+    if (spine && !this.direct && !this.move && !s.climbing) {
       spine.quaternion.multiply(_q.setFromAxisAngle(_v.set(0, 0, 1), this.lean));
       spine.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), this.pitch * (chest ? 0.6 : 1)));
       if (chest) chest.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), this.pitch * 0.4));
@@ -449,11 +523,64 @@ class LocomotionAnimator {
       if (head) head.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 1, 0), this.headYaw * (neck ? 0.6 : 1)));
     }
 
+    this.overlay?.(dt, s); // equipped weapon poses arms, torso and legs on top
     this.updateBlink(dt);
     if (this.vrm) {
       this.applyWind(s.wind);
       this.vrm.update(dt);
     }
+    this.stepContacts(s, sw);
+  }
+
+  /** Steps fire when a foot really reaches the ground: it came down from a swing, stopped descending and is the
+   *  lower of the two (the swinging foot dips as well). */
+  stepContacts(s, w) {
+    const walking = s.grounded && !s.swimming && w > 0.3 && s.speed > 0.3;
+    const [fl, fr] = this.feet;
+    for (const f of this.feet) {
+      const other = f === fl ? fr : fl;
+      const name = f.side === 'L' ? 'leftFoot' : 'rightFoot';
+      const node = this.vrm ? this.vrm.humanoid.getRawBoneNode(name) : this.target[name];
+      if (!node) continue;
+      const y = node.getWorldPosition(_v).y - this.holder.getWorldPosition(_v2).y;
+      if (y > f.y) {
+        if (f.down && f.top - f.y > 0.06) { f.top = y; if (walking && f.y < other.y && this.onStep) this.onStep(f.side); }
+        f.down = false;
+        f.top = Math.max(f.top, y);
+      } else if (y < f.y) { if (!f.down) f.top = f.y; f.down = true; }
+      f.y = y;
+    }
+  }
+
+  /** Stroke phase (cadence limited), hand entries and the push of each pull. */
+  advanceSwim(dt, s) {
+    const R = this.roles, w = (this.weights.swim || 0) + (this.weights.swimSprint || 0);
+    if (w < 0.01 || !R.swim) { this.strokePulse = 0; return; }
+    const info = (this.weights.swimSprint || 0) > (this.weights.swim || 0) && !R.swimSprint.alias ? R.swimSprint : R.swim;
+    const stride = Math.max(0.3, info.stride || 2);
+    const rate = clamp(s.speed / stride, info.cadence[0], info.cadence[1]) * (s.speed > 0.15 ? 1 : 0.3);
+    const prev = this.swimPhase;
+    this.swimPhase = (prev + rate * dt) % 1;
+    if (!s.swimming) return;
+    const list = info.strokes || SWIM_STROKES;
+    let pull = 0;
+    for (const st of list) {
+      const p = (((st.phase - info.phaseOffset) % 1) + 1) % 1;
+      // strongest push about a quarter cycle after the hand enters
+      const since = (((this.swimPhase - p) % 1) + 1) % 1;
+      pull = Math.max(pull, Math.exp(-(((since - 0.22) / 0.13) ** 2)));
+      const crossed = prev <= this.swimPhase ? prev < p && p <= this.swimPhase : p > prev || p <= this.swimPhase;
+      if (crossed && w > 0.5 && this.onStroke) {
+        const hand = this.handNode(st.hand);
+        this.onStroke(st.hand, hand ? hand.getWorldPosition(_v) : null);
+      }
+    }
+    this.strokePulse = (pull * 2 - 0.8) * clamp(w, 0, 1);
+  }
+
+  handNode(side) {
+    const h = side === 'L' ? 'leftHand' : 'rightHand';
+    return (this.vrm ? this.vrm.humanoid.getRawBoneNode(h) : this.target[h]) || null;
   }
 
   /**
@@ -488,11 +615,21 @@ class LocomotionAnimator {
     this.pSwim = damp(this.pSwim || 0, s.swimming ? 1 : 0, 6, dt);
     if (this.pSwim > 0.001) {
       const lift = deg(opt(AN.swimHeadLift, 28)) * this.pSwim;
+      // body roll of the crawl, led by the arm that is reaching
+      const roll = deg(opt(AN.swimRoll, 0)) * this.pSwim * Math.sin(this.swimPhase * Math.PI * 2) * clamp(s.speed, 0, 1);
+      if (roll && T.spine) T.spine.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 1, 0), roll));
       // whole body slightly feet-down (head and shoulders ride above the surface)
       if (T.hips) T.hips.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -deg(opt(AN.swimBodyTilt, 12)) * this.pSwim));
       if (T.chest) T.chest.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -lift * 0.3));
       if (T.neck) T.neck.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -lift * 0.35));
       if (T.head) T.head.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -lift * 0.35));
+    }
+
+    // arms held clear of the outfit (hero.model.armOut)
+    const out = deg(opt(this.hero.model?.armOut, 0));
+    if (out && !this.move && !s.climbing && !s.gliding) {
+      T.leftUpperArm?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), out));
+      T.rightUpperArm?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), -out));
     }
 
     // running: counter-twist from the feet (left foot ahead -> right shoulder ahead)

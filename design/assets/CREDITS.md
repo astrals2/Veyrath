@@ -7,6 +7,7 @@ A base Victoria Rubin traz `licenseName = CC0` no bloco VRM original. Iara tem n
 Arquivo | URL de origem ou fonte local | Autor | Licença | Bytes
 ---|---|---|---|---:
 `anims/iara.glb` | https://quaternius.com/packs/universalanimationlibrary.html | Quaternius | CC0 1.0 | 263504
+`anims/mare.glb` | [Fonte local](../blender/mare.py) | Codex · GameNew, rig de Iara (base pixiv CC0) | Clipes próprios (§10) | 163084
 `characters/iara.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio, adaptação por Codex | CC0 1.0 | 11353444
 `props/bell.glb` | https://quaternius.com/packs/stylizednaturemegakit.html | Quaternius | CC0 1.0 | 369036
 `props/berryBush.glb` | https://quaternius.com/packs/stylizednaturemegakit.html | Quaternius | CC0 1.0 | 284596
@@ -63,26 +64,27 @@ Arquivo | URL de origem ou fonte local | Autor | Licença | Bytes
 `sfx/water_loop.ogg` | https://opengameart.org/content/park-ambiences | Thimras | CC0 1.0 | 339777
 `sfx/wind_loop.ogg` | https://opengameart.org/content/park-ambiences | Thimras | CC0 1.0 | 234528
 `structures/arco.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 30680
-`structures/arena.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 1511436
-`structures/bando.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 588268
-`structures/cais.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 511828
-`structures/castelo.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 1973164
+`structures/arena.glb` | [Atlas](../blender/atlas.py) e [pisos](../blender/pisos.py) | Codex · GameNew | Criação própria (§10) | 2363440
+`structures/bando.glb` | [Atlas](../blender/atlas.py) e [pisos](../blender/pisos.py) | Codex · GameNew | Criação própria (§10) | 961560
+`structures/cais.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 540960
+`structures/castelo.glb` | [Atlas](../blender/atlas.py) e [pisos](../blender/pisos.py) | Codex · GameNew | Criação própria (§10) | 2500112
 `structures/cume.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 150688
-`structures/farol.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 809888
-`structures/flor.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 4239292
-`structures/mae.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 503468
-`structures/mina.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 980168
-`structures/moinho.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 3331232
-`structures/orbe.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 698816
-`structures/ponte.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 395232
-`structures/templo.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 790680
-`structures/vigias.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 1248576
-`structures/vila.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 3029196
-`structures/waypoint.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 48900
+`structures/farol.glb` | [Atlas](../blender/atlas.py) e [pisos](../blender/pisos.py) | Codex · GameNew | Criação própria (§10) | 1143236
+`structures/flor.glb` | [Atlas](../blender/atlas.py) e [pisos](../blender/pisos.py) | Codex · GameNew | Criação própria (§10) | 4558264
+`structures/mae.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 503768
+`structures/mina.glb` | [Atlas](../blender/atlas.py) e [pisos](../blender/pisos.py) | Codex · GameNew | Criação própria (§10) | 1091764
+`structures/moinho.glb` | [Atlas](../blender/atlas.py) e [pisos](../blender/pisos.py) | Codex · GameNew | Criação própria (§10) | 3376372
+`structures/orbe.glb` | [Atlas](../blender/atlas.py) e [pisos](../blender/pisos.py) | Codex · GameNew | Criação própria (§10) | 829340
+`structures/ponte.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 432736
+`structures/templo.glb` | [Fonte local](../blender/atlas.py) | Codex · GameNew | Criação própria (§10) | 828708
+`structures/vigias.glb` | [Atlas](../blender/atlas.py) e [pisos](../blender/pisos.py) | Codex · GameNew | Criação própria (§10) | 1257408
+`structures/vila.glb` | [Atlas](../blender/atlas.py) e [pisos](../blender/pisos.py) | Codex · GameNew | Criação própria (§10) | 3499204
+`structures/waypoint.glb` | [Astrolábio](../blender/astrolabio.py) | Codex · GameNew | Criação própria (§10) | 2414548
 `textures/dirt_albedo.jpg` | https://polyhaven.com/a/dirt_floor | eye-candy.xyz | CC0 1.0 | 303372
 `textures/dirt_normal.jpg` | https://polyhaven.com/a/dirt_floor | eye-candy.xyz | CC0 1.0 | 265346
 `textures/grass_albedo.jpg` | https://polyhaven.com/a/grass_ground | Charlotte Baglioni | CC0 1.0 | 234596
 `textures/grass_normal.jpg` | https://polyhaven.com/a/grass_ground | Charlotte Baglioni | CC0 1.0 | 334239
+`textures/marulho_n.png` | Criação local no Blender 5.3, sem URL externa | Codex | Original do projeto | 342901
 `textures/rock_albedo.jpg` | https://polyhaven.com/a/rock_face_03 | Dario Barresi e Rico Cilliers | CC0 1.0 | 310243
 `textures/rock_normal.jpg` | https://polyhaven.com/a/rock_face_03 | Dario Barresi e Rico Cilliers | CC0 1.0 | 347990
 `textures/sand_albedo.jpg` | https://polyhaven.com/a/sand_01 | Rob Tuytel | CC0 1.0 | 225491
@@ -106,3 +108,5 @@ Arquivo | URL de origem ou fonte local | Autor | Licença | Bytes
 `ui/icons/viewpoint.svg` | [Fonte local](./ui/icons/viewpoint.svg) | Codex · GameNew | Criação própria (§10) | 366
 `ui/icons/village.svg` | [Fonte local](./ui/icons/village.svg) | Codex · GameNew | Criação própria (§10) | 330
 `ui/icons/waypoint.svg` | [Fonte local](./ui/icons/waypoint.svg) | Codex · GameNew | Criação própria (§10) | 303
+
+| weapons/nichirin.glb | arquivo do usuário `Nichirin.glb` ("Nichirin Studio"), malha reduzida; bainha modelada em `design/blender/nichirin.py` | usuário | desenho inspirado em obra de terceiros (Demon Slayer): uso pessoal; trocar antes de publicar | 1,9 MB |

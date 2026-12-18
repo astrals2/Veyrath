@@ -8,16 +8,20 @@ export const ACTIONS = [
   { id: 'left', name: 'Andar para a esquerda', keys: ['KeyA', 'ArrowLeft'] },
   { id: 'right', name: 'Andar para a direita', keys: ['KeyD', 'ArrowRight'] },
   { id: 'jump', name: 'Pular', keys: ['Space'] },
-  { id: 'sprint', name: 'Dash (toque) / Correr (segurar)', keys: ['ShiftLeft', 'Mouse2'] },
+  { id: 'sprint', name: 'Dash (toque) / Correr (segurar)', keys: ['ShiftLeft'] },
   { id: 'walk', name: 'Alternar andar / correr', keys: ['KeyC'] },
-  { id: 'interact', name: 'Interagir', keys: ['KeyF'] },
+  { id: 'interact', name: 'Interagir', keys: ['KeyF', 'KeyE'] },
+  { id: 'attack', name: 'Atacar (segurar: golpe carregado)', keys: ['Mouse0'] },
+  { id: 'block', name: 'Defender / desviar', keys: ['Mouse2', 'KeyQ'] },
+  { id: 'potion', name: 'Usar poção', keys: ['KeyR'] },
+  { id: 'quests', name: 'Diário de missões', keys: ['KeyJ'] },
   { id: 'map', name: 'Mapa', keys: ['KeyM'] },
   { id: 'cursor', name: 'Liberar o cursor', keys: ['AltLeft'] },
   { id: 'hints', name: 'Mostrar/ocultar dicas', keys: ['KeyH'] },
 ];
 // standard-mapping gamepad buttons per action
-const PAD = { jump: [0], sprint: [1, 5], interact: [2], map: [8], walk: [10], menu: [9] };
-const STORE = 'gn.bindings.v1';
+const PAD = { jump: [0], sprint: [1, 5], interact: [2], attack: [7, 3], block: [6], potion: [4], quests: [12], map: [8], walk: [10], menu: [9] };
+const STORE = 'gn.bindings.v2'; // v2: right mouse blocks instead of dashing
 
 const NAMES = {
   Space: 'Espaço', ShiftLeft: 'Shift', ShiftRight: 'Shift D', ControlLeft: 'Ctrl', ControlRight: 'Ctrl D', AltLeft: 'Alt',

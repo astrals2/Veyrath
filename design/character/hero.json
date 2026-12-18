@@ -1,11 +1,31 @@
 {
   "name": "Iara, cartógrafa da aurora",
   "model": {
-    "file": "assets/characters/iara.vrm", "rotation": 0, "scale": 1, "castShadow": true, "swimDepth": 0.97
+    "file": "assets/characters/iara.vrm", "rotation": 0, "scale": 1, "castShadow": true, "swimDepth": 1.075, "armOut": 12
   },
   "animations": {
     "sources": [{
       "file": "assets/anims/iara.glb", "rig": "custom",
+      "boneMap": {
+        "pelvis": "hips", "spine_01": "spine", "spine_02": "chest", "spine_03": "upperChest",
+        "neck_01": "neck", "Head": "head",
+        "clavicle_l": "leftShoulder", "upperarm_l": "leftUpperArm", "lowerarm_l": "leftLowerArm", "hand_l": "leftHand",
+        "clavicle_r": "rightShoulder", "upperarm_r": "rightUpperArm", "lowerarm_r": "rightLowerArm", "hand_r": "rightHand",
+        "thigh_l": "leftUpperLeg", "calf_l": "leftLowerLeg", "foot_l": "leftFoot", "ball_l": "leftToes",
+        "thigh_r": "rightUpperLeg", "calf_r": "rightLowerLeg", "foot_r": "rightFoot", "ball_r": "rightToes"
+      }
+    }, {
+      "file": "assets/anims/mare.glb", "rig": "custom",
+      "boneMap": {
+        "pelvis": "hips", "spine_01": "spine", "spine_02": "chest", "spine_03": "upperChest",
+        "neck_01": "neck", "Head": "head",
+        "clavicle_l": "leftShoulder", "upperarm_l": "leftUpperArm", "lowerarm_l": "leftLowerArm", "hand_l": "leftHand",
+        "clavicle_r": "rightShoulder", "upperarm_r": "rightUpperArm", "lowerarm_r": "rightLowerArm", "hand_r": "rightHand",
+        "thigh_l": "leftUpperLeg", "calf_l": "leftLowerLeg", "foot_l": "leftFoot", "ball_l": "leftToes",
+        "thigh_r": "rightUpperLeg", "calf_r": "rightLowerLeg", "foot_r": "rightFoot", "ball_r": "rightToes"
+      }
+    }, {
+      "file": "assets/anims/espada.glb", "rig": "custom",
       "boneMap": {
         "pelvis": "hips", "spine_01": "spine", "spine_02": "chest", "spine_03": "upperChest",
         "neck_01": "neck", "Head": "head",
@@ -22,10 +42,20 @@
       "sprint": { "source": 0, "clip": "Sprint_Loop", "stride": "auto" },
       "jump": { "source": 0, "clip": "Jump_Start", "range": [0.3, 1.33], "speed": 2.4 },
       "fall": { "source": 0, "clip": "Jump_Loop" },
-      "land": { "source": 0, "clip": "Jump_Land", "speed": 3.8 },
+      "air": { "source": 1, "clip": "Salto", "apex": 0.48, "blendIn": 0.068, "blendOut": 0.064 },
+      "land": { "source": 1, "clip": "Pouso", "blendIn": 0.044, "blendOut": 0.12 },
       "dash": { "source": 0, "clip": "Sprint_Loop", "range": [0.035, 0.395], "speed": 1.24, "blendIn": 0.045, "blendOut": 0.115 },
-      "swimIdle": { "source": 0, "clip": "Swim_Idle_Loop" },
-      "swim": { "source": 0, "clip": "Swim_Fwd_Loop", "stride": "auto" }
+      "swimIdle": { "source": 1, "clip": "Boiar", "blendIn": 0.31, "blendOut": 0.29 },
+      "swim": {
+        "source": 1, "clip": "Crawl", "stride": 2.88, "cadence": [0.45, 0.6],
+        "strokes": [{ "phase": 0.007, "hand": "L" }, { "phase": 0.51, "hand": "R" }],
+        "blendIn": 0.27, "blendOut": 0.28
+      },
+      "swimSprint": {
+        "source": 1, "clip": "Corrente", "stride": 2.97, "cadence": [0.59, 0.82],
+        "strokes": [{ "phase": 0.993, "hand": "L" }, { "phase": 0.498, "hand": "R" }],
+        "blendIn": 0.21, "blendOut": 0.23
+      }
     },
     "crossfade": 0.115
   },

@@ -12,6 +12,8 @@ import { StaticCollision } from './world/collision.js';
 import { Locations } from './world/locations.js';
 import { Wind } from './world/wind.js';
 import { Waves } from './world/waves.js';
+import { WaterField } from './world/waterField.js';
+import { SandField } from './world/sandField.js';
 import { buildCharacter } from './character/builder.js';
 import { buildModelHero } from './character/modelHero.js';
 import { Chains } from './character/chains.js';
@@ -20,11 +22,19 @@ import { Input } from './core/input.js';
 import { OrbitCamera } from './player/camera.js';
 import { PlayerController } from './player/controller.js';
 import { VFX } from './vfx/particles.js';
+import { SplashCrown } from './vfx/splashCrown.js';
 import { Afterimages } from './vfx/afterimage.js';
 import { Audio } from './sfx/audio.js';
 import { HUD } from './ui/hud.js';
 import { WorldMap } from './ui/mapui.js';
 import { Menu } from './ui/menu.js';
+import { Game } from './game/game.js';
+import { Boats } from './game/boats.js';
+import { createGlider } from './character/glider.js';
+import { buildCliffs } from './world/cliffs.js';
+
+// optional UI theme of the designer (SCHEMA §30); imported after the base styles so it wins
+import.meta.glob('/design/ui/theme.css', { eager: true });
 
 const params = new URLSearchParams(location.search);
 const AUTOTEST = params.has('autotest');
@@ -74,9 +84,19 @@ sun.shadow.normalBias = 0.03;
 sun.shadow.radius = opt(L.shadowSoftness, 2);
 scene.add(sun, sun.target);
 
+/** Sky baked into a reflection map for PBR materials (structures with shading "original"). */
+function skyReflections(sky) {
+  const s = new THREE.Scene();
+  s.add(sky.clone());
+  const gen = new THREE.PMREMGenerator(renderer);
+  const tex = gen.fromScene(s, 0, 1, 2000).texture;
+  gen.dispose();
+  return tex;
+}
+
 const T0 = performance.now();
 const stage = (n) => console.log(`[load] ${n} ${(performance.now() - T0).toFixed(0)}ms`);
-let hero, player, animator, chains = null, terrain, water = null, props, grass, wind, waves, collision, locations;
+let hero, player, animator, chains = null, terrain, water = null, props, grass, wind, waves, collision, locations, waterField = null, sandField = null;
 try {
   // ---------- world ----------
   const materials = new MaterialLibrary(design.materials);
@@ -87,26 +107,31 @@ try {
   terrain = new Terrain(map, design.locations.locations || []);
   waves.setShore((x, z) => terrain.heightAt(x, z), opt(map.water?.shore?.waveDepth, 1.6));
   stage(`terrain ${terrain.N}x${terrain.N}`);
-  const tm = await createTerrainMaterial(map, terrain, design.materials);
-  scene.add(terrain.buildRenderer(tm.material, tm.depthMaterial));
-  stage('terrain textures');
   const sky = createSky(map.sky || {}, L);
   scene.add(sky);
   scene.userData.sky = sky;
+  // structures come before the terrain is sent to the GPU: the ground settles under their floors
+  hud.loadingStage('construindo os locais');
+  await frameYield();
+  collision = new StaticCollision();
+  locations = new Locations(design, terrain, collision, { debug: DEBUG.includes('anchors'), envMap: skyReflections(sky) });
+  await locations.build((id) => stage(`location ${id}`));
+  scene.add(locations.group);
+  stage(`locations (${collision.triangles || 0} collision tris)`);
+  scene.add(await buildCliffs(design.cliffs, terrain, collision));
+  stage('cliffs');
+  sandField = new SandField(map, terrain);
+  const tm = await createTerrainMaterial(map, terrain, design.materials, sandField);
+  scene.add(terrain.buildRenderer(tm.material, tm.depthMaterial));
+  stage('terrain textures');
   if (map.water) {
-    water = await createWater(map.water, terrain, map.sky || {}, waves);
+    waterField = new WaterField(map.water, terrain);
+    water = await createWater(map.water, terrain, map.sky || {}, waves, waterField);
     water.material.uniforms.uSunDir.value.copy(sunDir);
     water.material.uniforms.uSunColor.value.set(L.sunColor || '#ffffff');
     scene.add(water);
   }
   stage('water');
-  hud.loadingStage('construindo os locais');
-  await frameYield();
-  collision = new StaticCollision();
-  locations = new Locations(design, terrain, collision, { debug: DEBUG.includes('anchors') });
-  await locations.build((id) => stage(`location ${id}`));
-  scene.add(locations.group);
-  stage(`locations (${collision.triangles || 0} collision tris)`);
   hud.loadingStage('espalhando a vegetação');
   await frameYield();
   const colliders = new Colliders();
@@ -134,7 +159,7 @@ try {
   }
   scene.add(hero.root);
   player = new PlayerController(hero.root, terrain, colliders, feel.movement, hero.height, {
-    waves, swimDepth: hero.isModel ? hero.swimDepth : null, pitchSwim: !hero.isModel, world: collision,
+    waves, swimDepth: hero.isModel ? hero.swimDepth : null, pitchSwim: !hero.isModel, world: collision, sand: map.terrain?.sand,
   });
   const spawn = map.spawn || { position: [0, 0], rotation: 0 };
   player.spawn(spawn.position[0], spawn.position[1], spawn.rotation);
@@ -160,7 +185,12 @@ const input = new Input(canvas);
 const orbit = new OrbitCamera(camera, feel.camera, terrain);
 orbit.world = collision;
 orbit.snap(player.pos, player.yaw);
-const vfx = new VFX(design.vfx, scene);
+const vfx = new VFX(design.vfx, scene, {
+  ground: (x, z) => terrain.heightAt(x, z),
+  water: (x, z) => waves.height(x, z, simTime),
+  onDrop: (x, z, size) => { if (Math.random() < 0.35) waterField?.impact(x, z, 0.3, 0.12 + size); },
+});
+const crown = new SplashCrown(map.water?.splash, scene);
 const afterimages = new Afterimages(hero.root, design.vfx.afterimages, scene);
 const audio = new Audio(design.sfx);
 const composer = createPost(renderer, scene, camera, map.post || {});
@@ -174,10 +204,35 @@ grass.update(player.pos, player.pos, Infinity);
 // ---------- gameplay events → VFX / SFX / ripples ----------
 const footPos = new THREE.Vector3();
 const FOOT_SOUND = { grass: 'footstepGrass', rock: 'footstepRock', snow: 'footstepRock', sand: 'footstepSand', dirt: 'footstepSand' };
-const ripple = (x, z, s) => water?.userData.addRipple(x, z, s);
-const surfaceY = () => waves.height(player.pos.x, player.pos.z, simTime);
+const ripple = (x, z, s, r = 0.6, foam = 0.15) => waterField?.impact(x, z, r, s, foam);
+let simTime = 0;
+const surfaceY = (x = player.pos.x, z = player.pos.z) => waves.height(x, z, simTime);
+const later = []; // { t, fn } effects delayed in simulation time
+let dripT = 0;
+const handPos = new THREE.Vector3();
+animator.onStroke = (hand, p) => {
+  if (!player.swimming) return;
+  if (p) handPos.copy(p); else handPos.copy(player.pos);
+  handPos.y = surfaceY(handPos.x, handPos.z);
+  const k = player.swimSprinting ? 1 : 0.7;
+  audio.event('swimStroke', { volume: 0.6 + 0.4 * k });
+  vfx.emit('swimHand', handPos, null, k);
+  ripple(handPos.x, handPos.z, 1.1 * k, 0.5, 0.55 * k);
+};
+/** Splash of a body hitting the water. fall = speed in m/s. */
+function bigSplash(x, z, fall) {
+  const y = surfaceY(x, z), k = THREE.MathUtils.clamp(fall / 11, 0, 1);
+  const p = new THREE.Vector3(x, y, z);
+  ripple(x, z, 1 + k * 4, 0.6 + k * 0.7, 0.4 + k * 0.6);
+  if (fall >= opt(map.water?.splash?.minSpeed, 3)) {
+    crown.fire(x, y, z, k);
+    vfx.emit('splashBig', p, null, 0.4 + k * 0.9);
+    // the cavity closes and throws a column up
+    later.push({ t: 0.18 + k * 0.08, fn: () => { p.y = surfaceY(x, z); vfx.emit('splashJet', p, null, 0.4 + k * 0.9); ripple(x, z, -(1 + k * 3), 0.5, 0.3); } });
+  }
+}
 animator.onStep = (side) => {
-  if (player.swimming) { audio.event('swimStroke', { volume: 0.8 }); ripple(player.pos.x, player.pos.z, 0.9); return; }
+  if (player.swimming) return; // strokes have their own events
   hero.bones[`foot.${side}`].getWorldPosition(footPos);
   footPos.y = player.pos.y + 0.02;
   const vol = THREE.MathUtils.clamp(player.speed / opt(feel.movement?.runSpeed, 5.5), 0.35, 1.3);
@@ -185,32 +240,50 @@ animator.onStep = (side) => {
     audio.event('footstepWater', { volume: vol });
     footPos.y = surfaceY();
     vfx.emit('splash', footPos, null, 0.35);
-    ripple(footPos.x, footPos.z, 0.7);
+    ripple(footPos.x, footPos.z, 0.5 + vol * 0.5, 0.45, 0.35);
     return;
   }
   // on a structure floor (above the terrain) steps sound like stone
-  const onStructure = player.pos.y > terrain.heightAt(player.pos.x, player.pos.z) + 0.25;
-  audio.event(onStructure ? 'footstepRock' : FOOT_SOUND[terrain.surfaceAt(player.pos.x, player.pos.z)] || 'footstepGrass', { volume: vol });
+  const onStructure = player.pos.y > terrain.heightAt(player.pos.x, player.pos.z) + 0.06;
+  if (!onStructure && player.onSand) {
+    sandField.foot(footPos.x, footPos.z, player.yaw, 0.75 + 0.35 * vol);
+    audio.event('footstepSand', { volume: vol });
+    vfx.emit(design.vfx.events?.sandStep ? 'sandStep' : 'footstep', footPos, tmpDir.set(-Math.sin(player.yaw), 1.6, -Math.cos(player.yaw)).toArray(), vol);
+    return;
+  }
+  audio.event(onStructure ? deckSound() : FOOT_SOUND[terrain.surfaceAt(player.pos.x, player.pos.z)] || 'footstepGrass', { volume: vol });
   vfx.emit('footstep', footPos, null, vol);
 };
-player.on('jump', ({ pos }) => { audio.event('jump'); vfx.emit('jump', pos); });
-player.on('land', ({ pos, impact, hard }) => {
+function deckSound() {
+  const f = locations.floorType(player.pos);
+  if (f === 'wood' && design.sfx.events?.footstepWood) return 'footstepWood';
+  return f === 'sand' || f === 'dirt' ? 'footstepSand' : 'footstepRock';
+}
+player.on('jump', ({ pos, sand }) => {
+  audio.event('jump');
+  if (sand) { sandField.crater(pos.x, pos.z, 0.22, 0.8); vfx.emit('sandFall', pos); } else vfx.emit('jump', pos);
+});
+player.on('leaveWater', () => { dripT = 2.5; });
+player.on('land', ({ pos, impact, hard, fall }) => {
   animator.land(impact + (hard ? 0.4 : 0));
-  if (pos.y < surfaceY()) { vfx.emit('splash', pos, null, 0.6); audio.event('splash', { volume: 0.6 }); ripple(pos.x, pos.z, 1); return; }
+  if (pos.y < surfaceY()) { vfx.emit('splash', tmpDir.set(pos.x, surfaceY(), pos.z), null, 0.4 + impact); audio.event('splash', { volume: 0.4 + impact * 0.5 }); bigSplash(pos.x, pos.z, fall * THREE.MathUtils.clamp((surfaceY() - pos.y) / 0.5, 0.2, 1)); return; }
   audio.event(hard ? 'landHard' : 'land', { volume: 0.5 + impact });
-  vfx.emit(hard ? 'landHard' : 'land', pos, null, 0.6 + impact);
+  if (player.terrain.surfaceAt(pos.x, pos.z) === 'sand' && pos.y < terrain.heightAt(pos.x, pos.z) + 0.06) {
+    sandField.crater(pos.x, pos.z, 0.28 + impact * 0.3, 1 + impact * 1.4);
+    vfx.emit(design.vfx.events?.sandLand ? 'sandLand' : 'land', pos, null, 0.6 + impact);
+  } else vfx.emit(hard ? 'landHard' : 'land', pos, null, 0.6 + impact);
   if (hard) orbit.shake = 0.6;
 });
 const tmpDir = new THREE.Vector3();
 player.on('dash', ({ dir }) => {
   audio.event('dash');
   vfx.emit('dash', chestPos(), tmpDir.copy(dir).negate().toArray());
-  if (player.pos.y < surfaceY() + 0.1) ripple(player.pos.x, player.pos.z, 1);
+  if (player.pos.y < surfaceY() + 0.1) ripple(player.pos.x, player.pos.z, 2, 0.8, 0.6);
 });
-player.on('splash', ({ pos, strength }) => {
-  audio.event('splash', { volume: strength });
+player.on('splash', ({ pos, strength, fall }) => {
+  audio.event(fall > 6 && design.sfx.events?.splashBig ? 'splashBig' : 'splash', { volume: strength });
   vfx.emit('splash', tmpDir.set(pos.x, surfaceY(), pos.z), null, strength);
-  ripple(pos.x, pos.z, 1.2);
+  bigSplash(pos.x, pos.z, fall);
 });
 player.on('staminaEmpty', () => audio.event('staminaEmpty'));
 const _chest = new THREE.Vector3();
@@ -261,12 +334,12 @@ function sampleWaterDist() {
 let started = false, mapOpen = false, cursorFree = false;
 hud.overlay.addEventListener('click', () => { input.lock(); audio.start(); started = true; });
 canvas.addEventListener('click', () => {
-  if (started && !input.locked && !mapOpen && !menu.visible) { cursorFree = false; hud.cursorHint(false); input.lock(); }
+  if (started && !input.locked && !mapOpen && !menu.visible && !game.modal) { cursorFree = false; hud.cursorHint(false); input.lock(); }
 });
 document.addEventListener('pointerlockchange', () => {
-  if (input.locked) { hud.showOverlay(false); menu.show(false); hud.cursorHint(false); return; }
+  if (input.locked) { hud.showOverlay(false); menu.show(false); hud.cursorHint(false); game.closePanel(); return; }
   if (!started) { hud.showOverlay(true); return; }
-  if (mapOpen) return;
+  if (mapOpen || game.modal) return;
   if (cursorFree) hud.cursorHint(true);
   else menu.show(true);
 });
@@ -295,11 +368,46 @@ addEventListener('resize', () => {
   if (mapOpen) { worldMap.cv.width = innerWidth; worldMap.cv.height = innerHeight; }
 });
 
+// ---------- enemies, combat, quests, economy ----------
+const game = new Game({
+  design, scene, camera, hud, hudRoot, hero, animator, player, terrain, collision, locations, vfx, audio, input,
+  spawnPoint: map.spawn?.position || [0, 0], random: !AUTOTEST || params.has('spawn'),
+  onModal: (open) => { if (open) input.unlock(); else input.lock(); },
+  onRespawn: (wp) => { if (wp) teleport(wp); else { player.spawn(...(map.spawn?.position || [0, 0]), map.spawn?.rotation); orbit.snap(player.pos, player.yaw); } },
+});
+await game.load();
+worldMap.markers = () => game.markers();
+
+const boats = new Boats({ scene, terrain, waves, design, player });
+let glider = null;
+try { await boats.load(); glider = await createGlider(design.glider, hero); } catch (e) { console.error(`[design] barco/planador: ${e.message}`); }
+
+player.on('glideOpen', () => audio.event('glideOpen'));
+player.on('glideClose', () => audio.event('glideClose'));
+player.on('climbStart', () => audio.event('climb'));
+player.on('mantle', () => audio.event('climb'));
+player.on('leap', ({ pos, dolphin }) => {
+  audio.event('leap');
+  vfx.emit('leap', tmpDir.set(pos.x, surfaceY(), pos.z), null, dolphin ? 1 : 0.6);
+  bigSplash(pos.x, pos.z, dolphin ? 8 : 5);
+});
+// interface sounds
+hudRoot.addEventListener('pointerover', (e) => { if (e.target.closest?.('button')) audio.event('uiHover'); });
+hudRoot.addEventListener('click', (e) => { if (e.target.closest?.('button')) audio.event('uiClick'); });
+
+function interact() {
+  if (boats.active) { boats.leave(); return; }
+  const boat = boats.near();
+  if (!boat) { locations.interact(); return; }
+  if (!game.save.license) { hud.toast('Sem licença', 'Fale com o barqueiro no cais'); return; }
+  boats.board(boat);
+  audio.event('boatBoard');
+}
+
 // ---------- loop ----------
 const clock = new THREE.Clock();
 const windVec = new THREE.Vector3();
-let simTime = 0;
-let swimRippleT = 0;
+let idleRippleT = 0, slideT = 0;
 const NULL_INPUT = {
   axes: () => ({ x: 0, y: 0 }), jump: () => false, jumpHeld: () => false, sprintHeld: () => false, dash: () => false, walkToggle: () => false,
   held: () => false, tapped: () => false, down: () => false, lookDelta: () => ({ dx: 0, dy: 0 }), wheel: 0,
@@ -307,12 +415,13 @@ const NULL_INPUT = {
 
 function handleUIKeys() {
   if (!started) return;
+  if (game.handleKeys()) return;
   if (input.tapped('map')) { if (mapOpen) closeMap(); else if (!menu.visible) openMap(); }
   if (input.padTapped('menu')) { if (menu.visible) menu.onResume(); else if (!mapOpen) { input.unlock(); menu.show(true); } }
   if (mapOpen || menu.visible) return;
   if (input.tapped('hints')) hud.toggleHint();
   if (input.tapped('cursor') && input.locked) { cursorFree = true; input.unlock(); }
-  if (input.tapped('interact') && locations.interact()) { /* handled */ }
+  if (input.tapped('interact') && !(game.dead > 0)) interact();
 }
 
 function update(dt) {
@@ -323,9 +432,15 @@ function update(dt) {
   if (water) water.material.uniforms.uTime.value = t;
 
   handleUIKeys();
-  const active = started && input.locked && !mapOpen;
+  const active = started && input.locked && !mapOpen && !(game.dead > 0);
   const basis = orbit.basis();
+  player.strokePulse = animator.strokePulse || 0;
   player.update(dt, active ? input : NULL_INPUT, basis, t);
+  if (game.dead > 0 && boats.active) boats.leave();
+  boats.update(dt, active ? input.axes() : NULL_INPUT.axes());
+  for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) later.splice(i, 1)[0].fn();
+  sandField.follow(player.pos.x, player.pos.z);
+  waterField?.follow(player.pos.x, player.pos.z);
 
   wind.at(player.pos.x, player.pos.z, t, windVec);
   const gust = wind.gust(player.pos.x, player.pos.z, t);
@@ -339,17 +454,27 @@ function update(dt) {
     grounded: player.grounded,
     vy: player.vel.y,
     swimming: player.swimming,
+    swimSprinting: player.swimSprinting,
     dashing: player.dashing,
     dashProgress: player.dashProgress,
     accel: player.accel,
     turnRate: player.turnRate,
     jumped: player.justJumped,
     dashStarted: player.justDashed,
+    gliding: player.gliding,
+    climbing: !!player.climbing,
+    climbSpeed: player.climbSpeed,
+    boating: player.boating,
+    mantled: player.justMantled,
+    leapt: player.justLeapt,
     wind: clothWind,
     yaw: player.yaw,
     camYaw: Math.atan2(fwd.x, fwd.z),
   });
   hero.root.updateMatrixWorld(true);
+  glider?.update(dt, player.gliding);
+  vfx.stream('glideTrail', chestPos(), dt, player.gliding);
+  if (boats.active) vfx.stream('boatWake', tmpDir.copy(boats.active.object.position), dt * Math.min(1.5, Math.abs(boats.active.speed) / 4), Math.abs(boats.active.speed) > 1);
   if (chains) chains.update(dt, clothWind);
 
   globalUniforms.uFocus.value.copy(player.pos).setY(player.pos.y + hero.height * 0.6);
@@ -362,8 +487,34 @@ function update(dt) {
   vfx.stream('sprintTrail', player.pos, dt, player.sprinting && player.grounded && player.speed > 4);
   const sy = surfaceY();
   vfx.stream('swimTrail', tmpDir.copy(player.pos).setY(sy + 0.02), dt, player.swimming && player.speed > 0.3);
-  swimRippleT -= dt;
-  if (player.swimming && swimRippleT <= 0) { ripple(player.pos.x, player.pos.z, player.speed > 0.3 ? 0.8 : 0.35); swimRippleT = player.speed > 0.3 ? 0.35 : 1.1; }
+  // the body pushes the surface while it crosses it: bow wave in front, trough and foam behind
+  const wading = !player.swimming && player.pos.y < sy - 0.05 && player.pos.y > sy - hero.height;
+  if (waterField && (player.swimming || wading) && player.speed > 0.2) {
+    const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw), lead = player.swimming ? 0.45 : 0;
+    waterField.wake(player.pos.x + fx * lead, player.pos.z + fz * lead, player.vel.x, player.vel.z, player.swimming ? 0.75 : 0.55, dt, player.swimming ? 0.5 : 0.8);
+    if (player.swimming) {
+      // at the foot that is closer to the surface (the one kicking up)
+      const fl = hero.bones['foot.L'].getWorldPosition(footPos), ly = fl.y, lx = fl.x, lz = fl.z, fr = hero.bones['foot.R'].getWorldPosition(footPos);
+      const bx = ly > fr.y ? lx : fr.x, bz = ly > fr.y ? lz : fr.z;
+      vfx.stream('swimKick', tmpDir.set(bx, surfaceY(bx, bz), bz), dt * (player.swimSprinting ? 1.6 : 1), true);
+      waterField.impact(bx, bz, 0.4, (Math.random() - 0.4) * 9 * dt * Math.min(2, player.speed), 1.6 * dt);
+    } else vfx.stream('wade', tmpDir.set(player.pos.x, sy, player.pos.z), dt * Math.min(1.5, player.speed / 3), true);
+  }
+  idleRippleT -= dt;
+  if ((player.swimming || wading) && player.speed <= 0.2 && idleRippleT <= 0) { ripple(player.pos.x, player.pos.z, 0.35, 0.55, 0.04); idleRippleT = 0.9; }
+  dripT -= dt;
+  if (dripT > 0 && !player.swimming) vfx.stream('waterDrip', chestPos(), dt * Math.min(1, dripT), true);
+  waterField?.update(dt);
+
+  // loose sand running down a dune under the feet
+  slideT -= dt;
+  if (player.sandSlide > 0.15) {
+    vfx.stream('sandSlide', tmpDir.copy(player.pos).setY(player.pos.y + 0.03), dt * player.sandSlide, true);
+    if (slideT <= 0) { sandField.crater(player.pos.x, player.pos.z, 0.2, 0.6); audio.event('sandSlide', { volume: 0.5 * player.sandSlide }); slideT = 0.22; }
+  }
+  sandField.update(dt);
+  crown.update(dt);
+  vfx.floorY = player.grounded ? player.pos.y - 0.01 : null;
   vfx.update(dt, player.pos, windVec);
   afterimages.update(dt, {
     dash: player.dashing,
@@ -375,14 +526,16 @@ function update(dt) {
   audio.update(dt, { waterDist, speed: player.speed, gust });
 
   const focus = locations.update(dt, player.pos, camera.position, { vfx, audio });
-  hud.prompt(active && focus ? focus.label : null, input.label('interact'));
+  const boatPrompt = boats.active ? 'Sair do barco' : boats.near() ? 'Navegar' : null;
+  hud.prompt(active ? boatPrompt || focus?.label || null : null, input.label('interact'));
+  game.update(mapOpen || menu.visible || game.modal ? 0 : dt, active);
 
   // keep the shadow frustum centred on the player
   sun.position.copy(player.pos).addScaledVector(sunDir, 120);
   sun.target.position.copy(player.pos);
   sky.position.copy(camera.position);
   terrain.updateLOD(camera.position);
-  water?.userData.follow(camera.position);
+  if (water) { water.userData.follow(camera.position); water.userData.followPlayer(player.pos); }
   grass.update(player.pos, camera.position);
   props.update(camera.position);
   worldMap.updateMinimap(dt, player, orbit.yaw);
@@ -450,4 +603,4 @@ if (AUTOTEST) {
 }
 frame();
 
-window.__game = { step: (dt) => update(dt), render: () => composer.render(), orbit, animator, scene, player, hero, afterimages, terrain, design, camera, renderer, wind, waves, locations, collision, input, teleport };
+window.__game = { boats, step: (dt) => update(dt), render: () => composer.render(), orbit, animator, scene, player, hero, afterimages, terrain, design, camera, renderer, composer, waterField, sandField, crown, vfx, bigSplash, wind, waves, locations, collision, input, teleport, game };

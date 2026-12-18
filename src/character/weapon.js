@@ -1,0 +1,430 @@
+/**
+ * The sword on the hero: model and sheath at the waist, keyframed draw / slashes / sheathe from
+ * design/character/weapon.json, arms and legs solved by IK on top of the locomotion, blade trail.
+ *
+ * Every pose is in the character's frame (+Z forward, +X the character's left), positions relative to the hips at rest.
+ * It runs as the animator overlay: after the clips, before the VRM updates the raw skeleton.
+ */
+import * as THREE from 'three';
+import { loadModel } from '../design/assets.js';
+import { solveTwoBone, basis, orth } from './ik.js';
+import { clamp, damp } from '../util/noise.js';
+
+const V = (a) => new THREE.Vector3(...a);
+const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), RIGHTX = new THREE.Vector3(1, 0, 0);
+const TRAIL = 40, TRAIL_LIFE = 0.16;
+const FINGERS = ['Index', 'Middle', 'Ring', 'Little'], CURL = { Proximal: 72, Intermediate: 85, Distal: 55 };
+const rad = THREE.MathUtils.degToRad;
+
+/** Sword orientation: +X along the blade, -Y towards the cutting edge. */
+function swordQuat(blade, edge) {
+  const x = blade.clone().normalize();
+  const y = orth(edge, x, UP).negate();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)));
+}
+
+function catmull(p0, p1, p2, p3, u, out) {
+  const u2 = u * u, u3 = u2 * u;
+  for (const k of ['x', 'y', 'z']) {
+    out[k] = 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2 + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * u3);
+  }
+  return out;
+}
+
+const blankPose = () => ({
+  grip: new THREE.Vector3(), quat: new THREE.Quaternion(), arm: 1, lw: 0, lgrip: new THREE.Vector3(), lquat: new THREE.Quaternion(),
+  biki: 0, twist: 0, lean: 0, hilt: 0, hips: new THREE.Vector3(), footL: new THREE.Vector3(), footR: new THREE.Vector3(),
+});
+function mixPose(a, b, w, out) {
+  out.grip.lerpVectors(a.grip, b.grip, w);
+  out.quat.slerpQuaternions(a.quat, b.quat, w);
+  out.lgrip.lerpVectors(a.lgrip, b.lgrip, w);
+  out.lquat.slerpQuaternions(a.lquat, b.lquat, w);
+  for (const k of ['hips', 'footL', 'footR']) out[k].lerpVectors(a[k], b[k], w);
+  for (const k of ['arm', 'lw', 'biki', 'twist', 'lean', 'hilt']) out[k] = a[k] + (b[k] - a[k]) * w;
+  return out;
+}
+
+export async function createWeapon(cfg, hero) {
+  if (!cfg?.model || !hero.animator?.holder) return null;
+  const gltf = await loadModel(cfg.model);
+  if (!gltf) return null;
+  return new Weapon(cfg, hero, gltf);
+}
+
+class Weapon {
+  constructor(cfg, hero, gltf) {
+    this.cfg = cfg;
+    this.an = hero.animator;
+    this.holder = this.an.holder;
+    this.T = this.an.target;
+    const P = cfg.points;
+    this.P = P;
+    const part = (name) => {
+      const src = gltf.scene.getObjectByName(name);
+      const o = src ? src.clone(true) : new THREE.Group();
+      if (!src) console.warn(`[design] weapon: nó "${name}" não existe em ${cfg.model}`);
+      o.traverse((m) => {
+        if (!m.isMesh) return;
+        const toon = (s) => new THREE.MeshToonMaterial({ color: s.color?.clone(), map: s.map || null, emissive: s.color?.clone().multiplyScalar(0.12) });
+        m.material = Array.isArray(m.material) ? m.material.map(toon) : toon(m.material);
+        m.castShadow = true;
+        m.frustumCulled = false;
+      });
+      this.holder.add(o);
+      return o;
+    };
+    this.sword = part('Katana');
+    this.saya = part('Saya');
+
+    this.holder.updateMatrixWorld(true);
+    this.hipsRest = this.holder.worldToLocal(this.T.hips.getWorldPosition(new THREE.Vector3()));
+    this.fingers = {};
+    for (const [side, S] of [['right', 'R'], ['left', 'L']]) {
+      this.fingers[S] = [];
+      for (const f of FINGERS) for (const seg of Object.keys(CURL)) {
+        const n = this.an.vrm?.humanoid.getNormalizedBoneNode(`${side}${f}${seg}`);
+        if (n) this.fingers[S].push([n, new THREE.Quaternion().setFromAxisAngle(FWD, rad(CURL[seg]) * (S === 'R' ? 1 : -1))]);
+      }
+      for (const seg of ['Proximal', 'Distal']) {
+        const n = this.an.vrm?.humanoid.getNormalizedBoneNode(`${side}Thumb${seg}`);
+        if (n) this.fingers[S].push([n, new THREE.Quaternion().setFromAxisAngle(UP, rad(32) * (S === 'R' ? 1 : -1))]);
+      }
+    }
+
+    this.pose = blankPose();
+    this.from = blankPose();
+    this.target = blankPose();
+    this.guard = this.resolveKey(cfg.guard);
+    this.carry = this.resolveKey(cfg.carry);
+    this.moves = {};
+    this.state = 'sheathed';
+    this.t = 0;
+    this.blend = 1;
+    this.moving = 0;
+    this.buildTrail();
+    this.an.overlay = (dt, s) => this.apply(dt, s);
+    this.clips = this.an.addMoveClips?.(cfg.moves) || new Set();
+    const H = cfg.hold;
+    this.holdOffset = V(H?.offset || [0, 0, 0]);
+    this.holdQuat = swordQuat(V(H?.blade || [0, 0, 1]), V(H?.edge || [0, -1, 0]));
+  }
+
+  /** Sheathed sword transform for a given saya-biki amount (the left hand pulling the saya back). */
+  sheathPose(biki, out) {
+    const S = this.cfg.sheath, B = S.biki || S;
+    const dir = V(S.direction).normalize().lerp(V(B.direction).normalize(), biki).normalize();
+    const mouth = V(S.position).lerp(V(S.position).add(V(B.position || [0, 0, 0]).sub(V(S.position))), biki);
+    const quat = swordQuat(dir, orth(V(S.up), dir, FWD));
+    out.quat = quat;
+    out.dir = dir;
+    out.origin = mouth.addScaledVector(dir, -this.P.mouth); // sword-space origin, relative to the hips
+    return out;
+  }
+
+  /** A key of weapon.json turned into absolute hand targets. */
+  resolveKey(k) {
+    const p = blankPose();
+    if (k.slide !== undefined) {
+      const sh = this.sheathPose(k.biki || 0, {});
+      p.quat.copy(sh.quat);
+      p.grip.copy(sh.origin).addScaledVector(sh.dir, this.P.grip - k.slide * (this.P.tip - this.P.mouth));
+    } else {
+      p.grip.copy(V(k.grip));
+      p.quat.copy(swordQuat(V(k.blade), V(k.edge)));
+    }
+    p.biki = k.biki || 0;
+    p.arm = k.arm ?? 1;
+    p.twist = k.twist || 0;
+    p.lean = k.lean || 0;
+    if (k.hips) p.hips.copy(V(k.hips));
+    if (k.footL) p.footL.set(k.footL[0], 0, k.footL[1]);
+    if (k.footR) p.footR.set(k.footR[0], 0, k.footR[1]);
+    const blade = RIGHTX.clone().applyQuaternion(p.quat);
+    if (k.left === 'hilt') {
+      p.lw = 1; p.hilt = 1;
+      p.lgrip.copy(p.grip).addScaledVector(blade, this.P.leftGrip - this.P.grip);
+      p.lquat.copy(p.quat);
+    } else {
+      // on the mouth of the saya (also the resting target of the left hand, so it blends in and out smoothly)
+      const sh = this.sheathPose(k.biki || 0, {});
+      p.lw = k.left === 'saya' ? 1 : 0;
+      p.lgrip.copy(sh.origin).addScaledVector(sh.dir, this.P.sayaHold);
+      p.lquat.copy(sh.quat);
+    }
+    return p;
+  }
+
+  move(name) {
+    return (this.moves[name] ||= this.cfg.moves[name].keys.map((k) => ({ t: k.t, p: this.resolveKey(k) })));
+  }
+
+  /** Called when the sword state changes: keeps the current pose to cross-fade from it. */
+  play(name) {
+    mixPose(this.pose, this.pose, 0, this.from);
+    if (this.state === 'sheathed') this.from.arm = 0;
+    this.blend = name === 'draw' ? 1 : 0;
+    this.state = name;
+    this.t = 0;
+    // a full-body clip would slide while running: fall back to the keyed pose when there is one
+    this.an.move = this.clips.has(name) && !(this.moving > 0.3 && this.cfg.moves[name].keys) ? { name, t: 0 } : null;
+  }
+
+  /** state and time are owned by the SwordState; this only mirrors them. */
+  sync(state, t) {
+    if (state !== this.state && (state === 'ready' || state === 'sheathed')) {
+      mixPose(this.pose, this.pose, 0, this.from);
+      this.blend = 0;
+      this.state = state;
+      this.an.move = null;
+    }
+    this.t = t;
+    if (this.an.move) this.an.move.t = t;
+  }
+
+  sample(name, t, out) {
+    const keys = this.move(name);
+    let i = 0;
+    while (i < keys.length - 2 && t > keys[i + 1].t) i++;
+    const a = keys[i], b = keys[i + 1];
+    let u = clamp((t - a.t) / (b.t - a.t), 0, 1);
+    u = u * u * (3 - 2 * u) * 0.5 + u * 0.5;
+    mixPose(a.p, b.p, u, out);
+    const p0 = keys[Math.max(0, i - 1)].p, p3 = keys[Math.min(keys.length - 1, i + 2)].p;
+    // curved hand path, except inside the sheath where the blade must slide straight
+    if (/^(slash|iai|air|dashcut|charged)/.test(name)) catmull(p0.grip, a.p.grip, b.p.grip, p3.grip, u, out.grip);
+    return out;
+  }
+
+  // ------------------------------------------------------------------ skeleton helpers (holder space)
+  pos(node) { return this.holder.worldToLocal(node.getWorldPosition(new THREE.Vector3())); }
+  quat(node) { return node.getWorldQuaternion(new THREE.Quaternion()).premultiply(this.holder.getWorldQuaternion(this._hq ||= new THREE.Quaternion()).invert()); }
+  setWorld(node, q, w) {
+    const local = this.quat(node.parent).invert().multiply(q);
+    node.quaternion.slerp(local, w);
+    node.updateMatrixWorld(true);
+  }
+  turn(node, axis, angle) {
+    if (node && angle) node.quaternion.premultiply(_q.setFromAxisAngle(axis, angle));
+  }
+
+  /**
+   * Two-bone chain towards `goal`. restFront = bend direction of the second bone at rest (+Z elbows, -Z knees).
+   * Returns the reached end position.
+   */
+  limb(up, low, end, goal, pole, restFront, w) {
+    const root = this.pos(up);
+    const a = low.position.length(), b = end.position.length();
+    const { joint, end: reached } = solveTwoBone(root, goal, a, b, pole);
+    const u = joint.clone().sub(root).normalize(), l = reached.clone().sub(joint).normalize();
+    const qUp = basis(u, orth(l, u, pole.clone().negate())).multiply(basis(low.position, restFront).invert());
+    const qLow = basis(l, orth(u.clone().negate(), l, pole.clone().negate())).multiply(basis(end.position, restFront).invert());
+    this.setWorld(up, qUp, w);
+    this.setWorld(low, qLow, w);
+    return this.pos(end);
+  }
+
+  /** Puts a hand around the hilt: grip = point inside the fist, quat = sword orientation. Returns the real grip. */
+  hand(side, grip, quat, w) {
+    const R = side === 'right', T = this.T;
+    const up = T[`${side}UpperArm`], low = T[`${side}LowerArm`], hand = T[`${side}Hand`];
+    const blade = RIGHTX.clone().applyQuaternion(quat);
+    const shoulder = this.pos(up);
+    const fingers = orth(grip.clone().sub(shoulder).normalize().add(new THREE.Vector3(0, -0.45, 0)), blade, FWD);
+    const palm = new THREE.Vector3().crossVectors(blade, fingers).multiplyScalar(R ? 1 : -1);
+    const offset = fingers.clone().multiplyScalar(0.06).addScaledVector(palm, 0.022);
+    const pole = new THREE.Vector3(R ? -0.75 : 0.75, -0.55, -0.4);
+    this.limb(up, low, hand, grip.clone().sub(offset), pole, FWD, w);
+    const q = basis(fingers.clone().multiplyScalar(R ? -1 : 1), blade);
+    // half of the wrist twist goes into the forearm, so the wrist does not pinch
+    const axis = this.pos(hand).sub(this.pos(low)).normalize();
+    const delta = q.clone().multiply(this.quat(hand).invert());
+    const proj = axis.dot(_v.set(delta.x, delta.y, delta.z));
+    const twist = new THREE.Quaternion(axis.x * proj, axis.y * proj, axis.z * proj, delta.w).normalize();
+    this.setWorld(low, _q.identity().slerp(twist, 0.5).multiply(this.quat(low)), w);
+    this.setWorld(hand, q, w);
+    for (const [n, curl] of this.fingers[R ? 'R' : 'L']) n.quaternion.identity().slerp(curl, w);
+    return this.pos(hand).add(offset);
+  }
+
+  apply(dt, s) {
+    const T = this.T, out = this.pose;
+    this.moving = damp(this.moving, clamp((s.speed - 0.4) / 2, 0, 1), 8, dt);
+    this.holder.updateMatrixWorld(true);
+    if ((s.swimming || s.climbing || s.gliding || s.boating) && this.state !== 'sheathed') this.stow();
+    if (this.an.move) return this.applyClip(dt);
+
+    if (this.state === 'sheathed') {
+      // hands free: only the targets that the next draw will fade from
+      mixPose(this.from, this.from, 0, out);
+      out.arm = 0; out.lw = 0; out.twist = 0; out.lean = 0; out.biki = 0;
+      out.hips.set(0, 0, 0); out.footL.set(0, 0, 0); out.footR.set(0, 0, 0);
+      if (this.blend < 1) {
+        this.blend = Math.min(1, this.blend + dt / 0.15);
+        out.arm = this.from.arm * (1 - this.blend);
+        out.lw = this.from.lw * (1 - this.blend);
+      }
+    } else {
+      if (this.state === 'ready') mixPose(this.guard, this.carry, this.moving, this.target);
+      else this.sample(this.state, this.t, this.target);
+      this.blend = Math.min(1, this.blend + dt / (this.state === 'ready' ? 0.22 : 0.07));
+      mixPose(this.from, this.target, this.blend, out);
+    }
+
+    // torso and legs (the legs only when standing: moving feet belong to the locomotion clips)
+    const stand = s.grounded && !s.swimming ? 1 - this.moving : 0;
+    const twist = rad(out.twist) * (1 - this.moving * 0.6), lean = rad(out.lean);
+    const feet = [this.pos(T.leftFoot), this.pos(T.rightFoot)], footQ = [this.quat(T.leftFoot), this.quat(T.rightFoot)];
+    T.hips.position.addScaledVector(out.hips, stand);
+    this.turn(T.spine, UP, twist * 0.5);
+    this.turn(T.chest, UP, twist * 0.5);
+    this.turn(T.spine, RIGHTX, lean * 0.6);
+    this.turn(T.chest, RIGHTX, lean * 0.4);
+    this.turn(T.neck, UP, -twist * 0.6);
+    this.turn(T.neck, RIGHTX, -lean * 0.5);
+    this.holder.updateMatrixWorld(true);
+    const stepping = out.hips.lengthSq() + out.footL.lengthSq() + out.footR.lengthSq() > 1e-6;
+    if (stand > 0.01 && stepping) {
+      [['left', out.footL, 0.15], ['right', out.footR, -0.15]].forEach(([side, offset, knee], i) => {
+        const foot = T[`${side}Foot`];
+        this.limb(T[`${side}UpperLeg`], T[`${side}LowerLeg`], foot, feet[i].addScaledVector(offset, stand), new THREE.Vector3(knee, 0, 1), _back, stand);
+        this.setWorld(foot, footQ[i], stand);
+      });
+    }
+
+    // saya on the hip
+    const hipsPos = this.pos(T.hips), hipsQ = this.quat(T.hips);
+    const sh = this.sheathPose(out.biki, _sheath);
+    const atHip = (v) => v.applyQuaternion(hipsQ).add(hipsPos);
+    this.saya.position.copy(atHip(sh.origin));
+    this.saya.quaternion.copy(hipsQ).multiply(sh.quat);
+
+    // hands and blade
+    if (out.lw > 0.01) {
+      const onSaya = out.hilt < 0.5;
+      const grip = onSaya ? out.lgrip.clone().applyQuaternion(hipsQ).add(hipsPos) : out.lgrip.clone().add(this.hipsRest);
+      this.hand('left', grip, onSaya ? hipsQ.clone().multiply(out.lquat) : out.lquat, out.lw);
+    } else for (const [n] of this.fingers.L) n.quaternion.identity();
+
+    if (this.state === 'sheathed' && out.arm <= 0.01) {
+      this.sword.position.copy(this.saya.position);
+      this.sword.quaternion.copy(this.saya.quaternion);
+      for (const [n] of this.fingers.R) n.quaternion.identity();
+    } else {
+      const inSaya = this.state === 'sheathed' || this.state === 'draw' || (this.state === 'sheathe' && this.t > 0.55);
+      // near the sheath the targets ride the hips, so the blade stays aligned with the saya
+      const grip = inSaya ? out.grip.clone().applyQuaternion(hipsQ).add(hipsPos) : out.grip.clone().add(this.hipsRest).add(_v.copy(hipsPos).sub(this.hipsRest).setX(0).setZ(0));
+      const quat = inSaya ? hipsQ.clone().multiply(out.quat) : out.quat;
+      const real = this.hand('right', grip, quat, out.arm); // while sheathed this is only the hand leaving the hilt
+      // the blade follows the fist, so it never floats out of the hand
+      this.sword.quaternion.copy(quat);
+      this.sword.position.copy(out.arm > 0.99 ? real : grip).addScaledVector(_v.copy(RIGHTX).applyQuaternion(quat), -this.P.grip);
+      if (this.state === 'sheathed') { this.sword.position.copy(this.saya.position); this.sword.quaternion.copy(this.saya.quaternion); }
+    }
+    this.updateTrail(dt);
+  }
+
+  /**
+   * Full-body clip move: the animation poses the body, the sword rides the right fist (weapon.hold) and leaves or
+   * enters the sheath at `attach`. The resulting hand pose is kept so the next keyframed pose blends from it.
+   */
+  applyClip(dt) {
+    const T = this.T, m = this.cfg.moves[this.state], t = this.t;
+    this.holder.updateMatrixWorld(true);
+    const hipsPos = this.pos(T.hips), hipsQ = this.quat(T.hips);
+    const sh = this.sheathPose(0, _sheath);
+    this.saya.position.copy(sh.origin.applyQuaternion(hipsQ).add(hipsPos));
+    this.saya.quaternion.copy(hipsQ).multiply(sh.quat);
+
+    const handQ = this.quat(T.rightHand);
+    const quat = handQ.clone().multiply(this.holdQuat);
+    const grip = this.pos(T.rightHand).add(_v.copy(this.holdOffset).applyQuaternion(handQ));
+    const sword = grip.clone().addScaledVector(_v.copy(RIGHTX).applyQuaternion(quat), -this.P.grip);
+
+    // 0 = in the sheath, 1 = in the fist
+    let held = 1;
+    if (this.state === 'sheathe') held = 1 - clamp((t - (m.attach ?? m.duration * 0.75)) / 0.1 + 0.5, 0, 1);
+    else if (this.state === 'iai' || this.state === 'draw') held = clamp((t - (m.attach ?? 0.1)) / 0.08 + 0.5, 0, 1);
+    this.sword.position.lerpVectors(this.saya.position, sword, held);
+    this.sword.quaternion.slerpQuaternions(this.saya.quaternion, quat, held);
+    for (const [n, curl] of this.fingers.R) n.quaternion.identity().slerp(curl, Math.max(held, 0.3));
+
+    const two = m.twoHanded;
+    const lw = two ? clamp(Math.min(t - two[0], two[1] - t) / 0.08, 0, 1) : 0;
+    if (lw > 0) this.hand('left', grip.clone().addScaledVector(_v.copy(RIGHTX).applyQuaternion(quat), this.P.leftGrip - this.P.grip), quat, lw);
+
+    const p = this.pose;
+    p.grip.copy(grip).sub(this.hipsRest);
+    p.quat.copy(quat);
+    p.arm = held; p.lw = 0; p.twist = 0; p.lean = 0; p.biki = 0; p.hilt = 0;
+    p.hips.set(0, 0, 0); p.footL.set(0, 0, 0); p.footR.set(0, 0, 0);
+    this.updateTrail(dt);
+  }
+
+  /** Back in the sheath at once (water, death, climbing, gliding, boat). */
+  stow() {
+    this.state = 'sheathed';
+    this.an.move = null;
+    this.from.arm = 0; this.from.lw = 0;
+    this.blend = 1;
+    this.onStow?.();
+  }
+
+  // ------------------------------------------------------------------ trail
+  buildTrail() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 3 * 3), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TRAIL * 3 * 4), 4)); // rgba: fades by alpha, so it does not wash out against the sky
+    const idx = [];
+    for (let i = 0; i < TRAIL - 1; i++) for (let r = 0; r < 2; r++) {
+      const a = i * 3 + r, b = a + 3;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    g.setIndex(idx);
+    this.trail = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    this.trail.frustumCulled = false;
+    this.holder.add(this.trail);
+    this.samples = [];
+    this.colors = [new THREE.Color(this.cfg.trail?.color || '#888888'), new THREE.Color(this.cfg.trail?.coreColor || '#ffffff')];
+  }
+
+  updateTrail(dt) {
+    for (const p of this.samples) p.age += dt;
+    const window = this.cfg.moves[this.state]?.trail;
+    if (window && this.t >= window[0] && this.t <= window[1]) {
+      const axis = _v.copy(RIGHTX).applyQuaternion(this.sword.quaternion);
+      const at = (x) => this.sword.position.clone().addScaledVector(axis, x);
+      const now = { base: at(this.P.bladeBase + 0.4), tip: at(this.P.tip), age: 0 };
+      const last = this.samples[0];
+      if (last && last.age <= dt * 1.5) {
+        // in-between points keep the arc round at any frame rate
+        const centre = last.base.clone().add(now.base).multiplyScalar(0.5);
+        const r = (last.tip.distanceTo(last.base) + now.tip.distanceTo(now.base)) / 2;
+        for (let k = 1; k < 4; k++) {
+          const u = k / 4;
+          const base = last.base.clone().lerp(now.base, u);
+          const dir = last.tip.clone().sub(last.base).normalize().lerp(now.tip.clone().sub(now.base).normalize(), u).normalize();
+          this.samples.unshift({ base, tip: base.clone().addScaledVector(dir, r || centre.length()), age: dt * (1 - u) });
+        }
+      }
+      this.samples.unshift(now);
+    }
+    while (this.samples.length && (this.samples.length > TRAIL || this.samples.at(-1).age > TRAIL_LIFE)) this.samples.pop();
+    const P = this.trail.geometry.attributes.position, C = this.trail.geometry.attributes.color;
+    this.trail.visible = this.samples.length > 1;
+    for (let i = 0; i < TRAIL; i++) {
+      const p = this.samples[Math.min(i, this.samples.length - 1)];
+      if (!p) break;
+      const f = Math.max(0, 1 - p.age / TRAIL_LIFE) ** 1.5 * 0.85;
+      const mid = _v.lerpVectors(p.base, p.tip, 0.82);
+      P.setXYZ(i * 3, p.base.x, p.base.y, p.base.z);
+      P.setXYZ(i * 3 + 1, mid.x, mid.y, mid.z);
+      P.setXYZ(i * 3 + 2, p.tip.x, p.tip.y, p.tip.z);
+      C.setXYZW(i * 3, this.colors[0].r, this.colors[0].g, this.colors[0].b, 0);
+      C.setXYZW(i * 3 + 1, this.colors[0].r, this.colors[0].g, this.colors[0].b, f * 0.7);
+      C.setXYZW(i * 3 + 2, this.colors[1].r, this.colors[1].g, this.colors[1].b, f);
+    }
+    P.needsUpdate = C.needsUpdate = true;
+  }
+}
+const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _back = new THREE.Vector3(0, 0, -1), _sheath = {};
