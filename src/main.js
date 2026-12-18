@@ -386,7 +386,7 @@ function update(dt) {
   grass.update(player.pos, camera.position);
   props.update(camera.position);
   worldMap.updateMinimap(dt, player, orbit.yaw);
-  worldMap.draw(player);
+  worldMap.draw(player, orbit.yaw);
 
   hud.update(dt, player, camera);
   input.endFrame();

@@ -1,8 +1,16 @@
 import { opt } from '../design/loader.js';
 
+const TYPE_NAMES = {
+  castle: 'Castelo', temple: 'Templo', statue: 'Estátua', shrine: 'Santuário', village: 'Vila', camp: 'Acampamento',
+  tower: 'Torre', cave: 'Caverna', bridge: 'Ponte', harbor: 'Porto', tree: 'Árvore', arena: 'Arena', farm: 'Fazenda',
+  ruin: 'Ruína', viewpoint: 'Mirante', other: 'Local',
+};
+
 /**
  * World map (fullscreen, pan/zoom, location panel with teleport) and minimap (corner, follows the camera).
- * The terrain renders its own top-down image; icons come from locations.json, colors from hud.json.
+ * Base: the terrain's illustrated top-down image (+ structure floors). Drawn on top every frame, in screen space so
+ * they stay crisp at any zoom: paths, fog of war (soft clouds), region names, location badges, waypoints,
+ * player arrow with view cone, compass and scale bar. Colors from hud.json (map / minimap).
  */
 export class WorldMap {
   constructor(root, cfg, terrain, locations) {
@@ -10,7 +18,8 @@ export class WorldMap {
     this.terrain = terrain;
     this.locs = locations;
     const MP = this.cfg.map || {};
-    this.img = terrain.mapImage(1024, { waterColor: MP.waterColor || '#3a6a8a', shading: opt(MP.shading, 0.6) });
+    this.font = this.cfg.font || 'sans-serif';
+    this.img = terrain.mapImage(1024, { waterColor: MP.waterColor || '#3a6a8a', shading: opt(MP.shading, 0.6), contour: opt(MP.contour, 8) });
     // structures (bridges, walkways, floors) on top of the relief
     if (locations.collision?.geometry) {
       const k = this.img.width / terrain.size;
@@ -19,6 +28,9 @@ export class WorldMap {
     this.icons = {};
     for (const L of locations.list) this.icon(L.type);
     this.icon('waypoint'); this.icon('player');
+    this.fogKey = '';
+    this.fog = null;
+    this.clouds = makeClouds(256, MP.fogColor || '#d9e2e8');
 
     // ---- fullscreen map
     this.el = document.createElement('div');
@@ -41,11 +53,14 @@ export class WorldMap {
       this.el.style.cursor = 'grabbing';
     });
     addEventListener('mousemove', (e) => {
-      if (!drag || !this.isOpen) return;
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
-      this.center.x = drag.cx - dx / this.zoom; this.center.z = drag.cz - dy / this.zoom;
+      if (!this.isOpen) return;
+      if (drag) {
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+        this.center.x = drag.cx - dx / this.zoom; this.center.z = drag.cz - dy / this.zoom;
+      }
       this.hover = this.pick(e.clientX, e.clientY);
+      this.el.style.cursor = drag ? 'grabbing' : this.hover ? 'pointer' : '';
     });
     addEventListener('mouseup', (e) => {
       if (!drag || !this.isOpen) { drag = null; return; }
@@ -113,7 +128,7 @@ export class WorldMap {
 
   /** Item under the cursor: { L, wp } or null. */
   pick(cx, cy) {
-    let best = null, bd = 22;
+    let best = null, bd = 24;
     for (const L of this.locs.list) {
       const s = this.toScreen(L.position[0], L.position[1]);
       const d = Math.hypot(s.x - cx, s.y - cy);
@@ -128,7 +143,7 @@ export class WorldMap {
     if (!item) return;
     const { L, wp } = item;
     const known = this.locs.isDiscovered(L.id);
-    this.panel.querySelector('.type').textContent = known ? L.type : 'não descoberto';
+    this.panel.querySelector('.type').textContent = known ? TYPE_NAMES[L.type] || L.type : 'não descoberto';
     this.panel.querySelector('h3').textContent = known ? L.name : '???';
     this.panel.querySelector('p').textContent = known ? L.description || '' : 'Explore a região para revelar este local.';
     const btns = this.panel.querySelector('.btns');
@@ -144,72 +159,172 @@ export class WorldMap {
     }
   }
 
-  draw(player) {
+  /** Fog of war at world scale (soft clouds with holes around discovered places); rebuilt when discovery changes. */
+  fogCanvas() {
+    const MP = this.cfg.map || {};
+    const known = this.locs.list.filter((L) => this.locs.isDiscovered(L.id));
+    const key = known.map((L) => L.id).join(',');
+    if (this.fog && key === this.fogKey) return this.fog;
+    this.fogKey = key;
+    const S = 256, T = this.terrain, k = S / T.size;
+    const cv = this.fog || document.createElement('canvas');
+    cv.width = cv.height = S;
+    const ctx = cv.getContext('2d');
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, S, S);
+    ctx.globalAlpha = opt(MP.fogOpacity, 1 - opt(MP.undiscovered, 0.45));
+    ctx.drawImage(this.clouds, 0, 0, S, S);
+    ctx.globalAlpha = 1;
+    // only over land (soft coast), the sea stays clear
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(this.landMask(S), 0, 0);
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const L of known) {
+      const r = Math.max(L.radius * 2.4, 80) * k;
+      const x = (L.position[0] + T.half) * k, y = (L.position[1] + T.half) * k;
+      const g = ctx.createRadialGradient(x, y, r * 0.55, x, y, r);
+      g.addColorStop(0, 'rgba(0,0,0,1)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    return (this.fog = cv);
+  }
+
+  /** Blurred land mask at world scale (alpha 1 on land). */
+  landMask(S) {
+    if (this._mask) return this._mask;
+    const T = this.terrain, raw = document.createElement('canvas');
+    raw.width = raw.height = S;
+    const rc = raw.getContext('2d'), img = rc.createImageData(S, S);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const h = T.heightAt(-T.half + ((i + 0.5) / S) * T.size, -T.half + ((j + 0.5) / S) * T.size) - T.waterLevel;
+      img.data[(j * S + i) * 4 + 3] = 255 * Math.min(1, Math.max(0, (h + 2) / 3));
+    }
+    rc.putImageData(img, 0, 0);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    const ctx = cv.getContext('2d');
+    ctx.filter = 'blur(3px)';
+    ctx.drawImage(raw, 0, 0);
+    return (this._mask = cv);
+  }
+
+  /** Paths as two-tone strokes; toPx maps world x,z to canvas px, scale = px per meter. */
+  drawPaths(ctx, toPx, scale, alpha = 1) {
+    const MP = this.cfg.map || {};
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.globalAlpha = alpha;
+    for (const pass of [0, 1]) {
+      for (const p of this.terrain.paths) {
+        const pts = p.points;
+        if (!pts || pts.length < 2) continue;
+        const w = Math.max(pass ? 1.1 : 2.6, opt(p.width, 2) * scale * (pass ? 0.55 : 1));
+        ctx.lineWidth = pass ? w : w + 1.5;
+        ctx.strokeStyle = pass ? MP.pathColor || '#f6ead0' : 'rgba(60,45,30,0.35)';
+        ctx.beginPath();
+        pts.forEach(([x, z], i) => { const [a, b] = toPx(x, z); if (i) ctx.lineTo(a, b); else ctx.moveTo(a, b); });
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  draw(player, camYaw = null) {
     if (!this.isOpen) return;
     const MP = this.cfg.map || {};
     const ctx = this.cv.getContext('2d');
-    const W = this.cv.width, H = this.cv.height, T = this.terrain;
-    ctx.clearRect(0, 0, W, H);
+    const W = this.cv.width, H = this.cv.height, T = this.terrain, Z = this.zoom;
+    // open sea around the world
+    ctx.fillStyle = MP.seaColor || shade(MP.waterColor || '#3a6a8a', -0.35);
+    ctx.fillRect(0, 0, W, H);
     const o = this.toScreen(-T.half, -T.half);
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(this.img, o.x, o.y, T.size * this.zoom, T.size * this.zoom);
-    // undiscovered areas darker (discovered location circles stay bright)
-    const und = opt(MP.undiscovered, 0.45);
-    if (und < 1) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(o.x, o.y, T.size * this.zoom, T.size * this.zoom);
-      for (const L of this.locs.list) {
-        if (!this.locs.isDiscovered(L.id)) continue;
-        const s = this.toScreen(L.position[0], L.position[1]);
-        const r = Math.max(L.radius * 2.2, 70) * this.zoom;
-        ctx.moveTo(s.x + r, s.y);
-        ctx.arc(s.x, s.y, r, 0, Math.PI * 2, true);
-      }
-      ctx.fillStyle = `rgba(0,0,0,${1 - und})`;
-      ctx.fill('evenodd');
-      ctx.restore();
-    }
+    ctx.drawImage(this.img, o.x, o.y, T.size * Z, T.size * Z);
+    // map frame
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1;
+    ctx.strokeRect(o.x + 0.5, o.y + 0.5, T.size * Z, T.size * Z);
+    const toPx = (x, z) => { const s = this.toScreen(x, z); return [s.x, s.y]; };
+    this.drawPaths(ctx, toPx, Z);
+    // fog of war
+    ctx.drawImage(this.fogCanvas(), o.x, o.y, T.size * Z, T.size * Z);
+
     // region names
-    ctx.font = '600 13px ' + (this.cfg.font || 'sans-serif');
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `600 ${Math.round(clampN(11 + Z * 4, 12, 22))}px ${this.font}`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0.22em';
     for (const r of T.regions) {
       const c = r.circle ? [r.circle.x, r.circle.z] : r.polygon ? centroid(r.polygon) : null;
       if (!c || !r.name) continue;
       const s = this.toScreen(c[0], c[1]);
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(20,30,45,0.45)';
+      ctx.strokeText(r.name.toUpperCase(), s.x, s.y);
+      ctx.fillStyle = 'rgba(255,250,235,0.92)';
       ctx.fillText(r.name.toUpperCase(), s.x, s.y);
     }
-    // locations + waypoints
+    ctx.restore();
+
+    // waypoints, then location badges (+ names when zoomed in)
+    for (const wp of this.locs.waypoints) {
+      const s = this.toScreen(wp.pos.x, wp.pos.z);
+      drawWaypoint(ctx, s.x + 20, s.y + 14, 8, wp.active, MP.waypointColor || '#80c0ff');
+    }
+    const showNames = Z > 1.3;
     for (const L of this.locs.list) {
       const known = this.locs.isDiscovered(L.id);
       const s = this.toScreen(L.position[0], L.position[1]);
-      this.drawIcon(ctx, L.type, s.x, s.y, 30, known ? 1 : 0.45, MP.markerColor || '#ffffff', this.sel?.L === L || this.hover?.L === L);
+      const hot = this.sel?.L === L || this.hover?.L === L;
+      this.drawBadge(ctx, L.type, s.x, s.y, hot ? 19 : 16, known, MP.markerColor || '#ffffff', hot);
+      if (known && (showNames || hot)) label(ctx, L.name, s.x, s.y + 30, this.font, 13);
+      else if (!known && hot) label(ctx, '???', s.x, s.y + 30, this.font, 13);
     }
-    for (const wp of this.locs.waypoints) {
-      const s = this.toScreen(wp.pos.x, wp.pos.z);
-      this.drawIcon(ctx, 'waypoint', s.x + 18, s.y + 14, 18, wp.active ? 1 : 0.4, MP.waypointColor || '#80c0ff', false);
-    }
+
+    // player: view cone + arrow
     const p = this.toScreen(player.pos.x, player.pos.z);
-    drawArrow(ctx, p.x, p.y, Math.atan2(Math.cos(player.yaw), Math.sin(player.yaw)), 13, MP.playerColor || '#ffffff');
-    if (this.hover && this.hover !== this.sel) {
-      const s = this.toScreen(this.hover.L.position[0], this.hover.L.position[1]);
-      ctx.fillStyle = '#fff';
-      ctx.font = '600 14px ' + (this.cfg.font || 'sans-serif');
-      ctx.fillText(this.locs.isDiscovered(this.hover.L.id) ? this.hover.L.name : '???', s.x, s.y - 26);
+    if (camYaw !== null) {
+      const a = Math.atan2(-Math.cos(camYaw), -Math.sin(camYaw));
+      const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, 70);
+      g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.arc(p.x, p.y, 70, a - 0.55, a + 0.55); ctx.closePath(); ctx.fill();
     }
+    drawArrow(ctx, p.x, p.y, Math.atan2(Math.cos(player.yaw), Math.sin(player.yaw)), 13, MP.playerColor || '#ffffff');
+
+    drawCompass(ctx, W - 58, 58, 30, this.font);
+    this.drawScale(ctx, W - 40, H - 34);
   }
 
-  drawIcon(ctx, type, x, y, size, alpha, color, highlight) {
-    const im = this.icons[type];
+  drawBadge(ctx, type, x, y, r, known, color, hot) {
+    const MP = this.cfg.map || {};
     ctx.save();
-    ctx.globalAlpha = alpha;
-    if (highlight) { ctx.beginPath(); ctx.arc(x, y, size * 0.72, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill(); }
-    if (im?.complete && im.naturalWidth) ctx.drawImage(im, x - size / 2, y - size / 2, size, size);
-    else { // neutral fallback marker
-      ctx.beginPath(); ctx.arc(x, y, size * 0.3, 0, Math.PI * 2);
-      ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.stroke();
+    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = known ? MP.badgeColor || 'rgba(30,42,62,0.92)' : 'rgba(60,66,76,0.8)';
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = hot ? 3 : 2; ctx.strokeStyle = known ? color : 'rgba(220,225,230,0.6)';
+    ctx.stroke();
+    const im = this.icons[type];
+    if (known && im?.complete && im.naturalWidth) ctx.drawImage(im, x - r * 0.68, y - r * 0.68, r * 1.36, r * 1.36);
+    else {
+      ctx.fillStyle = known ? color : 'rgba(230,235,240,0.75)';
+      ctx.font = `700 ${Math.round(r * 1.05)}px ${this.font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(known ? '•' : '?', x, y + 1);
     }
+    ctx.restore();
+  }
+
+  drawScale(ctx, right, y) {
+    const target = 130 / this.zoom; // meters for ~130 px
+    const nice = [10, 20, 50, 100, 200, 500].find((m) => m >= target * 0.6) || 500;
+    const w = nice * this.zoom;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,250,235,0.9)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(right - w, y - 5); ctx.lineTo(right - w, y); ctx.lineTo(right, y); ctx.lineTo(right, y - 5); ctx.stroke();
+    label(ctx, `${nice} m`, right - w / 2, y - 14, this.font, 12);
     ctx.restore();
   }
 
@@ -218,9 +333,9 @@ export class WorldMap {
     this.mmTimer -= dt;
     if (this.mmTimer > 0) return;
     this.mmTimer = 1 / 30;
-    const MM = this.cfg.minimap || {};
+    const MM = this.cfg.minimap || {}, MP = this.cfg.map || {};
     const cv = this.mmCv, ctx = cv.getContext('2d');
-    const S = cv.width, k = S / (2 * this.mmRange), T = this.terrain;
+    const S = cv.width, k = S / (2 * this.mmRange), T = this.terrain, u = S / this.mmSize;
     const px = player.pos.x, pz = player.pos.z;
     ctx.save();
     ctx.clearRect(0, 0, S, S);
@@ -233,51 +348,125 @@ export class WorldMap {
     const ipm = this.img.width / T.size; // image px per meter
     const R = this.mmRange * 1.5;
     ctx.drawImage(this.img, (px - R + T.half) * ipm, (pz - R + T.half) * ipm, 2 * R * ipm, 2 * R * ipm, -R * k, -R * k, 2 * R * k, 2 * R * k);
+    this.drawPaths(ctx, (x, z) => [(x - px) * k, (z - pz) * k], k, 0.9);
+    for (const wp of this.locs.waypoints) {
+      const dx = (wp.pos.x - px) * k, dz = (wp.pos.z - pz) * k;
+      if (Math.hypot(dx, dz) > S / 2) continue;
+      drawWaypoint(ctx, dx, dz, 6 * u, wp.active, MP.waypointColor || '#80c0ff', -rot);
+    }
     for (const L of this.locs.list) {
       const dx = (L.position[0] - px) * k, dz = (L.position[1] - pz) * k;
       if (Math.hypot(dx, dz) > S / 2 + 20 || !this.locs.isDiscovered(L.id)) continue;
       ctx.save(); ctx.translate(dx, dz); ctx.rotate(-rot);
-      this.drawIcon(ctx, L.type, 0, 0, 22 * (S / this.mmSize), 1, (this.cfg.map || {}).markerColor || '#ffffff', false);
+      this.drawBadge(ctx, L.type, 0, 0, 11 * u, true, MP.markerColor || '#ffffff', false);
       ctx.restore();
     }
-    for (const wp of this.locs.waypoints) {
-      const dx = (wp.pos.x - px) * k, dz = (wp.pos.z - pz) * k;
-      if (Math.hypot(dx, dz) > S / 2) continue;
-      ctx.save(); ctx.translate(dx, dz); ctx.rotate(-rot);
-      this.drawIcon(ctx, 'waypoint', 0, 0, 14 * (S / this.mmSize), wp.active ? 1 : 0.45, (this.cfg.map || {}).waypointColor || '#80c0ff', false);
-      ctx.restore();
-    }
-    drawArrow(ctx, 0, 0, Math.atan2(Math.cos(player.yaw), Math.sin(player.yaw)), 9 * (S / this.mmSize), MM.playerColor || '#ffffff');
+    ctx.rotate(-rot);
+    // view cone (always up when the map rotates)
+    const a = this.mmRotate ? -Math.PI / 2 : Math.atan2(-Math.cos(camYaw), -Math.sin(camYaw));
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, S * 0.32);
+    g.addColorStop(0, 'rgba(255,255,255,0.4)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, S * 0.32, a - 0.6, a + 0.6); ctx.closePath(); ctx.fill();
+    ctx.rotate(rot);
+    drawArrow(ctx, 0, 0, Math.atan2(Math.cos(player.yaw), Math.sin(player.yaw)), 9 * u, MM.playerColor || '#ffffff');
     ctx.restore();
-    // ring + north marker
-    ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2);
-    ctx.lineWidth = 3 * (S / this.mmSize); ctx.strokeStyle = MM.border || '#ffffff'; ctx.stroke();
+    // double ring + north marker
+    ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 2 * u, 0, Math.PI * 2);
+    ctx.lineWidth = 3 * u; ctx.strokeStyle = MM.border || '#ffffff'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 6 * u, 0, Math.PI * 2);
+    ctx.lineWidth = 1 * u; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.stroke();
     const na = rot - Math.PI / 2;
+    const nx = S / 2 + Math.cos(na) * (S / 2 - 2 * u), ny = S / 2 + Math.sin(na) * (S / 2 - 2 * u);
+    ctx.beginPath(); ctx.arc(nx, ny, 8 * u, 0, Math.PI * 2);
+    ctx.fillStyle = MM.background || '#202020'; ctx.fill();
+    ctx.lineWidth = 1.5 * u; ctx.strokeStyle = MM.border || '#ffffff'; ctx.stroke();
     ctx.fillStyle = MM.border || '#ffffff';
-    ctx.font = `700 ${11 * (S / this.mmSize)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('N', S / 2 + Math.cos(na) * (S / 2 - 12 * (S / this.mmSize)), S / 2 + Math.sin(na) * (S / 2 - 12 * (S / this.mmSize)));
+    ctx.font = `700 ${10 * u}px ${this.font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('N', nx, ny + 0.5 * u);
     // label: current location, else region with most weight
-    let label = this.locs.current?.name || '';
-    if (!label && T.regions.length) {
+    let text = this.locs.current?.name || '';
+    if (!text && T.regions.length) {
       const w = T.regionWeights(px, pz);
       let bi = -1, bw = 0.3;
       T.regions.forEach((r, i) => { if (w[i] > bw) { bw = w[i]; bi = i; } });
-      label = bi >= 0 ? T.regions[bi].name || '' : '';
+      text = bi >= 0 ? T.regions[bi].name || '' : '';
     }
-    if (label !== this.lastLabel) { this.regionEl.textContent = label; this.lastLabel = label; }
+    if (text !== this.lastLabel) { this.regionEl.textContent = text; this.lastLabel = text; }
   }
 }
 
 function drawArrow(ctx, x, y, ang, size, color) {
   ctx.save();
   ctx.translate(x, y); ctx.rotate(ang);
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4;
   ctx.beginPath();
   ctx.moveTo(size, 0); ctx.lineTo(-size * 0.7, size * 0.65); ctx.lineTo(-size * 0.35, 0); ctx.lineTo(-size * 0.7, -size * 0.65);
   ctx.closePath();
   ctx.fillStyle = color; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.stroke();
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
   ctx.restore();
 }
+function drawWaypoint(ctx, x, y, r, active, color, rot = 0) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot + Math.PI / 4);
+  ctx.beginPath(); ctx.rect(-r * 0.7, -r * 0.7, r * 1.4, r * 1.4);
+  ctx.fillStyle = active ? color : 'rgba(40,50,60,0.75)'; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = active ? 'rgba(255,255,255,0.95)' : 'rgba(200,210,220,0.7)'; ctx.stroke();
+  ctx.restore();
+}
+function drawCompass(ctx, x, y, r, font) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(20,30,45,0.55)'; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,250,235,0.8)'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -r + 6); ctx.lineTo(6, 0); ctx.lineTo(0, r - 6); ctx.lineTo(-6, 0); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,250,235,0.35)'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, -r + 6); ctx.lineTo(6, 0); ctx.lineTo(-6, 0); ctx.closePath();
+  ctx.fillStyle = '#ffd377'; ctx.fill();
+  ctx.fillStyle = 'rgba(255,250,235,0.95)';
+  ctx.font = `700 11px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('N', 0, -r - 9);
+  ctx.restore();
+}
+function label(ctx, text, x, y, font, size) {
+  ctx.save();
+  ctx.font = `600 ${size}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(15,22,35,0.75)'; ctx.strokeText(text, x, y);
+  ctx.fillStyle = 'rgba(255,250,235,0.97)'; ctx.fillText(text, x, y);
+  ctx.restore();
+}
+/** Soft cloud texture (value noise, 4 octaves) tinted with the fog color; alpha varies so the terrain shows faintly. */
+function makeClouds(S, color) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(S, S);
+  const c = hexRgb(color);
+  const rnd = (i, j, o) => { const v = Math.sin(i * 127.1 + j * 311.7 + o * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const noise = (x, y, o, cells) => {
+    const fx = (x / S) * cells, fy = (y / S) * cells, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
+    const w = (a) => a * a * (3 - 2 * a), m = (a) => ((a % cells) + cells) % cells;
+    const a = rnd(m(i), m(j), o), b = rnd(m(i + 1), m(j), o), cc = rnd(m(i), m(j + 1), o), d = rnd(m(i + 1), m(j + 1), o);
+    return a + (b - a) * w(u) + (cc - a) * w(v) + (a - b - cc + d) * w(u) * w(v);
+  };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const n = noise(x, y, 1, 4) * 0.5 + noise(x, y, 2, 8) * 0.25 + noise(x, y, 3, 16) * 0.15 + noise(x, y, 4, 32) * 0.1;
+    const o = (y * S + x) * 4, sh = 0.88 + n * 0.16;
+    img.data[o] = Math.min(255, c[0] * sh); img.data[o + 1] = Math.min(255, c[1] * sh); img.data[o + 2] = Math.min(255, c[2] * sh);
+    img.data[o + 3] = 255 * (0.82 + n * 0.18);
+  }
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
+function hexRgb(h) { const n = parseInt((h || '#888888').slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function shade(hex, t) {
+  const [r, g, b] = hexRgb(hex), f = (v) => Math.round(t < 0 ? v * (1 + t) : v + (255 - v) * t);
+  return `rgb(${f(r)},${f(g)},${f(b)})`;
+}
+function clampN(v, a, b) { return Math.min(b, Math.max(a, v)); }
 function centroid(poly) {
   let x = 0, z = 0;
   for (const p of poly) { x += p[0]; z += p[1]; }

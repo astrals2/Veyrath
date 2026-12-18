@@ -54,11 +54,15 @@
     "waterColor": "#226989",
     "structureColor": "#f2c995",
     "fitWorld": true,
-    "shading": 0.43,
+    "shading": 0.55,
     "undiscovered": 0.76,
     "markerColor": "#fff4cf",
     "waypointColor": "#62fbe2",
-    "playerColor": "#ffb447"
+    "playerColor": "#ffb447",
+    "fogColor": "#e4eaef",
+    "fogOpacity": 0.62,
+    "pathColor": "#f8ecd2",
+    "contour": 8
   },
   "menu": {
     "background": "#0c1930",

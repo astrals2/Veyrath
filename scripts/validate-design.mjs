@@ -221,6 +221,20 @@ if (map) {
   if ((w.waves || []).length > 4) err('map.water.waves', 'máximo 4 ondas');
   for (const k of ['shallowColor', 'deepColor', 'foamColor']) color(`map.water.${k}`, w[k]);
   num('map.water.level', w.level);
+  const sh = w.shore || {};
+  num('map.water.shore.waveDepth', sh.waveDepth, { min: 0.1, max: 10, required: false });
+  num('map.water.shore.period', sh.period, { min: 1, max: 20, required: false });
+  num('map.water.shore.reach', sh.reach, { min: 0.05, max: 3, required: false });
+  num('map.water.shore.clarity', sh.clarity, { min: 0, max: 1, required: false });
+  num('map.water.shore.foam', sh.foam, { min: 0, max: 2, required: false });
+  num('map.water.shore.wetness', sh.wetness, { min: 0, max: 1, required: false });
+  const ef = map.terrain?.edgeFalloff;
+  if (ef) {
+    if (ef.shape !== undefined && !['circle', 'square'].includes(ef.shape)) err('map.terrain.edgeFalloff.shape', 'circle ou square');
+    num('map.terrain.edgeFalloff.start', ef.start, { min: 0, max: 1, required: false });
+    num('map.terrain.edgeFalloff.end', ef.end, { min: 0, max: 1, required: false });
+    num('map.terrain.edgeFalloff.noise', ef.noise, { min: 0, max: 0.1, required: false });
+  }
   const s = map.sky || {};
   for (const k of ['zenith', 'horizon', 'ground', 'sunColor']) color(`map.sky.${k}`, s[k]);
   const l = map.lighting || {};
@@ -266,6 +280,13 @@ if (feel) {
   num('feel.movement.dashCarry', feel.movement?.dashCarry, { min: 0, max: 1, required: false });
   num('feel.camera.dashFov', feel.camera?.dashFov, { min: 0, max: 30, required: false });
   num('feel.camera.collisionRadius', feel.camera?.collisionRadius, { min: 0, max: 1, required: false });
+  const fm = feel.movement || {}, fa = feel.animation || {};
+  num('feel.movement.jumpCutGravity', fm.jumpCutGravity, { min: 1, max: 3, required: false });
+  num('feel.movement.swimAccel', fm.swimAccel, { min: 0.05, max: 1, required: false });
+  num('feel.movement.swimGlide', fm.swimGlide, { min: 0.02, max: 1, required: false });
+  num('feel.movement.buoyancy', fm.buoyancy, { min: 10, max: 80, required: false });
+  num('feel.movement.waterDrag', fm.waterDrag, { min: 1, max: 20, required: false });
+  for (const k of ['jumpTuck', 'jumpLean', 'swimHeadLift', 'swimBodyTilt', 'runTwist']) num(`feel.animation.${k}`, fa[k], { min: 0, max: 60, required: false });
   num('feel.animation.headLook', feel.animation?.headLook, { min: 0, max: 1, required: false });
   num('feel.animation.headLookMax', feel.animation?.headLookMax, { min: 0, max: 90, required: false });
   num('feel.animation.leanDash', feel.animation?.leanDash, { min: -45, max: 45, required: false });
@@ -327,6 +348,10 @@ if (hud) {
   color('hud.textColor', hud.textColor); color('hud.stamina.color', hud.stamina?.color);
   for (const sec of ['keycap', 'prompt', 'toast', 'minimap', 'map', 'menu']) {
     for (const [k, v] of Object.entries(hud[sec] || {})) if (typeof v === 'string' && v.startsWith('#')) color(`hud.${sec}.${k}`, v);
+  }
+  if (hud.map) {
+    num('hud.map.fogOpacity', hud.map.fogOpacity, { min: 0, max: 1, required: false });
+    num('hud.map.contour', hud.map.contour, { min: 0, max: 50, required: false });
   }
   if (hud.map?.fitWorld !== undefined && typeof hud.map.fitWorld !== 'boolean') err('design/ui/hud.json', 'map.fitWorld deve ser true/false');
   if (hud.minimap) { num('hud.minimap.size', hud.minimap.size, { min: 80, max: 400, required: false }); num('hud.minimap.range', hud.minimap.range, { min: 20, max: 600, required: false }); }

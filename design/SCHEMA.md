@@ -686,3 +686,46 @@ URL de desenvolvimento: `http://localhost:5179/`. Parâmetros:
 - `node scripts/shot.mjs "<url>" saida.png` captura a tela depois que o jogo carrega
 - No Chrome headless o jogo desenha **um único quadro** depois do autotest (não há requestAnimationFrame).
   Efeitos que dependem de tempo real (fantasmas, partículas) aparecem como estavam no último passo do autotest.
+
+## 22. Bordas, costa, água, animação procedural e mapa (v4)
+
+Todos opcionais; o default reproduz o comportamento anterior quando existia.
+
+**map.json → terrain.edgeFalloff**
+| campo | tipo | default | significado |
+|---|---|---|---|
+| `shape` | `circle` \| `square` | `circle` | `square` = quadrado de cantos arredondados (mundo inteiro vira ilha) |
+| `start` | fração 0–1 | 0.75 | onde a descida começa (fração do meio-tamanho) |
+| `end` | fração 0–1 | 1 (circle) / 0.96 (square) | onde chega em `height` |
+| `height` | m | -5 | altura do fundo do mar na borda |
+| `noise` | fração 0–0.1 | 0 | irregularidade da linha da costa |
+
+O jogador sente resistência a partir de 90% do meio-tamanho e para em 97%. Fora do mapa o mar é opaco.
+
+**Shapes `rect`**: `cornerRadius` (m, default 35% do menor meio-lado) arredonda os cantos. Bordas de `rect` e `ramp`
+usam transição C2 (sem vinco).
+
+**map.json → water.shore**
+| campo | unidade | default | significado |
+|---|---|---|---|
+| `waveDepth` | m | 1.6 | profundidade abaixo da qual as ondas somem (física e visual) |
+| `period` | s | 5.5 | tempo de uma linha de espuma chegando à praia |
+| `reach` | m de profundidade | 0.7 | onde as linhas de espuma nascem |
+| `clarity` | 0–1 | 0.25 | opacidade da água rasa (0 = transparente) |
+| `foam` | 0–2 | 1 | intensidade da espuma da costa |
+| `wetness` | 0–1 | 1 | escurecimento da areia molhada junto à água |
+
+Água funda (> 4 × `depthFade`) fica opaca. **terrain.textures.sand.ripples** (0–2, default 1): ondulações de vento
+na areia. A areia usa a cor média da textura + 22% do detalhe (sem manchas repetidas).
+
+**feel.json → movement**: `jumpCutGravity` (1–3, default 1.8: gravidade extra ao soltar o pulo cedo),
+`swimAccel` (0.05–1, default 0.25) e `swimGlide` (0.02–1, default 0.12): frações da aceleração/desaceleração na água,
+`buoyancy` (10–80, default 38: mola de flutuação), `waterDrag` (1–20, default 7).
+
+**feel.json → animation** (herói VRM): `jumpTuck` (graus, default 30: joelhos no ápice), `jumpLean` (graus, default 8),
+`swimHeadLift` (graus, default 28), `swimBodyTilt` (graus, default 12: pés mais fundos), `runTwist` (graus, default 7:
+torção ombros × quadril guiada pelos pés).
+
+**hud.json → map**: `fogColor` (névoa do não descoberto, só sobre terra), `fogOpacity` (0–1, default
+1 − `undiscovered`), `pathColor`, `seaColor` (fora do mundo; default `waterColor` escurecido), `badgeColor`
+(fundo dos ícones), `contour` (m entre curvas de nível, 0 = sem).
