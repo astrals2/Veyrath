@@ -1,0 +1,592 @@
+import * as THREE from 'three';
+import { createVRMAnimationClip } from '@pixiv/three-vrm-animation';
+import { loadModel } from '../design/assets.js';
+import { opt, deg, pick } from '../design/loader.js';
+import { damp, clamp } from '../util/noise.js';
+
+// Humanoid bones in parent-first order, with the child used to measure the bone direction.
+const HUMANOID = [
+  ['hips', 'spine'], ['spine', 'chest'], ['chest', 'upperChest|neck'], ['upperChest', 'neck'], ['neck', 'head'], ['head', null],
+  ['leftShoulder', 'leftUpperArm'], ['leftUpperArm', 'leftLowerArm'], ['leftLowerArm', 'leftHand'], ['leftHand', null],
+  ['rightShoulder', 'rightUpperArm'], ['rightUpperArm', 'rightLowerArm'], ['rightLowerArm', 'rightHand'], ['rightHand', null],
+  ['leftUpperLeg', 'leftLowerLeg'], ['leftLowerLeg', 'leftFoot'], ['leftFoot', 'leftToes'], ['leftToes', null],
+  ['rightUpperLeg', 'rightLowerLeg'], ['rightLowerLeg', 'rightFoot'], ['rightFoot', 'rightToes'], ['rightToes', null],
+];
+const PARENT = {
+  hips: null, spine: 'hips', chest: 'spine', upperChest: 'chest', neck: 'upperChest|chest', head: 'neck',
+  leftShoulder: 'upperChest|chest', leftUpperArm: 'leftShoulder|upperChest|chest', leftLowerArm: 'leftUpperArm', leftHand: 'leftLowerArm',
+  rightShoulder: 'upperChest|chest', rightUpperArm: 'rightShoulder|upperChest|chest', rightLowerArm: 'rightUpperArm', rightHand: 'rightLowerArm',
+  leftUpperLeg: 'hips', leftLowerLeg: 'leftUpperLeg', leftFoot: 'leftLowerLeg', leftToes: 'leftFoot',
+  rightUpperLeg: 'hips', rightLowerLeg: 'rightUpperLeg', rightFoot: 'rightLowerLeg', rightToes: 'rightFoot',
+};
+const MIXAMO = {
+  Hips: 'hips', Spine: 'spine', Spine1: 'chest', Spine2: 'upperChest', Neck: 'neck', Head: 'head',
+  LeftShoulder: 'leftShoulder', LeftArm: 'leftUpperArm', LeftForeArm: 'leftLowerArm', LeftHand: 'leftHand',
+  RightShoulder: 'rightShoulder', RightArm: 'rightUpperArm', RightForeArm: 'rightLowerArm', RightHand: 'rightHand',
+  LeftUpLeg: 'leftUpperLeg', LeftLeg: 'leftLowerLeg', LeftFoot: 'leftFoot', LeftToeBase: 'leftToes',
+  RightUpLeg: 'rightUpperLeg', RightLeg: 'rightLowerLeg', RightFoot: 'rightFoot', RightToeBase: 'rightToes',
+};
+const firstOf = (spec, has) => (spec ? spec.split('|').find(has) || null : null);
+
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+
+/** A loaded animation file playing on its own (hidden) skeleton; retargeted onto the hero every frame. */
+class Source {
+  constructor(def, gltf, vrm, holder) {
+    this.def = def;
+    this.root = new THREE.Group();
+    this.mixer = null;
+    this.clips = gltf.animations || [];
+    this.bones = {}; // humanoid -> Object3D
+    this.isVrma = !!gltf.userData?.vrmAnimations?.length;
+
+    if (this.isVrma) {
+      // VRM animation: build a clone of the VRM's normalized rig and play the clip on it.
+      const proxy = vrm.humanoid.normalizedHumanBonesRoot.clone(true);
+      this.root.add(proxy);
+      this.clips = gltf.userData.vrmAnimations.map((a, i) => {
+        const c = createVRMAnimationClip(a, vrm);
+        c.name = c.name || `vrma_${i}`;
+        return c;
+      });
+      for (const [h] of HUMANOID) {
+        const n = vrm.humanoid.getNormalizedBoneNode(h);
+        if (n) this.bones[h] = proxy.getObjectByName(n.name);
+      }
+    } else {
+      this.root.add(gltf.scene);
+      const map = def.rig === 'mixamo' ? null : def.boneMap || {};
+      gltf.scene.traverse((o) => {
+        if (!o.isBone && !o.isObject3D) return;
+        let h;
+        if (def.rig === 'mixamo') h = MIXAMO[o.name.replace(/^mixamorig[:_]?/, '')];
+        else h = map[o.name];
+        if (h && !this.bones[h]) this.bones[h] = o;
+      });
+    }
+    this.mixer = new THREE.AnimationMixer(this.root);
+    this.root.updateMatrixWorld(true);
+    this.measureRest(holder);
+  }
+
+  measureRest() {
+    const has = (h) => !!this.bones[h];
+    const wp = (h) => this.bones[h].getWorldPosition(new THREE.Vector3());
+    // facing basis: X = character's left, Y = up, Z = forward
+    const L = has('leftUpperLeg') && has('rightUpperLeg') ? wp('leftUpperLeg').sub(wp('rightUpperLeg')) : new THREE.Vector3(1, 0, 0);
+    const topBone = firstOf('head|neck|chest|spine', has);
+    const U = has('hips') && topBone ? wp(topBone).sub(wp('hips')) : new THREE.Vector3(0, 1, 0);
+    L.normalize();
+    U.addScaledVector(L, -U.dot(L)).normalize();
+    const F = new THREE.Vector3().crossVectors(L, U).normalize();
+    const basis = new THREE.Matrix4().makeBasis(L, U, F);
+    this.align = new THREE.Quaternion().setFromRotationMatrix(basis).invert();
+    this.restWorld = {};
+    this.restDir = {};
+    for (const [h, childSpec] of HUMANOID) {
+      if (!has(h)) continue;
+      this.restWorld[h] = this.bones[h].getWorldQuaternion(new THREE.Quaternion()).premultiply(this.align);
+      const c = firstOf(childSpec, has);
+      if (c) this.restDir[h] = wp(c).sub(wp(h)).applyQuaternion(this.align).normalize();
+    }
+    this.hipsRestY = has('hips') ? wp('hips').applyQuaternion(this.align).y : 1;
+    this.feetY = has('leftFoot') ? wp('leftFoot').applyQuaternion(this.align).y : 0;
+    this.hipsHeight = Math.max(0.01, this.hipsRestY - Math.min(this.feetY, this.hipsRestY - 0.01));
+  }
+
+  action(clipName) {
+    const clip = this.clips.find((c) => c.name === clipName) || THREE.AnimationClip.findByName(this.clips, clipName);
+    if (!clip) { console.warn(`[design] clipe "${clipName}" não existe em ${this.def.file}. Disponíveis: ${this.clips.map((c) => c.name).join(', ')}`); return null; }
+    // strip root translation on X/Z so motion stays in place (the controller moves the character)
+    const c = clip.clone();
+    const hipsName = this.bones.hips?.name;
+    c.tracks = c.tracks.filter((t) => !(t.name.endsWith('.position') && t.name.split('.')[0] !== hipsName));
+    return this.mixer.clipAction(c);
+  }
+}
+
+/** Builds the model-based hero. Interface matches the procedural character + animator used by main. */
+export async function buildModelHero(hero, feel) {
+  const gltf = await loadModel(hero.model.file);
+  if (!gltf) throw new Error(`modelo do personagem não carregou: ${hero.model.file}`);
+  const vrm = gltf.userData.vrm || null;
+  const root = new THREE.Group();
+  root.name = 'hero';
+  const holder = new THREE.Group();
+  holder.rotation.y = deg(opt(hero.model.rotation, 0));
+  holder.scale.setScalar(opt(hero.model.scale, 1));
+  root.add(holder);
+  holder.add(gltf.scene);
+  gltf.scene.traverse((o) => {
+    if (o.isMesh) { o.castShadow = opt(hero.model.castShadow, true); o.receiveShadow = true; o.frustumCulled = false; }
+  });
+  root.updateMatrixWorld(true);
+
+  // target bones (normalized humanoid for VRM, raw bones otherwise)
+  const target = {};
+  if (vrm) for (const [h] of HUMANOID) { const n = vrm.humanoid.getNormalizedBoneNode(h); if (n) target[h] = n; }
+  const raw = (h) => (vrm ? vrm.humanoid.getRawBoneNode(h) : target[h]) || null;
+
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  const height = Math.max(0.5, box.max.y - box.min.y);
+  const hipsNode = raw('hips');
+  const hipsHeight = hipsNode ? hipsNode.getWorldPosition(_v).y - box.min.y : height * 0.5;
+
+  const bones = {
+    root, hips: raw('hips') || root, chest: raw('chest') || raw('spine') || root,
+    'foot.L': raw('leftFoot') || root, 'foot.R': raw('rightFoot') || root,
+  };
+
+  const anim = new LocomotionAnimator({ hero, feel, vrm, gltf, holder, target, height, hipsHeight });
+  await anim.init();
+  return { root, bones, height, hipHeight: hipsHeight, vrm, animator: anim, isModel: true, swimDepth: opt(hero.model.swimDepth, height * 0.62) };
+}
+
+const LOOP_ROLES = ['idle', 'walk', 'run', 'sprint', 'fall', 'swimIdle', 'swim'];
+const ONESHOT = ['jump', 'land', 'dash', 'idleVariant'];
+
+class LocomotionAnimator {
+  constructor({ hero, feel, vrm, gltf, holder, target, height, hipsHeight }) {
+    this.hero = hero; this.vrm = vrm; this.gltf = gltf; this.holder = holder; this.target = target;
+    this.height = height; this.hipsHeight = hipsHeight;
+    this.A = hero.animations || {};
+    this.M = feel?.movement || {};
+    this.AN = feel?.animation || {};
+    this.sources = [];
+    this.roles = {};      // role -> { action, src, stride, speed, duration }
+    this.weights = {};    // role -> current weight
+    this.phase = 0;
+    this.onStep = null;
+    this.lastHalf = 0;
+    this.time = 0;
+    this.jumpT = 99; this.landT = 99; this.dashT = 99; this.varT = 99;
+    this.idleTimer = 8;
+    this.lean = 0;
+    this.pitch = 0;
+    this.headYaw = 0;
+    this.blink = { next: 2.5, t: -1 };
+    this.wind = new THREE.Vector3();
+    this.springBase = null;
+    // direct playback (GLB hero whose clips target its own skeleton)
+    this.direct = !vrm;
+  }
+
+  async init() {
+    const A = this.A;
+    if (this.direct) {
+      this.mixer = new THREE.AnimationMixer(this.gltf.scene);
+    }
+    for (const def of A.sources || []) {
+      if (this.direct && (def.file === this.hero.model.file || def.rig === 'self')) { this.sources.push({ self: true, clips: this.gltf.animations }); continue; }
+      const g = await loadModel(def.file);
+      if (!g) { this.sources.push(null); continue; }
+      if (this.direct) { this.sources.push({ self: true, clips: g.animations }); continue; }
+      this.sources.push(new Source(def, g, this.vrm, this.holder));
+    }
+    const clips = A.clips || {};
+    const mk = (spec) => {
+      if (!spec) return null;
+      const s = this.sources[spec.source ?? 0];
+      if (!s) return null;
+      let action;
+      if (s.self) {
+        const clip = THREE.AnimationClip.findByName(s.clips, spec.clip);
+        if (!clip) { console.warn(`[design] clipe "${spec.clip}" não encontrado`); return null; }
+        action = this.mixer.clipAction(clip);
+      } else action = s.action(spec.clip);
+      if (!action) return null;
+      action.play();
+      action.setEffectiveWeight(0);
+      const full = action.getClip().duration || 1;
+      // optional sub-range of the clip, in seconds
+      const t0 = Array.isArray(spec.range) ? clamp(spec.range[0], 0, full) : 0;
+      const t1 = Array.isArray(spec.range) ? clamp(spec.range[1], t0 + 0.01, full) : full;
+      return {
+        action, src: s, stride: typeof spec.stride === 'number' ? spec.stride : null, autoStride: typeof spec.stride !== 'number',
+        speed: opt(spec.speed, 1), duration: t1 - t0, t0, phaseOffset: opt(spec.phaseOffset, 0),
+        blendIn: spec.blendIn, blendOut: spec.blendOut,
+      };
+    };
+    for (const role of [...LOOP_ROLES, 'jump', 'land', 'dash']) this.roles[role] = mk(clips[role]);
+    this.variants = (clips.idleVariants || []).map(mk).filter(Boolean);
+    for (const r of ['jump', 'land', 'dash']) {
+      const R = this.roles[r];
+      if (R) { R.action.setLoop(THREE.LoopOnce, 1); R.action.clampWhenFinished = true; }
+    }
+    for (const v of this.variants) { v.action.setLoop(THREE.LoopOnce, 1); v.action.clampWhenFinished = true; }
+    // fallbacks for missing roles
+    const fb = { walk: 'run', sprint: 'run', fall: 'idle', swim: 'run', swimIdle: 'idle', run: 'idle' };
+    for (const [r, alt] of Object.entries(fb)) if (!this.roles[r] && this.roles[alt]) this.roles[r] = { ...this.roles[alt], alias: true };
+    for (const r of Object.keys(this.roles)) this.weights[r] = r === 'idle' ? 1 : 0;
+    this.prepareRetarget();
+    this.measureStrides();
+    for (const info of Object.values(this.roles)) if (info && info.stride === null) info.stride = 2;
+  }
+
+  /**
+   * stride "auto": distance covered per loop, measured from the clip itself. While a foot is planted it slides
+   * backwards at the body speed (in-place clips), so speed = backward foot velocity during contact,
+   * stride = speed × loop duration, scaled by the hips-height ratio between the target and the source rig.
+   */
+  measureStrides() {
+    for (const role of ['walk', 'run', 'sprint']) {
+      const info = this.roles[role];
+      if (!info || info.alias || !info.autoStride || !info.src || info.src.self) continue;
+      const src = info.src, feet = [src.bones.leftFoot, src.bones.rightFoot];
+      if (!feet[0] || !feet[1]) continue;
+      for (const other of Object.values(this.roles)) other?.action.setEffectiveWeight(0);
+      info.action.setEffectiveWeight(1);
+      const N = 48, dt = info.duration / N;
+      const samples = feet.map(() => []);
+      for (let k = 0; k <= N; k++) {
+        info.action.time = info.t0 + k * dt;
+        src.mixer.update(0);
+        src.root.updateMatrixWorld(true);
+        feet.forEach((f, i) => { const p = f.getWorldPosition(new THREE.Vector3()).applyQuaternion(src.align); samples[i].push([p.y, p.z]); });
+      }
+      info.action.setEffectiveWeight(0);
+      const vels = [];
+      for (const sm of samples) {
+        const ys = sm.map((q) => q[0]);
+        const lo = Math.min(...ys), hi = Math.max(...ys);
+        for (let k = 0; k < N; k++) {
+          if (sm[k][0] > lo + (hi - lo) * 0.2 || sm[k + 1][0] > lo + (hi - lo) * 0.2) continue;
+          const v = -(sm[k + 1][1] - sm[k][1]) / dt;
+          if (v > 0) vels.push(v);
+        }
+      }
+      if (vels.length < 3) continue;
+      vels.sort((a, b) => a - b);
+      const v = vels[Math.floor(vels.length / 2)];
+      const stride = v * info.duration * (src.hipsRatio || 1);
+      if (Number.isFinite(stride) && stride > 0.2 && stride < 20) {
+        info.stride = stride;
+        console.log(`[anim] passada medida (${role}): ${stride.toFixed(2)} m`);
+      }
+    }
+  }
+
+  prepareRetarget() {
+    if (this.direct) return;
+    const hasT = (h) => !!this.target[h];
+    // target rest: normalized rig has identity world rotation; measure directions/positions in holder space
+    this.tgtRestDir = {};
+    this.tgtRestLocalPos = {};
+    this.tgtRestWorld = {};
+    this.holder.updateMatrixWorld(true);
+    const holderInvQ = this.holder.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const wq = (o) => o.getWorldQuaternion(new THREE.Quaternion()).premultiply(holderInvQ);
+    const wp = (h) => this.holder.worldToLocal(this.target[h].getWorldPosition(new THREE.Vector3()));
+    for (const [h, childSpec] of HUMANOID) {
+      if (!hasT(h)) continue;
+      this.tgtRestLocalPos[h] = this.target[h].position.clone();
+      this.tgtRestWorld[h] = wq(this.target[h]);
+      const c = firstOf(childSpec, hasT);
+      if (c) this.tgtRestDir[h] = wp(c).sub(wp(h)).normalize();
+    }
+    if (hasT('hips')) this.tgtHipsParentQ = wq(this.target.hips.parent);
+    this.tgtHipsH = hasT('hips') ? wp('hips').y - Math.min(...['leftFoot', 'rightFoot'].filter(hasT).map((f) => wp(f).y), wp('hips').y - 0.01) : 1;
+    for (const s of this.sources) {
+      if (!s || s.self) continue;
+      s.corr = {};
+      for (const [h] of HUMANOID) {
+        if (!s.restDir[h] || !this.tgtRestDir[h]) { s.corr[h] = new THREE.Quaternion(); continue; }
+        // world-frame swing that takes the target rest direction onto the source rest direction
+        s.corr[h] = new THREE.Quaternion().setFromUnitVectors(this.tgtRestDir[h], s.restDir[h]);
+      }
+      s.hipsRatio = this.tgtHipsH / s.hipsHeight;
+    }
+  }
+
+  start(role) {
+    const R = this.roles[role];
+    if (!R) return;
+    R.action.reset().play();
+    R.action.time = R.t0;
+  }
+  land(impact) { if (this.roles.land) { this.landT = 0; this.landImpact = impact; this.start('land'); } }
+  jump() { if (this.roles.jump) { this.jumpT = 0; this.start('jump'); } }
+  dash() { if (this.roles.dash) { this.dashT = 0; this.start('dash'); } }
+
+  targetWeights(s) {
+    const T = {};
+    for (const r of Object.keys(this.roles)) T[r] = 0;
+    const R = this.roles;
+    const dur = (r) => (R[r] ? R[r].duration / R[r].speed : 0);
+    if (s.swimming) {
+      const k = clamp(s.speed / Math.max(0.3, opt(this.M.swimSpeed, 2.5) * 0.6), 0, 1);
+      T.swim = k; T.swimIdle = 1 - k;
+    } else if (s.dashing && R.dash && this.dashT < dur('dash')) {
+      T.dash = 1;
+    } else if (!s.grounded) {
+      if (R.jump && this.jumpT < dur('jump') * 0.9 && s.vy > -2) T.jump = 1;
+      else T.fall = 1;
+    } else {
+      const walk = opt(this.M.walkSpeed, 2), run = opt(this.M.runSpeed, 5), sprint = opt(this.M.sprintSpeed, 8);
+      const v = s.speed;
+      if (v < 0.1) T.idle = 1;
+      else if (v < walk) { const k = v / walk; T.idle = 1 - k; T.walk = k; }
+      else if (v < run) { const k = (v - walk) / (run - walk); T.walk = 1 - k; T.run = k; }
+      else { const k = clamp((v - run) / Math.max(0.1, sprint - run), 0, 1); T.run = 1 - k; T.sprint = k; }
+      if (R.land && this.landT < dur('land') * 0.85) {
+        const w = v < 1 ? 1 : 0.35 * (this.landImpact || 0.5);
+        for (const r of Object.keys(T)) T[r] *= 1 - w;
+        T.land = w;
+      }
+    }
+    return T;
+  }
+
+  update(dt, s) {
+    this.time += dt;
+    this.jumpT += dt; this.landT += dt; this.dashT += dt; this.varT += dt;
+    if (s.jumped) this.jump();
+    if (s.dashStarted) this.dash();
+    const T = this.targetWeights(s);
+
+    // idle variants
+    if (T.idle > 0.95 && this.variants.length) {
+      this.idleTimer -= dt;
+      if (this.idleTimer <= 0 && !this.curVariant) {
+        this.curVariant = this.variants[Math.floor(Math.random() * this.variants.length)];
+        this.curVariant.action.reset().play();
+        this.varT = 0;
+      }
+    } else this.idleTimer = 8 + Math.random() * 7;
+    let varW = 0;
+    if (this.curVariant) {
+      const d = this.curVariant.duration;
+      varW = T.idle > 0.9 ? clamp(Math.min(this.varT, d - this.varT) / 0.35, 0, 1) : 0;
+      if (this.varT >= d || T.idle < 0.5) { this.curVariant.action.setEffectiveWeight(0); this.curVariant = null; this.idleTimer = 10 + Math.random() * 8; varW = 0; }
+    }
+
+    // crossfade weights (one-shots may define their own blendIn / blendOut)
+    const rate = 1 / Math.max(0.05, opt(this.A.crossfade, 0.18)) * 2.2;
+    let sum = 0;
+    for (const r of Object.keys(T)) {
+      const info = this.roles[r];
+      const cur = this.weights[r] || 0;
+      const t = cur < T[r] ? info?.blendIn ?? (ONESHOT.includes(r) ? 0.08 : null) : info?.blendOut ?? (ONESHOT.includes(r) ? 0.15 : null);
+      const rr = t !== null && t !== undefined ? 2.2 / Math.max(0.02, t) : rate;
+      this.weights[r] = damp(cur, T[r], rr, dt);
+      sum += this.weights[r];
+    }
+    sum += varW;
+    // shared locomotion phase: distance / blended stride
+    const R = this.roles;
+    let stride = 0, sw = 0;
+    for (const r of ['walk', 'run', 'sprint', 'swim']) if (R[r] && this.weights[r] > 0.001) { stride += R[r].stride * this.weights[r]; sw += this.weights[r]; }
+    stride = sw > 0 ? stride / sw : 2;
+    const prev = this.phase;
+    this.phase = (this.phase + (s.speed * dt) / Math.max(0.3, stride)) % 1;
+    const half = Math.floor(this.phase * 2);
+    if (half !== this.lastHalf && sw > 0.3 && s.speed > 0.3 && this.onStep) this.onStep(half ? 'R' : 'L');
+    this.lastHalf = half;
+
+    // apply weights (aliases share an action: sum them)
+    const actionW = new Map();
+    for (const [r, info] of Object.entries(R)) {
+      if (!info) continue;
+      actionW.set(info.action, (actionW.get(info.action) || 0) + (this.weights[r] || 0) / Math.max(sum, 1e-4));
+    }
+    for (const [action, w] of actionW) action.setEffectiveWeight(w);
+    if (this.curVariant) this.curVariant.action.setEffectiveWeight(varW / Math.max(sum, 1e-4));
+    for (const r of ['walk', 'run', 'sprint', 'swim']) {
+      const info = R[r];
+      if (!info) continue;
+      info.action.timeScale = 0;
+      info.action.time = info.t0 + ((this.phase + info.phaseOffset) % 1) * info.duration;
+    }
+    for (const r of ['idle', 'fall', 'swimIdle']) if (R[r]) R[r].action.timeScale = R[r].speed;
+    for (const r of ['jump', 'land', 'dash']) {
+      const info = R[r];
+      if (!info) continue;
+      info.action.timeScale = info.speed;
+      // clip sub-range: hold the last frame of the range
+      if (info.action.time > info.t0 + info.duration) { info.action.time = info.t0 + info.duration; info.action.timeScale = 0; }
+    }
+
+    if (this.direct) this.mixer.update(dt);
+    else {
+      const seen = new Set();
+      for (const src of this.sources) if (src && !src.self && !seen.has(src)) { seen.add(src); src.mixer.update(dt); src.root.updateMatrixWorld(true); }
+      this.retarget();
+    }
+
+    if (!this.direct) this.proceduralPose(dt, s);
+
+    // procedural layer: bank into turns, pitch with sprint speed / acceleration / dash, head follows the camera
+    const AN = this.AN;
+    this.lean = damp(this.lean, clamp(-s.turnRate * deg(opt(AN.leanTurn, 10)) * 0.2 * clamp(s.speed / 5, 0, 1.2), -0.35, 0.35), 8, dt);
+    const run = opt(this.M.runSpeed, 5), sprint = opt(this.M.sprintSpeed, 8);
+    let pitchT = 0;
+    if (s.grounded && !s.swimming) {
+      pitchT += deg(opt(AN.leanForward, 0)) * clamp((s.speed - run) / Math.max(0.1, sprint - run), 0, 1);
+      pitchT += deg(opt(AN.leanAccel, 0)) * clamp(s.accel || 0, -12, 12);
+    }
+    if (s.dashing) pitchT += deg(opt(AN.leanDash, 0)) * Math.sqrt(Math.sin(Math.PI * clamp(s.dashProgress ?? 0.5, 0, 1)));
+    this.pitch = damp(this.pitch, clamp(pitchT, -0.5, 0.6), s.dashing ? 16 : 7, dt);
+    const spine = this.target.spine || this.target.hips;
+    const chest = this.target.chest || null;
+    if (spine && !this.direct) {
+      spine.quaternion.multiply(_q.setFromAxisAngle(_v.set(0, 0, 1), this.lean));
+      spine.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), this.pitch * (chest ? 0.6 : 1)));
+      if (chest) chest.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), this.pitch * 0.4));
+    } else if (spine) { spine.rotateZ(this.lean); spine.rotateX(this.pitch); }
+    const look = opt(AN.headLook, 0);
+    let yawT = 0;
+    if (look > 0 && s.camYaw !== undefined && !s.swimming) {
+      let d = s.camYaw - s.yaw;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      const fade = 1 - clamp((Math.abs(d) - deg(110)) / deg(30), 0, 1); // looking at the hero's face: relax
+      yawT = clamp(d, -deg(opt(AN.headLookMax, 55)), deg(opt(AN.headLookMax, 55))) * look * fade * (1 - clamp(s.speed / run, 0, 1) * 0.6);
+    }
+    this.headYaw = damp(this.headYaw, yawT, 5, dt);
+    const neck = this.target.neck, head = this.target.head;
+    if (!this.direct && Math.abs(this.headYaw) > 1e-4) {
+      if (neck) neck.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 1, 0), this.headYaw * 0.4));
+      if (head) head.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 1, 0), this.headYaw * (neck ? 0.6 : 1)));
+    }
+
+    this.updateBlink(dt);
+    if (this.vrm) {
+      this.applyWind(s.wind);
+      this.vrm.update(dt);
+    }
+  }
+
+  /**
+   * Procedural corrections on top of the retargeted clips (normalized VRM rig: character faces +Z, X is lateral;
+   * rotX(+) bends a spine forward, rotX(-) swings a hanging limb forward):
+   * - air: knees tuck towards the apex, legs reach down when falling fast, body leans with horizontal speed
+   * - swimming: chest and head lift so the face stays out of the water
+   * - running: shoulders counter-rotate against the hips, driven by where the feet actually are
+   */
+  proceduralPose(dt, s) {
+    const T = this.target, AN = this.AN;
+    const air = !s.grounded && !s.swimming;
+    const run = opt(this.M.runSpeed, 5), sprint = opt(this.M.sprintSpeed, 8);
+    const v0 = Math.sqrt(2 * opt(this.M.gravity, 24) * opt(this.M.jumpHeight, 1.3));
+    // air: tuck peaks at the apex (|vy| small), reach when falling fast
+    const apex = air ? 1 - clamp(Math.abs(s.vy) / (v0 * 0.85), 0, 1) : 0;
+    const reach = air ? clamp((-s.vy - v0 * 0.6) / (v0 * 0.8), 0, 1) : 0;
+    this.pTuck = damp(this.pTuck || 0, apex * apex * (3 - 2 * apex), 14, dt);
+    this.pReach = damp(this.pReach || 0, reach, 10, dt);
+    this.pAir = damp(this.pAir || 0, air ? 1 : 0, 12, dt);
+    const tuck = this.pTuck * deg(opt(AN.jumpTuck, 30)), reachA = this.pReach * deg(12);
+    const legs = [['leftUpperLeg', 'leftLowerLeg', 1], ['rightUpperLeg', 'rightLowerLeg', 0.7]];
+    for (const [up, low, k] of legs) {
+      if (T[up]) T[up].quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -tuck * k + reachA * 0.4));
+      if (T[low]) T[low].quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), tuck * 1.6 * k - reachA * 0.5));
+    }
+    // running jump: carry the lean of the run into the air
+    const airLean = this.pAir * deg(opt(AN.jumpLean, 8)) * clamp(s.speed / sprint, 0, 1.2);
+    if (T.spine && airLean) T.spine.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), airLean));
+
+    // swimming: lift chest + head
+    this.pSwim = damp(this.pSwim || 0, s.swimming ? 1 : 0, 6, dt);
+    if (this.pSwim > 0.001) {
+      const lift = deg(opt(AN.swimHeadLift, 28)) * this.pSwim;
+      // whole body slightly feet-down (head and shoulders ride above the surface)
+      if (T.hips) T.hips.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -deg(opt(AN.swimBodyTilt, 12)) * this.pSwim));
+      if (T.chest) T.chest.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -lift * 0.3));
+      if (T.neck) T.neck.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -lift * 0.35));
+      if (T.head) T.head.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -lift * 0.35));
+    }
+
+    // running: counter-twist from the feet (left foot ahead -> right shoulder ahead)
+    const twist = deg(opt(AN.runTwist, 7));
+    if (twist > 0 && s.grounded && !s.swimming && T.leftFoot && T.rightFoot && T.hips) {
+      this.holder.updateMatrixWorld(true);
+      const lz = this.holder.worldToLocal(T.leftFoot.getWorldPosition(_v)).z;
+      const rz = this.holder.worldToLocal(T.rightFoot.getWorldPosition(_v2)).z;
+      const k = clamp((lz - rz) / Math.max(0.2, this.height * 0.35), -1, 1) * clamp((s.speed - 1) / run, 0, 1.2);
+      this.pTwist = damp(this.pTwist || 0, k, 18, dt);
+      const ch = T.upperChest || T.chest;
+      if (ch) ch.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 1, 0), twist * this.pTwist));
+      T.hips.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 1, 0), -twist * 0.5 * this.pTwist));
+    } else this.pTwist = damp(this.pTwist || 0, 0, 10, dt);
+  }
+
+  retarget() {
+    const world = {}; // humanoid -> computed world quaternion (holder space)
+    const active = this.sources.filter((src) => src && !src.self);
+    // weight per source = sum of its action weights
+    const sw = active.map((src) => { let w = 0; for (const info of Object.values(this.roles)) if (info && info.src === src) w += info.action.getEffectiveWeight(); return w; });
+    const has = (h) => !!this.target[h];
+    for (const [h] of HUMANOID) {
+      const node = this.target[h];
+      if (!node) continue;
+      const parent = firstOf(PARENT[h], has);
+      const parentW = parent ? world[parent] : (h === 'hips' ? this.tgtHipsParentQ : _q2.identity());
+      let acc = null, accW = 0;
+      active.forEach((src, i) => {
+        const b = src.bones[h];
+        if (!b || sw[i] <= 1e-4) return;
+        // Q = delta * swing * targetRest, delta = animated * rest^-1 (all in the character frame)
+        const q = b.getWorldQuaternion(new THREE.Quaternion()).premultiply(src.align);
+        q.multiply(_q.copy(src.restWorld[h]).invert());
+        q.multiply(src.corr[h]).multiply(this.tgtRestWorld[h]);
+        if (!acc) { acc = q; accW = sw[i]; } else { accW += sw[i]; acc.slerp(q, sw[i] / accW); }
+      });
+      // unmapped in every source: keep rest pose relative to the parent
+      const w = acc || parentW.clone().multiply(this.restLocalQ(h));
+      world[h] = w;
+      node.quaternion.copy(parentW).invert().multiply(w);
+      if (h === 'hips') {
+        // vertical hips motion only (in-place), scaled to the target size
+        let dy = 0, dw = 0;
+        active.forEach((src, i) => {
+          const b = src.bones.hips;
+          if (!b || sw[i] <= 1e-4) return;
+          const y = b.getWorldPosition(_v2).applyQuaternion(src.align).y;
+          dy += (y - src.hipsRestY) * src.hipsRatio * sw[i]; dw += sw[i];
+        });
+        node.position.copy(this.tgtRestLocalPos.hips);
+        if (dw > 0) node.position.y += dy / dw;
+      }
+    }
+  }
+
+  restLocalQ(h) {
+    // rest local rotation = parentRestWorld^-1 * restWorld
+    const has = (x) => !!this.target[x];
+    const parent = firstOf(PARENT[h], has);
+    const pw = parent ? this.tgtRestWorld[parent] : (h === 'hips' ? this.tgtHipsParentQ : new THREE.Quaternion());
+    return pw.clone().invert().multiply(this.tgtRestWorld[h]);
+  }
+
+  applyWind(wind) {
+    const mgr = this.vrm.springBoneManager;
+    if (!mgr || !wind) return;
+    if (!this.springBase) {
+      this.springBase = new Map();
+      for (const j of mgr.joints) this.springBase.set(j, { dir: j.settings.gravityDir.clone(), power: j.settings.gravityPower, drag: j.settings.dragForce });
+    }
+    for (const j of mgr.joints) {
+      const b = this.springBase.get(j);
+      _v.copy(b.dir).multiplyScalar(Math.max(b.power, 0.05)).addScaledVector(wind, 0.06);
+      const len = _v.length();
+      j.settings.gravityPower = len;
+      if (len > 1e-5) j.settings.gravityDir.copy(_v).divideScalar(len);
+    }
+  }
+
+  updateBlink(dt) {
+    const em = this.vrm?.expressionManager;
+    if (!em) return;
+    const B = this.blink;
+    B.next -= dt;
+    if (B.next <= 0 && B.t < 0) { B.t = 0; B.next = pick(this.hero.face?.blinkInterval || [2.5, 5.5]); }
+    let v = 0;
+    if (B.t >= 0) {
+      B.t += dt;
+      const d = opt(this.hero.face?.blinkDuration, 0.14);
+      const x = B.t / d;
+      v = x < 0.5 ? x * 2 : 2 - x * 2;
+      if (x >= 1) { B.t = -1; v = 0; }
+    }
+    em.setValue('blink', clamp(v, 0, 1));
+  }
+}

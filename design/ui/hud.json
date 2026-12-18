@@ -1,0 +1,69 @@
+{
+  "font": "'Segoe UI Variable', 'Segoe UI', sans-serif",
+  "textColor": "#fff9e9",
+  "shadowColor": "#101732",
+  "stamina": {
+    "color": "#65f6dc",
+    "lowColor": "#ff9b49",
+    "background": "#202440",
+    "radius": 22,
+    "thickness": 4,
+    "offset": [
+      74,
+      -32
+    ]
+  },
+  "hint": {
+    "background": "#15233c",
+    "opacity": 0.69,
+    "accent": "#ffd377"
+  },
+  "overlay": {
+    "background": "#101e38",
+    "opacity": 0.35
+  },
+  "keycap": {
+    "background": "#fff4d8",
+    "color": "#14243c",
+    "border": "#ecb758",
+    "radius": 5
+  },
+  "prompt": {
+    "background": "#14243c",
+    "opacity": 0.84,
+    "color": "#fff7df"
+  },
+  "toast": {
+    "color": "#fff8e5",
+    "accent": "#ffda85",
+    "duration": 3.8
+  },
+  "minimap": {
+    "size": 164,
+    "range": 92,
+    "position": "top-left",
+    "border": "#ffe3a1",
+    "background": "#152b46",
+    "opacity": 0.93,
+    "playerColor": "#ffb447",
+    "rotate": true
+  },
+  "map": {
+    "background": "#101e35",
+    "opacity": 0.95,
+    "waterColor": "#226989",
+    "structureColor": "#f2c995",
+    "fitWorld": true,
+    "shading": 0.43,
+    "undiscovered": 0.76,
+    "markerColor": "#fff4cf",
+    "waypointColor": "#62fbe2",
+    "playerColor": "#ffb447"
+  },
+  "menu": {
+    "background": "#0c1930",
+    "opacity": 0.78,
+    "panel": "#203553",
+    "accent": "#ffd377"
+  }
+}

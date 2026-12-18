@@ -1,0 +1,158 @@
+{
+  "canopy": {
+    "model": "assets/props/canopy.glb",
+    "scale": 1.05,
+    "rotation": 0,
+    "sway": 0.25,
+    "castShadow": true,
+    "sinkDepth": 0.06,
+    "collider": {
+      "radius": 0.37,
+      "height": 4.15
+    },
+    "lodDistance": 176
+  },
+  "fir": {
+    "model": "assets/props/fir.glb",
+    "scale": 1.22,
+    "rotation": 0,
+    "sway": 0.19,
+    "castShadow": true,
+    "sinkDepth": 0.08,
+    "collider": {
+      "radius": 0.32,
+      "height": 5.6
+    },
+    "lodDistance": 216
+  },
+  "dawnTree": {
+    "model": "assets/props/dawnTree.glb",
+    "scale": 0.51,
+    "rotation": 0,
+    "sway": 0.21,
+    "castShadow": true,
+    "sinkDepth": 0.1,
+    "collider": {
+      "radius": 0.47,
+      "height": 4.75
+    },
+    "lodDistance": 191
+  },
+  "berryBush": {
+    "model": "assets/props/berryBush.glb",
+    "scale": 0.76,
+    "sway": 0.47,
+    "castShadow": true,
+    "sinkDepth": 0.035,
+    "lodDistance": 61
+  },
+  "mossRock": {
+    "model": "assets/props/mossRock.glb",
+    "scale": 0.73,
+    "sway": 0,
+    "castShadow": true,
+    "sinkDepth": 0.1,
+    "collider": {
+      "radius": 0.91,
+      "height": 1.36
+    },
+    "lodDistance": 134
+  },
+  "flatRock": {
+    "model": "assets/props/flatRock.glb",
+    "scale": 0.54,
+    "sway": 0,
+    "castShadow": true,
+    "sinkDepth": 0.074,
+    "collider": {
+      "radius": 0.62,
+      "height": 0.49
+    },
+    "lodDistance": 91
+  },
+  "daisy": {
+    "model": "assets/props/daisy.glb",
+    "scale": 0.187,
+    "sway": 0.71,
+    "castShadow": false,
+    "sinkDepth": 0.018,
+    "lodDistance": 30
+  },
+  "bell": {
+    "model": "assets/props/bell.glb",
+    "scale": 0.208,
+    "sway": 0.65,
+    "castShadow": false,
+    "sinkDepth": 0.021,
+    "lodDistance": 32
+  },
+  "buttercup": {
+    "model": "assets/props/buttercup.glb",
+    "scale": 0.159,
+    "sway": 0.78,
+    "castShadow": false,
+    "sinkDepth": 0.018,
+    "lodDistance": 27
+  },
+  "mushroom": {
+    "model": "assets/props/mushroom.glb",
+    "scale": 0.66,
+    "sway": 0.08,
+    "castShadow": true,
+    "sinkDepth": 0.028,
+    "lodDistance": 24
+  },
+  "fern": {
+    "model": "assets/props/fern.glb",
+    "scale": 0.155,
+    "sway": 0.49,
+    "castShadow": false,
+    "sinkDepth": 0.012,
+    "lodDistance": 36
+  },
+  "log": {
+    "model": "assets/props/log.glb",
+    "scale": 1.0,
+    "sway": 0,
+    "castShadow": true,
+    "sinkDepth": 0.032,
+    "lodDistance": 51,
+    "collider": {
+      "radius": 0.39,
+      "height": 0.45
+    }
+  },
+  "sunDial": {
+    "model": "assets/props/sunDial.glb",
+    "scale": 1.03,
+    "sway": 0,
+    "castShadow": true,
+    "sinkDepth": 0.06,
+    "collider": {
+      "radius": 1.17,
+      "height": 5.85
+    }
+  },
+  "pillar": {
+    "model": "assets/props/pillar.glb",
+    "scale": 1,
+    "sway": 0,
+    "castShadow": true,
+    "sinkDepth": 0.085,
+    "collider": {
+      "radius": 0.59,
+      "height": 3.55
+    }
+  },
+  "waymark": {
+    "model": "assets/props/waymark.glb",
+    "scale": 0.89,
+    "sway": 0,
+    "castShadow": true,
+    "sinkDepth": 0.07,
+    "collider": {
+      "radius": 0.14,
+      "height": 2.12
+    }
+  }
+}

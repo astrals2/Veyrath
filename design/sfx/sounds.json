@@ -1,0 +1,569 @@
+{
+  "master": 0.76,
+  "sounds": {
+    "grassStep": {
+      "files": [
+        "assets/sfx/grass_01.ogg",
+        "assets/sfx/grass_02.ogg",
+        "assets/sfx/grass_03.ogg",
+        "assets/sfx/grass_04.ogg",
+        "assets/sfx/grass_05.ogg",
+        "assets/sfx/grass_06.ogg"
+      ],
+      "volume": 0.39,
+      "pitchVariance": 0.062
+    },
+    "rockStep": {
+      "files": [
+        "assets/sfx/stone_01.ogg",
+        "assets/sfx/stone_02.ogg",
+        "assets/sfx/stone_03.ogg",
+        "assets/sfx/stone_04.ogg",
+        "assets/sfx/stone_05.ogg",
+        "assets/sfx/stone_06.ogg"
+      ],
+      "volume": 0.295,
+      "pitchVariance": 0.051
+    },
+    "sandStep": {
+      "files": [
+        "assets/sfx/sand_01.ogg",
+        "assets/sfx/sand_02.ogg",
+        "assets/sfx/sand_03.ogg",
+        "assets/sfx/sand_04.ogg",
+        "assets/sfx/sand_05.ogg",
+        "assets/sfx/sand_06.ogg"
+      ],
+      "volume": 0.405,
+      "pitchVariance": 0.061
+    },
+    "wade": {
+      "files": [
+        "assets/sfx/water_01.ogg",
+        "assets/sfx/water_02.ogg",
+        "assets/sfx/water_03.ogg"
+      ],
+      "volume": 0.355,
+      "pitchVariance": 0.072
+    },
+    "leap": {
+      "files": [
+        "assets/sfx/jump_01.ogg",
+        "assets/sfx/jump_02.ogg"
+      ],
+      "volume": 0.37,
+      "pitchVariance": 0.045
+    },
+    "touchDown": {
+      "files": [
+        "assets/sfx/land_01.ogg",
+        "assets/sfx/land_02.ogg"
+      ],
+      "volume": 0.39,
+      "pitchVariance": 0.055
+    },
+    "hardImpact": {
+      "files": [
+        "assets/sfx/impact_01.ogg",
+        "assets/sfx/impact_02.ogg"
+      ],
+      "volume": 0.53,
+      "pitchVariance": 0.041
+    },
+    "silkRush": {
+      "files": [
+        "assets/sfx/dash_01.ogg",
+        "assets/sfx/dash_02.ogg"
+      ],
+      "volume": 0.405,
+      "pitchVariance": 0.058
+    },
+    "plunge": {
+      "files": [
+        "assets/sfx/splash_01.ogg",
+        "assets/sfx/splash_02.ogg"
+      ],
+      "volume": 0.54,
+      "pitchVariance": 0.075
+    },
+    "stroke": {
+      "files": [
+        "assets/sfx/stroke_01.ogg",
+        "assets/sfx/stroke_02.ogg"
+      ],
+      "volume": 0.315,
+      "pitchVariance": 0.075
+    },
+    "outOfBreath": {
+      "volume": 0.39,
+      "pitchVariance": 0,
+      "layers": [
+        {
+          "source": "sine",
+          "freq": [
+            440,
+            415
+          ],
+          "attack": 0.014,
+          "decay": 0.101,
+          "sustain": 0.12,
+          "release": 0.091,
+          "gain": 0.22
+        },
+        {
+          "source": "sine",
+          "freq": [
+            330,
+            294
+          ],
+          "delay": 0.146,
+          "attack": 0.015,
+          "decay": 0.15,
+          "sustain": 0.14,
+          "release": 0.167,
+          "gain": 0.24
+        },
+        {
+          "source": "pinkNoise",
+          "delay": 0.09,
+          "attack": 0.072,
+          "decay": 0.198,
+          "sustain": 0.09,
+          "release": 0.184,
+          "gain": 0.18,
+          "filter": {
+            "type": "bandpass",
+            "freq": [
+              1040,
+              340
+            ],
+            "q": 0.72
+          }
+        }
+      ]
+    },
+    "meadowBird": {
+      "files": [
+        "assets/sfx/birds_01.ogg",
+        "assets/sfx/birds_02.ogg",
+        "assets/sfx/birds_03.ogg",
+        "assets/sfx/birds_04.ogg"
+      ],
+      "volume": 0.53,
+      "pitchVariance": 0.039
+    },
+    "discover": {
+      "volume": 0.31,
+      "pitchVariance": 0.012,
+      "layers": [
+        {
+          "source": "triangle",
+          "freq": [
+            499.81,
+            493.88
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.53,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.205,
+          "delay": 0.0
+        },
+        {
+          "source": "sine",
+          "freq": [
+            748.87,
+            739.99
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.53,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.205,
+          "delay": 0.095
+        },
+        {
+          "source": "sine",
+          "freq": [
+            999.62,
+            987.77
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.53,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.205,
+          "delay": 0.19
+        },
+        {
+          "source": "sine",
+          "freq": [
+            1122.03,
+            1108.73
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.53,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.205,
+          "delay": 0.285
+        }
+      ]
+    },
+    "waypointActivate": {
+      "volume": 0.36,
+      "pitchVariance": 0.012,
+      "layers": [
+        {
+          "source": "triangle",
+          "freq": [
+            374.43,
+            369.99
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.64,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.205,
+          "delay": 0.0
+        },
+        {
+          "source": "sine",
+          "freq": [
+            561.02,
+            554.37
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.64,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.205,
+          "delay": 0.077
+        },
+        {
+          "source": "sine",
+          "freq": [
+            748.87,
+            739.99
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.64,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.205,
+          "delay": 0.154
+        },
+        {
+          "source": "sine",
+          "freq": [
+            1122.03,
+            1108.73
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.64,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.205,
+          "delay": 0.231
+        }
+      ]
+    },
+    "teleport": {
+      "volume": 0.33,
+      "pitchVariance": 0.012,
+      "layers": [
+        {
+          "source": "triangle",
+          "freq": [
+            249.9,
+            246.94
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.78,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.164,
+          "delay": 0.0
+        },
+        {
+          "source": "sine",
+          "freq": [
+            499.81,
+            493.88
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.78,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.164,
+          "delay": 0.091
+        },
+        {
+          "source": "sine",
+          "freq": [
+            748.87,
+            739.99
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.78,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.164,
+          "delay": 0.182
+        },
+        {
+          "source": "sine",
+          "freq": [
+            999.62,
+            987.77
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.78,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.164,
+          "delay": 0.273
+        },
+        {
+          "source": "sine",
+          "freq": [
+            1497.74,
+            1479.98
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.78,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.164,
+          "delay": 0.364
+        },
+        {
+          "source": "pinkNoise",
+          "attack": 0.15,
+          "decay": 0.49,
+          "release": 0.14,
+          "sustain": 0,
+          "hold": 0,
+          "gain": 0.12,
+          "filter": {
+            "type": "bandpass",
+            "freq": [
+              410,
+              2960
+            ],
+            "q": 0.93
+          }
+        }
+      ]
+    },
+    "interact": {
+      "volume": 0.25,
+      "pitchVariance": 0.012,
+      "layers": [
+        {
+          "source": "triangle",
+          "freq": [
+            748.87,
+            739.99
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.19,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.41,
+          "delay": 0.0
+        },
+        {
+          "source": "sine",
+          "freq": [
+            999.62,
+            987.77
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.19,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.41,
+          "delay": 0.04
+        }
+      ]
+    },
+    "uiOpen": {
+      "volume": 0.23,
+      "pitchVariance": 0.012,
+      "layers": [
+        {
+          "source": "triangle",
+          "freq": [
+            499.81,
+            493.88
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.24,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.41,
+          "delay": 0.0
+        },
+        {
+          "source": "sine",
+          "freq": [
+            748.87,
+            739.99
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.24,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.41,
+          "delay": 0.045
+        }
+      ]
+    },
+    "uiClose": {
+      "volume": 0.22,
+      "pitchVariance": 0.012,
+      "layers": [
+        {
+          "source": "triangle",
+          "freq": [
+            748.87,
+            739.99
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.18,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.41,
+          "delay": 0.0
+        },
+        {
+          "source": "sine",
+          "freq": [
+            499.81,
+            493.88
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.18,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.41,
+          "delay": 0.04
+        }
+      ]
+    },
+    "uiClick": {
+      "volume": 0.19,
+      "pitchVariance": 0.012,
+      "layers": [
+        {
+          "source": "triangle",
+          "freq": [
+            999.62,
+            987.77
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.085,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.41,
+          "delay": 0.0
+        },
+        {
+          "source": "sine",
+          "freq": [
+            1497.74,
+            1479.98
+          ],
+          "freqCurve": "exp",
+          "attack": 0.008,
+          "decay": 0.085,
+          "hold": 0,
+          "sustain": 0,
+          "release": 0.045,
+          "gain": 0.41,
+          "delay": 0.014
+        }
+      ]
+    }
+  },
+  "events": {
+    "footstepGrass": "grassStep",
+    "footstepRock": "rockStep",
+    "footstepSand": "sandStep",
+    "footstepWater": "wade",
+    "jump": "leap",
+    "land": "touchDown",
+    "landHard": "hardImpact",
+    "dash": "silkRush",
+    "splash": "plunge",
+    "swimStroke": "stroke",
+    "staminaEmpty": "outOfBreath",
+    "discover": "discover",
+    "waypointActivate": "waypointActivate",
+    "teleport": "teleport",
+    "interact": "interact",
+    "uiOpen": "uiOpen",
+    "uiClose": "uiClose",
+    "uiClick": "uiClick"
+  },
+  "ambience": {
+    "wind": {
+      "file": "assets/sfx/wind_loop.ogg",
+      "volume": 0.145
+    },
+    "water": {
+      "file": "assets/sfx/water_loop.ogg",
+      "radius": 17,
+      "volume": 0.142
+    },
+    "birds": {
+      "sound": "meadowBird",
+      "interval": [
+        6.2,
+        14.8
+      ],
+      "volume": 0.43
+    }
+  }
+}

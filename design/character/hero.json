@@ -1,0 +1,126 @@
+{
+  "name": "Iara, cartógrafa da aurora",
+  "model": {
+    "file": "assets/characters/iara.vrm", "rotation": 0, "scale": 1, "castShadow": true, "swimDepth": 0.97
+  },
+  "animations": {
+    "sources": [{
+      "file": "assets/anims/iara.glb", "rig": "custom",
+      "boneMap": {
+        "pelvis": "hips", "spine_01": "spine", "spine_02": "chest", "spine_03": "upperChest",
+        "neck_01": "neck", "Head": "head",
+        "clavicle_l": "leftShoulder", "upperarm_l": "leftUpperArm", "lowerarm_l": "leftLowerArm", "hand_l": "leftHand",
+        "clavicle_r": "rightShoulder", "upperarm_r": "rightUpperArm", "lowerarm_r": "rightLowerArm", "hand_r": "rightHand",
+        "thigh_l": "leftUpperLeg", "calf_l": "leftLowerLeg", "foot_l": "leftFoot", "ball_l": "leftToes",
+        "thigh_r": "rightUpperLeg", "calf_r": "rightLowerLeg", "foot_r": "rightFoot", "ball_r": "rightToes"
+      }
+    }],
+    "clips": {
+      "idle": { "source": 0, "clip": "Idle_Loop", "speed": 0.85 },
+      "walk": { "source": 0, "clip": "Walk_Loop", "stride": "auto", "phaseOffset": 0.09 },
+      "run": { "source": 0, "clip": "Jog_Fwd_Loop", "stride": "auto" },
+      "sprint": { "source": 0, "clip": "Sprint_Loop", "stride": "auto" },
+      "jump": { "source": 0, "clip": "Jump_Start", "range": [0.3, 1.33], "speed": 2.4 },
+      "fall": { "source": 0, "clip": "Jump_Loop" },
+      "land": { "source": 0, "clip": "Jump_Land", "speed": 3.8 },
+      "dash": { "source": 0, "clip": "Sprint_Loop", "range": [0.035, 0.395], "speed": 1.24, "blendIn": 0.045, "blendOut": 0.115 },
+      "swimIdle": { "source": 0, "clip": "Swim_Idle_Loop" },
+      "swim": { "source": 0, "clip": "Swim_Fwd_Loop", "stride": "auto" }
+    },
+    "crossfade": 0.115
+  },
+  "proportions": {
+    "upperLegLength": 0.425, "lowerLegLength": 0.405, "footHeight": 0.08, "footLength": 0.235,
+    "hipWidth": 0.18, "spineLength": 0.19, "chestLength": 0.235, "neckLength": 0.085,
+    "headSize": 0.335, "shoulderWidth": 0.365, "upperArmLength": 0.275, "lowerArmLength": 0.245
+  },
+  "materials": {
+    "skin": { "color": "#ffcfaa", "shadowColor": "#d77a70", "outlineColor": "#663341", "outlineWidth": 0.0035 },
+    "blush": { "color": "#f49882", "outline": false },
+    "ink": { "type": "unlit", "color": "#211c36", "outline": false },
+    "lip": { "type": "unlit", "color": "#923e4c", "outline": false },
+    "white": { "type": "unlit", "color": "#fff9ed", "outline": false },
+    "iris": { "type": "unlit", "color": "#139b99", "outline": false },
+    "hair": { "color": "#313169", "shadowColor": "#191934", "outlineColor": "#14152e", "outlineWidth": 0.004, "rim": { "color": "#8597ff", "strength": 0.27, "power": 3.5 } },
+    "lock": { "color": "#484793", "shadowColor": "#26204e", "outline": false, "doubleSide": true, "rim": { "color": "#a2aaff", "strength": 0.28, "power": 3 } },
+    "silk": { "color": "#ffad25", "shadowColor": "#e45121", "outlineWidth": 0.0035, "outlineColor": "#742c28", "doubleSide": true, "rim": { "color": "#fff48b", "strength": 0.33, "power": 2.8 } },
+    "lining": { "color": "#ff6537", "shadowColor": "#b22541", "outline": false, "doubleSide": true },
+    "teal": { "color": "#11868c", "shadowColor": "#18375a", "outlineWidth": 0.005, "doubleSide": true },
+    "linen": { "color": "#fff3d4", "shadowColor": "#bfadbc", "outlineColor": "#3d3049", "outlineWidth": 0.004 },
+    "navy": { "color": "#252744", "shadowColor": "#15152d", "outlineWidth": 0.004 },
+    "hide": { "color": "#723940", "shadowColor": "#361e39", "outlineWidth": 0.004 },
+    "tan": { "color": "#c56a3d", "shadowColor": "#723241", "outlineWidth": 0.003 },
+    "gold": { "color": "#ffd36a", "shadowColor": "#c2762f", "outline": false, "rim": { "color": "#fff2bf", "strength": 0.5, "power": 3 } },
+    "jade": { "color": "#4af0cd", "emissive": "#1dceb1", "emissiveIntensity": 0.42, "outline": false }
+  },
+  "parts": [
+    { "name": "face", "bone": "head", "shape": "sphere", "size": [0.15], "scale": [0.93,1.07,0.91], "position": [0,0.15,0.014], "material": "skin", "detail": 1.5 },
+    { "bone": "head", "shape": "sphere", "size": [0.028], "position": [0.132,0.114,0.003], "scale": [0.66,1.2,0.75], "material": "skin", "mirror": true },
+    { "name": "lashL", "bone": "head", "shape": "sphere", "size": [0.039], "scale": [0.96,1.12,0.22], "position": [0.056,0.144,0.139], "rotation": [0,23,6], "material": "ink" },
+    { "name": "lashR", "bone": "head", "shape": "sphere", "size": [0.039], "scale": [0.96,1.12,0.22], "position": [-0.056,0.144,0.139], "rotation": [0,-23,-6], "material": "ink" },
+    { "name": "eyeL", "bone": "head", "shape": "sphere", "size": [0.035], "scale": [0.98,1.09,0.21], "position": [0.057,0.14,0.142], "rotation": [0,23,6], "material": "white" },
+    { "name": "eyeR", "bone": "head", "shape": "sphere", "size": [0.035], "scale": [0.98,1.09,0.21], "position": [-0.057,0.14,0.142], "rotation": [0,-23,-6], "material": "white" },
+    { "name": "irisL", "bone": "head", "shape": "sphere", "size": [0.025], "scale": [0.89,1.36,0.21], "position": [0.055,0.141,0.148], "rotation": [0,23,0], "material": "iris" },
+    { "name": "irisR", "bone": "head", "shape": "sphere", "size": [0.025], "scale": [0.89,1.36,0.21], "position": [-0.055,0.141,0.148], "rotation": [0,-23,0], "material": "iris" },
+    { "name": "pupilL", "bone": "head", "shape": "sphere", "size": [0.014], "scale": [0.96,1.68,0.26], "position": [0.056,0.147,0.152], "rotation": [0,23,0], "material": "ink" },
+    { "name": "pupilR", "bone": "head", "shape": "sphere", "size": [0.014], "scale": [0.96,1.68,0.26], "position": [-0.056,0.147,0.152], "rotation": [0,-23,0], "material": "ink" },
+    { "name": "shineL", "bone": "head", "shape": "sphere", "size": [0.0075], "position": [0.049,0.158,0.158], "material": "white" },
+    { "name": "shineR", "bone": "head", "shape": "sphere", "size": [0.0075], "position": [-0.065,0.158,0.152], "material": "white" },
+    { "bone": "head", "shape": "sphere", "size": [0.028], "scale": [1,0.14,0.14], "position": [0.057,0.202,0.13], "rotation": [0,24,8], "material": "ink", "mirror": true },
+    { "bone": "head", "shape": "sphere", "size": [0.019], "scale": [1,0.34,0.2], "position": [0.084,0.095,0.114], "rotation": [17,39,6], "material": "blush", "mirror": true },
+    { "name": "smile", "bone": "head", "shape": "torus", "size": [0.028,0.0024,78], "position": [0,0.094,0.145], "rotation": [23,0,231], "material": "lip" },
+    { "bone": "head", "shape": "sphere", "size": [0.16], "scale": [1.02,1.09,0.98], "position": [0,0.177,-0.035], "material": "hair", "detail": 1.4 },
+    { "bone": "head", "shape": "sphere", "size": [0.143], "scale": [1.05,0.57,1], "position": [0,0.256,0.023], "material": "hair" },
+    { "bone": "head", "shape": "cone", "size": [0.064,0.161], "position": [-0.039,0.255,0.147], "rotation": [0,0,141], "scale": [1,1,0.46], "material": "lock" },
+    { "bone": "head", "shape": "cone", "size": [0.058,0.146], "position": [0.071,0.253,0.132], "rotation": [0,0,-148], "scale": [1,1,0.54], "material": "hair" },
+    { "bone": "head", "shape": "sphere", "size": [0.055], "scale": [0.61,2.14,1.12], "position": [0.132,0.171,0.063], "rotation": [8,0,6], "material": "hair", "mirror": true },
+    { "bone": "head", "shape": "sphere", "size": [0.093], "position": [0,0.291,-0.148], "scale": [1,0.92,1.05], "material": "hair" },
+    { "bone": "head", "shape": "torus", "size": [0.077,0.016,360], "position": [0,0.286,-0.181], "rotation": [15,0,0], "material": "gold" },
+    { "bone": "head", "shape": "roundedBox", "size": [0.079,0.012,0.015,0.005], "position": [0.129,0.222,0.114], "rotation": [0,45,-30], "material": "gold" },
+    { "bone": "head", "shape": "roundedBox", "size": [0.065,0.01,0.015,0.004], "position": [0.133,0.207,0.115], "rotation": [0,45,-30], "material": "gold" },
+
+    { "bone": "neck", "shape": "cylinder", "size": [0.053,0.061,0.13], "position": [0,0.038,0], "material": "skin" },
+    { "bone": "spine", "shape": "lathe", "size": [], "profile": [[0,-0.05],[0.16,-0.05],[0.138,0.068],[0.122,0.135],[0.145,0.236],[0,0.236]], "scale": [1,1,0.75], "material": "teal" },
+    { "bone": "chest", "shape": "lathe", "size": [], "profile": [[0,-0.04],[0.129,-0.04],[0.17,0.1],[0.182,0.187],[0.155,0.22],[0.071,0.247],[0,0.247]], "scale": [1,1,0.7], "material": "teal" },
+    { "bone": "chest", "shape": "roundedBox", "size": [0.036,0.345,0.018,0.007], "position": [0,0.069,0.116], "rotation": [0,0,-47], "material": "hide" },
+    { "bone": "neck", "shape": "torus", "size": [0.116,0.051,360], "position": [0,-0.006,0], "rotation": [81,0,0], "scale": [1.1,0.93,1], "material": "silk" },
+    { "bone": "neck", "shape": "sphere", "size": [0.062], "position": [0.092,-0.003,-0.117], "scale": [1,0.84,0.87], "material": "lining" },
+    { "bone": "chest", "shape": "roundedBox", "size": [0.067,0.067,0.026,0.008], "position": [0,0.166,0.14], "rotation": [0,0,45], "material": "gold" },
+    { "bone": "chest", "shape": "icosahedron", "size": [0.031,0], "position": [0,0.166,0.158], "scale": [0.81,1.1,0.57], "material": "jade" },
+    { "bone": "hips", "shape": "lathe", "size": [], "profile": [[0,-0.141],[0.218,-0.141],[0.21,-0.104],[0.154,0.045],[0.139,0.08],[0,0.08]], "scale": [1,1,0.8], "material": "navy" },
+    { "bone": "hips", "shape": "cylinder", "size": [0.214,0.218,0.018], "position": [0,-0.129,0], "scale": [1.01,1,0.81], "material": "gold" },
+    { "bone": "hips", "shape": "cylinder", "size": [0.144,0.159,0.062], "position": [0,0.057,0], "scale": [1,1,0.8], "material": "hide" },
+    { "bone": "hips", "shape": "roundedBox", "size": [0.077,0.053,0.02,0.008], "position": [0,0.056,0.119], "material": "gold" },
+    { "bone": "hips", "shape": "roundedBox", "size": [0.152,0.145,0.083,0.023], "position": [-0.144,-0.022,-0.104], "rotation": [0,32,-7], "material": "tan" },
+    { "bone": "hips", "shape": "roundedBox", "size": [0.158,0.073,0.094,0.015], "position": [-0.143,0.017,-0.11], "rotation": [0,32,-7], "material": "hide" },
+    { "bone": "hips", "shape": "sphere", "size": [0.016], "position": [-0.17,0.003,-0.152], "material": "gold" },
+
+    { "bone": "upperArm.L", "shape": "capsule", "size": [0.06,0.19], "position": [0,-0.126,0], "material": "linen", "mirror": true },
+    { "bone": "upperArm.L", "shape": "sphere", "size": [0.079], "position": [0,-0.031,0], "scale": [1,1.15,1], "material": "teal", "mirror": true },
+    { "bone": "upperArm.L", "shape": "cylinder", "size": [0.074,0.071,0.023], "position": [0,-0.083,0], "material": "gold", "mirror": true },
+    { "bone": "lowerArm.L", "shape": "capsule", "size": [0.051,0.184], "position": [0,-0.088,0], "material": "linen", "mirror": true },
+    { "bone": "lowerArm.L", "shape": "cylinder", "size": [0.06,0.042,0.156], "position": [0,-0.164,0], "material": "hide", "mirror": true },
+    { "bone": "lowerArm.L", "shape": "cylinder", "size": [0.064,0.062,0.025], "position": [0,-0.092,0], "material": "tan", "mirror": true },
+    { "bone": "hand.L", "shape": "capsule", "size": [0.044,0.057], "position": [0,-0.039,0.006], "scale": [0.83,1,1.06], "material": "navy", "mirror": true },
+    { "bone": "hand.L", "shape": "capsule", "size": [0.019,0.029], "position": [-0.017,-0.025,0.047], "rotation": [-24,0,0], "material": "navy", "mirror": true },
+    { "bone": "upperLeg.L", "shape": "capsule", "size": [0.081,0.308], "position": [0,-0.199,0], "material": "navy", "mirror": true },
+    { "bone": "lowerLeg.L", "shape": "capsule", "size": [0.068,0.315], "position": [0,-0.154,0], "material": "navy", "mirror": true },
+    { "bone": "lowerLeg.L", "shape": "lathe", "size": [], "profile": [[0,-0.417],[0.068,-0.417],[0.061,-0.329],[0.08,-0.175],[0.079,-0.113],[0,-0.113]], "material": "hide", "mirror": true },
+    { "bone": "lowerLeg.L", "shape": "cylinder", "size": [0.086,0.081,0.055], "position": [0,-0.131,0], "material": "tan", "mirror": true },
+    { "bone": "lowerLeg.L", "shape": "cylinder", "size": [0.071,0.071,0.022], "position": [0,-0.36,0], "material": "gold", "mirror": true },
+    { "bone": "foot.L", "shape": "roundedBox", "size": [0.136,0.115,0.231,0.05], "position": [0,-0.009,0.049], "material": "hide", "mirror": true },
+    { "bone": "foot.L", "shape": "roundedBox", "size": [0.143,0.033,0.235,0.015], "position": [0,-0.0635,0.049], "material": "navy", "mirror": true }
+  ],
+  "chains": [
+    { "name": "ponytail", "bone": "head", "position": [0,0.294,-0.194], "direction": [-0.18,-0.9,-0.46], "segments": 10, "length": 0.56, "shape": "tube", "width": 0.145, "widthEnd": 0.026, "material": "hair", "stiffness": 0.53, "damping": 0.21, "gravity": 0.76, "drag": 0.92, "collideRadius": 0.19 },
+    { "name": "ponytailGlint", "bone": "head", "position": [0.023,0.305,-0.243], "direction": [-0.08,-0.88,-0.5], "segments": 9, "length": 0.485, "shape": "tube", "width": 0.063, "widthEnd": 0.006, "material": "lock", "stiffness": 0.5, "damping": 0.2, "gravity": 0.68, "drag": 1.02, "collideRadius": 0.2 },
+    { "name": "temple.L", "bone": "head", "position": [0.135,0.155,0.088], "direction": [0.09,-1,0.14], "segments": 5, "length": 0.221, "shape": "tube", "width": 0.046, "widthEnd": 0.005, "material": "lock", "mirror": true, "stiffness": 0.79, "damping": 0.28, "gravity": 0.62, "drag": 0.51 },
+    { "name": "sunScarf", "bone": "neck", "position": [0.096,0,-0.135], "direction": [0.56,-0.8,-0.48], "normal": [0,0,-1], "length": 0.835, "segments": 11, "shape": "ribbon", "width": 0.107, "widthEnd": 0.046, "material": "silk", "stiffness": 0.42, "damping": 0.18, "gravity": 0.48, "drag": 1.35, "collideRadius": 0.195 },
+    { "name": "emberScarf", "bone": "neck", "position": [0.081,-0.016,-0.142], "direction": [0.24,-0.9,-0.54], "normal": [0,0,-1], "length": 0.62, "segments": 9, "shape": "ribbon", "width": 0.086, "widthEnd": 0.024, "material": "lining", "stiffness": 0.48, "damping": 0.21, "gravity": 0.61, "drag": 1.17, "collideRadius": 0.185 },
+    { "name": "coat.L", "bone": "hips", "position": [0.075,0.038,-0.104], "direction": [0.21,-1,-0.48], "normal": [0.23,0,-1], "length": 0.415, "segments": 6, "shape": "ribbon", "width": 0.139, "widthEnd": 0.189, "material": "teal", "mirror": true, "stiffness": 0.73, "damping": 0.29, "gravity": 0.88, "drag": 0.85, "collideRadius": 0.135 }
+  ],
+  "face": {
+    "blinkInterval": [2.65,5.2], "blinkDuration": 0.13,
+    "eyeParts": ["lashL","lashR","eyeL","eyeR","irisL","irisR","pupilL","pupilR","shineL","shineR"]
+  }
+}

@@ -1,0 +1,398 @@
+// Validates design/**/*.json against design/SCHEMA.md. Exit code 1 on errors.
+import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const errors = [];
+const warnings = [];
+const err = (p, m) => errors.push(`${p}: ${m}`);
+const warn = (p, m) => warnings.push(`${p}: ${m}`);
+
+function load(rel, required = true) {
+  const p = resolve(root, rel);
+  if (!existsSync(p)) {
+    if (required) err(rel, 'arquivo ausente');
+    return null;
+  }
+  try {
+    return JSON.parse(readFileSync(p, 'utf8'));
+  } catch (e) {
+    err(rel, `JSON inválido: ${e.message}`);
+    return null;
+  }
+}
+
+const ASSET_EXT = /\.(vrm|glb|gltf|fbx|vrma|png|jpe?g|webp|svg|ogg|mp3|wav)$/i;
+let usesAssets = false;
+function file(p, rel, required = true) {
+  if (rel === undefined) { if (required) err(p, 'arquivo obrigatório'); return; }
+  if (typeof rel !== 'string') return err(p, 'caminho deve ser string');
+  usesAssets = true;
+  if (!ASSET_EXT.test(rel)) err(p, `extensão não suportada "${rel}"`);
+  if (!existsSync(resolve(root, 'design', rel))) err(p, `arquivo não encontrado: design/${rel}`);
+}
+/** Triangle count of a .glb/.gltf (instanced nodes counted once per node). */
+function triangles(rel) {
+  try {
+    const buf = readFileSync(resolve(root, 'design', rel));
+    let json;
+    if (/\.glb$/i.test(rel)) { const n = buf.readUInt32LE(12); json = JSON.parse(buf.subarray(20, 20 + n).toString('utf8')); }
+    else json = JSON.parse(buf.toString('utf8'));
+    let tris = 0;
+    for (const node of json.nodes || []) {
+      if (node.mesh === undefined || /^COL_/.test(node.name || '')) continue;
+      for (const pr of json.meshes[node.mesh].primitives || []) {
+        if ((pr.mode ?? 4) !== 4) continue;
+        const acc = json.accessors[pr.indices ?? pr.attributes.POSITION];
+        tris += Math.floor((acc?.count || 0) / 3);
+      }
+    }
+    return tris;
+  } catch { return 0; }
+}
+const isColor = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+const isVec = (v, n = 3) => Array.isArray(v) && v.length === n && v.every(isNum);
+const isRange = (v) => isVec(v, 2);
+
+function color(p, v, required = true) {
+  if (v === undefined) { if (required) err(p, 'cor obrigatória'); return; }
+  if (!isColor(v)) err(p, `cor inválida "${v}" (use "#rrggbb")`);
+}
+function num(p, v, { min = -Infinity, max = Infinity, required = true } = {}) {
+  if (v === undefined) { if (required) err(p, 'número obrigatório'); return; }
+  if (!isNum(v)) return err(p, `esperado número, veio ${JSON.stringify(v)}`);
+  if (v < min || v > max) err(p, `${v} fora da faixa [${min}, ${max}]`);
+}
+function vec(p, v, n = 3, required = false) {
+  if (v === undefined) { if (required) err(p, 'vetor obrigatório'); return; }
+  if (!isVec(v, n)) err(p, `esperado array de ${n} números`);
+}
+function range(p, v, required = true) {
+  if (v === undefined) { if (required) err(p, 'faixa [min,max] obrigatória'); return; }
+  if (isNum(v)) return; // single number accepted as fixed value
+  if (!isRange(v)) err(p, 'esperado [min, max]');
+}
+
+const BONES = new Set([
+  'root', 'hips', 'spine', 'chest', 'neck', 'head',
+  ...['L', 'R'].flatMap((s) => ['shoulder', 'upperArm', 'lowerArm', 'hand', 'upperLeg', 'lowerLeg', 'foot'].map((b) => `${b}.${s}`)),
+]);
+const SHAPES = {
+  sphere: 1, capsule: 2, box: 3, roundedBox: 4, cylinder: 3, cone: 2, torus: 2, lathe: 0, plane: 2, icosahedron: 1,
+};
+
+function material(p, m) {
+  if (typeof m !== 'object' || !m) return err(p, 'material deve ser objeto');
+  color(`${p}.color`, m.color);
+  if (m.type !== undefined && !['toon', 'standard', 'unlit'].includes(m.type)) err(`${p}.type`, `inválido "${m.type}"`);
+  if (m.shadeSteps !== undefined) num(`${p}.shadeSteps`, m.shadeSteps, { min: 2, max: 5 });
+  color(`${p}.shadowColor`, m.shadowColor, false);
+  color(`${p}.emissive`, m.emissive, false);
+  color(`${p}.outlineColor`, m.outlineColor, false);
+  num(`${p}.emissiveIntensity`, m.emissiveIntensity, { min: 0, max: 10, required: false });
+  num(`${p}.opacity`, m.opacity, { min: 0, max: 1, required: false });
+  num(`${p}.outlineWidth`, m.outlineWidth, { min: 0, max: 0.1, required: false });
+  if (m.rim) { color(`${p}.rim.color`, m.rim.color); num(`${p}.rim.strength`, m.rim.strength, { min: 0, max: 2, required: false }); }
+}
+
+function part(p, pt, mats, { character }) {
+  if (!SHAPES.hasOwnProperty(pt.shape)) return err(`${p}.shape`, `shape inválido "${pt.shape}"`);
+  if (pt.shape === 'lathe') {
+    if (!Array.isArray(pt.profile) || pt.profile.length < 2 || !pt.profile.every((q) => isVec(q, 2))) err(`${p}.profile`, 'lathe precisa de profile [[r,y],...] com ≥2 pontos');
+  } else {
+    const need = SHAPES[pt.shape];
+    if (!Array.isArray(pt.size) || pt.size.length < need || !pt.size.every(isNum)) err(`${p}.size`, `${pt.shape} precisa de size com ${need} números`);
+  }
+  if (character) {
+    if (!BONES.has(pt.bone)) err(`${p}.bone`, `osso inválido "${pt.bone}"`);
+  }
+  if (!mats[pt.material]) err(`${p}.material`, `material "${pt.material}" não existe`);
+  vec(`${p}.position`, pt.position); vec(`${p}.rotation`, pt.rotation); vec(`${p}.scale`, pt.scale);
+  if (pt.mirror && character && pt.bone?.endsWith('.R')) warn(`${p}.mirror`, 'espelhar a partir de osso .R — normalmente use .L');
+}
+
+const SHAPE_TYPES = ['hill', 'crater', 'flatten', 'plateau', 'ridge', 'channel', 'rect', 'ramp'];
+const pts = (p, v) => { if (!Array.isArray(v) || v.length < 2 || !v.every((q) => isVec(q, 2))) err(p, 'precisa ≥2 pontos [x,z]'); };
+function shapes(base, list) {
+  (list || []).forEach((s, i) => {
+    const p = `${base}[${i}]`;
+    if (!SHAPE_TYPES.includes(s.type)) return err(`${p}.type`, `inválido "${s.type}"`);
+    if (['hill', 'crater', 'flatten', 'plateau'].includes(s.type)) { num(`${p}.x`, s.x); num(`${p}.z`, s.z); num(`${p}.radius`, s.radius, { min: 0.5 }); num(`${p}.height`, s.height); }
+    if (s.type === 'ridge' || s.type === 'channel') { pts(`${p}.points`, s.points); num(`${p}.width`, s.width, { min: 0.5 }); num(`${p}.height`, s.height); }
+    if (s.type === 'rect') { num(`${p}.x`, s.x); num(`${p}.z`, s.z); num(`${p}.width`, s.width, { min: 0.5 }); num(`${p}.depth`, s.depth, { min: 0.5 }); num(`${p}.height`, s.height); }
+    if (s.type === 'ramp') { vec(`${p}.from`, s.from, 3, true); vec(`${p}.to`, s.to, 3, true); num(`${p}.width`, s.width, { min: 0.5 }); }
+    num(`${p}.blend`, s.blend, { min: 0, max: 300, required: false });
+  });
+}
+const SURF = ['grass', 'dirt', 'rock', 'sand', 'snow'];
+function paths(base, list) {
+  (list || []).forEach((pa, i) => {
+    pts(`${base}[${i}].points`, pa.points);
+    color(`${base}[${i}].color`, pa.color, false);
+    if (pa.surface !== undefined && !SURF.includes(pa.surface)) err(`${base}[${i}].surface`, `inválido "${pa.surface}"`);
+  });
+}
+
+// ---------- materials ----------
+const materials = load('design/materials.json') || {};
+for (const [k, m] of Object.entries(materials)) material(`materials.${k}`, m);
+
+// ---------- hero ----------
+const hero = load('design/character/hero.json');
+if (hero) {
+  const hasModel = !!hero.model;
+  if (hasModel) {
+    file('hero.model.file', hero.model.file);
+    const A = hero.animations || {};
+    (A.sources || []).forEach((src, i) => {
+      file(`hero.animations.sources[${i}].file`, src.file);
+      if (src.rig && !['vrm', 'mixamo', 'custom'].includes(src.rig)) err(`hero.animations.sources[${i}].rig`, `inválido "${src.rig}"`);
+    });
+    const clips = A.clips || {};
+    for (const role of ['idle', 'run']) if (!clips[role]) err(`hero.animations.clips.${role}`, 'obrigatório com model');
+    for (const [role, c] of Object.entries(clips)) {
+      const list = Array.isArray(c) ? c : [c];
+      list.forEach((cl) => { if (!(A.sources || [])[cl.source ?? 0]) err(`hero.animations.clips.${role}`, `source ${cl.source} não existe`); if (!cl.clip) err(`hero.animations.clips.${role}.clip`, 'nome do clipe obrigatório'); });
+    }
+  }
+  const P = hero.proportions || {};
+  if (!hasModel) for (const f of ['upperLegLength', 'lowerLegLength', 'footHeight', 'hipWidth', 'spineLength', 'chestLength', 'neckLength', 'shoulderWidth', 'upperArmLength', 'lowerArmLength']) {
+    num(`hero.proportions.${f}`, P[f], { min: 0.01, max: 2 });
+  }
+  const mats = hero.materials || {};
+  for (const [k, m] of Object.entries(mats)) material(`hero.materials.${k}`, m);
+  const parts = hero.parts || [];
+  if (!parts.length && !hasModel) err('hero.parts', 'personagem sem partes nem model');
+  const count = parts.reduce((n, p) => n + (p.mirror ? 2 : 1), 0);
+  if (count > 80) err('hero.parts', `${count} partes (com espelhos) > orçamento 80`);
+  parts.forEach((pt, i) => part(`hero.parts[${i}${pt.name ? ':' + pt.name : ''}]`, pt, mats, { character: true }));
+  const chains = hero.chains || [];
+  const ccount = chains.reduce((n, c) => n + (c.mirror ? 2 : 1), 0);
+  if (ccount > 12) err('hero.chains', `${ccount} chains > orçamento 12`);
+  chains.forEach((c, i) => {
+    const p = `hero.chains[${i}${c.name ? ':' + c.name : ''}]`;
+    if (!BONES.has(c.bone)) err(`${p}.bone`, `osso inválido "${c.bone}"`);
+    num(`${p}.length`, c.length, { min: 0.02, max: 3 });
+    num(`${p}.segments`, c.segments, { min: 2, max: 16, required: false });
+    if (c.shape !== undefined && !['ribbon', 'tube'].includes(c.shape)) err(`${p}.shape`, `inválido "${c.shape}"`);
+    if (!mats[c.material]) err(`${p}.material`, `material "${c.material}" não existe`);
+    for (const f of ['stiffness', 'damping']) num(`${p}.${f}`, c[f], { min: 0, max: 1, required: false });
+    vec(`${p}.position`, c.position); vec(`${p}.direction`, c.direction); vec(`${p}.normal`, c.normal);
+  });
+  if (hero.face?.eyeParts) {
+    const names = new Set(parts.map((p) => p.name));
+    hero.face.eyeParts.forEach((n) => { if (!names.has(n)) err('hero.face.eyeParts', `parte "${n}" não existe`); });
+  }
+}
+
+// ---------- props ----------
+const props = load('design/world/props.json') || {};
+for (const [name, pf] of Object.entries(props)) {
+  const p = `props.${name}`;
+  if (pf.model) { file(`${p}.model`, pf.model); if (pf.collider) num(`${p}.collider.radius`, pf.collider.radius, { min: 0 }); continue; }
+  if (!Array.isArray(pf.parts) || !pf.parts.length) { err(`${p}.parts`, 'prefab sem partes nem model'); continue; }
+  const count = pf.parts.reduce((n, q) => n + (q.mirror ? 2 : 1), 0);
+  if (count > 25) err(`${p}.parts`, `${count} partes > orçamento 25`);
+  pf.parts.forEach((pt, i) => part(`${p}.parts[${i}]`, pt, materials, { character: false }));
+  if (pf.collider) { num(`${p}.collider.radius`, pf.collider.radius, { min: 0 }); }
+}
+
+// ---------- map ----------
+const map = load('design/world/map.json');
+if (map) {
+  num('map.size', map.size, { min: 50, max: 2048 });
+  if (map.cellSize !== undefined) num('map.cellSize', map.cellSize, { min: 0.5, max: 4 });
+  else num('map.resolution', map.resolution, { min: 32, max: 256 });
+  num('map.viewDistance', map.viewDistance, { min: 100, max: 2000, required: false });
+  const t = map.terrain || err('map.terrain', 'obrigatório') || {};
+  if (!Array.isArray(t.noise)) err('map.terrain.noise', 'obrigatório (array)');
+  const c = t.colors || {};
+  for (const k of ['grass', 'grassDry', 'dirt', 'rock', 'sand', 'snow']) color(`map.terrain.colors.${k}`, c[k]);
+  shapes('map.terrain.shapes', t.shapes);
+  paths('map.terrain.paths', t.paths);
+  for (const [k, tx] of Object.entries(t.textures || {})) {
+    if (!['grass', 'dirt', 'rock', 'sand', 'snow'].includes(k)) err(`map.terrain.textures.${k}`, 'camada inválida');
+    file(`map.terrain.textures.${k}.albedo`, tx.albedo); file(`map.terrain.textures.${k}.normal`, tx.normal, false);
+  }
+  const w = map.water || {};
+  file('map.water.normalMap', w.normalMap, false);
+  if ((w.waves || []).length > 4) err('map.water.waves', 'máximo 4 ondas');
+  for (const k of ['shallowColor', 'deepColor', 'foamColor']) color(`map.water.${k}`, w[k]);
+  num('map.water.level', w.level);
+  const s = map.sky || {};
+  for (const k of ['zenith', 'horizon', 'ground', 'sunColor']) color(`map.sky.${k}`, s[k]);
+  const l = map.lighting || {};
+  vec('map.lighting.sunDirection', l.sunDirection, 3, true);
+  for (const k of ['sunColor', 'ambientSky', 'ambientGround']) color(`map.lighting.${k}`, l[k]);
+  color('map.fog.color', map.fog?.color);
+  const g = map.grass;
+  if (g) { color('map.grass.baseColor', g.baseColor); color('map.grass.tipColor', g.tipColor); num('map.grass.density', g.density, { min: 0, max: 40 }); }
+  const regionIds = new Set();
+  if ((map.regions || []).length > 8) err('map.regions', 'máximo 8 regiões');
+  (map.regions || []).forEach((r, i) => {
+    const p = `map.regions[${i}${r.id ? ':' + r.id : ''}]`;
+    if (!r.id) err(`${p}.id`, 'obrigatório'); else if (regionIds.has(r.id)) err(`${p}.id`, 'repetido'); else regionIds.add(r.id);
+    if (!r.circle && !r.polygon) err(p, 'precisa de circle ou polygon');
+    if (r.circle) { num(`${p}.circle.x`, r.circle.x); num(`${p}.circle.z`, r.circle.z); num(`${p}.circle.radius`, r.circle.radius, { min: 1 }); }
+    if (r.polygon && (!Array.isArray(r.polygon) || r.polygon.length < 3 || !r.polygon.every((q) => isVec(q, 2)))) err(`${p}.polygon`, 'precisa ≥3 pontos [x,z]');
+    num(`${p}.blend`, r.blend, { min: 0, max: 500, required: false });
+    for (const [k, v] of Object.entries(r.colors || {})) { if (!['grass', 'grassDry', 'dirt', 'rock', 'sand', 'snow'].includes(k)) err(`${p}.colors.${k}`, 'camada inválida'); else color(`${p}.colors.${k}`, v); }
+    if (r.grass) { color(`${p}.grass.baseColor`, r.grass.baseColor, false); color(`${p}.grass.tipColor`, r.grass.tipColor, false); num(`${p}.grass.density`, r.grass.density, { min: 0, max: 3, required: false }); if (r.grass.height !== undefined) range(`${p}.grass.height`, r.grass.height); }
+  });
+  let total = 0;
+  (map.scatter || []).forEach((sc, i) => {
+    if (!props[sc.prefab]) err(`map.scatter[${i}].prefab`, `prefab "${sc.prefab}" não existe`);
+    if (sc.region !== undefined && !regionIds.has(sc.region)) err(`map.scatter[${i}].region`, `região "${sc.region}" não existe`);
+    num(`map.scatter[${i}].count`, sc.count, { min: 0 });
+    total += sc.count || 0;
+  });
+  if (total > 60000) err('map.scatter', `${total} instâncias > orçamento 60000`);
+  if ((map.placed || []).length > 2000) err('map.placed', `${map.placed.length} > orçamento 2000`);
+  (map.placed || []).forEach((pl, i) => {
+    if (!props[pl.prefab]) err(`map.placed[${i}].prefab`, `prefab "${pl.prefab}" não existe`);
+    vec(`map.placed[${i}].position`, pl.position, 2, true);
+  });
+  vec('map.spawn.position', map.spawn?.position, 2, true);
+}
+
+// ---------- feel ----------
+const feel = load('design/game/feel.json');
+if (feel) {
+  for (const k of ['distance', 'minDistance', 'maxDistance', 'height', 'fov', 'sensitivity']) num(`feel.camera.${k}`, feel.camera?.[k], { min: 0 });
+  for (const k of ['walkSpeed', 'runSpeed', 'sprintSpeed', 'acceleration', 'jumpHeight', 'gravity']) num(`feel.movement.${k}`, feel.movement?.[k], { min: 0 });
+  num('feel.movement.dashCurve', feel.movement?.dashCurve, { min: 1, max: 6, required: false });
+  num('feel.movement.dashCarry', feel.movement?.dashCarry, { min: 0, max: 1, required: false });
+  num('feel.camera.dashFov', feel.camera?.dashFov, { min: 0, max: 30, required: false });
+  num('feel.camera.collisionRadius', feel.camera?.collisionRadius, { min: 0, max: 1, required: false });
+  num('feel.animation.headLook', feel.animation?.headLook, { min: 0, max: 1, required: false });
+  num('feel.animation.headLookMax', feel.animation?.headLookMax, { min: 0, max: 90, required: false });
+  num('feel.animation.leanDash', feel.animation?.leanDash, { min: -45, max: 45, required: false });
+}
+
+// ---------- vfx ----------
+const vfx = load('design/vfx/presets.json');
+if (vfx) {
+  const pres = vfx.presets || {};
+  const TEX = ['soft', 'spark', 'ring', 'star', 'leaf', 'square'];
+  for (const [k, v] of Object.entries(pres)) {
+    const p = `vfx.presets.${k}`;
+    range(`${p}.lifetime`, v.lifetime);
+    color(`${p}.colorStart`, v.colorStart); color(`${p}.colorEnd`, v.colorEnd, false);
+    if (v.texture && !TEX.includes(v.texture)) err(`${p}.texture`, `inválido "${v.texture}"`);
+    if (v.blending && !['additive', 'normal'].includes(v.blending)) err(`${p}.blending`, `inválido "${v.blending}"`);
+    num(`${p}.maxParticles`, v.maxParticles, { min: 1, max: 200, required: false });
+  }
+  for (const [k, a] of Object.entries(vfx.afterimages || {})) {
+    const p = `vfx.afterimages.${k}`;
+    if (!['dash', 'sprint'].includes(k)) warn(p, 'a engine só usa dash e sprint');
+    num(`${p}.count`, a.count, { min: 1, max: 8 }); num(`${p}.interval`, a.interval, { min: 0.01, max: 0.5 }); num(`${p}.life`, a.life, { min: 0.05, max: 2 });
+    color(`${p}.color`, a.color); num(`${p}.opacity`, a.opacity, { min: 0, max: 1, required: false });
+    if (a.blending && !['additive', 'normal'].includes(a.blending)) err(`${p}.blending`, `inválido "${a.blending}"`);
+  }
+  for (const [ev, ref] of Object.entries(vfx.events || {})) {
+    const refs = Array.isArray(ref) ? ref : [ref];
+    refs.forEach((r) => { if (r !== null && !pres[r]) err(`vfx.events.${ev}`, `preset "${r}" não existe`); });
+  }
+}
+
+// ---------- sfx ----------
+const sfx = load('design/sfx/sounds.json');
+if (sfx) {
+  const snd = sfx.sounds || {};
+  const SRC = ['sine', 'square', 'triangle', 'sawtooth', 'noise', 'pinkNoise'];
+  for (const [k, s] of Object.entries(snd)) {
+    const p = `sfx.sounds.${k}`;
+    if (s.files) { if (!Array.isArray(s.files) || !s.files.length) err(`${p}.files`, 'lista vazia'); else s.files.forEach((f, i) => file(`${p}.files[${i}]`, f)); continue; }
+    if (!Array.isArray(s.layers) || !s.layers.length) { err(`${p}.layers`, 'sem camadas nem files'); continue; }
+    let gain = 0;
+    s.layers.forEach((l, i) => {
+      if (!SRC.includes(l.source)) err(`${p}.layers[${i}].source`, `inválido "${l.source}"`);
+      const dur = (l.delay || 0) + (l.attack || 0) + (l.hold || 0) + (l.decay || 0) + (l.release || 0);
+      if (dur > 2) err(`${p}.layers[${i}]`, `duração ${dur.toFixed(2)}s > 2s`);
+      gain += l.gain ?? 1;
+    });
+    if (gain * (s.volume ?? 1) > 1.001) warn(p, `ganho somado ${(gain * (s.volume ?? 1)).toFixed(2)} > 1 (risco de clipping)`);
+  }
+  for (const [ev, ref] of Object.entries(sfx.events || {})) if (ref !== null && !snd[ref]) err(`sfx.events.${ev}`, `som "${ref}" não existe`);
+  for (const k of ['wind', 'water']) file(`sfx.ambience.${k}.file`, sfx.ambience?.[k]?.file, false);
+  const b = sfx.ambience?.birds;
+  if (b?.sound && !snd[b.sound]) err('sfx.ambience.birds.sound', `som "${b.sound}" não existe`);
+}
+
+// ---------- hud ----------
+const hud = load('design/ui/hud.json');
+if (hud) {
+  color('hud.textColor', hud.textColor); color('hud.stamina.color', hud.stamina?.color);
+  for (const sec of ['keycap', 'prompt', 'toast', 'minimap', 'map', 'menu']) {
+    for (const [k, v] of Object.entries(hud[sec] || {})) if (typeof v === 'string' && v.startsWith('#')) color(`hud.${sec}.${k}`, v);
+  }
+  if (hud.map?.fitWorld !== undefined && typeof hud.map.fitWorld !== 'boolean') err('design/ui/hud.json', 'map.fitWorld deve ser true/false');
+  if (hud.minimap) { num('hud.minimap.size', hud.minimap.size, { min: 80, max: 400, required: false }); num('hud.minimap.range', hud.minimap.range, { min: 20, max: 600, required: false }); }
+}
+
+// ---------- locations (v3) ----------
+const LOC = load('design/world/locations.json', false);
+const LOC_TYPES = ['castle', 'temple', 'statue', 'shrine', 'village', 'camp', 'tower', 'cave', 'bridge', 'harbor', 'tree', 'arena', 'farm', 'ruin', 'viewpoint', 'other'];
+const ANCHOR_KINDS = ['npc', 'chest', 'interact', 'enemy', 'boss', 'puzzle', 'item', 'door', 'viewpoint', 'spawn'];
+if (LOC) {
+  const presets = vfx?.presets || {};
+  for (const [k, f] of Object.entries(LOC.icons || {})) file(`locations.icons.${k}`, f);
+  const ids = new Set();
+  let structTris = 0;
+  const xz = (p, v) => vec(p, v, 2, true);
+  (LOC.locations || []).forEach((L, i) => {
+    const p = `locations[${i}${L.id ? ':' + L.id : ''}]`;
+    if (!L.id || !/^[a-z0-9-]+$/.test(L.id)) err(`${p}.id`, 'obrigatório, só [a-z0-9-]'); else if (ids.has(L.id)) err(`${p}.id`, 'repetido'); else ids.add(L.id);
+    if (!L.name) err(`${p}.name`, 'obrigatório');
+    if (!LOC_TYPES.includes(L.type)) err(`${p}.type`, `inválido "${L.type}"`);
+    xz(`${p}.position`, L.position);
+    num(`${p}.radius`, L.radius, { min: 5, max: 300 });
+    if (map && isVec(L.position, 2) && L.position.some((c) => Math.abs(c) > (map.size || 0) / 2)) err(`${p}.position`, 'fora do mapa');
+    shapes(`${p}.terrain`, L.terrain);
+    paths(`${p}.paths`, L.paths);
+    (L.structures || []).forEach((st, j) => {
+      const q = `${p}.structures[${j}]`;
+      file(`${q}.model`, st.model);
+      if (st.model && !/\.(glb|gltf)$/i.test(st.model)) err(`${q}.model`, 'use .glb ou .gltf');
+      xz(`${q}.position`, st.position);
+      if (st.collision !== undefined && !['mesh', 'none'].includes(st.collision)) err(`${q}.collision`, `inválido "${st.collision}"`);
+      if (st.shading !== undefined && !['toon', 'original'].includes(st.shading)) err(`${q}.shading`, `inválido "${st.shading}"`);
+      (st.spin || []).forEach((sp, k) => { if (!sp.node) err(`${q}.spin[${k}].node`, 'obrigatório'); vec(`${q}.spin[${k}].axis`, sp.axis, 3, true); });
+      if (st.model && existsSync(resolve(root, 'design', st.model))) {
+        const tr = triangles(st.model);
+        structTris += tr;
+        if (tr > 90000) err(`${q}.model`, `${tr} triângulos > 90k`);
+        else if (tr > 60000) warn(`${q}.model`, `${tr} triângulos (> 60k: só permitido para uma estrutura-âncora)`);
+      }
+    });
+    (L.props || []).forEach((pr, j) => { if (!props[pr.prefab]) err(`${p}.props[${j}].prefab`, `prefab "${pr.prefab}" não existe`); xz(`${p}.props[${j}].position`, pr.position); });
+    const aids = new Set();
+    (L.anchors || []).forEach((a, j) => {
+      const q = `${p}.anchors[${j}${a.id ? ':' + a.id : ''}]`;
+      if (!a.id) err(`${q}.id`, 'obrigatório'); else if (aids.has(a.id)) err(`${q}.id`, 'repetido no local'); else aids.add(a.id);
+      if (!ANCHOR_KINDS.includes(a.kind)) err(`${q}.kind`, `inválido "${a.kind}"`);
+      xz(`${q}.position`, a.position);
+    });
+    if (L.waypoint) { xz(`${p}.waypoint.position`, L.waypoint.position); file(`${p}.waypoint.model`, L.waypoint.model, false); }
+    (L.vfx || []).forEach((v, j) => { if (!presets[v.preset]) err(`${p}.vfx[${j}].preset`, `preset "${v.preset}" não existe`); xz(`${p}.vfx[${j}].position`, v.position); });
+    if (L.ambience) file(`${p}.ambience.file`, L.ambience.file);
+    if ((L.lights || []).length > 4) err(`${p}.lights`, 'máximo 4');
+    (L.lights || []).forEach((l, j) => { color(`${p}.lights[${j}].color`, l.color); xz(`${p}.lights[${j}].position`, l.position); });
+  });
+  if (structTris > 700000) err('locations', `${structTris} triângulos em estruturas > 700k`);
+  else if (structTris) console.log(`(estruturas: ${structTris} triângulos)`);
+}
+
+// ---------- assets folder size ----------
+function dirSize(d) { let n = 0; if (!existsSync(d)) return 0; for (const e of readdirSync(d, { withFileTypes: true })) n += e.isDirectory() ? dirSize(resolve(d, e.name)) : statSync(resolve(d, e.name)).size; return n; }
+const assetMB = dirSize(resolve(root, 'design/assets')) / 1048576;
+if (assetMB > 300) err('design/assets', `${assetMB.toFixed(0)} MB > orçamento 300 MB`);
+
+if (usesAssets && !existsSync(resolve(root, 'design/assets/CREDITS.md'))) err('design/assets/CREDITS.md', 'obrigatório quando há assets externos');
+
+for (const w of warnings) console.log(`AVISO  ${w}`);
+for (const e of errors) console.log(`ERRO   ${e}`);
+if (errors.length) { console.log(`\n${errors.length} erro(s), ${warnings.length} aviso(s).`); process.exit(1); }
+console.log(`Design OK (${warnings.length} aviso(s)).`);

@@ -1,0 +1,679 @@
+{
+  "presets": {
+    "dust": {
+      "count": 4,
+      "rate": 0,
+      "lifetime": [
+        0.19,
+        0.35
+      ],
+      "speed": [
+        0.25,
+        0.72
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 72,
+      "emitRadius": 0.075,
+      "gravity": -0.42,
+      "drag": 2.1,
+      "size": [
+        0.09,
+        0.173
+      ],
+      "sizeEnd": 1.76,
+      "colorStart": "#ffe2b2",
+      "colorEnd": "#d3b781",
+      "opacity": [
+        0.28,
+        0
+      ],
+      "blending": "normal",
+      "texture": "soft",
+      "rotationSpeed": [
+        -1,
+        1
+      ],
+      "maxParticles": 20
+    },
+    "pushOff": {
+      "count": 13,
+      "rate": 0,
+      "lifetime": [
+        0.19,
+        0.41
+      ],
+      "speed": [
+        0.72,
+        1.85
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 86,
+      "emitRadius": 0.145,
+      "gravity": -3.8,
+      "drag": 1.52,
+      "size": [
+        0.11,
+        0.21
+      ],
+      "sizeEnd": 1.65,
+      "colorStart": "#fff0be",
+      "colorEnd": "#d8be8f",
+      "opacity": [
+        0.44,
+        0
+      ],
+      "blending": "normal",
+      "texture": "soft",
+      "rotationSpeed": [
+        -2,
+        2
+      ],
+      "maxParticles": 26
+    },
+    "landing": {
+      "count": 16,
+      "rate": 0,
+      "lifetime": [
+        0.24,
+        0.47
+      ],
+      "speed": [
+        0.65,
+        2.05
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 89,
+      "emitRadius": 0.22,
+      "gravity": -3.3,
+      "drag": 2.5,
+      "size": [
+        0.14,
+        0.25
+      ],
+      "sizeEnd": 1.87,
+      "colorStart": "#ffe6b7",
+      "colorEnd": "#d9b98b",
+      "opacity": [
+        0.38,
+        0
+      ],
+      "blending": "normal",
+      "texture": "soft",
+      "rotationSpeed": [
+        -1.6,
+        1.6
+      ],
+      "maxParticles": 32
+    },
+    "heavyLanding": {
+      "count": 32,
+      "rate": 0,
+      "lifetime": [
+        0.36,
+        0.62
+      ],
+      "speed": [
+        1.05,
+        3.12
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 88,
+      "emitRadius": 0.32,
+      "gravity": -4.6,
+      "drag": 2.35,
+      "size": [
+        0.18,
+        0.39
+      ],
+      "sizeEnd": 1.92,
+      "colorStart": "#ffe6b7",
+      "colorEnd": "#c69d72",
+      "opacity": [
+        0.54,
+        0
+      ],
+      "blending": "normal",
+      "texture": "soft",
+      "rotationSpeed": [
+        -2,
+        2
+      ],
+      "maxParticles": 64
+    },
+    "sunBurst": {
+      "count": 19,
+      "rate": 0,
+      "lifetime": [
+        0.12,
+        0.26
+      ],
+      "speed": [
+        2.6,
+        5.2
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 158,
+      "emitRadius": 0.26,
+      "gravity": -1.2,
+      "drag": 3.2,
+      "size": [
+        0.064,
+        0.181
+      ],
+      "sizeEnd": 0.035,
+      "colorStart": "#fff8c2",
+      "colorEnd": "#ff942c",
+      "opacity": [
+        0.97,
+        0
+      ],
+      "blending": "additive",
+      "texture": "spark",
+      "rotationSpeed": [
+        -0.4,
+        0.4
+      ],
+      "stretch": 0.87,
+      "maxParticles": 54
+    },
+    "jadeWake": {
+      "count": 2,
+      "rate": 68,
+      "lifetime": [
+        0.12,
+        0.255
+      ],
+      "speed": [
+        0.28,
+        1.28
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 139,
+      "emitRadius": 0.21,
+      "gravity": 0.5,
+      "drag": 1.55,
+      "size": [
+        0.066,
+        0.162
+      ],
+      "sizeEnd": 0.08,
+      "colorStart": "#e3ffff",
+      "colorEnd": "#31e5cd",
+      "opacity": [
+        0.83,
+        0
+      ],
+      "blending": "additive",
+      "texture": "star",
+      "rotationSpeed": [
+        -3,
+        3
+      ],
+      "stretch": 0.46,
+      "maxParticles": 64
+    },
+    "spray": {
+      "count": 38,
+      "rate": 0,
+      "lifetime": [
+        0.29,
+        0.71
+      ],
+      "speed": [
+        1.7,
+        4.35
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 67,
+      "emitRadius": 0.26,
+      "gravity": -10.8,
+      "drag": 0.78,
+      "size": [
+        0.055,
+        0.147
+      ],
+      "sizeEnd": 0.32,
+      "colorStart": "#f6ffff",
+      "colorEnd": "#87e7fa",
+      "opacity": [
+        0.93,
+        0
+      ],
+      "blending": "normal",
+      "texture": "spark",
+      "rotationSpeed": [
+        -0.7,
+        0.7
+      ],
+      "stretch": 0.3,
+      "maxParticles": 76
+    },
+    "ripples": {
+      "count": 1,
+      "rate": 5,
+      "lifetime": [
+        0.29,
+        0.51
+      ],
+      "speed": [
+        0.04,
+        0.13
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 77,
+      "emitRadius": 0.115,
+      "gravity": 0,
+      "drag": 1.2,
+      "size": [
+        0.065,
+        0.14
+      ],
+      "sizeEnd": 1.64,
+      "colorStart": "#f3ffff",
+      "colorEnd": "#85e9fa",
+      "opacity": [
+        0.41,
+        0
+      ],
+      "blending": "normal",
+      "texture": "soft",
+      "rotationSpeed": [
+        -0.35,
+        0.35
+      ],
+      "maxParticles": 20
+    },
+    "pollen": {
+      "count": 0,
+      "rate": 14,
+      "lifetime": [
+        3.1,
+        5.4
+      ],
+      "speed": [
+        0.17,
+        0.47
+      ],
+      "direction": [
+        0.83,
+        0.46,
+        0.3
+      ],
+      "spread": 42,
+      "area": [
+        18,
+        5.5,
+        18
+      ],
+      "gravity": 0.025,
+      "drag": 0.17,
+      "size": [
+        0.024,
+        0.064
+      ],
+      "sizeEnd": 0.39,
+      "colorStart": "#fff9b0",
+      "colorEnd": "#ffcc63",
+      "opacity": [
+        0.74,
+        0
+      ],
+      "blending": "additive",
+      "texture": "soft",
+      "rotationSpeed": [
+        -0.6,
+        0.6
+      ],
+      "maxParticles": 82
+    },
+    "driftingLeaves": {
+      "count": 0,
+      "rate": 3.4,
+      "lifetime": [
+        3.5,
+        5.9
+      ],
+      "speed": [
+        0.49,
+        0.93
+      ],
+      "direction": [
+        0.81,
+        -0.47,
+        0.32
+      ],
+      "spread": 29,
+      "area": [
+        19,
+        9,
+        19
+      ],
+      "gravity": -0.34,
+      "drag": 0.37,
+      "size": [
+        0.073,
+        0.128
+      ],
+      "sizeEnd": 0.79,
+      "colorStart": "#cee963",
+      "colorEnd": "#eeb95c",
+      "opacity": [
+        0.88,
+        0
+      ],
+      "blending": "normal",
+      "texture": "leaf",
+      "rotationSpeed": [
+        -3.1,
+        3.1
+      ],
+      "maxParticles": 24
+    },
+    "fireflies": {
+      "count": 0,
+      "rate": 1.65,
+      "lifetime": [
+        2.2,
+        3.6
+      ],
+      "speed": [
+        0.11,
+        0.35
+      ],
+      "direction": [
+        0.35,
+        1,
+        0.11
+      ],
+      "spread": 75,
+      "area": [
+        12,
+        2.6,
+        12
+      ],
+      "gravity": 0.035,
+      "drag": 0.35,
+      "size": [
+        0.041,
+        0.073
+      ],
+      "sizeEnd": 0.32,
+      "colorStart": "#ecffbc",
+      "colorEnd": "#6affd5",
+      "opacity": [
+        0.84,
+        0
+      ],
+      "blending": "additive",
+      "texture": "star",
+      "rotationSpeed": [
+        -1.2,
+        1.2
+      ],
+      "maxParticles": 10
+    },
+    "fio": {
+      "count": 1,
+      "rate": 10,
+      "lifetime": [
+        0.12,
+        0.255
+      ],
+      "speed": [
+        0.31,
+        0.72
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 139,
+      "emitRadius": 0.21,
+      "gravity": 0.5,
+      "drag": 1.55,
+      "size": [
+        0.04,
+        0.087
+      ],
+      "sizeEnd": 0.08,
+      "colorStart": "#e3ffff",
+      "colorEnd": "#ffbd60",
+      "opacity": [
+        0.49,
+        0
+      ],
+      "blending": "additive",
+      "texture": "spark",
+      "rotationSpeed": [
+        -3,
+        3
+      ],
+      "stretch": 0.46,
+      "maxParticles": 64
+    },
+    "orvalho": {
+      "count": 1,
+      "rate": 5,
+      "lifetime": [
+        0.9,
+        2.25
+      ],
+      "speed": [
+        0.33,
+        1.12
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 36,
+      "emitRadius": 0.87,
+      "gravity": 0.27,
+      "drag": 0.33,
+      "size": [
+        0.075,
+        0.21
+      ],
+      "sizeEnd": 0.08,
+      "colorStart": "#e3ffff",
+      "colorEnd": "#31e5cd",
+      "opacity": [
+        0.83,
+        0
+      ],
+      "blending": "additive",
+      "texture": "star",
+      "rotationSpeed": [
+        -3,
+        3
+      ],
+      "stretch": 0.06,
+      "maxParticles": 64
+    },
+    "brasas": {
+      "count": 1,
+      "rate": 9,
+      "lifetime": [
+        0.6,
+        1.6
+      ],
+      "speed": [
+        0.33,
+        1.12
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 36,
+      "emitRadius": 0.25,
+      "gravity": 0.27,
+      "drag": 0.33,
+      "size": [
+        0.075,
+        0.21
+      ],
+      "sizeEnd": 0.08,
+      "colorStart": "#fff1ad",
+      "colorEnd": "#ff5c23",
+      "opacity": [
+        0.83,
+        0
+      ],
+      "blending": "additive",
+      "texture": "spark",
+      "rotationSpeed": [
+        -3,
+        3
+      ],
+      "stretch": 0.06,
+      "maxParticles": 64,
+      "wind": 0.27
+    },
+    "rosa": {
+      "count": 24,
+      "rate": 0,
+      "lifetime": [
+        0.37,
+        0.79
+      ],
+      "speed": [
+        1.25,
+        3.9
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 158,
+      "emitRadius": 0.26,
+      "gravity": -1.2,
+      "drag": 3.2,
+      "size": [
+        0.064,
+        0.181
+      ],
+      "sizeEnd": 0.035,
+      "colorStart": "#fff8c2",
+      "colorEnd": "#38fadc",
+      "opacity": [
+        0.97,
+        0
+      ],
+      "blending": "additive",
+      "texture": "star",
+      "rotationSpeed": [
+        -0.4,
+        0.4
+      ],
+      "stretch": 0.87,
+      "maxParticles": 54
+    },
+    "passagem": {
+      "count": 35,
+      "rate": 0,
+      "lifetime": [
+        0.37,
+        0.79
+      ],
+      "speed": [
+        1.25,
+        3.9
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread": 38,
+      "emitRadius": 0.91,
+      "gravity": 1.1,
+      "drag": 3.2,
+      "size": [
+        0.064,
+        0.181
+      ],
+      "sizeEnd": 0.035,
+      "colorStart": "#fff8c2",
+      "colorEnd": "#38fadc",
+      "opacity": [
+        0.97,
+        0
+      ],
+      "blending": "additive",
+      "texture": "star",
+      "rotationSpeed": [
+        -0.4,
+        0.4
+      ],
+      "stretch": 0.57,
+      "maxParticles": 54
+    }
+  },
+  "events": {
+    "footstep": "dust",
+    "jump": "pushOff",
+    "land": "landing",
+    "landHard": "heavyLanding",
+    "dash": "sunBurst",
+    "dashTrail": "jadeWake",
+    "sprintTrail": "fio",
+    "splash": "spray",
+    "swimTrail": "ripples",
+    "ambient": [
+      "pollen",
+      "driftingLeaves",
+      "fireflies"
+    ],
+    "discover": "sunBurst",
+    "waypointActivate": "rosa",
+    "teleport": "passagem"
+  },
+  "afterimages": {
+    "dash": {
+      "count": 4,
+      "interval": 0.041,
+      "life": 0.218,
+      "color": "#69f9e6",
+      "opacity": 0.345,
+      "blending": "additive",
+      "fresnel": 1.7
+    }
+  }
+}

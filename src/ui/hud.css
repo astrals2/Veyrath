@@ -1,0 +1,95 @@
+/* Layout only. Colors, fonts and accents come from design/ui/hud.json as CSS variables. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hud {
+  position: fixed; inset: 0; pointer-events: none;
+  font-family: var(--hud-font, sans-serif); color: var(--hud-text, #fff);
+  text-shadow: 0 1px 3px var(--hud-shadow, #000);
+}
+.hud-stamina { position: absolute; width: 0; height: 0; transition: opacity 0.35s; }
+.hud-stamina svg { position: absolute; transform: translate(-50%, -50%) rotate(-90deg); overflow: visible; }
+.hud-hint {
+  position: absolute; left: 20px; bottom: 20px; font-size: 13px; line-height: 1.7;
+  padding: 10px 14px; border-radius: 10px; background: var(--hud-hint-bg, rgba(0,0,0,0.35));
+  backdrop-filter: blur(4px); transition: opacity 0.6s;
+}
+.hud-hint b { color: var(--hud-accent, #fff); font-weight: 600; }
+.hud-overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  pointer-events: auto; cursor: pointer; background: var(--hud-overlay-bg, rgba(0,0,0,0.35));
+  font-size: 22px; letter-spacing: 0.08em; transition: opacity 0.4s;
+}
+.hud-overlay small { margin-top: 10px; font-size: 13px; opacity: 0.75; letter-spacing: 0.02em; }
+.hud-overlay.hidden { opacity: 0; pointer-events: none; }
+.hud-error {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); max-width: 90vw;
+  background: #400; color: #fff; font: 12px monospace; padding: 8px 12px; border-radius: 6px; white-space: pre-wrap;
+  pointer-events: auto; text-shadow: none;
+}
+.hud-fps { position: absolute; right: 10px; top: 8px; font: 11px monospace; opacity: 0.6; }
+
+/* ---- v3: keycaps, prompt, toast, minimap, map, menu (layout only; colors are CSS variables from hud.json) ---- */
+.kc {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.9em; height: 1.75em; padding: 0 0.45em;
+  margin: 0 0.12em; border-radius: var(--kc-radius, 6px); font-size: 0.85em; font-weight: 700; line-height: 1;
+  background: var(--kc-bg, rgba(255,255,255,0.12)); color: var(--kc-color, #fff); border: 1px solid var(--kc-border, rgba(255,255,255,0.35));
+  box-shadow: 0 2px 0 var(--kc-border, rgba(255,255,255,0.35)); text-shadow: none; white-space: nowrap; vertical-align: middle;
+}
+.hud-hint .row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.hud-hint .keys { display: inline-flex; min-width: 5.2em; }
+.hud-prompt {
+  position: absolute; left: 58%; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 10px;
+  padding: 8px 18px 8px 8px; border-radius: 999px; font-size: 15px; background: var(--prompt-bg, rgba(0,0,0,0.5));
+  color: var(--prompt-color, #fff); transition: opacity 0.18s, transform 0.18s; opacity: 0;
+}
+.hud-prompt.on { opacity: 1; transform: translate(6px, -50%); }
+.hud-toast {
+  position: absolute; left: 50%; top: 16%; transform: translate(-50%, -8px); text-align: center; opacity: 0;
+  transition: opacity 0.6s, transform 0.6s; color: var(--toast-color, #fff);
+}
+.hud-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.hud-toast small { display: block; font-size: 13px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--toast-accent, #fff); }
+.hud-toast strong { display: block; font-size: 30px; font-weight: 600; letter-spacing: 0.06em; margin-top: 6px; }
+.hud-toast i { display: block; height: 1px; margin: 10px auto 0; width: 70%; background: linear-gradient(90deg, transparent, var(--toast-accent, #fff), transparent); }
+.hud-minimap { position: absolute; top: 18px; border-radius: 50%; overflow: hidden; opacity: var(--mm-opacity, 0.85); }
+.hud-minimap.tl { left: 18px; } .hud-minimap.tr { right: 18px; }
+.hud-minimap canvas { display: block; }
+.hud-region { position: absolute; top: calc(var(--mm-size, 180px) + 28px); left: 18px; width: var(--mm-size, 180px); text-align: center; font-size: 12px; letter-spacing: 0.12em; opacity: 0.85; }
+.hud-region.tr { left: auto; right: 18px; }
+.hud-map { position: absolute; inset: 0; pointer-events: auto; display: none; background: var(--map-bg, rgba(0,0,0,0.9)); cursor: grab; }
+.hud-map.on { display: block; }
+.hud-map canvas { position: absolute; inset: 0; }
+.hud-map .panel {
+  position: absolute; right: 24px; top: 50%; transform: translateY(-50%); width: 300px; padding: 18px 20px; border-radius: 14px;
+  background: var(--menu-panel, rgba(20,20,30,0.85)); display: none; cursor: default;
+}
+.hud-map .panel.on { display: block; }
+.hud-map .panel h3 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+.hud-map .panel .type { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.7; }
+.hud-map .panel p { font-size: 13px; line-height: 1.5; opacity: 0.9; }
+.hud-map .legend { position: absolute; left: 24px; bottom: 20px; font-size: 13px; opacity: 0.85; }
+.hud-map .title { position: absolute; left: 24px; top: 18px; font-size: 13px; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.85; }
+.hud-btn {
+  pointer-events: auto; cursor: pointer; border: 1px solid var(--menu-accent, #fff); background: transparent; color: inherit;
+  font: inherit; font-size: 14px; padding: 9px 16px; border-radius: 999px; margin-top: 8px; transition: background 0.15s, color 0.15s;
+}
+.hud-btn:hover, .hud-btn.primary { background: var(--menu-accent, #fff); color: var(--menu-panel-solid, #111); text-shadow: none; }
+.hud-menu {
+  position: absolute; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: auto;
+  background: var(--menu-bg, rgba(0,0,0,0.6)); backdrop-filter: blur(3px);
+}
+.hud-menu.on { display: flex; }
+.hud-menu .box { width: min(640px, 92vw); max-height: 86vh; overflow: auto; padding: 26px 30px; border-radius: 16px; background: var(--menu-panel, rgba(20,20,30,0.9)); }
+.hud-menu h2 { margin: 0 0 14px; font-size: 22px; font-weight: 600; letter-spacing: 0.08em; }
+.hud-menu h4 { margin: 20px 0 8px; font-size: 12px; letter-spacing: 0.25em; text-transform: uppercase; opacity: 0.75; }
+.hud-menu .bind { display: grid; grid-template-columns: 1fr 120px 120px; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.hud-menu .bind button { pointer-events: auto; cursor: pointer; font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--kc-border, rgba(255,255,255,0.35)); background: var(--kc-bg, rgba(255,255,255,0.08)); color: var(--kc-color, #fff); }
+.hud-menu .bind button.wait { border-color: var(--menu-accent, #fff); }
+.hud-menu .opt { display: flex; align-items: center; gap: 12px; font-size: 14px; margin: 8px 0; }
+.hud-menu input[type=range] { flex: 1; accent-color: var(--menu-accent, #fff); }
+.hud-menu input[type=checkbox] { accent-color: var(--menu-accent, #fff); width: 18px; height: 18px; }
+.hud-menu .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.hud-cursor { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 13px; opacity: 0; transition: opacity 0.3s; }
+.hud-cursor.on { opacity: 0.9; }
+.map-open .hud-minimap, .map-open .hud-region, .map-open .hud-hint, .map-open .hud-stamina, .map-open .hud-prompt { display: none; }

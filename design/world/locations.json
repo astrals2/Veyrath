@@ -1,0 +1,5141 @@
+{
+  "icons": {
+    "arena": "assets/ui/icons/arena.svg",
+    "bridge": "assets/ui/icons/bridge.svg",
+    "camp": "assets/ui/icons/camp.svg",
+    "castle": "assets/ui/icons/castle.svg",
+    "cave": "assets/ui/icons/cave.svg",
+    "farm": "assets/ui/icons/farm.svg",
+    "harbor": "assets/ui/icons/harbor.svg",
+    "other": "assets/ui/icons/other.svg",
+    "player": "assets/ui/icons/player.svg",
+    "ruin": "assets/ui/icons/ruin.svg",
+    "shrine": "assets/ui/icons/shrine.svg",
+    "statue": "assets/ui/icons/statue.svg",
+    "temple": "assets/ui/icons/temple.svg",
+    "tower": "assets/ui/icons/tower.svg",
+    "tree": "assets/ui/icons/tree.svg",
+    "viewpoint": "assets/ui/icons/viewpoint.svg",
+    "village": "assets/ui/icons/village.svg",
+    "waypoint": "assets/ui/icons/waypoint.svg"
+  },
+  "locations": [
+    {
+      "id": "avelume",
+      "name": "Vila de Avelume",
+      "type": "village",
+      "description": "Os tintureiros marcam a hora pela sombra da fonte. Hoje ela aponta para a fortaleza, mesmo ao meio-dia.",
+      "position": [
+        -140,
+        158
+      ],
+      "baseHeight": 14,
+      "radius": 44,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 0,
+          "width": 64,
+          "depth": 68,
+          "height": 0,
+          "blend": 9
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/vila.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "mestra-ines",
+          "kind": "npc",
+          "position": [
+            -4,
+            2
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "feirante",
+          "kind": "npc",
+          "position": [
+            10,
+            -3
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "ferreira",
+          "kind": "npc",
+          "position": [
+            -16,
+            -12
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "tomas",
+          "kind": "npc",
+          "position": [
+            12,
+            6
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "lia",
+          "kind": "npc",
+          "position": [
+            -7,
+            6
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "nilo",
+          "kind": "npc",
+          "position": [
+            -5,
+            8
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "guardia",
+          "kind": "npc",
+          "position": [
+            6,
+            13
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "arquivista",
+          "kind": "npc",
+          "position": [
+            -4,
+            -21
+          ],
+          "y": 0.09,
+          "rotation": 0
+        },
+        {
+          "id": "arquivo-leste",
+          "kind": "chest",
+          "position": [
+            -2,
+            -20
+          ],
+          "y": 0.09,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "horta",
+          "kind": "chest",
+          "position": [
+            -13,
+            26
+          ],
+          "y": 0,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "avisos",
+          "kind": "interact",
+          "position": [
+            -6,
+            -6.5
+          ],
+          "y": 0,
+          "label": "Ler avisos",
+          "radius": 1.85
+        },
+        {
+          "id": "poco",
+          "kind": "interact",
+          "position": [
+            -10,
+            7.5
+          ],
+          "y": 0,
+          "label": "Tirar água",
+          "radius": 1.85
+        },
+        {
+          "id": "arquivo",
+          "kind": "interact",
+          "position": [
+            -4,
+            -16
+          ],
+          "y": 0,
+          "label": "Entrar no arquivo",
+          "radius": 1.85
+        },
+        {
+          "id": "retorno",
+          "kind": "spawn",
+          "position": [
+            0,
+            10
+          ],
+          "y": 0,
+          "rotation": 193
+        }
+      ],
+      "waypoint": {
+        "position": [
+          5,
+          4
+        ],
+        "y": 0,
+        "rotation": 180,
+        "model": "assets/structures/waypoint.glb"
+      },
+      "paths": [
+        {
+          "points": [
+            [
+              0,
+              33
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              0,
+              -5
+            ],
+            [
+              4,
+              -11
+            ],
+            [
+              4,
+              -34
+            ]
+          ],
+          "width": 5,
+          "surface": "dirt",
+          "color": "#ffdfab"
+        },
+        {
+          "points": [
+            [
+              -32,
+              5
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              32,
+              6
+            ]
+          ],
+          "width": 4,
+          "surface": "dirt",
+          "color": "#ffdfab"
+        },
+        {
+          "points": [
+            [
+              -5,
+              -13
+            ],
+            [
+              -4,
+              -5
+            ],
+            [
+              5,
+              -5
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              -5,
+              5
+            ],
+            [
+              -5,
+              -5
+            ]
+          ],
+          "width": 3.6,
+          "surface": "rock",
+          "color": "#dad8d4"
+        }
+      ],
+      "props": [
+        {
+          "prefab": "dawnTree",
+          "position": [
+            -15,
+            8
+          ],
+          "scale": 1.29,
+          "rotation": 0
+        },
+        {
+          "prefab": "dawnTree",
+          "position": [
+            13,
+            12
+          ],
+          "scale": 1.29,
+          "rotation": 0
+        },
+        {
+          "prefab": "dawnTree",
+          "position": [
+            -27,
+            -12
+          ],
+          "scale": 1.29,
+          "rotation": 0
+        },
+        {
+          "prefab": "dawnTree",
+          "position": [
+            27,
+            -10
+          ],
+          "scale": 1.29,
+          "rotation": 0
+        },
+        {
+          "prefab": "dawnTree",
+          "position": [
+            -11,
+            -24
+          ],
+          "scale": 1.29,
+          "rotation": 0
+        },
+        {
+          "prefab": "dawnTree",
+          "position": [
+            12,
+            -25
+          ],
+          "scale": 1.29,
+          "rotation": 0
+        }
+      ],
+      "lights": [
+        {
+          "position": [
+            0,
+            0
+          ],
+          "y": 4,
+          "color": "#60eee4",
+          "intensity": 7,
+          "distance": 8
+        }
+      ],
+      "vfx": [
+        {
+          "preset": "orvalho",
+          "position": [
+            0,
+            0
+          ],
+          "y": 4,
+          "rate": 1
+        }
+      ]
+    },
+    {
+      "id": "coroa-partida",
+      "name": "Coroa Partida",
+      "type": "castle",
+      "description": "O último rei emparedou a própria memória sob o trono. Uma escada dá a volta na torre leste.",
+      "position": [
+        -66,
+        -124
+      ],
+      "baseHeight": 66,
+      "radius": 60,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 0,
+          "width": 86,
+          "depth": 86,
+          "height": 0,
+          "blend": 15
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/castelo.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "rei-de-sal",
+          "kind": "boss",
+          "position": [
+            0,
+            -15
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-1",
+          "kind": "enemy",
+          "position": [
+            -10,
+            19
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-2",
+          "kind": "enemy",
+          "position": [
+            10,
+            19
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-3",
+          "kind": "enemy",
+          "position": [
+            -21,
+            13
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-4",
+          "kind": "enemy",
+          "position": [
+            19,
+            9
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-5",
+          "kind": "enemy",
+          "position": [
+            -7,
+            7
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-6",
+          "kind": "enemy",
+          "position": [
+            7,
+            7
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-7",
+          "kind": "enemy",
+          "position": [
+            -29,
+            25
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-8",
+          "kind": "enemy",
+          "position": [
+            30,
+            14
+          ],
+          "y": 0
+        },
+        {
+          "id": "cofre-da-torre",
+          "kind": "chest",
+          "position": [
+            24,
+            -17
+          ],
+          "y": 13,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "cofre-oeste",
+          "kind": "chest",
+          "position": [
+            -26,
+            5
+          ],
+          "y": 0,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "cripta",
+          "kind": "chest",
+          "position": [
+            -9,
+            -26
+          ],
+          "y": 0,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "masmorra",
+          "kind": "door",
+          "position": [
+            0,
+            -29.9
+          ],
+          "y": 0,
+          "label": "Inspecionar o selo"
+        },
+        {
+          "id": "poente",
+          "kind": "puzzle",
+          "position": [
+            -5.5,
+            38
+          ],
+          "y": 0,
+          "label": "Puxar alavanca",
+          "radius": 1.85
+        },
+        {
+          "id": "nascente",
+          "kind": "puzzle",
+          "position": [
+            5.5,
+            38
+          ],
+          "y": 0,
+          "label": "Puxar alavanca",
+          "radius": 1.85
+        },
+        {
+          "id": "ameias",
+          "kind": "viewpoint",
+          "position": [
+            23,
+            -13
+          ],
+          "y": 13
+        },
+        {
+          "id": "espectro",
+          "kind": "npc",
+          "position": [
+            -8,
+            -9
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "batedora",
+          "kind": "npc",
+          "position": [
+            7,
+            40
+          ],
+          "y": 0,
+          "rotation": 0
+        }
+      ],
+      "waypoint": {
+        "position": [
+          -3,
+          40
+        ],
+        "y": 0,
+        "rotation": 180,
+        "model": "assets/structures/waypoint.glb"
+      },
+      "paths": [
+        {
+          "points": [
+            [
+              0,
+              43
+            ],
+            [
+              0,
+              -28
+            ]
+          ],
+          "width": 7,
+          "surface": "rock",
+          "color": "#dad8d4"
+        },
+        {
+          "points": [
+            [
+              -25,
+              11
+            ],
+            [
+              24,
+              11
+            ],
+            [
+              23,
+              -8
+            ]
+          ],
+          "width": 4,
+          "surface": "rock",
+          "color": "#dad8d4"
+        }
+      ],
+      "lights": [
+        {
+          "position": [
+            -5.5,
+            26
+          ],
+          "y": 2.1,
+          "color": "#ffac53",
+          "intensity": 5,
+          "distance": 8
+        },
+        {
+          "position": [
+            5.5,
+            26
+          ],
+          "y": 2.1,
+          "color": "#ffac53",
+          "intensity": 5,
+          "distance": 8
+        }
+      ],
+      "vfx": [
+        {
+          "preset": "brasas",
+          "position": [
+            -5.5,
+            26
+          ],
+          "y": 2.1,
+          "rate": 1
+        },
+        {
+          "preset": "brasas",
+          "position": [
+            5.5,
+            26
+          ],
+          "y": 2.1,
+          "rate": 1
+        }
+      ]
+    },
+    {
+      "id": "quatro-fontes",
+      "name": "Templo das Quatro Fontes",
+      "type": "temple",
+      "description": "As fontes secaram quando a estrela caiu no lago. Quatro taças ainda recolhem o luar.",
+      "position": [
+        -350,
+        245
+      ],
+      "baseHeight": 2.4,
+      "radius": 48,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 0,
+          "width": 30,
+          "depth": 44,
+          "height": 0,
+          "blend": 3
+        },
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 84,
+          "width": 19,
+          "depth": 18,
+          "height": 0,
+          "blend": 7
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/templo.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "aurora",
+          "kind": "puzzle",
+          "position": [
+            -7,
+            5
+          ],
+          "y": 0.12,
+          "label": "Girar a taça",
+          "radius": 1.85
+        },
+        {
+          "id": "ocaso",
+          "kind": "puzzle",
+          "position": [
+            7,
+            5
+          ],
+          "y": 0.12,
+          "label": "Girar a taça",
+          "radius": 1.85
+        },
+        {
+          "id": "cheia",
+          "kind": "puzzle",
+          "position": [
+            -7,
+            16
+          ],
+          "y": 0.12,
+          "label": "Girar a taça",
+          "radius": 1.85
+        },
+        {
+          "id": "vazante",
+          "kind": "puzzle",
+          "position": [
+            7,
+            16
+          ],
+          "y": 0.12,
+          "label": "Girar a taça",
+          "radius": 1.85
+        },
+        {
+          "id": "reliquia",
+          "kind": "chest",
+          "position": [
+            5,
+            -16
+          ],
+          "y": 2.04,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "altar",
+          "kind": "interact",
+          "position": [
+            0,
+            -14
+          ],
+          "y": 2.04,
+          "label": "Oferecer água",
+          "radius": 1.85
+        },
+        {
+          "id": "barqueira",
+          "kind": "npc",
+          "position": [
+            -3,
+            20
+          ],
+          "y": 0.12,
+          "rotation": 0
+        },
+        {
+          "id": "sacerdote",
+          "kind": "npc",
+          "position": [
+            -5,
+            -11
+          ],
+          "y": 2.04,
+          "rotation": 0
+        },
+        {
+          "id": "sentinela-1",
+          "kind": "enemy",
+          "position": [
+            0,
+            8
+          ],
+          "y": 0.12
+        },
+        {
+          "id": "sentinela-2",
+          "kind": "enemy",
+          "position": [
+            10,
+            11
+          ],
+          "y": 0.12
+        },
+        {
+          "id": "sentinela-3",
+          "kind": "enemy",
+          "position": [
+            -10,
+            11
+          ],
+          "y": 0.12
+        }
+      ],
+      "waypoint": {
+        "position": [
+          3,
+          20
+        ],
+        "y": 0.12,
+        "rotation": 180,
+        "model": "assets/structures/waypoint.glb"
+      },
+      "lights": [
+        {
+          "position": [
+            0,
+            -16
+          ],
+          "y": 4,
+          "color": "#60eee4",
+          "intensity": 7,
+          "distance": 8
+        }
+      ],
+      "vfx": [
+        {
+          "preset": "orvalho",
+          "position": [
+            0,
+            -16
+          ],
+          "y": 4,
+          "rate": 1
+        }
+      ],
+      "ambience": {
+        "file": "assets/sfx/water_loop.ogg",
+        "volume": 0.13
+      },
+      "paths": [
+        {
+          "points": [
+            [
+              0,
+              77
+            ],
+            [
+              0,
+              86
+            ]
+          ],
+          "width": 5,
+          "surface": "rock",
+          "color": "#dad8d4"
+        }
+      ]
+    },
+    {
+      "id": "primeira-neve",
+      "name": "Santuário da Primeira Neve",
+      "type": "shrine",
+      "description": "Na primeira nevasca, o eremita amarra sinos aos arcos. O vale inteiro ouve o degelo.",
+      "position": [
+        207,
+        -402
+      ],
+      "baseHeight": 143,
+      "radius": 42,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 0,
+          "width": 34,
+          "depth": 32,
+          "height": 0,
+          "blend": 5
+        },
+        {
+          "type": "rect",
+          "x": -48,
+          "z": 57,
+          "width": 6,
+          "depth": 6,
+          "height": -16,
+          "blend": 9
+        },
+        {
+          "type": "rect",
+          "x": 47,
+          "z": 117,
+          "width": 6,
+          "depth": 6,
+          "height": -44,
+          "blend": 9
+        },
+        {
+          "type": "rect",
+          "x": -76,
+          "z": 154,
+          "width": 6,
+          "depth": 6,
+          "height": -66,
+          "blend": 9
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/cume.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        },
+        {
+          "model": "assets/structures/arco.glb",
+          "position": [
+            -48,
+            57
+          ],
+          "y": -16,
+          "rotation": 73,
+          "collision": "mesh",
+          "shading": "toon"
+        },
+        {
+          "model": "assets/structures/arco.glb",
+          "position": [
+            47,
+            117
+          ],
+          "y": -44,
+          "rotation": -73,
+          "collision": "mesh",
+          "shading": "toon"
+        },
+        {
+          "model": "assets/structures/arco.glb",
+          "position": [
+            -76,
+            154
+          ],
+          "y": -66,
+          "rotation": -73,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "altar",
+          "kind": "interact",
+          "position": [
+            0,
+            -2
+          ],
+          "y": 0,
+          "label": "Tocar o sino",
+          "radius": 1.85
+        },
+        {
+          "id": "horizonte",
+          "kind": "viewpoint",
+          "position": [
+            8,
+            13
+          ],
+          "y": 0
+        },
+        {
+          "id": "neve",
+          "kind": "chest",
+          "position": [
+            -9,
+            -7
+          ],
+          "y": 0,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "eremita",
+          "kind": "npc",
+          "position": [
+            -48,
+            57
+          ],
+          "y": -16,
+          "rotation": 0
+        },
+        {
+          "id": "sentinela-1",
+          "kind": "enemy",
+          "position": [
+            47,
+            117
+          ],
+          "y": -44
+        },
+        {
+          "id": "sentinela-2",
+          "kind": "enemy",
+          "position": [
+            47,
+            117
+          ],
+          "y": -44
+        }
+      ],
+      "waypoint": {
+        "position": [
+          -4,
+          6
+        ],
+        "y": 0,
+        "rotation": 180,
+        "model": "assets/structures/waypoint.glb"
+      },
+      "lights": [
+        {
+          "position": [
+            0,
+            -7
+          ],
+          "y": 4,
+          "color": "#60eee4",
+          "intensity": 7,
+          "distance": 8
+        }
+      ],
+      "vfx": [
+        {
+          "preset": "orvalho",
+          "position": [
+            0,
+            -7
+          ],
+          "y": 4,
+          "rate": 1
+        }
+      ],
+      "ambience": {
+        "file": "assets/sfx/wind_loop.ogg",
+        "volume": 0.13
+      },
+      "paths": [
+        {
+          "points": [
+            [
+              0,
+              16
+            ],
+            [
+              0,
+              -5
+            ]
+          ],
+          "width": 4,
+          "surface": "rock",
+          "color": "#dad8d4"
+        }
+      ]
+    },
+    {
+      "id": "tecedeira",
+      "name": "Praça da Tecedeira",
+      "type": "statue",
+      "description": "A Tecedeira traçou o curso do rio com um fio de cobre. Sua bússola ainda guarda o norte perdido.",
+      "position": [
+        197,
+        26
+      ],
+      "baseHeight": 32,
+      "radius": 31,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 0,
+          "width": 46,
+          "depth": 46,
+          "height": 0,
+          "blend": 9
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/mae.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "oferenda",
+          "kind": "interact",
+          "position": [
+            0,
+            2.95
+          ],
+          "y": 2.08,
+          "label": "Deixar uma oferenda",
+          "radius": 1.85
+        },
+        {
+          "id": "manto",
+          "kind": "chest",
+          "position": [
+            0,
+            -15
+          ],
+          "y": 0,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "romeira",
+          "kind": "npc",
+          "position": [
+            5,
+            9
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "oleiro",
+          "kind": "npc",
+          "position": [
+            -8,
+            5
+          ],
+          "y": 0,
+          "rotation": 0
+        }
+      ],
+      "waypoint": {
+        "position": [
+          -4,
+          11
+        ],
+        "y": 0,
+        "rotation": 180,
+        "model": "assets/structures/waypoint.glb"
+      },
+      "lights": [
+        {
+          "position": [
+            -6,
+            8
+          ],
+          "y": 2.2,
+          "color": "#ffac53",
+          "intensity": 5,
+          "distance": 8
+        },
+        {
+          "position": [
+            6,
+            8
+          ],
+          "y": 2.2,
+          "color": "#ffac53",
+          "intensity": 5,
+          "distance": 8
+        }
+      ],
+      "vfx": [
+        {
+          "preset": "brasas",
+          "position": [
+            -6,
+            8
+          ],
+          "y": 2.2,
+          "rate": 1
+        },
+        {
+          "preset": "brasas",
+          "position": [
+            6,
+            8
+          ],
+          "y": 2.2,
+          "rate": 1
+        }
+      ],
+      "paths": [
+        {
+          "points": [
+            [
+              -23,
+              11
+            ],
+            [
+              0,
+              11
+            ],
+            [
+              23,
+              11
+            ]
+          ],
+          "width": 5,
+          "surface": "rock",
+          "color": "#dad8d4"
+        },
+        {
+          "points": [
+            [
+              13,
+              11
+            ],
+            [
+              13,
+              -23
+            ]
+          ],
+          "width": 4,
+          "surface": "rock",
+          "color": "#dad8d4"
+        },
+        {
+          "points": [
+            [
+              0,
+              20
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "width": 9,
+          "surface": "rock",
+          "color": "#dad8d4"
+        }
+      ]
+    },
+    {
+      "id": "voto",
+      "name": "Vale do Quinto Voto",
+      "type": "statue",
+      "description": "Os vigias voltaram o rosto para o mesmo ponto. Alguém levou a cabeça do quarto.",
+      "position": [
+        234,
+        -84
+      ],
+      "baseHeight": 15,
+      "radius": 25,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 0,
+          "width": 34,
+          "depth": 34,
+          "height": 0,
+          "blend": 9
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/vigias.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "voto-1",
+          "kind": "puzzle",
+          "position": [
+            0.0,
+            -8.27
+          ],
+          "y": 0,
+          "label": "Ler juramento",
+          "radius": 1.85
+        },
+        {
+          "id": "voto-2",
+          "kind": "puzzle",
+          "position": [
+            -7.865,
+            -2.556
+          ],
+          "y": 0,
+          "label": "Ler juramento",
+          "radius": 1.85
+        },
+        {
+          "id": "voto-3",
+          "kind": "puzzle",
+          "position": [
+            -4.861,
+            6.691
+          ],
+          "y": 0,
+          "label": "Ler juramento",
+          "radius": 1.85
+        },
+        {
+          "id": "voto-4",
+          "kind": "puzzle",
+          "position": [
+            4.861,
+            6.691
+          ],
+          "y": 0,
+          "label": "Ler juramento",
+          "radius": 1.85
+        },
+        {
+          "id": "voto-5",
+          "kind": "puzzle",
+          "position": [
+            7.865,
+            -2.556
+          ],
+          "y": 0,
+          "label": "Ler juramento",
+          "radius": 1.85
+        },
+        {
+          "id": "rosacea",
+          "kind": "chest",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "sentinela-1",
+          "kind": "enemy",
+          "position": [
+            -12,
+            -4
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-2",
+          "kind": "enemy",
+          "position": [
+            2,
+            12
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-3",
+          "kind": "enemy",
+          "position": [
+            12,
+            4
+          ],
+          "y": 0
+        }
+      ],
+      "paths": [
+        {
+          "points": [
+            [
+              0,
+              17
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              17,
+              0
+            ]
+          ],
+          "width": 3,
+          "surface": "dirt",
+          "color": "#ffdfab"
+        }
+      ]
+    },
+    {
+      "id": "pavio",
+      "name": "Farol do Pavio Azul",
+      "type": "tower",
+      "description": "Duas voltas de escada levam à chama que guia as jangadas. A luz sumiu há três noites.",
+      "position": [
+        321,
+        365
+      ],
+      "baseHeight": 34,
+      "radius": 31,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 0,
+          "width": 38,
+          "depth": 40,
+          "height": 0,
+          "blend": 8
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/farol.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "varanda",
+          "kind": "viewpoint",
+          "position": [
+            -1,
+            3
+          ],
+          "y": 26
+        },
+        {
+          "id": "patamar",
+          "kind": "chest",
+          "position": [
+            0,
+            9
+          ],
+          "y": 13,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "lanterna",
+          "kind": "chest",
+          "position": [
+            2,
+            -1
+          ],
+          "y": 26,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "faroleira",
+          "kind": "npc",
+          "position": [
+            3,
+            9
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "chama",
+          "kind": "interact",
+          "position": [
+            0,
+            1.46
+          ],
+          "y": 26,
+          "label": "Acender a chama",
+          "radius": 1.85
+        }
+      ],
+      "waypoint": {
+        "position": [
+          -6,
+          10
+        ],
+        "y": 0,
+        "rotation": 180,
+        "model": "assets/structures/waypoint.glb"
+      },
+      "lights": [
+        {
+          "position": [
+            0,
+            0
+          ],
+          "y": 28.5,
+          "color": "#ffac53",
+          "intensity": 5,
+          "distance": 14
+        }
+      ],
+      "vfx": [
+        {
+          "preset": "brasas",
+          "position": [
+            0,
+            0
+          ],
+          "y": 28.5,
+          "rate": 1
+        }
+      ],
+      "ambience": {
+        "file": "assets/sfx/wind_loop.ogg",
+        "volume": 0.13
+      },
+      "paths": [
+        {
+          "points": [
+            [
+              0,
+              -20
+            ],
+            [
+              -11,
+              -9
+            ],
+            [
+              -11,
+              8
+            ],
+            [
+              -6,
+              12
+            ],
+            [
+              7,
+              12
+            ],
+            [
+              11,
+              6
+            ],
+            [
+              11,
+              -6
+            ],
+            [
+              0,
+              -20
+            ]
+          ],
+          "width": 5,
+          "surface": "rock",
+          "color": "#dad8d4"
+        },
+        {
+          "points": [
+            [
+              0,
+              8
+            ],
+            [
+              0,
+              15
+            ]
+          ],
+          "width": 4,
+          "surface": "rock",
+          "color": "#dad8d4"
+        }
+      ]
+    },
+    {
+      "id": "fenda",
+      "name": "Ponte da Fenda",
+      "type": "bridge",
+      "description": "A última carroça partiu o tablado. Uma trilha na margem oeste desce até os pilares.",
+      "position": [
+        72,
+        54
+      ],
+      "baseHeight": 18,
+      "radius": 55,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": -43,
+          "z": 0,
+          "width": 24,
+          "depth": 20,
+          "height": 0,
+          "blend": 5
+        },
+        {
+          "type": "rect",
+          "x": 43,
+          "z": 0,
+          "width": 16,
+          "depth": 20,
+          "height": 0,
+          "blend": 5
+        },
+        {
+          "type": "rect",
+          "x": -19,
+          "z": 4,
+          "width": 8,
+          "depth": 16,
+          "height": -16.8,
+          "blend": 3
+        },
+        {
+          "type": "ramp",
+          "from": [
+            -44,
+            11,
+            0
+          ],
+          "to": [
+            -50,
+            54,
+            -7
+          ],
+          "width": 5,
+          "blend": 8
+        },
+        {
+          "type": "ramp",
+          "from": [
+            -50,
+            54,
+            -7
+          ],
+          "to": [
+            -24,
+            64,
+            -11
+          ],
+          "width": 5,
+          "blend": 8
+        },
+        {
+          "type": "ramp",
+          "from": [
+            -24,
+            64,
+            -11
+          ],
+          "to": [
+            -19,
+            11,
+            -16.8
+          ],
+          "width": 5,
+          "blend": 8
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/ponte.glb",
+          "position": [
+            3.2,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "sentinela-1",
+          "kind": "enemy",
+          "position": [
+            -27,
+            1
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-2",
+          "kind": "enemy",
+          "position": [
+            -14,
+            -1
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-3",
+          "kind": "enemy",
+          "position": [
+            14,
+            1
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-4",
+          "kind": "enemy",
+          "position": [
+            27,
+            -1
+          ],
+          "y": 0
+        },
+        {
+          "id": "contrabando",
+          "kind": "chest",
+          "position": [
+            -19,
+            2
+          ],
+          "y": -16.8,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "eixo",
+          "kind": "item",
+          "position": [
+            -5,
+            1
+          ],
+          "y": 0
+        }
+      ],
+      "paths": [
+        {
+          "points": [
+            [
+              -44,
+              0
+            ],
+            [
+              -44,
+              11
+            ],
+            [
+              -50,
+              54
+            ],
+            [
+              -24,
+              64
+            ],
+            [
+              -19,
+              11
+            ],
+            [
+              -19,
+              3
+            ]
+          ],
+          "width": 2.8,
+          "surface": "dirt",
+          "color": "#ffdfab"
+        },
+        {
+          "points": [
+            [
+              -45,
+              0
+            ],
+            [
+              -31,
+              0
+            ]
+          ],
+          "width": 5,
+          "surface": "dirt",
+          "color": "#ffdfab"
+        },
+        {
+          "points": [
+            [
+              36,
+              0
+            ],
+            [
+              46,
+              0
+            ]
+          ],
+          "width": 5,
+          "surface": "dirt",
+          "color": "#ffdfab"
+        }
+      ]
+    },
+    {
+      "id": "raposas",
+      "name": "Reduto das Raposas",
+      "type": "camp",
+      "description": "Os saqueadores tingem as tendas com casca de bordo. A chave da gaiola fica com a capitã.",
+      "position": [
+        330,
+        164
+      ],
+      "baseHeight": 13,
+      "radius": 32,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 0,
+          "width": 51,
+          "depth": 51,
+          "height": 0,
+          "blend": 9
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/bando.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "sentinela-1",
+          "kind": "enemy",
+          "position": [
+            -4,
+            16
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-2",
+          "kind": "enemy",
+          "position": [
+            4,
+            16
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-3",
+          "kind": "enemy",
+          "position": [
+            -10,
+            -3
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-4",
+          "kind": "enemy",
+          "position": [
+            10,
+            -3
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-5",
+          "kind": "enemy",
+          "position": [
+            -4,
+            -10
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-6",
+          "kind": "enemy",
+          "position": [
+            5,
+            -10
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-7",
+          "kind": "enemy",
+          "position": [
+            11,
+            2
+          ],
+          "y": 5
+        },
+        {
+          "id": "sentinela-8",
+          "kind": "enemy",
+          "position": [
+            -4,
+            9
+          ],
+          "y": 0
+        },
+        {
+          "id": "capita",
+          "kind": "boss",
+          "position": [
+            0,
+            -6
+          ],
+          "y": 0
+        },
+        {
+          "id": "saque",
+          "kind": "chest",
+          "position": [
+            -11,
+            -9
+          ],
+          "y": 0,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "trancado",
+          "kind": "chest",
+          "position": [
+            11,
+            -9
+          ],
+          "y": 0,
+          "label": "Destrancar com a chave"
+        },
+        {
+          "id": "gaiola",
+          "kind": "interact",
+          "position": [
+            -8,
+            13.3
+          ],
+          "y": 0,
+          "label": "Abrir a gaiola",
+          "radius": 1.7
+        },
+        {
+          "id": "prisioneiro",
+          "kind": "npc",
+          "position": [
+            -8,
+            11
+          ],
+          "y": 0,
+          "rotation": 0,
+          "radius": 2.7
+        }
+      ],
+      "lights": [
+        {
+          "position": [
+            3.2,
+            0
+          ],
+          "y": 2,
+          "color": "#ffac53",
+          "intensity": 5,
+          "distance": 13
+        }
+      ],
+      "vfx": [
+        {
+          "preset": "brasas",
+          "position": [
+            3.2,
+            0
+          ],
+          "y": 2,
+          "rate": 1
+        }
+      ],
+      "paths": [
+        {
+          "points": [
+            [
+              0,
+              25
+            ],
+            [
+              0,
+              13
+            ],
+            [
+              -4,
+              4
+            ],
+            [
+              -4,
+              -4
+            ],
+            [
+              0,
+              -9
+            ],
+            [
+              0,
+              -25
+            ]
+          ],
+          "width": 3.4,
+          "surface": "dirt",
+          "color": "#ffdfab"
+        }
+      ]
+    },
+    {
+      "id": "sal-violeta",
+      "name": "Mina de Sal Violeta",
+      "type": "cave",
+      "description": "A galeria de sal termina numa porta lacrada. Os mineiros deixaram os carros nos trilhos.",
+      "position": [
+        -320,
+        -337
+      ],
+      "baseHeight": 40,
+      "radius": 46,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": -11,
+          "width": 54,
+          "depth": 68,
+          "height": 0,
+          "blend": 24
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/mina.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "sentinela-1",
+          "kind": "enemy",
+          "position": [
+            2,
+            11
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-2",
+          "kind": "enemy",
+          "position": [
+            -2,
+            -6
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-3",
+          "kind": "enemy",
+          "position": [
+            2,
+            -18
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-4",
+          "kind": "enemy",
+          "position": [
+            -4,
+            -29
+          ],
+          "y": 0
+        },
+        {
+          "id": "capataz",
+          "kind": "chest",
+          "position": [
+            8,
+            -25
+          ],
+          "y": 0,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "picareta",
+          "kind": "chest",
+          "position": [
+            -8,
+            -34
+          ],
+          "y": 0,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "sal-puro",
+          "kind": "item",
+          "position": [
+            6,
+            -31
+          ],
+          "y": 0
+        },
+        {
+          "id": "galeria-norte",
+          "kind": "door",
+          "position": [
+            0,
+            -38.2
+          ],
+          "y": 0,
+          "label": "Examinar o bloqueio"
+        }
+      ],
+      "waypoint": {
+        "position": [
+          -4,
+          19
+        ],
+        "y": 0,
+        "rotation": 180,
+        "model": "assets/structures/waypoint.glb"
+      },
+      "paths": [
+        {
+          "points": [
+            [
+              0,
+              23
+            ],
+            [
+              0,
+              -38
+            ]
+          ],
+          "width": 8,
+          "surface": "rock",
+          "color": "#dad8d4"
+        },
+        {
+          "points": [
+            [
+              -8,
+              18
+            ],
+            [
+              8,
+              18
+            ]
+          ],
+          "width": 5,
+          "surface": "rock",
+          "color": "#dad8d4"
+        }
+      ],
+      "lights": [
+        {
+          "position": [
+            -7,
+            -28
+          ],
+          "y": 2.5,
+          "color": "#60eee4",
+          "intensity": 7,
+          "distance": 14
+        },
+        {
+          "position": [
+            7,
+            -33
+          ],
+          "y": 2.5,
+          "color": "#60eee4",
+          "intensity": 7,
+          "distance": 14
+        },
+        {
+          "position": [
+            3,
+            -7
+          ],
+          "y": 2.5,
+          "color": "#60eee4",
+          "intensity": 7,
+          "distance": 14
+        }
+      ],
+      "vfx": [
+        {
+          "preset": "orvalho",
+          "position": [
+            -7,
+            -28
+          ],
+          "y": 2.5,
+          "rate": 1
+        },
+        {
+          "preset": "orvalho",
+          "position": [
+            7,
+            -33
+          ],
+          "y": 2.5,
+          "rate": 1
+        },
+        {
+          "preset": "orvalho",
+          "position": [
+            3,
+            -7
+          ],
+          "y": 2.5,
+          "rate": 1
+        }
+      ]
+    },
+    {
+      "id": "agulhas",
+      "name": "Cais das Agulhas",
+      "type": "harbor",
+      "description": "Os pescadores navegam seguindo o farol. Pedidos de travessia ficam no quadro do armazém.",
+      "position": [
+        -120,
+        360
+      ],
+      "baseHeight": 1.35,
+      "radius": 41,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": -10,
+          "width": 52,
+          "depth": 24,
+          "height": 0,
+          "blend": 10
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/cais.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "mestre",
+          "kind": "npc",
+          "position": [
+            1,
+            27
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "aprendiz",
+          "kind": "npc",
+          "position": [
+            -1,
+            8
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "peixeira",
+          "kind": "npc",
+          "position": [
+            -11,
+            -3
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "mercador",
+          "kind": "npc",
+          "position": [
+            4,
+            -5
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "alfandega",
+          "kind": "chest",
+          "position": [
+            -13,
+            -9
+          ],
+          "y": 0.09,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "barco",
+          "kind": "interact",
+          "position": [
+            -3,
+            20
+          ],
+          "y": 0,
+          "label": "Examinar o barco",
+          "radius": 1.85
+        },
+        {
+          "id": "encomendas",
+          "kind": "interact",
+          "position": [
+            6,
+            -2.5
+          ],
+          "y": 0,
+          "label": "Ler pedidos",
+          "radius": 1.85
+        },
+        {
+          "id": "anzol",
+          "kind": "item",
+          "position": [
+            9,
+            31
+          ],
+          "y": 0
+        }
+      ],
+      "waypoint": {
+        "position": [
+          -2,
+          15
+        ],
+        "y": 0,
+        "rotation": 180,
+        "model": "assets/structures/waypoint.glb"
+      },
+      "paths": [
+        {
+          "points": [
+            [
+              0,
+              -22
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "width": 5,
+          "surface": "sand",
+          "color": "#ffebbd"
+        }
+      ],
+      "ambience": {
+        "file": "assets/sfx/water_loop.ogg",
+        "volume": 0.13
+      }
+    },
+    {
+      "id": "mil-cartas",
+      "name": "Árvore das Mil Cartas",
+      "type": "tree",
+      "description": "Cada flor guarda uma carta que nunca chegou ao destino. As raízes conduzem ao coração do bosque.",
+      "position": [
+        -372,
+        -90
+      ],
+      "baseHeight": 22,
+      "radius": 43,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 0,
+          "width": 56,
+          "depth": 56,
+          "height": 0,
+          "blend": 9
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/flor.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "coracao",
+          "kind": "interact",
+          "position": [
+            0,
+            6.1
+          ],
+          "y": 0,
+          "label": "Ouvir a árvore",
+          "radius": 1.85
+        },
+        {
+          "id": "raizes",
+          "kind": "chest",
+          "position": [
+            0,
+            14
+          ],
+          "y": 0,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "espirito",
+          "kind": "npc",
+          "position": [
+            8,
+            10
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "druida",
+          "kind": "npc",
+          "position": [
+            -10,
+            12
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "seiva",
+          "kind": "puzzle",
+          "position": [
+            -8.8,
+            1.7
+          ],
+          "y": 0,
+          "label": "Colher seiva",
+          "radius": 1.85
+        },
+        {
+          "id": "polen",
+          "kind": "puzzle",
+          "position": [
+            8.8,
+            1.7
+          ],
+          "y": 0,
+          "label": "Colher pólen",
+          "radius": 1.85
+        }
+      ],
+      "waypoint": {
+        "position": [
+          0,
+          10
+        ],
+        "y": 0,
+        "rotation": 180,
+        "model": "assets/structures/waypoint.glb"
+      },
+      "props": [
+        {
+          "prefab": "buttercup",
+          "position": [
+            7.84,
+            22.22
+          ],
+          "scale": 1.01,
+          "rotation": 148
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            1.03,
+            23.36
+          ],
+          "scale": 1.6,
+          "rotation": 169
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            12.88,
+            -22.11
+          ],
+          "scale": 1.08,
+          "rotation": 96
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            13.47,
+            20.2
+          ],
+          "scale": 1.09,
+          "rotation": 316
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            22.53,
+            -1.62
+          ],
+          "scale": 1.21,
+          "rotation": 311
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -15.11,
+            -21.55
+          ],
+          "scale": 1.43,
+          "rotation": 75
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -23.34,
+            -5.24
+          ],
+          "scale": 1.45,
+          "rotation": 96
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            15.01,
+            -13.29
+          ],
+          "scale": 1.56,
+          "rotation": 59
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -22.53,
+            14.44
+          ],
+          "scale": 1.1,
+          "rotation": 128
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -0.56,
+            -20.23
+          ],
+          "scale": 1.77,
+          "rotation": 287
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            9.58,
+            -25.08
+          ],
+          "scale": 1.68,
+          "rotation": 54
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            25.55,
+            9.36
+          ],
+          "scale": 1.87,
+          "rotation": 260
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            8.87,
+            18.31
+          ],
+          "scale": 1.54,
+          "rotation": 43
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            9.82,
+            23.96
+          ],
+          "scale": 1.88,
+          "rotation": 343
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -16.37,
+            -14.97
+          ],
+          "scale": 1.39,
+          "rotation": 6
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -21.21,
+            -0.01
+          ],
+          "scale": 1.11,
+          "rotation": 350
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            20.88,
+            -9.38
+          ],
+          "scale": 1.25,
+          "rotation": 213
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            19.33,
+            5.86
+          ],
+          "scale": 1.56,
+          "rotation": 228
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -24.64,
+            -11.2
+          ],
+          "scale": 1.56,
+          "rotation": 105
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            7.34,
+            -19.11
+          ],
+          "scale": 1.43,
+          "rotation": 166
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            11.73,
+            23.07
+          ],
+          "scale": 1.65,
+          "rotation": 172
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -2.33,
+            -24.87
+          ],
+          "scale": 1.53,
+          "rotation": 61
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            1.32,
+            26.35
+          ],
+          "scale": 1.08,
+          "rotation": 109
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -15.4,
+            12.32
+          ],
+          "scale": 1.74,
+          "rotation": 328
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -7.04,
+            23.02
+          ],
+          "scale": 1.36,
+          "rotation": 187
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            14.57,
+            13.59
+          ],
+          "scale": 1.9,
+          "rotation": 196
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            10.19,
+            -17.7
+          ],
+          "scale": 1.49,
+          "rotation": 285
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -19.84,
+            7.1
+          ],
+          "scale": 1.25,
+          "rotation": 4
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -18.11,
+            7.78
+          ],
+          "scale": 1.96,
+          "rotation": 242
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            11.78,
+            16.21
+          ],
+          "scale": 1.71,
+          "rotation": 227
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            9.78,
+            21.28
+          ],
+          "scale": 1.01,
+          "rotation": 206
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -18.32,
+            -7.3
+          ],
+          "scale": 1.88,
+          "rotation": 275
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -4.25,
+            21.53
+          ],
+          "scale": 1.96,
+          "rotation": 166
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -19.0,
+            14.68
+          ],
+          "scale": 1.38,
+          "rotation": 117
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -16.21,
+            17.45
+          ],
+          "scale": 1.87,
+          "rotation": 310
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -13.19,
+            -19.97
+          ],
+          "scale": 1.36,
+          "rotation": 312
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            9.4,
+            22.51
+          ],
+          "scale": 1.41,
+          "rotation": 194
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -18.45,
+            18.88
+          ],
+          "scale": 1.21,
+          "rotation": 191
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            1.75,
+            -21.26
+          ],
+          "scale": 1.83,
+          "rotation": 70
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -19.83,
+            3.45
+          ],
+          "scale": 1.64,
+          "rotation": 56
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            1.91,
+            -23.51
+          ],
+          "scale": 1.6,
+          "rotation": 129
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -23.57,
+            4.76
+          ],
+          "scale": 1.55,
+          "rotation": 85
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            18.14,
+            -11.15
+          ],
+          "scale": 1.47,
+          "rotation": 270
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            20.65,
+            -17.54
+          ],
+          "scale": 1.55,
+          "rotation": 243
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            2.98,
+            -26.09
+          ],
+          "scale": 1.53,
+          "rotation": 58
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            21.96,
+            11.9
+          ],
+          "scale": 1.43,
+          "rotation": 287
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            21.87,
+            15.49
+          ],
+          "scale": 1.86,
+          "rotation": 179
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -18.2,
+            10.49
+          ],
+          "scale": 1.68,
+          "rotation": 41
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            24.24,
+            -4.57
+          ],
+          "scale": 1.11,
+          "rotation": 102
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            18.92,
+            -17.76
+          ],
+          "scale": 1.13,
+          "rotation": 53
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            22.5,
+            8.8
+          ],
+          "scale": 1.75,
+          "rotation": 267
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            0.05,
+            24.14
+          ],
+          "scale": 1.51,
+          "rotation": 18
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -21.61,
+            -7.0
+          ],
+          "scale": 1.65,
+          "rotation": 269
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            19.99,
+            10.4
+          ],
+          "scale": 1.59,
+          "rotation": 63
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -25.88,
+            -7.76
+          ],
+          "scale": 1.58,
+          "rotation": 139
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -16.3,
+            -20.0
+          ],
+          "scale": 1.93,
+          "rotation": 314
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -26.04,
+            4.96
+          ],
+          "scale": 1.71,
+          "rotation": 225
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            23.83,
+            -11.53
+          ],
+          "scale": 1.13,
+          "rotation": 229
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -4.26,
+            25.29
+          ],
+          "scale": 1.86,
+          "rotation": 354
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -9.18,
+            22.64
+          ],
+          "scale": 1.94,
+          "rotation": 96
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -2.66,
+            20.2
+          ],
+          "scale": 1.17,
+          "rotation": 345
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            16.2,
+            -11.86
+          ],
+          "scale": 1.85,
+          "rotation": 198
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -21.97,
+            7.12
+          ],
+          "scale": 1.16,
+          "rotation": 176
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -16.99,
+            -20.86
+          ],
+          "scale": 1.12,
+          "rotation": 314
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -11.84,
+            -23.25
+          ],
+          "scale": 1.89,
+          "rotation": 65
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            11.66,
+            22.87
+          ],
+          "scale": 1.62,
+          "rotation": 332
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            23.02,
+            13.68
+          ],
+          "scale": 1.82,
+          "rotation": 277
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -2.82,
+            26.92
+          ],
+          "scale": 1.39,
+          "rotation": 168
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -16.96,
+            16.0
+          ],
+          "scale": 1.29,
+          "rotation": 296
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -23.51,
+            -9.18
+          ],
+          "scale": 1.7,
+          "rotation": 166
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            22.85,
+            -13.33
+          ],
+          "scale": 1.67,
+          "rotation": 208
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -19.45,
+            -18.03
+          ],
+          "scale": 1.2,
+          "rotation": 87
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            7.66,
+            -19.07
+          ],
+          "scale": 1.97,
+          "rotation": 179
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            19.07,
+            5.6
+          ],
+          "scale": 1.79,
+          "rotation": 144
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -8.7,
+            -17.73
+          ],
+          "scale": 1.66,
+          "rotation": 148
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            19.52,
+            -18.96
+          ],
+          "scale": 1.31,
+          "rotation": 121
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            2.44,
+            -19.91
+          ],
+          "scale": 1.38,
+          "rotation": 337
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            3.36,
+            -24.83
+          ],
+          "scale": 1.84,
+          "rotation": 89
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -22.13,
+            9.29
+          ],
+          "scale": 1.4,
+          "rotation": 33
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            15.96,
+            17.6
+          ],
+          "scale": 1.07,
+          "rotation": 125
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -13.63,
+            -17.4
+          ],
+          "scale": 1.4,
+          "rotation": 252
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -22.42,
+            7.18
+          ],
+          "scale": 1.94,
+          "rotation": 229
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -19.44,
+            18.56
+          ],
+          "scale": 1.07,
+          "rotation": 71
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -22.61,
+            -11.37
+          ],
+          "scale": 1.49,
+          "rotation": 219
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            24.23,
+            -0.29
+          ],
+          "scale": 1.94,
+          "rotation": 26
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -20.48,
+            -6.13
+          ],
+          "scale": 1.76,
+          "rotation": 93
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            6.44,
+            22.67
+          ],
+          "scale": 1.03,
+          "rotation": 318
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            10.42,
+            24.34
+          ],
+          "scale": 1.97,
+          "rotation": 270
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -17.34,
+            -14.66
+          ],
+          "scale": 1.45,
+          "rotation": 149
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -0.16,
+            22.4
+          ],
+          "scale": 1.74,
+          "rotation": 48
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -12.5,
+            -15.97
+          ],
+          "scale": 1.17,
+          "rotation": 279
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            20.38,
+            16.91
+          ],
+          "scale": 1.54,
+          "rotation": 333
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -20.6,
+            -7.68
+          ],
+          "scale": 1.74,
+          "rotation": 218
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            26.22,
+            -5.52
+          ],
+          "scale": 1.11,
+          "rotation": 59
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            24.0,
+            2.1
+          ],
+          "scale": 1.18,
+          "rotation": 106
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            18.16,
+            11.01
+          ],
+          "scale": 1.77,
+          "rotation": 73
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            14.48,
+            -16.7
+          ],
+          "scale": 1.77,
+          "rotation": 276
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -14.48,
+            15.71
+          ],
+          "scale": 1.23,
+          "rotation": 241
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -6.43,
+            22.78
+          ],
+          "scale": 1.47,
+          "rotation": 66
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            11.83,
+            -20.97
+          ],
+          "scale": 1.38,
+          "rotation": 146
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            21.84,
+            16.19
+          ],
+          "scale": 1.99,
+          "rotation": 255
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -6.35,
+            -23.29
+          ],
+          "scale": 1.65,
+          "rotation": 201
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -4.74,
+            21.42
+          ],
+          "scale": 1.71,
+          "rotation": 106
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            18.98,
+            -18.17
+          ],
+          "scale": 1.99,
+          "rotation": 255
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -23.79,
+            -10.35
+          ],
+          "scale": 1.97,
+          "rotation": 349
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -24.12,
+            -2.18
+          ],
+          "scale": 1.06,
+          "rotation": 40
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -7.45,
+            20.25
+          ],
+          "scale": 1.29,
+          "rotation": 111
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            14.87,
+            17.02
+          ],
+          "scale": 1.74,
+          "rotation": 306
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -14.22,
+            22.46
+          ],
+          "scale": 1.01,
+          "rotation": 182
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -24.93,
+            -9.98
+          ],
+          "scale": 1.63,
+          "rotation": 106
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            20.56,
+            -5.55
+          ],
+          "scale": 1.59,
+          "rotation": 32
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -3.45,
+            -19.72
+          ],
+          "scale": 1.86,
+          "rotation": 10
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -6.08,
+            23.65
+          ],
+          "scale": 1.56,
+          "rotation": 78
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -23.15,
+            7.47
+          ],
+          "scale": 1.44,
+          "rotation": 14
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -8.74,
+            25.2
+          ],
+          "scale": 1.58,
+          "rotation": 336
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            20.37,
+            -6.66
+          ],
+          "scale": 1.83,
+          "rotation": 164
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -8.99,
+            17.85
+          ],
+          "scale": 1.39,
+          "rotation": 20
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -6.88,
+            21.58
+          ],
+          "scale": 1.16,
+          "rotation": 237
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -23.31,
+            6.51
+          ],
+          "scale": 1.26,
+          "rotation": 83
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -0.72,
+            -22.83
+          ],
+          "scale": 1.47,
+          "rotation": 318
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            23.21,
+            -5.56
+          ],
+          "scale": 1.97,
+          "rotation": 6
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            13.82,
+            -19.29
+          ],
+          "scale": 1.15,
+          "rotation": 279
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -15.4,
+            -13.43
+          ],
+          "scale": 1.91,
+          "rotation": 299
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -19.18,
+            18.92
+          ],
+          "scale": 1.47,
+          "rotation": 5
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -18.85,
+            -7.26
+          ],
+          "scale": 1.25,
+          "rotation": 30
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -7.13,
+            -23.41
+          ],
+          "scale": 1.29,
+          "rotation": 86
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            18.9,
+            -18.1
+          ],
+          "scale": 1.25,
+          "rotation": 306
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            21.12,
+            13.39
+          ],
+          "scale": 1.62,
+          "rotation": 207
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            22.34,
+            14.55
+          ],
+          "scale": 1.71,
+          "rotation": 201
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            11.45,
+            -22.91
+          ],
+          "scale": 1.55,
+          "rotation": 340
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            17.38,
+            -12.05
+          ],
+          "scale": 1.77,
+          "rotation": 48
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            8.09,
+            -21.1
+          ],
+          "scale": 1.19,
+          "rotation": 254
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            10.64,
+            21.42
+          ],
+          "scale": 1.24,
+          "rotation": 95
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -14.62,
+            -17.35
+          ],
+          "scale": 1.06,
+          "rotation": 220
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            3.27,
+            -20.86
+          ],
+          "scale": 1.24,
+          "rotation": 234
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -21.95,
+            -7.16
+          ],
+          "scale": 1.35,
+          "rotation": 277
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -4.92,
+            23.98
+          ],
+          "scale": 1.7,
+          "rotation": 111
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            18.22,
+            14.29
+          ],
+          "scale": 1.83,
+          "rotation": 151
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -2.94,
+            -23.75
+          ],
+          "scale": 1.5,
+          "rotation": 267
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -10.32,
+            18.45
+          ],
+          "scale": 1.29,
+          "rotation": 197
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            15.54,
+            -16.19
+          ],
+          "scale": 1.39,
+          "rotation": 282
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            16.09,
+            17.76
+          ],
+          "scale": 1.59,
+          "rotation": 191
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            3.61,
+            -20.69
+          ],
+          "scale": 1.93,
+          "rotation": 233
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            21.99,
+            -6.83
+          ],
+          "scale": 1.96,
+          "rotation": 77
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -25.44,
+            8.44
+          ],
+          "scale": 1.67,
+          "rotation": 40
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -23.54,
+            10.75
+          ],
+          "scale": 1.48,
+          "rotation": 69
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -6.94,
+            24.47
+          ],
+          "scale": 1.02,
+          "rotation": 105
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            20.51,
+            -1.63
+          ],
+          "scale": 1.12,
+          "rotation": 132
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -19.5,
+            -11.67
+          ],
+          "scale": 1.55,
+          "rotation": 73
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            15.08,
+            21.67
+          ],
+          "scale": 1.23,
+          "rotation": 38
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -22.41,
+            -11.93
+          ],
+          "scale": 1.64,
+          "rotation": 353
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            8.6,
+            21.28
+          ],
+          "scale": 1.86,
+          "rotation": 279
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            1.0,
+            27.02
+          ],
+          "scale": 1.89,
+          "rotation": 37
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            12.71,
+            15.34
+          ],
+          "scale": 1.43,
+          "rotation": 314
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            1.8,
+            20.95
+          ],
+          "scale": 1.58,
+          "rotation": 123
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -7.26,
+            -23.11
+          ],
+          "scale": 1.7,
+          "rotation": 67
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            3.24,
+            -21.75
+          ],
+          "scale": 1.07,
+          "rotation": 262
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            20.01,
+            -12.01
+          ],
+          "scale": 1.55,
+          "rotation": 97
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -13.65,
+            14.27
+          ],
+          "scale": 1.3,
+          "rotation": 174
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -1.18,
+            -23.74
+          ],
+          "scale": 1.12,
+          "rotation": 345
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            15.81,
+            17.88
+          ],
+          "scale": 1.71,
+          "rotation": 172
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -22.9,
+            7.8
+          ],
+          "scale": 1.62,
+          "rotation": 356
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            19.4,
+            9.88
+          ],
+          "scale": 1.44,
+          "rotation": 90
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -0.5,
+            -26.09
+          ],
+          "scale": 1.29,
+          "rotation": 180
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            3.06,
+            -20.46
+          ],
+          "scale": 1.08,
+          "rotation": 298
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            20.97,
+            8.35
+          ],
+          "scale": 1.65,
+          "rotation": 222
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            13.42,
+            17.17
+          ],
+          "scale": 1.98,
+          "rotation": 302
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -11.44,
+            -22.14
+          ],
+          "scale": 1.91,
+          "rotation": 228
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -20.34,
+            -15.05
+          ],
+          "scale": 1.56,
+          "rotation": 58
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -23.82,
+            -6.15
+          ],
+          "scale": 1.94,
+          "rotation": 27
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            18.45,
+            -10.91
+          ],
+          "scale": 1.57,
+          "rotation": 220
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -7.12,
+            -20.09
+          ],
+          "scale": 1.59,
+          "rotation": 359
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            19.82,
+            7.89
+          ],
+          "scale": 1.12,
+          "rotation": 218
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -19.21,
+            16.06
+          ],
+          "scale": 1.22,
+          "rotation": 359
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -3.9,
+            -26.14
+          ],
+          "scale": 1.4,
+          "rotation": 80
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            15.97,
+            21.73
+          ],
+          "scale": 1.48,
+          "rotation": 158
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -2.2,
+            -24.91
+          ],
+          "scale": 1.41,
+          "rotation": 54
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            18.15,
+            -8.1
+          ],
+          "scale": 1.04,
+          "rotation": 113
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            19.45,
+            19.22
+          ],
+          "scale": 1.27,
+          "rotation": 78
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            20.17,
+            10.39
+          ],
+          "scale": 1.54,
+          "rotation": 294
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            18.28,
+            20.67
+          ],
+          "scale": 1.82,
+          "rotation": 339
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -19.02,
+            11.02
+          ],
+          "scale": 1.99,
+          "rotation": 198
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -26.02,
+            -6.93
+          ],
+          "scale": 1.54,
+          "rotation": 30
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -13.38,
+            20.37
+          ],
+          "scale": 1.35,
+          "rotation": 147
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            25.4,
+            -2.45
+          ],
+          "scale": 1.89,
+          "rotation": 349
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            16.91,
+            12.57
+          ],
+          "scale": 1.55,
+          "rotation": 254
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -16.24,
+            -14.39
+          ],
+          "scale": 1.83,
+          "rotation": 100
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -19.57,
+            19.35
+          ],
+          "scale": 1.59,
+          "rotation": 34
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            7.29,
+            -26.55
+          ],
+          "scale": 1.01,
+          "rotation": 153
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -8.47,
+            -24.51
+          ],
+          "scale": 1.15,
+          "rotation": 352
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -2.37,
+            23.27
+          ],
+          "scale": 1.26,
+          "rotation": 335
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -26.55,
+            1.1
+          ],
+          "scale": 1.17,
+          "rotation": 2
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -22.73,
+            -1.0
+          ],
+          "scale": 1.24,
+          "rotation": 318
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            10.12,
+            -17.4
+          ],
+          "scale": 1.43,
+          "rotation": 284
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -2.16,
+            23.37
+          ],
+          "scale": 1.64,
+          "rotation": 97
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            20.48,
+            -5.01
+          ],
+          "scale": 1.89,
+          "rotation": 23
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -9.56,
+            23.42
+          ],
+          "scale": 1.79,
+          "rotation": 71
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            12.48,
+            -22.53
+          ],
+          "scale": 1.1,
+          "rotation": 125
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            9.51,
+            -21.89
+          ],
+          "scale": 1.14,
+          "rotation": 263
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -6.13,
+            22.96
+          ],
+          "scale": 1.45,
+          "rotation": 35
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            5.7,
+            19.56
+          ],
+          "scale": 1.83,
+          "rotation": 162
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -12.59,
+            19.12
+          ],
+          "scale": 1.38,
+          "rotation": 104
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            6.45,
+            23.54
+          ],
+          "scale": 1.2,
+          "rotation": 270
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            12.99,
+            15.51
+          ],
+          "scale": 1.49,
+          "rotation": 137
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -19.23,
+            19.44
+          ],
+          "scale": 1.13,
+          "rotation": 298
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            5.95,
+            19.98
+          ],
+          "scale": 1.92,
+          "rotation": 285
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -2.25,
+            -25.82
+          ],
+          "scale": 2.0,
+          "rotation": 20
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -20.96,
+            -0.22
+          ],
+          "scale": 1.57,
+          "rotation": 112
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -1.83,
+            -22.54
+          ],
+          "scale": 1.54,
+          "rotation": 108
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -8.99,
+            -22.74
+          ],
+          "scale": 1.36,
+          "rotation": 98
+        },
+        {
+          "prefab": "daisy",
+          "position": [
+            -10.72,
+            20.5
+          ],
+          "scale": 1.56,
+          "rotation": 293
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -15.73,
+            -22.12
+          ],
+          "scale": 1.59,
+          "rotation": 5
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -12.3,
+            -16.06
+          ],
+          "scale": 1.99,
+          "rotation": 206
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            13.95,
+            -23.29
+          ],
+          "scale": 1.3,
+          "rotation": 51
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            -8.26,
+            -18.79
+          ],
+          "scale": 1.35,
+          "rotation": 163
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -20.22,
+            2.21
+          ],
+          "scale": 1.5,
+          "rotation": 213
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -2.7,
+            -26.5
+          ],
+          "scale": 1.57,
+          "rotation": 241
+        },
+        {
+          "prefab": "buttercup",
+          "position": [
+            -26.69,
+            -2.44
+          ],
+          "scale": 1.76,
+          "rotation": 333
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            7.8,
+            -22.22
+          ],
+          "scale": 1.1,
+          "rotation": 142
+        },
+        {
+          "prefab": "bell",
+          "position": [
+            20.64,
+            -17.44
+          ],
+          "scale": 1.3,
+          "rotation": 72
+        }
+      ],
+      "lights": [
+        {
+          "position": [
+            0,
+            5
+          ],
+          "y": 4,
+          "color": "#60eee4",
+          "intensity": 7,
+          "distance": 8
+        },
+        {
+          "position": [
+            -9,
+            1.5
+          ],
+          "y": 2,
+          "color": "#60eee4",
+          "intensity": 7,
+          "distance": 8
+        },
+        {
+          "position": [
+            9,
+            1.5
+          ],
+          "y": 2,
+          "color": "#60eee4",
+          "intensity": 7,
+          "distance": 8
+        }
+      ],
+      "vfx": [
+        {
+          "preset": "orvalho",
+          "position": [
+            0,
+            5
+          ],
+          "y": 4,
+          "rate": 1
+        },
+        {
+          "preset": "orvalho",
+          "position": [
+            -9,
+            1.5
+          ],
+          "y": 2,
+          "rate": 1
+        },
+        {
+          "preset": "orvalho",
+          "position": [
+            9,
+            1.5
+          ],
+          "y": 2,
+          "rate": 1
+        }
+      ],
+      "paths": [
+        {
+          "points": [
+            [
+              0,
+              28
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "width": 5,
+          "surface": "dirt",
+          "color": "#ffdfab"
+        },
+        {
+          "points": [
+            [
+              0,
+              -28
+            ],
+            [
+              0,
+              -11
+            ]
+          ],
+          "width": 3,
+          "surface": "dirt",
+          "color": "#ffdfab"
+        }
+      ]
+    },
+    {
+      "id": "nona-lua",
+      "name": "Arena da Nona Lua",
+      "type": "arena",
+      "description": "No nono mês o gongo convoca os duelistas. A arquibancada leste ainda traz marcas do último combate.",
+      "position": [
+        343,
+        -125
+      ],
+      "baseHeight": 34,
+      "radius": 43,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 0,
+          "width": 70,
+          "depth": 70,
+          "height": 0,
+          "blend": 19
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/arena.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "campeao",
+          "kind": "boss",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-1",
+          "kind": "enemy",
+          "position": [
+            2,
+            21
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-2",
+          "kind": "enemy",
+          "position": [
+            -2,
+            21
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-3",
+          "kind": "enemy",
+          "position": [
+            21,
+            0
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-4",
+          "kind": "enemy",
+          "position": [
+            -21,
+            0
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-5",
+          "kind": "enemy",
+          "position": [
+            -2,
+            -21
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-6",
+          "kind": "enemy",
+          "position": [
+            2,
+            -21
+          ],
+          "y": 0
+        },
+        {
+          "id": "premio",
+          "kind": "chest",
+          "position": [
+            -9,
+            14
+          ],
+          "y": 0,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "juiza",
+          "kind": "npc",
+          "position": [
+            -4,
+            30
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "gongo",
+          "kind": "interact",
+          "position": [
+            10,
+            15
+          ],
+          "y": 0,
+          "label": "Tocar o gongo",
+          "radius": 1.85
+        }
+      ],
+      "waypoint": {
+        "position": [
+          4,
+          34
+        ],
+        "y": 0,
+        "rotation": 180,
+        "model": "assets/structures/waypoint.glb"
+      },
+      "paths": [
+        {
+          "points": [
+            [
+              0,
+              -34
+            ],
+            [
+              0,
+              34
+            ]
+          ],
+          "width": 8,
+          "surface": "rock",
+          "color": "#dad8d4"
+        },
+        {
+          "points": [
+            [
+              -35,
+              0
+            ],
+            [
+              35,
+              0
+            ]
+          ],
+          "width": 8,
+          "surface": "rock",
+          "color": "#dad8d4"
+        },
+        {
+          "points": [
+            [
+              0,
+              -8
+            ],
+            [
+              0,
+              8
+            ]
+          ],
+          "width": 34,
+          "surface": "rock",
+          "color": "#dad8d4"
+        }
+      ]
+    },
+    {
+      "id": "trigo",
+      "name": "Moinho do Trigo Rubro",
+      "type": "farm",
+      "description": "As pás espalham o cheiro de pão pelo vale. Uma fileira de trigo amadureceu vermelha.",
+      "position": [
+        -335,
+        77
+      ],
+      "baseHeight": 14,
+      "radius": 39,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 0,
+          "width": 61,
+          "depth": 54,
+          "height": 0,
+          "blend": 9
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/moinho.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon",
+          "spin": [
+            {
+              "node": "Pas",
+              "axis": [
+                0,
+                0,
+                1
+              ],
+              "speed": 23
+            }
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "id": "moleiro",
+          "kind": "npc",
+          "position": [
+            3,
+            1
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "lavradora",
+          "kind": "npc",
+          "position": [
+            -9,
+            6
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "caseiro",
+          "kind": "npc",
+          "position": [
+            -16,
+            -5
+          ],
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "id": "espiga-1",
+          "kind": "item",
+          "position": [
+            -22,
+            12
+          ],
+          "y": 0
+        },
+        {
+          "id": "espiga-2",
+          "kind": "item",
+          "position": [
+            -11,
+            12
+          ],
+          "y": 0
+        },
+        {
+          "id": "espiga-3",
+          "kind": "item",
+          "position": [
+            11,
+            12
+          ],
+          "y": 0
+        },
+        {
+          "id": "espiga-4",
+          "kind": "item",
+          "position": [
+            17,
+            12
+          ],
+          "y": 0
+        },
+        {
+          "id": "moinho",
+          "kind": "interact",
+          "position": [
+            0,
+            -0.5
+          ],
+          "y": 0,
+          "label": "Inspecionar o moinho",
+          "radius": 1.85
+        },
+        {
+          "id": "celeiro",
+          "kind": "chest",
+          "position": [
+            -17,
+            -11
+          ],
+          "y": 0.09,
+          "label": "Abrir baú"
+        }
+      ],
+      "waypoint": {
+        "position": [
+          2,
+          18
+        ],
+        "y": 0,
+        "rotation": 180,
+        "model": "assets/structures/waypoint.glb"
+      },
+      "paths": [
+        {
+          "points": [
+            [
+              -30,
+              4
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              30,
+              4
+            ]
+          ],
+          "width": 4,
+          "surface": "dirt",
+          "color": "#ffdfab"
+        },
+        {
+          "points": [
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              26
+            ]
+          ],
+          "width": 4,
+          "surface": "dirt",
+          "color": "#ffdfab"
+        }
+      ]
+    },
+    {
+      "id": "meridiano",
+      "name": "Observatório do Meridiano",
+      "type": "ruin",
+      "description": "Três lentes fixaram no céu os escombros da torre. Uma delas ainda acompanha a estrela caída.",
+      "position": [
+        -86,
+        -387
+      ],
+      "baseHeight": 88,
+      "radius": 45,
+      "terrain": [
+        {
+          "type": "rect",
+          "x": 0,
+          "z": 0,
+          "width": 62,
+          "depth": 52,
+          "height": 0,
+          "blend": 13
+        }
+      ],
+      "structures": [
+        {
+          "model": "assets/structures/orbe.glb",
+          "position": [
+            0,
+            0
+          ],
+          "y": 0,
+          "rotation": 0,
+          "collision": "mesh",
+          "shading": "toon"
+        }
+      ],
+      "anchors": [
+        {
+          "id": "zenite",
+          "kind": "puzzle",
+          "position": [
+            0,
+            -10.7
+          ],
+          "y": 6,
+          "label": "Alinhar a lente",
+          "radius": 1.85
+        },
+        {
+          "id": "leste",
+          "kind": "puzzle",
+          "position": [
+            7,
+            -2.7
+          ],
+          "y": 6,
+          "label": "Alinhar a lente",
+          "radius": 1.85
+        },
+        {
+          "id": "oeste",
+          "kind": "puzzle",
+          "position": [
+            -7,
+            -2.7
+          ],
+          "y": 6,
+          "label": "Alinhar a lente",
+          "radius": 1.85
+        },
+        {
+          "id": "luneta",
+          "kind": "chest",
+          "position": [
+            9,
+            -14
+          ],
+          "y": 6,
+          "label": "Abrir baú"
+        },
+        {
+          "id": "astronomo",
+          "kind": "boss",
+          "position": [
+            0,
+            -3
+          ],
+          "y": 6
+        },
+        {
+          "id": "meridiano",
+          "kind": "viewpoint",
+          "position": [
+            -9,
+            6
+          ],
+          "y": 6
+        },
+        {
+          "id": "sentinela-1",
+          "kind": "enemy",
+          "position": [
+            -5,
+            15
+          ],
+          "y": 0
+        },
+        {
+          "id": "sentinela-2",
+          "kind": "enemy",
+          "position": [
+            5,
+            15
+          ],
+          "y": 0
+        }
+      ],
+      "waypoint": {
+        "position": [
+          4,
+          22
+        ],
+        "y": 0,
+        "rotation": 180,
+        "model": "assets/structures/waypoint.glb"
+      },
+      "lights": [
+        {
+          "position": [
+            0,
+            -8
+          ],
+          "y": 17,
+          "color": "#60eee4",
+          "intensity": 7,
+          "distance": 21
+        }
+      ],
+      "vfx": [
+        {
+          "preset": "orvalho",
+          "position": [
+            0,
+            -8
+          ],
+          "y": 17,
+          "rate": 1
+        }
+      ],
+      "ambience": {
+        "file": "assets/sfx/wind_loop.ogg",
+        "volume": 0.13
+      },
+      "paths": [
+        {
+          "points": [
+            [
+              0,
+              27
+            ],
+            [
+              0,
+              14
+            ]
+          ],
+          "width": 8,
+          "surface": "rock",
+          "color": "#dad8d4"
+        },
+        {
+          "points": [
+            [
+              -6,
+              22
+            ],
+            [
+              8,
+              22
+            ]
+          ],
+          "width": 6,
+          "surface": "rock",
+          "color": "#dad8d4"
+        }
+      ]
+    }
+  ]
+}
