@@ -1,0 +1,58 @@
+{
+  "model": "assets/boats/andorinha.glb",
+  "length": 5.52,
+  "width": 2.13,
+  "seat": [
+    0,
+    0.31,
+    -1.16
+  ],
+  "speed": 9.6,
+  "acceleration": 3.85,
+  "turnSpeed": 1.26,
+  "licenseNpc": "agulhas/barqueiro",
+  "boats": [
+    {
+      "position": [
+        -125.8,
+        395.62
+      ],
+      "rotation": -78
+    },
+    {
+      "position": [
+        -114.1,
+        395.67
+      ],
+      "rotation": 78
+    },
+    {
+      "position": [
+        -285,
+        387
+      ],
+      "rotation": -71
+    },
+    {
+      "position": [
+        -30,
+        353
+      ],
+      "rotation": 71
+    },
+    {
+      "position": [
+        164,
+        348
+      ],
+      "rotation": 77
+    },
+    {
+      "position": [
+        406,
+        349.45
+      ],
+      "rotation": -60
+    }
+  ]
+}

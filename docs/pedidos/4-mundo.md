@@ -1,5 +1,7 @@
 # Pedido 4: mundo
 
+Use também a skill `$game-visual-master`.
+
 Leia `docs/CODEBASE_MAP.md` antes de editar qualquer coisa. Siga o `AGENTS.md`: não responda nada durante a
 tarefa; ao final responda somente `MODELO PRONTO` ou `FALHA`.
 Use as skills `caveman`, `game-development` e `frontend-design`.
@@ -24,3 +26,5 @@ Formato: SCHEMA §28, §29, §13, §17, §18.
 4. Som `boatBoard`, `license`; partícula `boatWake`.
 
 Não quebre os locais, âncoras e a auditoria de pisos existentes.
+
+Uma tentativa anterior deste pedido parou no meio por limite de uso: confira o que já existe (por exemplo em `design/blender/`), aproveite o que estiver bom e termine.

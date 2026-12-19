@@ -1,5 +1,147 @@
 {
   "presets": {
+    "fioDoSol": {
+      "count": 11, "maxParticles": 22, "lifetime": [0.14, 0.23], "speed": [3.5, 7.2],
+      "direction": [0, 1, 0], "spread": 52, "emitRadius": 0.22, "gravity": -1.5, "drag": 3,
+      "size": [0.045, 0.1], "sizeEnd": 0.12, "colorStart": "#fff3bd", "colorEnd": "#ff702e",
+      "opacity": [1, 0], "blending": "additive", "texture": "spark",
+      "stretch": 1.45, "rotationSpeed": [0, 0]
+    },
+    "contraFio": {
+      "count": 14, "maxParticles": 28, "lifetime": [0.16, 0.26], "speed": [3.2, 6.9],
+      "direction": [0, 1, 0], "spread": 66, "emitRadius": 0.31, "gravity": 2, "drag": 3,
+      "size": [0.029, 0.06], "sizeEnd": 0.12, "colorStart": "#fff9dc", "colorEnd": "#ff8e38",
+      "opacity": [1, 0], "blending": "additive", "texture": "drop",
+      "stretch": 1.6, "rotationSpeed": [0, 0]
+    },
+    "meiaLua": {
+      "count": 17, "maxParticles": 34, "lifetime": [0.17, 0.29], "speed": [4, 8],
+      "direction": [0, 1, 0], "spread": 78, "emitRadius": 0.28, "gravity": -4, "drag": 3.7,
+      "size": [0.046, 0.12], "sizeEnd": 0.12, "colorStart": "#ffe79a", "colorEnd": "#ff592d",
+      "opacity": [1, 0], "blending": "additive", "texture": "spark",
+      "stretch": 1.63, "rotationSpeed": [0, 0]
+    },
+    "talhoDeBrasa": {
+      "count": 16, "maxParticles": 32, "lifetime": [0.17, 0.3], "speed": [3.4, 7.5],
+      "direction": [0, 1, 0], "spread": 48, "emitRadius": 0.32, "gravity": 1.7, "drag": 3.1,
+      "size": [0.034, 0.082], "sizeEnd": 0.12, "colorStart": "#fffbc3", "colorEnd": "#ffa04a",
+      "opacity": [1, 0], "blending": "additive", "texture": "drop",
+      "stretch": 1.33, "rotationSpeed": [0, 0]
+    },
+    "lequeSolar": {
+      "count": 26, "maxParticles": 52, "lifetime": [0.22, 0.38], "speed": [4.4, 9.3],
+      "direction": [0, 1, 0], "spread": 83, "emitRadius": 0.22, "gravity": -5, "drag": 3.25,
+      "size": [0.048, 0.112], "sizeEnd": 0.12, "colorStart": "#fff4b2", "colorEnd": "#ff461e",
+      "opacity": [1, 0], "blending": "additive", "texture": "spark",
+      "stretch": 1.68, "rotationSpeed": [0, 0]
+    },
+    "primeiraLuz": {
+      "count": 18, "maxParticles": 36, "lifetime": [0.14, 0.27], "speed": [5, 11],
+      "direction": [0, 1, 0], "spread": 46, "emitRadius": 0.17, "gravity": -1.3, "drag": 3.6,
+      "size": [0.026, 0.062], "sizeEnd": 0.12, "colorStart": "#ffffec", "colorEnd": "#ffad43",
+      "opacity": [1, 0], "blending": "additive", "texture": "drop",
+      "stretch": 1.96, "rotationSpeed": [0, 0]
+    },
+    "coroaDoSol": {
+      "count": 37, "maxParticles": 74, "lifetime": [0.24, 0.46], "speed": [5.2, 11.2],
+      "direction": [0, 1, 0], "spread": 75, "emitRadius": 0.27, "gravity": -4.5, "drag": 3.96,
+      "size": [0.06, 0.136], "sizeEnd": 0.12, "colorStart": "#ffed9a", "colorEnd": "#ff4722",
+      "opacity": [1, 0], "blending": "additive", "texture": "spark",
+      "stretch": 1.75, "rotationSpeed": [0, 0]
+    },
+    "ventoSul": {
+      "count": 22, "maxParticles": 44, "lifetime": [0.2, 0.34], "speed": [3, 7.6],
+      "direction": [0, 1, 0], "spread": 65, "emitRadius": 0.32, "gravity": -12, "drag": 2.9,
+      "size": [0.041, 0.104], "sizeEnd": 0.12, "colorStart": "#f2ffff", "colorEnd": "#58eed9",
+      "opacity": [1, 0], "blending": "additive", "texture": "spark",
+      "stretch": 1.48, "rotationSpeed": [0, 0]
+    },
+    "aparar": {
+      "count": 15, "maxParticles": 30, "lifetime": [0.15, 0.31], "speed": [2, 5],
+      "direction": [0, 1, 0], "spread": 87, "emitRadius": 0.135, "gravity": -8, "drag": 3.8,
+      "size": [0.032, 0.083], "sizeEnd": 0.12, "colorStart": "#e9ffff", "colorEnd": "#88bcff",
+      "opacity": [1, 0], "blending": "additive", "texture": "drop",
+      "stretch": 1.22, "rotationSpeed": [0, 0]
+    },
+    "estilhacoDeOuro": {
+      "count": 49, "maxParticles": 98, "lifetime": [0.21, 0.5], "speed": [4.5, 12.6],
+      "direction": [0, 1, 0], "spread": 106, "emitRadius": 0.14, "gravity": -10, "drag": 3.9,
+      "size": [0.035, 0.092], "sizeEnd": 0.12, "colorStart": "#ffd55c", "colorEnd": "#ff5014",
+      "opacity": [1, 0], "blending": "additive", "texture": "drop",
+      "stretch": 1.58, "rotationSpeed": [0, 0]
+    },
+    "fagulha": {
+      "count": 23, "maxParticles": 115, "lifetime": [0.14, 0.31], "speed": [2.7, 7.6],
+      "direction": [0, 1, 0], "spread": 137, "emitRadius": 0.087, "gravity": -6, "drag": 4.6,
+      "size": [0.043, 0.097], "sizeEnd": 0.12, "colorStart": "#fff6cf", "colorEnd": "#ff662e",
+      "opacity": [1, 0], "blending": "additive", "texture": "drop",
+      "stretch": 1.12, "rotationSpeed": [0, 0]
+    },
+    "petalasDeCinza": {
+      "count": 38, "maxParticles": 190, "lifetime": [0.58, 1.31], "speed": [0.65, 2.6],
+      "direction": [0, 1, 0], "spread": 94, "emitRadius": 0.36, "gravity": 0.93, "drag": 1.75,
+      "size": [0.058, 0.19], "sizeEnd": 0.12, "colorStart": "#6a62ab", "colorEnd": "#bcf5fc",
+      "opacity": [0.92, 0], "blending": "normal", "texture": "leaf",
+      "stretch": 0, "rotationSpeed": [-5, 5], "wind": 0.4
+    },
+    "rosaRasgada": {
+      "count": 20, "maxParticles": 40, "lifetime": [0.17, 0.36], "speed": [2.6, 5.6],
+      "direction": [0, 1, 0], "spread": 140, "emitRadius": 0.21, "gravity": -8, "drag": 3.3,
+      "size": [0.034, 0.088], "sizeEnd": 0.12, "colorStart": "#ffbd94", "colorEnd": "#ec3156",
+      "opacity": [1, 0], "blending": "normal", "texture": "drop",
+      "stretch": 1.44, "rotationSpeed": [0, 0]
+    },
+    "ervaDoMar": {
+      "count": 23, "maxParticles": 46, "lifetime": [0.55, 1.04], "speed": [0.95, 2.25],
+      "direction": [0, 1, 0], "spread": 26, "emitRadius": 0.46, "gravity": 1.35, "drag": 1.12,
+      "size": [0.113, 0.255], "sizeEnd": 0.12, "colorStart": "#c1ffcc", "colorEnd": "#3df2be",
+      "opacity": [1, 0], "blending": "additive", "texture": "star",
+      "stretch": 0, "rotationSpeed": [-5, 5]
+    },
+    "constelacao": {
+      "count": 39, "maxParticles": 78, "lifetime": [0.66, 1.48], "speed": [1.5, 4.7],
+      "direction": [0, 1, 0], "spread": 96, "emitRadius": 0.34, "gravity": 0.68, "drag": 1.9,
+      "size": [0.126, 0.38], "sizeEnd": 0.12, "colorStart": "#fff6b5", "colorEnd": "#42eeeb",
+      "opacity": [1, 0], "blending": "additive", "texture": "star",
+      "stretch": 0, "rotationSpeed": [-5, 5]
+    },
+    "chuvaDeMikis": {
+      "count": 13, "maxParticles": 65, "lifetime": [0.61, 1.02], "speed": [2.55, 5.6],
+      "direction": [0, 1, 0], "spread": 38, "emitRadius": 0.13, "gravity": -12.6, "drag": 1.18,
+      "size": [0.089, 0.165], "sizeEnd": 0.63, "colorStart": "#ffe98b", "colorEnd": "#f6a328",
+      "opacity": [1, 0], "blending": "normal", "texture": "grain",
+      "stretch": 0.073, "rotationSpeed": [0, 0], "collide": "bounce", "bounce": 0.46
+    },
+    "rendaDaPopa": {
+      "count": 1, "rate": 84, "maxParticles": 156,
+      "lifetime": [0.76, 1.18], "speed": [0.62, 1.42],
+      "direction": [0, 1, 0], "spread": 89, "emitRadius": 0.19,
+      "gravity": -1.23, "drag": 1.06,
+      "size": [0.13, 0.36], "sizeEnd": 2.15,
+      "colorStart": "#f5ffff", "colorEnd": "#8be6e3",
+      "opacity": [0.91, 0], "blending": "normal",
+      "texture": "foam", "rotationSpeed": [-1.25, 1.25]
+    },
+    "fioDeBrisa": {
+      "count": 1, "rate": 31, "maxParticles": 28,
+      "lifetime": [0.24, 0.51], "speed": [0.55, 1.42],
+      "direction": [0, 1, 0], "spread": 83, "emitRadius": 0.55,
+      "gravity": 0.68, "drag": 1.2, "wind": 0.56,
+      "size": [0.032, 0.079], "sizeEnd": 0.11,
+      "colorStart": "#ffedb2", "colorEnd": "#6dfbe7",
+      "opacity": [0.71, 0], "blending": "additive",
+      "texture": "spark", "stretch": 1.95, "rotationSpeed": [0, 0]
+    },
+    "espumaDoSalto": {
+      "count": 56, "rate": 0, "maxParticles": 112,
+      "lifetime": [0.44, 0.92], "speed": [2.65, 6.94],
+      "direction": [0, 1, 0], "spread": 39, "emitRadius": 0.32,
+      "gravity": -13.6, "drag": 0.84, "collide": "die",
+      "size": [0.043, 0.141], "sizeEnd": 0.24,
+      "colorStart": "#f1ffff", "colorEnd": "#7adcea",
+      "opacity": [0.94, 0], "blending": "normal",
+      "texture": "drop", "stretch": 0.40, "rotationSpeed": [0, 0]
+    },
     "dust": {
       "count": 4,
       "rate": 0,
@@ -676,6 +818,25 @@
     }
   },
   "events": {
+    "attack1": "fioDoSol",
+    "attack2": "contraFio",
+    "attack3": "meiaLua",
+    "attack4": "talhoDeBrasa",
+    "attack5": "lequeSolar",
+    "iai": "primeiraLuz",
+    "charged": "coroaDoSol",
+    "airSlash": "ventoSul",
+    "block": "aparar",
+    "deflect": "estilhacoDeOuro",
+    "enemyHit": "fagulha",
+    "enemyDeath": "petalasDeCinza",
+    "playerHurt": "rosaRasgada",
+    "potion": "ervaDoMar",
+    "puzzleSolved": "constelacao",
+    "coinDrop": "chuvaDeMikis",
+    "boatWake": "rendaDaPopa",
+    "glideTrail": "fioDeBrisa",
+    "leap": "espumaDoSalto",
     "footstep": "dust",
     "jump": "pushOff",
     "land": "landing",

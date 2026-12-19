@@ -1,6 +1,49 @@
 {
   "master": 0.76,
   "sounds": {
+    "attack": { "files": ["assets/sfx/corte1.wav", "assets/sfx/corte2.wav", "assets/sfx/corte3.wav"], "volume": 0.41, "pitchVariance": 0.083 },
+    "enemyHit": { "files": ["assets/sfx/impacto1.wav", "assets/sfx/impacto2.wav", "assets/sfx/impacto3.wav"], "volume": 0.43, "pitchVariance": 0.081 },
+    "enemyDeath": { "files": ["assets/sfx/dissolver.wav"], "volume": 0.34, "pitchVariance": 0.069 },
+    "playerHurt": { "files": ["assets/sfx/ferida.wav"], "volume": 0.49, "pitchVariance": 0.064 },
+    "playerDeath": { "files": ["assets/sfx/ocaso.wav"], "volume": 0.39, "pitchVariance": 0 },
+    "coin": { "files": ["assets/sfx/miki.wav"], "volume": 0.22, "pitchVariance": 0.032 },
+    "potion": { "files": ["assets/sfx/orvalho.wav"], "volume": 0.3, "pitchVariance": 0.02 },
+    "purchase": { "files": ["assets/sfx/compra.wav"], "volume": 0.28, "pitchVariance": 0 },
+    "questAccept": { "files": ["assets/sfx/contrato.wav"], "volume": 0.28, "pitchVariance": 0 },
+    "questReady": { "files": ["assets/sfx/retorno.wav"], "volume": 0.26, "pitchVariance": 0 },
+    "puzzleFail": { "files": ["assets/sfx/erro.wav"], "volume": 0.31, "pitchVariance": 0 },
+    "puzzleSolved": { "files": ["assets/sfx/revelacao.wav"], "volume": 0.31, "pitchVariance": 0 },
+    "swordDraw": { "files": ["assets/sfx/saque.wav"], "volume": 0.35, "pitchVariance": 0.04 },
+    "swordSheathe": { "files": ["assets/sfx/bainha.wav"], "volume": 0.34, "pitchVariance": 0.05 },
+    "block": { "files": ["assets/sfx/guarda.wav"], "volume": 0.43, "pitchVariance": 0.065 },
+    "deflect": { "files": ["assets/sfx/desvio.wav"], "volume": 0.54, "pitchVariance": 0.027 },
+    "charge": { "files": ["assets/sfx/tensao.wav"], "volume": 0.3, "pitchVariance": 0.016 },
+    "chargedAttack": { "files": ["assets/sfx/vendaval.wav"], "volume": 0.49, "pitchVariance": 0.04 },
+    "uiHover": { "files": ["assets/sfx/folha.wav"], "volume": 0.079, "pitchVariance": 0.023 },
+    "passoNoCasco": {
+      "files": ["assets/sfx/embarque_1.wav", "assets/sfx/embarque_2.wav"],
+      "volume": 0.53, "pitchVariance": 0.045
+    },
+    "seloDasAgulhas": {
+      "files": ["assets/sfx/selo_do_cais.wav"],
+      "volume": 0.44, "pitchVariance": 0.01
+    },
+    "tsuruOpen": {
+      "files": ["assets/sfx/tsuru_abrir.wav"],
+      "volume": 0.47, "pitchVariance": 0.036
+    },
+    "tsuruClose": {
+      "files": ["assets/sfx/tsuru_recolher.wav"],
+      "volume": 0.34, "pitchVariance": 0.043
+    },
+    "breach": {
+      "files": ["assets/sfx/romper_01.wav", "assets/sfx/romper_02.wav"],
+      "volume": 0.41, "pitchVariance": 0.057
+    },
+    "rockHold": {
+      "files": ["assets/sfx/apoio_01.wav", "assets/sfx/apoio_02.wav", "assets/sfx/apoio_03.wav"],
+      "volume": 0.32, "pitchVariance": 0.094
+    },
     "grassStep": {
       "files": [
         "assets/sfx/grass_01.ogg",
@@ -560,6 +603,31 @@
     }
   },
   "events": {
+    "attack": "attack",
+    "enemyHit": "enemyHit",
+    "enemyDeath": "enemyDeath",
+    "playerHurt": "playerHurt",
+    "playerDeath": "playerDeath",
+    "coin": "coin",
+    "potion": "potion",
+    "purchase": "purchase",
+    "questAccept": "questAccept",
+    "questReady": "questReady",
+    "puzzleFail": "puzzleFail",
+    "puzzleSolved": "puzzleSolved",
+    "swordDraw": "swordDraw",
+    "swordSheathe": "swordSheathe",
+    "block": "block",
+    "deflect": "deflect",
+    "charge": "charge",
+    "chargedAttack": "chargedAttack",
+    "uiHover": "uiHover",
+    "boatBoard": "passoNoCasco",
+    "license": "seloDasAgulhas",
+    "glideOpen": "tsuruOpen",
+    "glideClose": "tsuruClose",
+    "leap": "breach",
+    "climb": "rockHold",
     "footstepGrass": "grassStep",
     "footstepRock": "rockStep",
     "footstepSand": "sandStep",
@@ -581,6 +649,12 @@
     "uiOpen": "uiOpen",
     "uiClose": "uiClose",
     "uiClick": "uiClick"
+  },
+  "music": {
+    "crossfade": 1.8,
+    "explore": { "file": "assets/music/explorar.wav", "volume": 0.34 },
+    "combat": { "file": "assets/music/combate.wav", "volume": 0.39 },
+    "boss": { "file": "assets/music/coroa.wav", "volume": 0.42 }
   },
   "ambience": {
     "wind": {

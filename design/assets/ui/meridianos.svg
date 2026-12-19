@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 640" fill="none">
+  <defs>
+    <g id="rosa">
+      <path d="M0 0L-12-12 0-108 12-12Z" stroke="#ffe4a4"/>
+      <path d="M0 0L-12-12 0-108Z" fill="#ffe4a4"/>
+      <path d="M0 0L29-43 45-46 42-30Z" stroke="#ffe4a4"/>
+      <path d="M0 0L29-43 45-46Z" fill="#ffe4a4"/>
+    </g>
+    <g id="ponto"><path d="M0-8Q1-1 6 0Q1 1 0 8Q-1 1-6 0Q-1-1 0-8" fill="#ffe4a4"/></g>
+  </defs>
+  <g transform="translate(-8 320)" stroke="#9ad8d7" stroke-width="1.4">
+    <circle r="225"/><circle r="218" stroke-dasharray="1 10"/>
+    <circle r="132"/><circle r="123" stroke-width="8" stroke-dasharray="1 9.734"/>
+    <circle r="86"/><circle r="80" stroke-dasharray="13 5 2 5"/>
+    <path d="M0 0L140 338M0 0L140-338M0 0L340 141M0 0L340-141M0 0L320 320M0 0L320-320M0 0H340" opacity=".7"/>
+    <path d="M0-300Q282-300 336 0Q282 300 0 300M0-294Q270-294 330 0Q270 294 0 294" opacity=".7"/>
+    <g stroke="none"><use href="#rosa"/><use href="#rosa" transform="rotate(90)"/><use href="#rosa" transform="rotate(180)"/><use href="#rosa" transform="rotate(270)"/>
+      <use href="#ponto" x="132"/><use href="#ponto" x="225"/><use href="#ponto" x="159" y="-159"/><use href="#ponto" x="159" y="159"/>
+      <use href="#ponto" x="86" y="-208"/><use href="#ponto" x="86" y="208"/>
+    </g>
+  </g>
+</svg>

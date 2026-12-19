@@ -36,11 +36,11 @@ def pigment(i,c,x,y):
         mix([.44,.23,.20],mask*(.24+.2*np.cos(x*160+y*16)))
         mix([.34,.25,.36],(y>.535)*(y<.65)*(.085+.042*np.sin(110*x+62*y)*np.cos(110*x-62*y)))
     elif i in (22,25):
-        z=y+.033*np.cos(x*32)+.021*np.sin(244*x)
-        c[:]*=(.88+.067*np.cos(x*652+y*3)+.034*np.sin(x*1251-y*5))[...,None]
-        mix([1,1,1],.88*np.exp(-((z-.53)/.061)**2))
-        c[:]*=1-.28*np.exp(-((z-.62)/.029)**2)[...,None]
-        c[:]*=np.array([1.17,1.12,1.06])
+        z=y+.037*np.cos(x*32)+.01*np.sin(160*x)
+        c[:]*=(.845+.052*np.cos(x*523+y*3)+.024*np.sin(x*913-y*5))[...,None]
+        mix([1,1,1],.99*np.exp(-((z-.53)/.065)**2))
+        c[:]*=1-.095*np.exp(-((z-.64)/.047)**2)[...,None]
+        c[:]*=np.array([1.13,1.10,1.06])
     elif i==17:
         # Variação tonal nas pregas, fios de trama e costuras em ponto corrido.
         silk=np.sin(2*pi*x*16+1.4*np.cos(y*14))*.088+.054*np.sin(x*201-y*14)

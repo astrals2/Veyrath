@@ -74,7 +74,7 @@ for s,arm,wrist,leg in [(1,84,89,147),(-1,112,117,160)]:
     arc(gold,(s*.101,1.517,.044),.009,.016,.0019,20)
     orb(jade,(s*.101,1.493,.046),(.006,.011,.006),20,8)
     # Dupla fita gasta na cintura.
-    for h in (1.096,1.134):
+    for h in ((1.096,1.134) if s>0 else ()):
         cord(butter,[(.144*sin(a),h+.012*sin(a),.031+.118*cos(a))for a in np.linspace(-1.53,1.53,24)],.0014,12,(0,1,0))
 # Presilha com duas folhas e uma agulha de nácar.
 for k in range(5):
@@ -82,6 +82,24 @@ for k in range(5):
     leaf(butter,(.09,1.608,.094),(.09+.023*cos(a),1.608+.023*sin(a),.096),.006,20)
 orb(gold,(.09,1.608,.096),(.009,.009,.005),20,9)
 orb(jade,(.09,1.608,.1),(.006,.006,.004),20,8)
+# Folhas de cetim, nervuras e miolo da fita no alto da trança.
+for s in [-1,1]:
+    for k in range(3):
+        line=[(s*x,y+.005*k,z-.006*k) for x,y,z in [(.004,1.716,-.132),(.029,1.74,-.14),(.062,1.747,-.135),(.082,1.735,-.132),(.091,1.71,-.132),(.071,1.692,-.132),(.032,1.698,-.149),(.002,1.714,-.142)]]
+        add([honey,amber,butter][k],pathmesh(line,[.005,.011,.013,.013,.011,.009,.005,.003] if k<2 else [.0015]*8,[.004]*8,7,axis=(0,0,1)),20)
+    for a in (.12,.32,.57):
+        leaf(butter,(s*.006,1.732,-.166),(s*.056,1.74+.019*sin(a*4),-.151+a*.033),.004,20)
+orb(gold,(0,1.741,-.145),(.022,.018,.024),20,12)
+orb(jade,(0,1.745,-.126),(.012,.011,.011),20,10)
+for s in (-1,1):
+    # A meia-lua no couro acompanha o peso da falange proximal.
+    root=89 if s>0 else 117
+    for k in (1,5,9,13):
+        center=P[root+k]+vec([s*.006,.008,0])
+        cord(bronze,[center+vec([0,.002*cos(a),.006*sin(a)])for a in np.linspace(-1.47,1.47,7)],.0015,root+k,(1,0,0),5)
+# Suspensão de duas tiras da bainha no quadril esquerdo.
+from ajuste_saya import suspension
+suspension(P[3],add,gold,hide,suede)
 def patina(mat,v):
     x,y,z=v.T
     s=np.ones((len(x),3))

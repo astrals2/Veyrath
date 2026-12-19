@@ -163,5 +163,6 @@
       "radius": 0.14,
       "height": 2.12
     }
-  }
+  },
+  "cofre": {"model":"assets/props/cofre.glb","scale":1,"castShadow":true,"lodDistance":68,"sinkDepth":0,"shading":"toon"}
 }

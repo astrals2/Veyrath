@@ -78,6 +78,8 @@ for i in (9,11,15,17,18,22,25):
     v=j['bufferViews'][j['images'][i]['bufferView']];o=v.get('byteOffset',0)
     src=T/f'tear_{i}.png';src.write_bytes(d[o:o+v['byteLength']])
     tex(j,d,i,src,dye(i),2048 if i in (17,15,11) else 1024)
+    src.unlink()
+(T/'atelier.png').unlink(missing_ok=True)
 def toon(m,shade,width=0):
     m.pop('normalTexture',None);m.pop('emissiveTexture',None)
     mt=dict(specVersion='1.0',shadeColorFactor=shade,shadingShiftFactor=-.085,shadingToonyFactor=.79,giEqualizationFactor=.86,outlineWidthMode='worldCoordinates' if width else 'none',outlineWidthFactor=width,outlineColorFactor=rgb('271c40'),outlineLightingMixFactor=.12)

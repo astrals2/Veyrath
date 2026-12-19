@@ -1,3 +1,9 @@
 node_modules
 dist
 .DS_Store
+
+# caches de trabalho do Blender
+design/blender/.v6-cache/
+
+debug.log
+__pycache__/

@@ -1,0 +1,12 @@
+{
+  "model": "assets/props/penhascos.glb",
+  "minSlope": 0.345,
+  "spacing": 7.8,
+  "scale": [
+    0.85,
+    1.45
+  ],
+  "embed": 2.04,
+  "maxInstances": 2500,
+  "seed": 346
+}

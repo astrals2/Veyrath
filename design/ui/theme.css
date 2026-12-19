@@ -1,0 +1,464 @@
+/* Atlas da Aurora • folha de bordo da cartógrafa */
+@font-face {
+  font-family: Fraunces;
+  src: url('../assets/fonts/fraunces-latin-600-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+#hud {
+  --ink: #203752;
+  --jade: #176165;
+  --paper: #fff6df;
+  --gold: #d8ad65;
+  --rule: #b8955d77;
+  --fine: 1px solid var(--rule);
+  --book: linear-gradient(112deg,#fffaf0 0%,#f7ecd4 76%,#f0dfba);
+  --night: linear-gradient(105deg,#172a48,#264665);
+  --shade: 0 6px 22px #081e3e47;
+  --mark: url('../assets/ui/rumo.svg');
+  --quill: url('../assets/ui/pena.svg');
+  --book-icon: url('../assets/ui/caderno.svg');
+  --strip: url('../assets/ui/filete.svg');
+  --heart: url('../assets/ui/coracao.svg');
+  --potion: url('../assets/ui/frasco.svg');
+  --small: "Segoe UI", system-ui, sans-serif;
+  font-weight: 600;
+  font-synthesis: none;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-shadow: 0 1.5px 2px var(--hud-shadow),0 0 5px #13283ea8;
+  isolation: isolate;
+}
+#hud :is(b,strong,h2,h3,h4) { font-weight: 600 }
+#hud button:focus-visible, #hud input:focus-visible { outline: 3px solid #008a88; outline-offset: 2px }
+#hud button:active { transform: translateY(1px) }
+.hud-error { z-index: 100 }
+.hud-fps { top: 5px; right: 9px; font-size: 10px; opacity: .7 }
+
+/* A abertura usa a mesma camada durante a carga e ao pedir captura do mouse. */
+.hud-overlay {
+  z-index: 50;
+  background: linear-gradient(0deg,#10244188, transparent 38%), url('../assets/ui/aurora.svg') center center / cover, #1d4167;
+  padding-top: 52vh;
+  font: 600 clamp(14px,2.34vmin,23px)/1.2 var(--hud-font);
+  letter-spacing: .16em;
+  color: #fff8dc;
+}
+.hud-overlay::before {
+  content: "Atlas da Aurora";
+  position: absolute;
+  top: 9%;
+  width: 100%;
+  padding: 19vh 0 6vh;
+  background: url('../assets/ui/astrolabio.svg') center top / auto 18vh no-repeat,
+              var(--strip) center bottom / min(44vw,59vh) auto no-repeat;
+  text-align: center;
+  font-size: min(8.4vw,10vh);
+  letter-spacing: -.048em;
+  color: #fff6d9;
+  text-shadow: 0 2px #c48548,0 4px #203e61,0 6px 18px #16355faf;
+  filter: drop-shadow(0 3px 6px #1e497994);
+}
+.hud-overlay::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(76% - 1.37em);
+  transform: translateY(-50%);
+  width: min(22em,90vw);
+  height: 3.25em;
+  background: var(--mark) left 1em center / 1.55em no-repeat, var(--mark) right 1em center / 1.55em no-repeat,
+              linear-gradient(90deg,#1d3554,#254c6a,#1d3554);
+  border: 2px solid #ffe4a1;
+  outline: 1px solid #c8ad76;
+  outline-offset: -6px;
+  border-radius: 6px 36px;
+  box-shadow: 0 5px 14px #0c2f4a70;
+  transition: filter .22s;
+}
+.hud-overlay:hover::after { filter: brightness(1.17) }
+.hud-overlay small {
+  font: 600 max(13px,.81em)/1.3 var(--small);
+  margin-top: 2.05em;
+  color: #fffbec;
+  opacity: 1;
+  text-shadow: 0 1px 2px #112542,0 0 5px #10294b,0 0 10px #10294b;
+}
+.hud-overlay[style*="wait"]::after { animation: tide-breathe 1.8s ease-in-out infinite alternate }
+@keyframes tide-breathe { to { filter: brightness(1.34) } }
+
+/* Rosa dos ventos, diário de campo e bolsa */
+.hud-minimap {
+  z-index: 2;
+  overflow: visible;
+  outline: 2px solid #183450;
+  box-shadow: 0 0 0 4px #e7bb72,0 0 0 6px #182a47c4,0 5px 16px #0724437a;
+}
+.hud-minimap canvas { border-radius: 50% }
+.hud-minimap::before,.hud-minimap::after {
+  content: "";
+  position: absolute;
+  width: 25px;
+  height: 27px;
+  background: var(--mark) center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px #142845);
+  left: calc(50% - 12.5px);
+  bottom: -15px;
+}
+.hud-minimap::before { top: -15px; bottom: auto }
+.hud-region:not(:empty) {
+  color: var(--paper);
+  top: calc(var(--mm-size) + 37px);
+  background: linear-gradient(90deg,transparent,#152946bc 15%,#152946bc 85%,transparent);
+  padding: 4px 0;
+  font-size: 13px;
+  opacity: 1;
+  line-height: 1.2;
+  letter-spacing: .02em;
+}
+.g-top { z-index: 3; right: 22px; top: 24px; gap: 16px }
+.g-purse, .g-potions, .hud-cursor, .g-drop {
+  border: 1px solid #e3c082b8;
+  background: linear-gradient(100deg,#182e4bf5,#213957df);
+  box-shadow: 0 2px 6px #071b3442;
+  border-radius: 40px;
+}
+.g-purse { font-size: 18px; padding: 1px 17px 1px 0; gap: 5px; min-width: 92px }
+.g-purse b { flex: 1; text-align: center }
+.g-purse .miki { width: 37px; height: 37px; margin: -4px 0 -4px -4px }
+.miki { width: 1.58em; height: 1.58em; filter: drop-shadow(0 1px 1px #06173066) }
+.g-tracker { gap: 7px; max-width: min(30vw,320px) }
+.g-tracker div {
+  padding: 7px 32px 8px 26px;
+  position: relative;
+  background: var(--quill) right 4px top 8px / 23px auto no-repeat,
+    linear-gradient(to left,#122948ed,#122948c9 calc(100% - 27px),transparent);
+  border-right: 2px solid var(--gold);
+}
+.g-tracker b { color: var(--panel-accent); font-size: 15px; line-height: 1.25 }
+.g-tracker span,.g-drop small { font: 600 13px/1.4 var(--small); opacity: 1; color: #f2f4f2 }
+.g-drops { z-index: 3; right: 22px; max-width: min(38vw,395px); bottom: 12vh }
+.g-drop { padding: 5px 14px; gap: 5px; border-radius: 16px 4px; line-height: 1.3 }
+.g-drop small { border-left: var(--fine); padding-left: 9px; margin-left: 4px }
+.g-drop:not(:has(.miki))::before { content: ""; width: 21px; height: 23px; background: var(--mark) center / contain no-repeat }
+
+/* Vida, energia e alvos */
+.g-hp {
+  height: 19px;
+  width: min(28vw,350px);
+  bottom: 26px;
+  border: 2px solid var(--hp-bg);
+  border-radius: 10px;
+  outline: 1px solid #f4d599;
+  box-shadow: 0 2px 8px #06234280;
+  overflow: visible;
+}
+.g-hp i {
+  border-radius: inherit;
+  background: linear-gradient(#d7ffdf 0%,var(--hp-color) 25%,#2dba92 65%,#238887 100%);
+}
+.g-hp::before,.g-hp::after,.hud-stamina::after,.g-potions::before {
+  content: "";
+  position: absolute;
+  background: var(--heart) center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px #0b294b);
+}
+.g-hp::before { width: 32px; height: 32px; z-index: 1; left: -20px; top: -9px }
+.g-hp::after { width: 23px; height: 25px; top: -5px; right: -13px; background-image: var(--mark) }
+.g-hp span { color: white; font: 700 12px/15px var(--small); text-shadow: 0 1px 2px #003138,0 0 3px #013835,0 0 2px #013835 }
+.g-potions { bottom: 56px; padding: 4px 13px 4px 28px; font-size: 13px; opacity: 1; white-space: nowrap }
+.g-potions::before { width: 31px; height: 32px; top: -4px; left: -6px; background-image: var(--potion); transform: rotate(-16deg) }
+.hud-stamina { filter: drop-shadow(0 1px 2px #1b324a99) }
+.hud-stamina circle:first-child { stroke-width: 6; opacity: .8 }
+.hud-stamina::after { width: 18px; height: 22px; left: -9px; top: -11px; background-image: var(--quill) }
+.g-tag { font-size: 14px; text-shadow: 0 1px 3px #0b213d,0 0 3px #0b213d,0 0 5px #0b213d }
+.g-tag em:not(:empty) { color: #ffe69a; font: 600 24px/1.1 var(--hud-font); padding: 0 8px; background: #173453d9; border: 1px solid var(--gold); border-radius: 50% }
+.g-tag u { height: 6px; width: 74px; border: 1px solid #17233d; box-shadow: 0 1px 2px #12223777 }
+.g-tag u i { background: linear-gradient(#ffad7a,var(--enemy-hp) 60%,#d14550); transition: width .16s }
+.g-dmg { font: 600 25px/1 var(--hud-font); color: #fff4ca; text-shadow: 1px 2px #773132,-1px -1px #773132,0 2px 5px #622832; animation: tide-impact .14s ease-out }
+@keyframes tide-impact { from { scale: 1.3; transform-origin: 0 0 } to { scale: 1; transform-origin: 0 0 } }
+
+/* Teclas e mensagens */
+.kc,.hud-menu .bind button {
+  font: 700 11px/1 var(--small);
+  white-space: nowrap;
+  background: linear-gradient(175deg,#fffdf5,var(--kc-bg) 60%,#ebdaba);
+  border: 1px solid #fff9e7;
+  box-shadow: 0 1.5px 0 #bd995e,0 2px 3px #18284050;
+  color: var(--kc-color);
+}
+.hud-hint {
+  z-index: 2;
+  font: 600 13px/1.25 var(--small);
+  border: var(--fine);
+  background: linear-gradient(110deg,var(--hud-hint-bg),#152b46b8);
+  border-radius: 4px 20px;
+  padding: 10px 16px 11px 10px;
+  box-shadow: var(--shade);
+}
+.hud-hint .row { min-height: 22px; gap: 10px; margin: 2px 0 }
+.hud-hint .row:nth-child(7),.hud-hint .row:nth-child(10) { border-top: var(--fine); padding-top: 6px; margin-top: 6px }
+.hud-hint .keys { min-width: 94px; justify-content: flex-end }
+.hud-hint .row:first-child .kc { min-width: 19px; padding: 0 3px }
+.hud-hint .row:last-child { color: var(--hud-accent) }
+.hud-prompt {
+  top: 61%;
+  background: var(--prompt-bg);
+  border: 1px solid #ffe6acbf;
+  border-radius: 20px 5px;
+  padding: 6px 18px 7px 9px;
+  max-width: 40vw;
+  box-shadow: var(--shade);
+}
+.hud-prompt .kc { font-size: 14px; border-radius: 10px 3px }
+.hud-cursor { bottom: 99px; padding: 7px 16px; text-align: center }
+.hud-toast,.g-banner {
+  width: min(50vw,640px);
+  padding: 13px 7% 12px;
+  text-align: center;
+  background: linear-gradient(90deg,transparent,#0f254698 22%,#102b4db5 50%,#0f254698 78%,transparent);
+  text-shadow: 0 2px 3px #0f2547,0 0 7px #0f2547;
+}
+.hud-toast { top: 9% }
+.hud-toast small { font-size: 12px; letter-spacing: .21em }
+.hud-toast strong { font-size: clamp(21px,3.8vh,38px); margin-top: 4px; letter-spacing: .015em }
+.hud-toast i,.g-banner::after {
+  content: ""; display: block; margin: 3px auto 0; width: 95%; height: 16px;
+  background: var(--strip) center / contain no-repeat;
+}
+.g-banner { top: 29%; font-size: clamp(19px,3vh,32px); color: var(--panel-accent) }
+.g-banner small { font-size: 15px; color: var(--paper); opacity: 1; margin-top: 4px }
+.g-banner small:empty,.hud-toast small:empty { margin: 0 }
+
+/* Capa azul, páginas de marfim. Os diálogos, o comércio e o diário
+   compartilham a mesma caixa no jogo. A vitrine contém quatro itens e Voltar. */
+.g-panel,.hud-map { z-index: 10 }
+.hud-menu { z-index: 12 }
+.g-panel {
+  background: linear-gradient(0deg,#0a1e3cb8,transparent 92%);
+  padding-bottom: 6vh;
+}
+.hud-menu .box,.hud-map .panel,.g-panel .box {
+  text-shadow: none;
+  background: var(--book);
+  color: var(--ink);
+  border: 2px solid #edcf92;
+  box-shadow: 0 0 0 4px var(--ink),0 0 0 5px #deb97d,0 18px 65px #0b1a38a8;
+  border-radius: 6px 26px;
+  scrollbar-color: #ad8654 #ebdab6;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.g-panel .box {
+  width: min(660px,91vw);
+  max-height: 86vh;
+  padding: 0 25px 22px;
+  gap: 8px;
+}
+.g-panel .box > * { flex: none }
+.g-panel h2,.hud-menu h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -25px 8px;
+  padding: 14px 24px;
+  background: var(--strip) right 18px center / 30% auto no-repeat,var(--night);
+  color: var(--panel-accent);
+  border-bottom: 3px double var(--gold);
+  font-size: clamp(21px,3vh,29px);
+  line-height: 1.2;
+  letter-spacing: .005em;
+}
+.g-panel h2::before,.hud-menu h2::before,.hud-map .title::before {
+  content: "";
+  display: inline-block;
+  width: 32px;
+  height: 34px;
+  flex: none;
+  background: var(--quill) center / contain no-repeat;
+}
+.g-panel .box:has(button:only-of-type) h2::before { background-image: var(--book-icon) }
+.g-panel .box:has(button:nth-of-type(5)) h2::before { background-image: url('../assets/ui/miki.svg') }
+.g-panel p,.hud-map .panel p,.hud-menu p { font: 500 16px/1.53 var(--small); opacity: 1 }
+.g-panel p { margin: 2px 3px 6px; overflow-wrap: anywhere }
+.g-panel .box:has(button:nth-of-type(5)) p::first-line { font: 600 17px/1.65 var(--hud-font); color: var(--jade) }
+.g-panel .box:has(button:only-of-type) p {
+  border-left: 2px solid var(--gold);
+  padding-left: 14px;
+  line-height: 1.65;
+}
+.g-panel button,.hud-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  border: 1px solid #b69965a3;
+  border-radius: 16px 4px;
+  background: #fffaf0b3;
+  font: 600 15px/1.35 var(--hud-font);
+  padding: 9px 16px;
+  transition: color .15s,background-color .15s,border-color .15s,box-shadow .15s;
+}
+.g-panel button::before,.hud-btn::before {
+  content: "";
+  flex: none;
+  width: 21px;
+  height: 23px;
+  background: var(--mark) center / contain no-repeat;
+  filter: drop-shadow(0 1px .7px #56453566);
+}
+.g-panel button:last-child:not(:only-of-type) { color: #655047; border-color: transparent; background: transparent }
+.g-panel .box:has(button:nth-of-type(5)) button:not(:last-child)::before { width: 28px; height: 28px }
+.g-panel .box:has(button:nth-of-type(5)) button:nth-of-type(1)::before { background-image: var(--potion) }
+.g-panel .box:has(button:nth-of-type(5)) button:nth-of-type(2)::before { background-image: url('../assets/ui/lamina.svg') }
+.g-panel .box:has(button:nth-of-type(5)) button:nth-of-type(3)::before { background-image: var(--heart) }
+.g-panel .box:has(button:nth-of-type(5)) button:nth-of-type(4)::before { background-image: var(--quill) }
+.g-panel .box button:is(:hover,:focus-visible),.hud-btn:is(:hover,:focus-visible,.primary) {
+  color: var(--paper);
+  border-color: #ae8c50;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink),inset 0 0 0 3px #daba796b;
+}
+.hud-btn.primary:hover { background: var(--jade) }
+#hud:has(.g-panel.on) :is(.hud-hint,.hud-prompt,.hud-stamina,.g-world,.g-hp,.g-potions,.g-tracker,.hud-cursor,.hud-toast,.g-banner,.hud-minimap,.hud-region) { visibility: hidden }
+#hud:has(.hud-menu.on,.hud-map.on) > :is(.g-top,.g-world,.g-hp,.g-potions,.g-drops,.g-banner,.hud-toast,.hud-hint,.hud-prompt,.hud-stamina,.hud-minimap,.hud-region,.hud-cursor) { visibility: hidden }
+
+/* Atlas */
+.hud-map::before,.hud-map::after {
+  content: "";
+  position: absolute;
+  inset: 8% auto 8% 0;
+  width: clamp(0px,calc(50vw - 46vh),32vh);
+  background: url('../assets/ui/meridianos.svg') left center / contain no-repeat;
+  opacity: .19;
+  pointer-events: none;
+  z-index: 1;
+}
+.hud-map::after { left: auto; right: 0; transform: rotate(180deg) }
+.hud-map :is(.title,.legend,.panel) { z-index: 2 }
+.hud-map .title,.hud-map .legend {
+  display: flex;
+  align-items: center;
+  color: var(--paper);
+  opacity: 1;
+  border: var(--fine);
+  text-transform: none;
+  background: var(--night);
+  border-radius: 4px 20px;
+  box-shadow: var(--shade);
+  pointer-events: none;
+}
+.hud-map .title { font-size: 23px; letter-spacing: .02em; gap: 9px; padding: 7px 29px 7px 17px }
+.hud-map .title::before { background-image: var(--book-icon) }
+.hud-map .legend { display: block; font: 600 14px/1.6 var(--small); padding: 9px 18px; max-width: calc(100vw - 235px) }
+.hud-map .panel { width: min(320px,42vw); max-height: 70vh; overflow: auto; padding: 0 20px 20px }
+.hud-map .panel .type { margin: 0 -20px 15px; padding: 13px 20px; background: var(--night); color: var(--panel-accent); opacity: 1 }
+.hud-map .panel h3 { font-size: 22px }
+.hud-map .panel p { font-size: 15px; margin: 9px 0 }
+.hud-map .btns { border-top: var(--fine); padding-top: 4px }
+.hud-map .btns button { width: 100%; justify-content: center }
+
+/* Pausa e remapeamento */
+.hud-menu .box { width: min(960px,92vw); padding: 0 25px 20px; max-height: 90vh }
+.hud-menu h2 { margin-bottom: 0; min-height: 70px; background: var(--night) }
+.hud-menu h2::before { background-image: var(--mark) }
+.hud-menu h2 + .actions { margin: -57px 0 28px; justify-content: flex-end }
+.hud-menu .actions { margin-top: 16px; gap: 8px }
+.hud-menu .hud-btn { margin: 0 }
+.hud-menu .actions .primary { border-color: var(--gold); color: var(--paper) }
+.hud-menu h4 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--jade);
+  font-size: 17px;
+  margin: 15px 0 7px;
+  opacity: 1;
+  letter-spacing: .004em;
+  text-transform: none;
+}
+.hud-menu h4::after { content: ""; height: 1px; background: var(--rule); flex: 1 }
+.hud-menu .opt,.hud-menu .bind { font: 600 14px/1.32 var(--small) }
+.hud-menu .opt { margin: 5px 0 }
+.hud-menu .opt input { accent-color: var(--jade); min-width: 55px; cursor: pointer }
+.hud-menu .opt input[type=checkbox] { min-width: 0; margin: 0 }
+.hud-menu .binds { display: grid; gap: 0 26px; grid-template-columns: repeat(2,minmax(0,1fr)) }
+.hud-menu .bind { grid-template-columns: minmax(0,1fr) 23% 23%; border-bottom: var(--fine); padding: 6px 0; gap: 5px }
+.hud-menu .bind button { font-size: 12px; padding: 6px 2px; border-radius: 5px; overflow-wrap: anywhere; white-space: normal }
+.hud-menu .bind button:is(:hover,.wait) { background: var(--jade); border-color: var(--ink); color: white }
+.hud-menu .bind button.wait { background: #82532c }
+.hud-menu p { margin: 0 }
+
+/* A escala dos elementos ancorados em 3D fica sob controle da câmera. */
+@media (max-width: 940px) {
+  .hud-menu .box { width: min(650px,92vw) }
+  .hud-menu .binds { grid-template-columns: 1fr }
+  .hud-hint { transform-origin: bottom left; scale: .84; left: 10px; bottom: 12px }
+  .hud-map .legend { font-size: 12px; left: 14px; bottom: 14px }
+  .g-hp { width: 25vw }
+  .g-top { right: 12px }
+}
+@media (max-height: 615px), (max-width: 760px) {
+  .hud-minimap { scale: .76; transform-origin: left top }
+  .hud-region:not(:empty) { top: 149px; left: 9px; width: 138px; font-size: 12px }
+  .hud-hint { font-size: 12px; padding: 6px 10px; scale: .81; transform-origin: bottom left; bottom: 12px; left: 10px }
+  .hud-hint .row { margin: 1px 0; min-height: 21px }
+  .g-panel .box { padding-bottom: 12px; gap: 5px }
+  .g-panel h2 { padding-block: 8px }
+  .g-panel p,.g-panel button { font-size: 14px }
+  .g-panel button { padding-block: 5px }
+  .g-banner { top: 33% }
+  .g-tracker div { padding-top: 4px; padding-bottom: 4px }
+  .g-tracker b { font-size: 13px }
+}
+@media (max-aspect-ratio: 4/3) {
+  .hud-overlay { background-position: center, 72% center; padding-top: 65vh }
+  .hud-overlay::after { top: calc(82.5% - 1.37em) }
+}
+@media (max-width: 800px) {
+  .g-hp { width: 34vw; left: auto; transform: none; right: 25px }
+  .g-potions { left: auto; transform: none; right: 25px }
+}
+@media (max-width: 720px) {
+  .g-tracker,.g-drops { max-width: 49vw }
+  .g-panel h2,.hud-menu h2 { background: var(--night); font-size: 18px; padding-inline: 14px; gap: 5px }
+  .g-panel .box,.hud-menu .box { padding-inline: 15px }
+  .g-panel h2,.hud-menu h2 { margin-inline: -15px }
+  .hud-menu .hud-btn { font-size: 13px; padding: 8px 10px }
+  .hud-menu h2 + .actions { margin: -54px 0 26px }
+  .hud-menu .bind { font-size: 12px }
+  .hud-menu .opt { flex-wrap: wrap }
+  .hud-prompt { top: 62%; left: 46%; max-width: 49vw; font-size: 13px }
+  .hud-map .panel { width: 82vw; right: 9vw; max-height: 56vh }
+  .hud-map .legend { max-width: calc(100vw - 30px); bottom: 57px }
+  .hud-map:has(.panel.on) .legend { visibility: hidden }
+  .hud-toast,.g-banner { width: 90vw; left: 50% }
+  .hud-toast { top: 24% }
+  .g-banner { top: 39% }
+  .hud-overlay::before { padding-top: 17vh; background-size: min(54vw,30vh) auto,74vw auto; background-position: center 2vh,center bottom }
+}
+@media (max-width: 470px) {
+  .hud-map .panel { top: auto; bottom: 7vh; transform: none; max-height: 36vh }
+  .hud-map .panel p { font-size: 14px; line-height: 1.36 }
+  .hud-map .panel h3 { font-size: 19px }
+  .hud-hint { bottom: 94px; scale: .78 }
+  #hud:has(.hud-prompt.on,.g-drop:not(.out)) .hud-hint { visibility: hidden }
+  .hud-prompt { left: 12%; max-width: 74vw }
+  .g-hp { width: 65vw; left: 17.5vw }
+  .g-potions { left: 50%; right: auto; transform: translateX(-50%) }
+  .g-drops { bottom: 15vh; max-width: 90vw }
+  .hud-overlay { letter-spacing: .08em; font-size: 13px }
+  .g-tracker { max-width: 52vw }
+}
+@media (max-height: 426px) {
+  .hud-hint { scale: .69; left: 8px; bottom: 9px }
+  .hud-minimap { scale: .63 }
+  .hud-region:not(:empty) { top: 124px; left: 5px; width: 122px }
+  .g-top { top: 16px; gap: 6px }
+  .g-drops { bottom: 82px }
+  .g-hp { bottom: 16px }
+  .g-potions { bottom: 44px }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud *,#hud ::before,#hud ::after { animation: none; transition: none }
+}

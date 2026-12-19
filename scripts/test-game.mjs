@@ -10,6 +10,7 @@ import { rollCoins, damageTaken, inArc, tierAt, pickWeighted } from '../src/game
 import { Wallet } from '../src/game/economy.js';
 import { QuestBoard } from '../src/game/quests.js';
 import { SequencePuzzle } from '../src/game/puzzles.js';
+import { cliffSpots } from '../src/world/cliffSpots.js';
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const world = {
@@ -190,4 +191,25 @@ test('attacking in the air uses the air move', () => {
   const s = new SwordState(combat);
   s.press({ air: true });
   assert.equal(s.state, 'air');
+});
+
+// A 30 m wall 3 m deep (x 0..3) across a flat world: from above it is a thin strip, its surface is ten times bigger.
+const wallTerrain = {
+  half: 100, waterLevel: -10,
+  heightAt: (x) => Math.min(30, Math.max(0, x * 10)),
+  normalAt: (x, z, out) => out.set(x > 0 && x < 3 ? -10 : 0, 1, 0).normalize(),
+  slopeAt: (x) => (x > 0 && x < 3 ? 1 - 1 / Math.hypot(10, 1) : 0),
+};
+const cliffCfg = { minSlope: 0.345, spacing: 7.8, seed: 346, maxInstances: 2500 };
+
+test('cliff rocks follow the wall surface, not its footprint seen from above', () => {
+  const spots = cliffSpots(cliffCfg, wallTerrain, () => false);
+  const face = 30 * 2 * wallTerrain.half * 0.97; // m² of wall
+  assert.ok(spots.length >= face / 7.8 ** 2 * 0.6, `only ${spots.length} rocks on ${face.toFixed(0)} m² of wall`);
+  assert.ok(spots.every((s) => s.x > 0 && s.x < 3));
+});
+
+test('cliff rocks respect maxInstances and blocked places', () => {
+  assert.equal(cliffSpots({ ...cliffCfg, maxInstances: 40 }, wallTerrain, () => false).length, 40);
+  assert.equal(cliffSpots(cliffCfg, wallTerrain, () => true).length, 0);
 });

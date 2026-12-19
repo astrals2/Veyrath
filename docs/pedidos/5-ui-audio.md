@@ -1,5 +1,7 @@
 # Pedido 5: interface e áudio
 
+Use também a skill `$game-visual-master`.
+
 Leia `docs/CODEBASE_MAP.md` antes de editar qualquer coisa. Siga o `AGENTS.md`: não responda nada durante a
 tarefa; ao final responda somente `MODELO PRONTO` ou `FALHA`.
 Use as skills `caveman`, `game-development` e `frontend-design`.
@@ -23,3 +25,6 @@ Formato: SCHEMA §9, §19, §24, §30, §31.
 4. **Sons** de todos os eventos dos §8, §24, §25, §31 que faltam; **efeitos** de partícula de todos os eventos dos
    §24 e §31 que faltam (faíscas de deflexão, impacto, morte de inimigo, drop de moedas, espirros).
 5. **Música** original em loop: exploração, combate e chefe.
+
+Nota: uma tentativa anterior parou no limite de uso. Já existem `design/ui/theme.css`, fontes, SVGs, músicas e
+sons: reaproveite, confira o que falta e termine.

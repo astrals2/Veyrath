@@ -8,5 +8,5 @@ for r in "$@"; do
   code=$?
   res="$(tr -d '\r' < "$out/$r.txt" 2>/dev/null | tail -n 1)"
   echo "$r exit=$code result=${res:-sem resposta}"
-  [ "$res" = "MODELO PRONTO" ] || break
+  [ "$code" = 0 ] || break # FALHA segue para o proximo; erro do comando (limite) para
 done

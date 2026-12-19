@@ -37,11 +37,30 @@
         "swimSpeed": 1.5,
         "swimSprint": 1.5,
         "swimSurge": 0.105,
+        "glide": {
+            "speed": 8.35,
+            "fallSpeed": 1.08,
+            "acceleration": 12.8,
+            "turnSpeed": 4.7,
+            "minHeight": 1.48
+        },
+        "climb": {
+            "speed": 1.24,
+            "jumpDistance": 1.48,
+            "offset": 0.345
+        },
+        "waterLeap": {
+            "height": 1.82,
+            "speed": 7.8
+        },
         "stamina": {
             "max": 100,
             "sprintCost": 9.3,
             "dashCost": 18,
             "swimCost": 3.15,
+            "glideCost": 5.4,
+            "climbCost": 8.1,
+            "climbJumpCost": 16,
             "regen": 26,
             "regenDelay": 0.52
         },

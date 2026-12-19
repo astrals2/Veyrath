@@ -87,3 +87,17 @@ def readclip(index):
 arm=('UpperArm','LowerArm','Hand')
 leg=('UpperLeg','LowerLeg','Foot')
 
+# Inverso da calibração de repouso. O centro da cabeça fica 14 mm atrás da pelve.
+rest,_=fk({'hips':X(0)},off['hips'])
+align=frame(rest['leftUpperLeg']-rest['rightUpperLeg'],rest['head']-rest['hips']).inverted()
+calib={h:X(0)for h in names}
+for k,h in parent.items():
+    if k.endswith('Shoulder') or k.endswith('UpperLeg'):continue
+    d=off[k].normalized();calib[h]=d.rotation_difference(align@d)
+def encode(q,root):
+    _,w=fk(q,root)
+    src={h:align.inverted()@w[h]@calib[h].inverted()@align for h in names}
+    ratio=(align@(rest['hips']-rest['leftFoot'])).y/(rest['hips']-rest['leftFoot']).y
+    pos=off['hips'].copy();pos.y+=(root.y-pos.y)*ratio/(align@V((0,1,0))).y
+    return {h:(src[parent[h]].inverted()@src[h] if h in parent else src[h])for h in names},pos
+

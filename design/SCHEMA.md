@@ -949,7 +949,8 @@ para a parede, com os pés na origem.
   "scale": [0.8, 1.6], "embed": 0.6,       // m que a rocha afunda no terreno
   "maxInstances": 900, "seed": 7 }
 ```
-A engine espalha as variantes nas encostas íngremes. Se existir um nó `COL_<nome>` (≤ 100 triângulos), ele é a
+A engine espalha as variantes nas encostas íngremes. Paredes quase verticais (mais de 60°) recebem rochas extras,
+proporcionais à área da face; ao passar de `maxInstances`, as encostas suaves perdem rochas primeiro. Se existir um nó `COL_<nome>` (≤ 100 triângulos), ele é a
 colisão escalável daquela variante; sem ele a rocha é só visual. Cada variante ≤ 1.500 triângulos.
 
 ## 29. Barcos — `design/world/boats.json`

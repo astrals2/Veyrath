@@ -1,21 +1,21 @@
 {
-  "font": "'Segoe UI Variable', 'Segoe UI', sans-serif",
+  "font": "Fraunces, Georgia, serif",
   "textColor": "#fff9e9",
   "shadowColor": "#101732",
   "stamina": {
-    "color": "#65f6dc",
-    "lowColor": "#ff9b49",
-    "background": "#202440",
-    "radius": 22,
+    "color": "#ffdf76",
+    "lowColor": "#ff694c",
+    "background": "#172a46",
+    "radius": 19,
     "thickness": 4,
     "offset": [
-      74,
-      -32
+      68,
+      -19
     ]
   },
   "hint": {
-    "background": "#15233c",
-    "opacity": 0.69,
+    "background": "#4a6486",
+    "opacity": 0.85,
     "accent": "#ffd377"
   },
   "overlay": {
@@ -29,8 +29,8 @@
     "radius": 5
   },
   "prompt": {
-    "background": "#14243c",
-    "opacity": 0.84,
+    "background": "#485f83",
+    "opacity": 0.91,
     "color": "#fff7df"
   },
   "toast": {
@@ -39,35 +39,46 @@
     "duration": 3.8
   },
   "minimap": {
-    "size": 164,
+    "size": 152,
     "range": 92,
     "position": "top-left",
     "border": "#ffe3a1",
     "background": "#152b46",
-    "opacity": 0.93,
+    "opacity": 0.98,
     "playerColor": "#ffb447",
     "rotate": true
   },
   "map": {
     "background": "#101e35",
     "opacity": 0.95,
-    "waterColor": "#226989",
+    "waterColor": "#4389a1",
+    "seaColor": "#0c334c",
+    "badgeColor": "#1b324e",
     "structureColor": "#f2c995",
     "fitWorld": true,
     "shading": 0.55,
     "undiscovered": 0.76,
-    "markerColor": "#fff4cf",
+    "markerColor": "#ffdc92",
     "waypointColor": "#62fbe2",
     "playerColor": "#ffb447",
-    "fogColor": "#e4eaef",
-    "fogOpacity": 0.62,
+    "fogColor": "#e5e4d8",
+    "fogOpacity": 0.52,
     "pathColor": "#f8ecd2",
     "contour": 8
   },
   "menu": {
-    "background": "#0c1930",
-    "opacity": 0.78,
+    "background": "#485d7d",
+    "opacity": 0.72,
     "panel": "#203553",
-    "accent": "#ffd377"
+    "accent": "#ffda8e"
+  },
+  "game": {
+    "mikiIcon": "assets/ui/miki.svg",
+    "mikiColor": "#ffe39a",
+    "hpColor": "#62dfae",
+    "hpBackground": "#182a45",
+    "enemyHpColor": "#f25b59",
+    "panelBackground": "#1a304f",
+    "panelAccent": "#ffdb94"
   }
 }

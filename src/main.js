@@ -32,9 +32,8 @@ import { Game } from './game/game.js';
 import { Boats } from './game/boats.js';
 import { createGlider } from './character/glider.js';
 import { buildCliffs } from './world/cliffs.js';
+import './ui/theme.js'; // keep last: the designer's theme must come after every base stylesheet
 
-// optional UI theme of the designer (SCHEMA §30); imported after the base styles so it wins
-import.meta.glob('/design/ui/theme.css', { eager: true });
 
 const params = new URLSearchParams(location.search);
 const AUTOTEST = params.has('autotest');

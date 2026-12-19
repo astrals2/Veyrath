@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 214" fill="#fff0c6">
+<defs>
+ <linearGradient id="folha" x2="0" y2="1"><stop stop-color="#fffdf1"/><stop offset=".44" stop-color="#ffefc2"/><stop offset=".95" stop-color="#f5ba63"/></linearGradient>
+ <g id="asa">
+ <path d="M210 145C179 92 110 111 4 38Q29 79 110 103L68 95Q88 114 150 120L111 119Q133 133 178 132Q196 134 210 148" fill="url(#folha)"/>
+ <path d="M65 62Q123 88 157 93Q131 79 65 62M153 148C176 149 196 141 210 138Q196 155 182 161L190 151Q177 156 153 148"/>
+ <path d="M190 18A82 82 0 0 0 128 74M145 146Q162 176 199 181L210 198M177 37A71 71 0 0 0 142 79M147 145Q164 169 192 173" fill="none" stroke="#ffdb95" stroke-width="2"/>
+ <path d="M141 39L147 49 158 50 148 56 146 67 140 57 129 55 139 50ZM107 31L110 40 117 43 110 45 107 54 104 45 97 43 104 40Z"/>
+ </g>
+</defs>
+<use href="#asa"/><use href="#asa" transform="translate(420) scale(-1 1)"/>
+<path d="M210 2Q216 66 253 81Q216 89 210 157Q204 89 167 81Q204 66 210 2" fill="url(#folha)"/>
+<path d="M210 41L232 81 210 124 188 81Z" fill="#1e536a"/><path d="M210 49L227 81 210 113 193 81Z" fill="#5ee3ce"/>
+<path d="M210 49L210 81 193 81ZM210 113V81H227Z" fill="#f4fff4"/>
+<path d="M210 162L217 178 210 213 203 178Z"/>
+</svg>

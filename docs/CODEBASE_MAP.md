@@ -166,6 +166,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `sandField.js` | Deformable sand grid (512², 3 cm) around the player |
 | `wind.js` | Global wind and gusts |
 | `cliffs.js` | Rock meshes on steep slopes + climbable `COL_` collision (`cliffs.json`) |
+| `cliffSpots.js` | Pure placement of those rocks: grid on slopes + surface-area extras on walls (tested) |
 | `frame.js` | Location-local to world transform |
 
 - Terrain build order: noise, shapes, edge falloff, per-location shapes/paint, fields, surface. An omitted location
@@ -228,7 +229,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `vfx/presets.json` | Particle presets and events | `vfx/*`, `main.js`, `game.js` |
 | `sfx/sounds.json` | Sounds, events, ambience | `sfx/audio.js`, `main.js`, `game.js` |
 | `ui/hud.json` | HUD, map, menu, `game` colours/logo | `ui/*` |
-| `ui/theme.css` | Optional UI theme of Astra, loaded after `src/ui/*.css` | `main.js` |
+| `ui/theme.css` | Optional UI theme of Astra, loaded after `src/ui/*.css` (imported last by `main.js`) | `src/ui/theme.js` |
 | `character/glider.json`, `world/cliffs.json`, `world/boats.json` | Optional, SCHEMA §27-29 | `glider.js`, `cliffs.js`, `boats.js` |
 | `sfx/sounds.json → music` | explore / combat / boss loops (§31) | `audio.music`, `game.updateMusic` |
 
@@ -270,6 +271,7 @@ anchor up to 90k), 700k total; enemy 25k tris; VFX emitter 200 particles; SFX 2 
 | `movimento.py`, `mare.py` | `anims/iara.glb`, `anims/mare.glb` |
 | `iara.py` | `characters/iara.vrm` |
 | `nichirin.py` | `weapons/nichirin.glb` |
+| `estratos.py` (uses `costao.py`) | `props/penhascos.glb` (6 stratified rock variants + `COL_*`) and `world/cliffs.json` |
 | `coplanares.py`, `controle_v5.py` | Read-only audits |
 | `prancha.py`, `prova*.py` | Proof renders |
 

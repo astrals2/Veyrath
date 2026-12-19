@@ -41,7 +41,7 @@ crawl=[
 (0,.26,.96,-.12, -.06,.99,.06,-15),
 (.10,.18,.97,.14, -.13,.92,.36,-20),
 (.21,.54,.68,.47, -.38,.24,.91,-36),
-(.31,.56,.14,.84, -.57,-.35,.82,-46),
+(.31,.64,.14,.84, -.27,-.35,.91,-46),
 (.42,.39,-.56,.71, -.33,-.80,.53,-29),
 (.545,.24,-.94,.24, .05,-.98,.16,-10),
 (.616,.29,-.94,-.32, .29,-.945,.11,-4),
@@ -62,13 +62,18 @@ def swim(t,fast=False):
     for s,l in [(1,'left'),(-1,'right')]:
         u=(t+(0 if s==1 else .5))%1
         v=curve(crawl,u,True)
+        # No fim da puxada, tirar os dedos da barra da saia antes de recuperar o braço.
+        if not fast and .44<u<.61:
+            v[0]+=.05*sin(pi*(u-.44)/.17)**2
         if fast:v[2]*=.96;v[5]*=.95
         shoulder=Z(s*(7+11*cos(tau*u)))
         q[l+'Shoulder']=shoulder
         frame=X(90)@Y(roll*.24)
         upper=frame@aim(s,v[:3])@X(s*v[6])
         fore=frame@aim(s,v[3:6])@X(s*(v[6]-9))
-        q[l+'UpperArm']=(torso@shoulder).inverted()@upper
+        # Ao passar sobre a cabeça a abertura em Z apontaria para dentro.
+        out=json_arm*(.5+.5*max(-1,min(1,v[1]*2)))
+        q[l+'UpperArm']=Z(-s*out)@(torso@shoulder).inverted()@upper
         q[l+'LowerArm']=upper.inverted()@fore
         q[l+'Hand']=Y(s*(6+7*cos(tau*(u-.3))))
         kick=3*tau*u+.64
@@ -109,6 +114,7 @@ def leap(t,landing=False):
         q[l+'UpperArm']=X(swing-lean*.63)@Z(s*(spread-90))@Y(s*9)
         q[l+'LowerArm']=Y(-s*elbow);q[l+'Hand']=Y(s*5)
     return q,h
+json_arm=json.loads((OUT.parent/'character/hero.json').read_text(encoding='utf8'))['model']['armOut']
 takes=[('Crawl',1.92,96,swim),('Corrente',1.32,72,lambda t:swim(t,True)),('Boiar',2.48,96,float_pose),('Salto',.68,60,leap),('Pouso',.4,36,lambda t:leap(t,True))]
 def pose(fn,t):
     q,y=fn(t);pos=vec(j['nodes'][0]['translation']);pos[1]=y

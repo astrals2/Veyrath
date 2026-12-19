@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { loadModel } from '../design/assets.js';
 import { opt, pick } from '../design/loader.js';
-import { mulberry32 } from '../util/noise.js';
+import { cliffSpots } from './cliffSpots.js';
 
 const CELL = 128; // m: one instanced batch per cell, so off-screen cliffs are culled
 
@@ -30,21 +30,7 @@ export async function buildCliffs(cfg, terrain, collision) {
   }).filter((v) => v.meshes.length);
   if (!variants.length) return group;
 
-  const rng = mulberry32(opt(cfg.seed, 7));
-  const spacing = Math.max(2, opt(cfg.spacing, 5)), max = opt(cfg.maxInstances, 900);
-  const spots = [];
-  const half = terrain.half * 0.97;
-  for (let x = -half; x < half; x += spacing) {
-    for (let z = -half; z < half; z += spacing) {
-      const px = x + (rng() - 0.5) * spacing * 0.8, pz = z + (rng() - 0.5) * spacing * 0.8;
-      const r = [rng(), rng(), rng()];
-      if (terrain.slopeAt(px, pz) < opt(cfg.minSlope, 0.45)) continue;
-      const y = terrain.heightAt(px, pz);
-      if (y < terrain.waterLevel - 1.5 || collision.blocked(px, pz, 3)) continue;
-      spots.push({ x: px, y, z: pz, r });
-    }
-  }
-  while (spots.length > max) spots.splice(Math.floor(rng() * spots.length), 1); // thin evenly
+  const spots = cliffSpots(cfg, terrain, (x, z) => collision.blocked(x, z, 3));
 
   const batches = new Map();
   const tris = [];
