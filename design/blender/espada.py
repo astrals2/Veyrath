@@ -3,75 +3,161 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
 from gesto import *
+import punho
+GRIP=punho.setup()
+HOLD=punho.hold(GRIP)
 cfg=dict(model='assets/weapons/nichirin.glb',
-    points=dict(grip=-.308,leftGrip=-.428,mouth=-.228,bladeBase=-.2,tip=.34455,sayaHold=-.186),
+    points=dict(grip=-.308,leftGrip=-.428,mouth=-.228,bladeBase=-.2,tip=.62697,tipSheathed=.34455,sayaHold=-.186),
     sheath=dict(position=[.171,.141,.079],direction=[.195,-.52,-.832],up=[.72,.75,0],
                 biki=dict(position=[.214,.027,-.104],direction=[.195,-.52,-.832])),
-    hold=dict(offset=[-.055,-.016,.003],blade=[0,0,1],edge=[-1,0,0]),
-    sheatheAfter=5.6,comboReset=.84,chargeTime=.48,deflectWindow=.158,
+    hold={k:[round(a,5)for a in v]for k,v in HOLD.items()},grip=GRIP,
+    sheatheAfter=5.6,comboReset=.84,chargeTime=.42,deflectWindow=.158,recover=.3,hitStop=.05,
     trail=dict(color='#ff5425',coreColor='#ffe8a5'),
-    guard=dict(grip=[-.142,.137,.322],blade=[.165,.463,.871],edge=[.086,-.886,.455],twist=9,lean=6),
+    fire=dict(colors=['#ffec96','#ffa216','#ff4606','#a81203'],glow=1.2,height=.36,under=.22,scale=6.5,speed=2.1,lag=.12,drift=.1,stretch=[.1,1.5],rise=.7,
+        idle=.62,attack=1,charge=1,ignite=.22,extinguish=.35,opacity=.96,
+        arc=dict(life=.42,reach=.3,inner=.4,core=.08,scale=2.6,opacity=.96,expand=.6,rise=.5,heat=-.06,taper=.9),
+        light=dict(color='#ff8a3c',intensity=2.2,distance=5),
+        emissive=dict(materials=['Aço negro • hamon','Fio polido'],color='#ff7a35',strength=.75)),
+    guard=dict(grip=[-.085,.105,.3],blade=[.13,.4,.9],edge=[.06,-.9,.4],left='hilt',twist=-14,lean=8,
+        hips=[0,-.085,0],footL=[.045,.2],footR=[-.05,-.2]),
     carry=dict(grip=[-.292,.015,.094],blade=[-.271,-.532,-.802],edge=[.162,-.846,.509]),moves={})
-# x y z do punho, azimute e elevação da lâmina, giro do fio, altura da pelve,
-# giro dos quadris e do tórax, flexão, inclinação lateral, abertura da base.
-guard=(-14.2,13.7,32.2,10.7,27.6,0,98,1,9,6,0,0)
-right=(-34,29,26,-76,35,67,92,-11,-35,5,6,.55)
-left=(15,9,32,73,-24,184,89,18,42,22,-4,1)
-low=(-37,1,19,-90,-21,36,89,-20,-41,23,9,1)
-top=(-8,57,26,-5,88,48,93,-3,-10,-6,2,.62)
-cut=(-6,8,42,4,-25,85,86,9,18,31,1,1)
-cross=(-18,30,34,63,31,-78,91,9,19,13,2,.6)
-loadup=(-24,49,19,-65,70,79,86,-17,-34,1,11,.95)
-def take(name,dur,frames,hit=None,cancel=None,burst=None,trail=None,two=None,attach=None):
-    obj=dict(duration=dur,clip=dict(source=2,clip=name,speed=1,blendIn=.036,blendOut=.053))
-    if hit is not None:obj.update(hit=hit,cancel=cancel,lunge=dict(t=burst[0],speed=burst[1]))
-    if trail:obj['trail']=trail
-    if two:obj['twoHanded']=two
-    if attach:obj['attach']=attach
+# Carta: x y z do punho (cm), azimute e elevação da lâmina, giro do fio (None = na direção do corte), altura da
+# pelve, giro dos quadris e do tórax, flexão, inclinação lateral, salto (0-1) e giro do corpo inteiro (graus).
+# Azimute cresce para a esquerda dela. Giro do fio: 90 corta para a esquerda, -90 para a direita, 0 para baixo.
+def k(x,y,z,az,el,roll=None,h=88,turn=0,tw=0,lean=10,bank=0,jump=0,spin=0):
+    return (x,y,z,az,el,roll,h,turn,tw,lean,bank,jump,spin)
+guard=k(-8.5,10.5,30,8,24,0,89,-12,-18,8)
+def follow(name,t):return tuple(interp(cards[name],t))
+def edges(keys):
+    # O fio aponta para onde a lâmina anda.
+    out=[]
+    for i,c in enumerate(keys):
+        c=list(c)
+        if c[6] is None:
+            a,b=keys[max(0,i-1)],keys[min(len(keys)-1,i+1)]
+            c[6]=degrees(math.atan2(cos(radians(c[5]))*(b[4]-a[4]),-(b[5]-a[5])))
+        out.append(tuple(c))
+    return out
+def take(name,dur,frames,hit=None,cancel=None,trail=None,two=None,attach=None,step=None,feet=None,rate=1,**extra):
+    """step=(pé que anda, início, distância, duração); feet=(z direito, z esquerdo no início, z final do pé que anda)."""
+    r=lambda v:round(v*rate,4)
+    obj=dict(duration=r(dur),clip=dict(source=2,clip=name,speed=1,blendIn=.036,blendOut=.06))
+    if hit is not None:obj.update(hit=r(hit),cancel=r(cancel))
+    if step:obj['lunge']=dict(t=r(step[1]),distance=step[2],duration=r(step[3]))
+    if trail:obj['trail']=[r(v)for v in trail]
+    if two:obj['twoHanded']=[r(v)for v in two]
+    if attach:obj['attach']=r(attach)
+    if 'extend' in extra:extra['extend']=[r(v)for v in extra['extend']]
+    obj.update(extra)
     cfg['moves'][name]=obj
-    cards[name]=[(t,*v)for t,v in frames]
+    cards[name]=edges([(t,*v)for t,v in frames])
+    steps[name]=(step,feet or (-.2,.22,None));rates[name]=rate
     assert frames[0][0]==0 and frames[-1][0]==dur
-cards={}
-take('slash1',.46,[(0,guard),(.085,right),(.135,(-26,36,39,-43,36,72,91,-6,-11,12,3,.86)),(.178,(-7,23,48,6,7,86,88,6,18,21,0,1)),(.247,left),(.305,(14,6,31,85,-32,214,89,19,43,23,-6,1)),(.46,guard)],.174,.302,(.103,3.3),[.116,.275])
-take('slash2',.425,[(0,left),(.078,(12,24,31,96,4,175,90,22,48,14,-6,1)),(.153,(-6,27,47,9,1,149,88,2,17,19,0,1)),(.22,(-38,29,28,-77,10,106,89,-18,-29,16,7,1)),(.286,(-43,28,12,-117,14,92,91,-22,-46,11,10,1)),(.425,guard)],.159,.277,(.092,2.85),[.092,.256])
-take('slash3',.505,[(0,right),(.095,low),(.148,(-27,1,37,-55,-36,69,85,-9,-8,25,5,1)),(.196,(-8,20,49,-3,2,88,87,5,16,18,3,1)),(.266,(10,47,31,54,57,72,95,17,38,-2,-7,.88)),(.335,(5,53,25,62,77,38,96,13,34,-6,-6,.58)),(.505,guard)],.198,.326,(.12,3.65),[.119,.298])
-take('slash4',.39,[(0,(-3,44,29,37,64,43,94,15,28,0,-6,.7)),(.082,(9,37,28,78,39,108,91,21,42,6,-6,.95)),(.143,(-7,23,45,6,5,97,88,6,19,16,-1,1)),(.212,(-37,1,19,-90,-21,35,89,-20,-41,23,9,1)),(.267,(-39,3,12,-112,-26,39,89,-17,-37,22,8,1)),(.39,guard)],.146,.254,(.075,3.1),[.086,.243])
-take('slash5',.672,[(0,(-37,1,19,-90,-21,35,89,-20,-41,23,9,1)),(.109,(-31,35,26,-73,39,77,90,-13,-25,9,5,.88)),(.182,top),(.232,(-6,45,43,-3,56,47,91,1,6,11,0,.98)),(.279,(-5,26,50,0,1,72,86,9,18,24,0,1)),(.34,cut),(.416,(-6,2,36,4,-43,97,84,12,22,36,1,1)),(.53,(-10,5,36,8,-28,54,88,9,18,24,0,.95)),(.672,guard)],.278,.526,(.204,4.1),[.217,.376],[.1,.58])
-take('charge',.55,[(0,guard),(.147,(-16,19,36,1,46,11,90,0,5,15,0,.46)),(.345,(-24,41,29,-45,62,49,88,-10,-24,6,7,.97)),(.474,(-25,51,19,-71,72,75,87,-18,-36,0,12,1)),(.55,loadup)],two=[.03,.55])
-take('charged',.83,[(0,loadup),(.103,(-24,54,21,-67,76,79,89,-13,-28,-4,10,1)),(.17,(-18,44,44,-39,46,66,89,-4,-1,13,4,1)),(.222,(-5,20,52,4,0,84,84,10,22,27,0,1)),(.31,(14,0,32,74,-40,175,81,20,46,37,-3,1)),(.424,(12,-3,29,82,-47,200,82,20,47,38,-5,1)),(.6,(7,4,32,46,-18,256,89,14,34,23,-3,.91)),(.83,guard)],.22,.61,(.143,5.15),[.142,.373],[0,.351])
-take('air',.55,[(0,guard),(.094,(-20,55,19,-50,80,57,102,-14,-27,-8,4,.4)),(.171,(-10,38,44,-17,31,68,102,0,8,18,2,.8)),(.213,(-6,12,46,8,-18,92,100,14,23,31,0,1)),(.292,(4,-2,28,33,-64,126,97,21,38,41,-7,1)),(.385,(2,0,28,42,-59,103,96,18,32,35,-5,1)),(.55,guard)],.201,.398,(.133,2.2),[.136,.322],[.024,.372])
-take('dashcut',.465,[(0,(-37,1,19,-90,-21,35,89,-20,-41,23,9,1)),(.066,(-39,3,10,-121,-14,59,83,-19,-40,36,13,1)),(.109,(-35,8,39,-62,-12,77,82,-8,-6,35,7,1)),(.152,(-7,16,52,2,0,103,83,9,21,30,1,1)),(.222,(14,29,35,84,14,195,88,23,48,19,-7,1)),(.29,(14,34,28,103,16,219,90,25,52,13,-9,1)),(.465,guard)],.15,.303,(.045,4.55),[.068,.25])
-take('block',.225,[(0,guard),(.074,(-22,23,34,51,36,-48,93,6,15,11,0,.48)),(.143,(-19,34,33,69,26,-91,90,10,21,15,4,.62)),(.225,cross)],two=[0,.225])
-take('deflect',.337,[(0,cross),(.056,(-19,24,29,58,26,-74,86,13,23,20,5,.74)),(.113,(-23,41,37,75,23,-103,91,1,1,9,6,.86)),(.182,(-32,48,25,39,64,-58,94,-10,-18,1,8,.93)),(.246,(-29,43,24,-9,75,-25,94,-8,-14,1,6,.84)),(.337,cross)],trail=[.057,.194],two=[0,.337])
-# A mão chega primeiro. A janela inteira de troca de suporte fica no patamar.
-seat=(14,17,12,160,-31,-138,94,-15,35,12,1,.44)
-out=(-25,41,51,140,-26,-135,88,-23,33,39,10,1)
-pivot=(-17,36,53,90,-15,-121,89,-12,27,28,6,1)
-salute=(-14,28,44,43,8,-88,92,1,21,17,3,.72)
-rest=(-27,-4,8,153,-32,-145,99,-12,0,3,0,0)
-take('draw',.91,[(0,rest),(.22,seat),(.33,seat),(.565,out),(.65,pivot),(.751,salute),(.91,guard)],attach=.275)
-take('iai',.675,[(0,rest),(.16,seat),(.258,seat),(.343,out),(.376,pivot),(.418,(-21,27,48,4,7,-174,86,1,8,29,9,1)),(.492,(-41,31,18,-95,13,-239,88,-19,-38,16,12,1)),(.54,(-41,33,13,-109,18,-253,91,-18,-39,12,11,1)),(.675,guard)],.418,.526,(.31,4.25),[.345,.511],attach=.217)
-take('sheathe',1.56,[(0,guard),(.19,(-25,10,33,-32,7,21,96,1,2,6,1,.14)),(.37,(-22,18,39,2,9,-21,95,2,12,11,3,.31)),(.55,salute),(.696,pivot),(.824,out),(.896,out),(1.203,seat),(1.338,seat),(1.56,rest)],attach=1.27)
-slides={'draw':(.22,.33,.565,.65),'iai':(.16,.258,.343,.376),'sheathe':(.696,.896,1.203,1.338)}
+def feet_at(name,t):
+    step,(zr,zl,end)=steps[name]
+    if not step or end is None:return zr,zl,0,0
+    side,t0,dist,dur=step
+    u=max(0,min(1,(t-t0)/dur));moved=dist*(1-(1-u)**2)
+    w=smooth((t-t0+.03)/(dur*.85+.03));up=.075*sin(pi*w)
+    # O pé de apoio fica cravado até a perna esticar; daí é colhido e pousa atrás dela, sem patinar.
+    def trail(z):
+        total=max(0,dist-(z+.44));over=max(0,moved-(z+.44))
+        return max(z-moved,-.44),.07*sin(pi*min(1,over/total)) if total>.02 else 0
+    if side=='R':
+        z,lift=trail(zl);return zr+(end-zr)*w,z,up,lift
+    z,lift=trail(zr);return z,zl+(end-zl)*w,lift,up
+cards={};steps={};rates={}
 def smooth(t):
     u=max(0,min(1,t));return u*u*(3-2*u)
 def interp(keys,t):
     a=np.array(keys,float)
-    a[:,6]=np.unwrap(a[:,6],period=360)
-    k=max(0,min(len(a)-2,int(np.searchsorted(a[:,0],t))-1))
-    b,c=a[k:k+2];u=(t-b[0])/(c[0]-b[0])
+    i=max(0,min(len(a)-2,int(np.searchsorted(a[:,0],t))-1))
+    b,c=a[i:i+2];u=(t-b[0])/(c[0]-b[0])
     def tangent(i):
         if i<=0 or i>=len(a)-1:return np.zeros(len(b))
         p=a[i]-a[i-1];r=a[i+1]-a[i]
-        return np.where(p*r>0,(p+r)/(p[0]+r[0]),0.)
-    return ((1-smooth(u))*b+smooth(u)*c+(c[0]-b[0])*u*(1-u)*((1-u)*tangent(k)-u*tangent(k+1)))[1:]
+        # Passa pelas chaves do meio sem parar; só zera onde o movimento inverte.
+        return np.where(p*r>0,2*p*r/np.where(p*r>0,p+r,1)/((p[0]+r[0])/2),0.)
+    d=c[0]-b[0];u2=u*u;u3=u2*u
+    return ((2*u3-3*u2+1)*b+(u3-2*u2+u)*d*tangent(i)+(3*u2-2*u3)*c+(u3-u2)*d*tangent(i+1))[1:]
+AMBAS=[-1,9]
+# 1. Kesa: do ombro direito para a esquerda baixa, num salto rasante com o pé direito.
+take('slash1',.68,[(0,guard),(.07,k(-21,47,9,-152,58,None,86,-28,-44,-2,-5)),(.12,k(-17,45,29,-50,64,None,81,-14,-22,10,-2)),
+    (.165,k(-3,27,51,6,14,None,76,8,10,24,2)),(.205,k(9,9,46,42,-18,None,72,22,32,31,5)),(.27,k(16,1,36,76,-28,60,70,32,48,31,7)),
+    (.36,k(16,0,35,81,-28,55,70,33,50,30,7)),(.68,k(13,3,35,70,-22,50,75,24,38,24,5))],
+    .165,.31,[.08,.27],two=AMBAS,step=('R',.045,1.2,.21),feet=(-.2,.24,.44),knock=8,hitStop=.045,shake=.16,fire=.95)
+# 2. Gyaku: sobe da esquerda e atravessa na horizontal, passo do esquerdo.
+take('slash2',.66,[(0,follow('slash1',.31)),(.065,k(15,9,28,114,-16,None,73,36,60,25,7)),(.115,k(10,18,42,70,-2,None,75,20,32,20,4)),
+    (.155,k(-3,25,52,0,8,None,76,0,0,18,0)),(.195,k(-17,28,45,-60,12,None,77,-20,-34,18,-4)),(.255,k(-24,28,32,-106,12,-95,76,-34,-58,16,-7)),
+    (.35,k(-24,27,31,-112,10,-92,76,-36,-60,16,-7)),(.66,k(-21,23,33,-98,6,-84,80,-28,-46,13,-5))],
+    .155,.3,[.075,.255],two=AMBAS,step=('L',.045,1.2,.21),feet=(.44,-.44,.44),knock=8,hitStop=.045,shake=.16,fire=1)
+# 3. Corte ascendente: agacha à direita e explode para cima, o corpo inteiro sobe.
+take('slash3',.74,[(0,follow('slash2',.3)),(.08,k(-21,5,16,-126,-34,None,68,-38,-62,30,-9)),(.13,k(-15,3,37,-66,-30,None,71,-20,-32,26,-4)),
+    (.175,k(-2,21,52,0,2,None,83,4,6,12,0)),(.215,k(8,44,45,42,46,None,94,20,30,-3,4)),(.275,k(13,57,29,82,64,120,99,30,48,-10,8)),
+    (.36,k(13,57,27,92,62,118,98,32,50,-10,8)),(.74,k(10,50,28,78,56,108,94,24,38,-4,6))],
+    .175,.32,[.09,.285],two=AMBAS,step=('R',.05,1.25,.22),feet=(-.44,.44,.44),knock=8,hitStop=.05,shake=.2,fire=1.1)
+# 4. Volta inteira avançando, lâmina estendida: um anel de fogo.
+take('slash4',.9,[(0,follow('slash3',.32)),(.085,k(15,33,27,108,16,-60,84,32,54,10,5,0,-32)),(.155,k(12,25,37,78,2,-90,77,22,34,16,3,.2,-122)),
+    (.23,k(8,23,43,52,0,-90,76,12,18,18,0,.25,-248)),(.285,k(-2,23,53,4,0,-90,74,0,2,22,0,.05,-334)),(.33,k(-16,24,45,-62,-3,-90,73,-20,-32,22,-4,0,-360)),
+    (.4,k(-23,21,31,-108,-8,-84,72,-34,-56,20,-7,0,-360)),(.5,k(-24,20,30,-114,-10,-80,72,-36,-58,20,-7,0,-360)),(.9,k(-20,18,33,-96,-8,-72,78,-26,-42,15,-5,0,-360))],
+    .285,.44,[.09,.41],two=AMBAS,step=('L',.09,1.7,.26),feet=(.44,-.44,.44),knock=11,hitStop=.06,shake=.3,fire=1.25)
+# 5. Salto longo e corte vertical até o chão.
+take('slash5',1.08,[(0,follow('slash4',.44)),(.09,k(-17,38,22,-80,76,-20,78,-18,-30,12,-3,.1,-360)),(.19,k(-4,62,12,-6,134,0,112,-4,-6,-16,0,1,-360)),
+    (.27,k(-4,61,26,-2,106,0,114,0,0,-4,0,1,-360)),(.325,k(-3,29,53,0,18,0,86,4,6,28,0,.2,-360)),(.37,k(-3,4,48,0,-22,0,69,5,8,38,0,0,-360)),
+    (.47,k(-3,1,46,1,-26,0,66,5,8,40,0,0,-360)),(.76,k(-3,3,45,2,-22,0,68,4,6,36,0,0,-360)),(1.08,k(-6,9,38,5,2,0,80,-4,-6,20,0,0,-360))],
+    .34,.6,[.2,.39],two=AMBAS,step=('R',.09,2.3,.28),feet=(-.44,.44,.44),knock=14,hitStop=.085,shake=.65,fire=1.55,burst='fireSlam',burstAt=1.4)
+waki=k(-24,9,4,-140,-14,60,71,-42,-72,22,-6)
+take('charge',.42,[(0,guard),(.14,k(-22,28,20,-50,48,30,82,-26,-42,8,-4)),(.3,k(-25,13,6,-132,-6,60,73,-40,-68,20,-6)),(.42,waki)],
+    two=AMBAS,feet=(-.42,.4,None))
+# Carregado: passo longo e giro para a esquerda, duas mãos, explosão na frente.
+take('charged',1.14,[(0,waki),(.07,k(-26,17,8,-134,-2,80,71,-44,-76,20,-6)),(.14,k(-25,24,24,-92,0,90,74,-28,-52,16,-4,.15,60)),
+    (.21,k(-22,27,33,-72,2,90,77,-18,-36,14,-2,.35,200)),(.27,k(-17,27,42,-44,0,90,77,-8,-18,16,0,.15,318)),(.31,k(-4,24,53,2,-2,90,74,6,8,24,2,0,360)),
+    (.35,k(12,21,46,62,-4,90,72,26,42,24,5,0,360)),(.43,k(20,18,33,110,-6,88,70,38,62,24,8,0,360)),(.54,k(21,17,32,117,-6,84,70,40,64,23,8,0,360)),
+    (.8,k(20,17,33,112,-6,78,73,36,58,20,7,0,360)),(1.14,k(8,14,33,48,12,40,84,12,20,13,3,0,360))],
+    .31,.66,[.08,.46],two=AMBAS,step=('R',.04,2.8,.3),feet=(-.42,.4,.44),knock=17,hitStop=.1,shake=.8,fire=1.9,burst='fireNova',burstAt=1.6)
+take('air',.72,[(0,guard),(.1,k(-8,62,10,-6,128,0,102,-6,-10,-16,0,1)),(.16,k(-6,58,29,-2,96,0,102,-2,-4,-4,0,1)),
+    (.215,k(-5,26,52,0,10,0,98,2,4,26,0,1)),(.27,k(-3,5,46,2,-34,0,94,5,9,38,0,.9)),(.4,k(-3,2,43,3,-42,0,92,5,9,40,0,.7)),(.72,k(-5,6,36,5,-14,0,90,0,0,24,0,.2))],
+    .215,.46,[.13,.3],two=AMBAS,knock=8,hitStop=.06,shake=.3,fire=1.3,burst='fireHit',burstAt=1.3)
+take('dashcut',.72,[(0,k(-23,11,14,-122,-10,70,74,-36,-60,30,-6)),(.06,k(-23,16,24,-92,-4,90,71,-30,-50,34,-4)),(.1,k(-17,21,41,-52,0,90,72,-12,-22,32,0)),
+    (.135,k(-3,23,53,2,2,90,73,8,12,30,2)),(.17,k(12,23,46,62,4,90,73,28,44,27,6)),(.24,k(20,22,33,108,6,90,72,40,64,24,9)),(.34,k(21,22,32,116,6,86,73,42,66,22,9)),
+    (.72,k(17,18,34,94,4,74,80,32,50,16,6))],
+    .135,.3,[.045,.26],two=AMBAS,step=('R',.0,2.3,.22),feet=(-.42,.36,.44),knock=10,hitStop=.055,shake=.28,fire=1.3)
+cross=k(-17,32,33,66,30,-70,82,4,10,12,2)
+take('block',.2,[(0,guard),(.08,k(-20,28,32,52,34,-40,83,2,4,10,2)),(.2,cross)],two=AMBAS,feet=(-.26,.28,None))
+take('deflect',.36,[(0,cross),(.05,k(-18,26,28,60,24,-70,80,10,20,18,4)),(.11,k(-20,42,42,66,28,-95,86,-4,-8,6,0)),(.19,k(-30,48,28,30,60,-60,88,-14,-26,0,-3)),
+    (.26,k(-28,44,26,10,66,-40,86,-10,-20,2,-2)),(.36,k(-17,34,32,56,36,-66,83,2,6,10,2))],trail=[.05,.2],two=AMBAS,feet=(-.26,.28,None),fire=.8)
+# A mão chega primeiro. A janela inteira de troca de suporte fica no patamar.
+seat=k(14,17,12,160,-31,-138,94,-15,35,12,1)
+out=k(-25,41,51,140,-26,-135,86,-23,33,36,10)
+pivot=k(-17,36,53,90,-15,-110,87,-12,27,26,6)
+salute=k(-14,28,44,43,8,-60,90,1,21,17,3)
+rest=k(-27,-4,8,153,-32,-145,96,-12,0,3)
+def facing(x,y,z,blade,palm,**kw):
+    """Carta a partir da direção da lâmina e da normal da palma (o plano em que a espada gira sobre a mão)."""
+    n=V(palm).normalized();b=V(blade);b=(b-n*b.dot(n)).normalized();e=n.cross(b)
+    az=degrees(math.atan2(b.x,b.z));el=degrees(math.asin(b.y))
+    roll=min(range(-270,90),key=lambda a:((Y(az)@X(-el)@Z(90+a))@V((-1,0,0))-e).length)
+    return k(x,y,z,az,el,roll,**kw)
+PALMA=dict(blade=(.72,.7,0),palm=(.22,.2,.95))
+gira=facing(-33,22,36,**PALMA,h=91,turn=-2,tw=-8,lean=3,bank=-2)
+gira2=facing(-35,24,38,**PALMA,h=91,turn=-4,tw=-12,lean=3,bank=-2)
+sacode=k(-39,5,30,-34,-30,-25,h=85,turn=-10,tw=-20,lean=14,bank=-4)
+take('draw',.91,[(0,rest),(.22,seat),(.33,seat),(.565,out),(.65,pivot),(.751,salute),(.91,guard)],attach=.275,extend=[.565,.67],feet=(-.14,.12,None))
+take('iai',.96,[(0,rest),(.16,seat),(.258,seat),(.343,out),(.376,k(0,33,50,78,-6,-100,84,-4,20,24,4)),(.41,k(-12,30,52,6,2,-90,82,0,2,20,2)),(.45,k(-36,32,40,-66,8,-90,76,-22,-42,20,-4)),
+    (.53,k(-46,33,21,-98,10,-88,74,-34,-60,20,-7)),(.63,k(-47,33,18,-104,10,-84,74,-36,-63,20,-8)),(.96,k(-42,28,20,-92,6,-74,79,-30,-50,15,-6))],
+    .41,.62,[.35,.54],attach=.217,extend=[.343,.385],step=('R',.27,2.0,.24),feet=(-.14,.16,.44),rate=.72,knock=10,hitStop=.07,shake=.35,fire=1.3,burst='fireHit',burstAt=1.4)
+# Guardar: duas voltas da espada sobre a palma, um golpe seco que sacode a brasa, e só então a bainha.
+take('sheathe',2.85,[(0,guard),(.3,gira),(1.0,gira2),(1.17,sacode),(1.34,sacode),(1.52,salute),(1.66,pivot),(1.8,out),(1.9,out),(2.4,seat),(2.56,seat),(2.85,rest)],
+    attach=2.48,extend=[1.8,1.66],trail=[.3,1.0],fire=.55,twirl=dict(t=[.3,1.0],turns=2,lift=.025),feet=(-.16,.14,None))
+cfg['moves']['sheathe']['clip']['blendIn']=.16  # sem pressa: a mão esquerda larga o cabo e desce para a bainha
+slides={'draw':(.22,.33,.565,.65),'iai':(.16,.258,.343,.376),'sheathe':(1.66,1.9,2.4,2.56)}
 def handq(blade,edge):
     return frame(-edge,-blade.cross(edge))
 def on_axis(u,biki=0):
     sh=cfg['sheath'];P=cfg['points']
     di=V(sh['direction']).normalized()
     basis=frame(di,-V(sh['up']))
-    travel=(P['tip']-P['mouth'])*u
+    travel=(P['tipSheathed']-P['mouth'])*u
     # Deslizar sobre o arco do dorso, incluindo a distância guarda-punho.
     r=5.925;theta=travel/r
     gap=P['mouth']-P['grip']
@@ -83,7 +169,7 @@ def rail(take,t,hip):
     a,b,c,d=slides[take]
     u=smooth((t-b)/(c-b))
     if take=='sheathe':
-        u=1-u;weight=smooth((t-a)/(.824-a))*smooth((1.56-t)/(1.56-d))
+        u=1-u;weight=smooth((t-a)/(1.8-a))*smooth((2.85-t)/(2.85-d))
     else:weight=smooth(t/a)*smooth((d-t)/(d-c))
     # A ponta ultrapassa a boca antes da rotação de saída.
     over=smooth((u-.75)/.25)*.023
@@ -110,13 +196,62 @@ def walking():
         seatkey(0,0),seatkey(.107,.53),seatkey(.219,1),seatkey(.33,1),
         slide(.394,.16),slide(.46,.57),slide(.516,.89),slide(.565,1),
         pivotkey(.673),upkey(.752),sidekey(.843),dict(t=.91,**cfg['carry'])]
+    def twirlkey(t,c):
+        return move(t,[v*.01 for v in c[:3]],c[3],c[4],c[5],twist=-8,lean=3)
     cfg['moves']['sheathe']['keys']=[
-        dict(t=0,**cfg['carry']),sidekey(.245),upkey(.527),pivotkey(.691),
-        slide(.824,1),slide(.896,1),slide(.982,.83),slide(1.094,.29),
-        slide(1.165,.055),seatkey(1.203,1),seatkey(1.338,1),seatkey(1.445,.54),seatkey(1.56,0)]
+        dict(t=0,**cfg['carry']),twirlkey(.3,gira),twirlkey(1.0,gira2),sidekey(1.2),upkey(1.45),pivotkey(1.64),
+        slide(1.8,1),slide(1.9,1),slide(2.06,.83),slide(2.24,.29),
+        slide(2.34,.055),seatkey(2.4,1),seatkey(2.56,1),seatkey(2.7,.54),seatkey(2.85,0)]
 walking()
-def pose(name,t):
-    x,y,z,az,el,roll,h,turn,tw,lean,bank,stance=interp(cards[name],t)
+# Espada na mão: o referencial da lâmina (fio -X, ponta +Z) girado pela diagonal da palma.
+hold_inv=frame(-V(HOLD['edge']),V(HOLD['blade']).cross(-V(HOLD['edge']))).inverted()
+rolls={}
+def swivel(q):
+    """Torção da mão em volta do antebraço, em graus."""
+    r=q['rightHand'];return (degrees(2*math.atan2(r.x,r.w))+180)%360-180
+def solve(name):
+    """Escolhe o giro do fio ao longo do clipe: fio na direção do corte, punho e antebraço dentro do possível."""
+    t0=.376 if name=='iai' else 0
+    ts=np.arange(t0,cards[name][-1][0]+.005,.01);grid=np.arange(-240,241,8)
+    m=cfg['moves'][name];win=m.get('trail')
+    cost=np.zeros((len(ts),len(grid)))
+    for i,t in enumerate(ts):
+        a=interp(cards[name],max(0,t-.008));b=interp(cards[name],t+.008);c=interp(cards[name],t)
+        real=t*rates[name];cutting=win and win[0]<=real<=win[1]
+        speed=math.hypot(cos(radians(c[4]))*(b[3]-a[3]),b[4]-a[4])
+        want=degrees(math.atan2(cos(radians(c[4]))*(b[3]-a[3]),-(b[4]-a[4]))) if cutting and speed>6 else None
+        for n in range(45):
+            q,root=pose(name,float(t),float(grid[n]));p,w=fk(q,root)
+            bend=degrees((p['rightHand']-p['rightLowerArm']).angle(w['rightHand']@V((-1,0,0))))
+            e=max(0,bend-45)**2/60+max(0,abs(swivel(q)*2)-75)**2/160
+            if m.get('twoHanded'):
+                other=degrees((p['leftHand']-p['leftLowerArm']).angle(w['leftHand']@V((1,0,0))))
+                e+=max(0,other-50)**2/110
+            if want is not None:e+=(((grid[n]-want+180)%360-180)/22)**2*min(1,speed/14)
+            cost[i,n]=e
+            if n+45<len(grid):cost[i,n+45]=e
+    total=cost[0].copy()
+    first=None
+    if name in start_from:
+        prev,at=start_from[name];first=float(np.interp(at,*rolls[prev])) if prev else 0.
+    if name=='iai':first=-100.
+    if first is not None:total+=np.abs((grid-first))*40
+    back=[]
+    step=((grid[:,None]-grid[None,:])/11.)**2
+    for i in range(1,len(ts)):
+        all=total[None,:]+step;k=all.argmin(1);back.append(k);total=all[np.arange(len(grid)),k]+cost[i]
+    k=int(total.argmin());path=[k]
+    for b in reversed(back):path.append(int(b[path[-1]]))
+    v=np.array([grid[k] for k in reversed(path)],float)
+    if first is not None:v[0]=first
+    for _ in range(3):v[1:-1]=(v[:-2]+2*v[1:-1]+v[2:])/4
+    rolls[name]=(ts,v)
+start_from=dict(slash1=(None,0),slash2=('slash1',.3),slash3=('slash2',.29),slash4=('slash3',.31),slash5=('slash4',.43),
+    charge=(None,0),charged=('charge',.42),air=(None,0),block=(None,0),deflect=('block',.2))
+def pose(name,t,force=None):
+    x,y,z,az,el,roll,h,turn,tw,lean,bank,jump,spin=interp(cards[name],t)
+    if force is not None:roll=force
+    elif name in rolls and t>=rolls[name][0][0]:roll=float(np.interp(t,*rolls[name]))
     root=off['hips'].copy();root.y=h*.01
     hip=Y(turn)
     q={'hips':hip}
@@ -129,31 +264,33 @@ def pose(name,t):
     reach=8*smooth((lean-15)/19) if name in slides else 0
     q['rightShoulder']=Y(8+reach+.21*tw+.62*bank)@Z(-max(-4,(y-20)*.29))
     q['leftShoulder']=Y(-6+.12*tw)@Z(3)
-    for sign,side in [(1,'left'),(-1,'right')]:
-        # O calcanhar de trás ancora a base até o pé da frente voltar.
-        step=smooth((stance-.08)/.82) if sign<0 else 0
-        target=V((sign*(.118+.089*step),.144,-.024-sign*(.09+.129*step)))
-        target.y+=.044*sin(pi*step)**2
-        foot=Y(sign*(24 if sign>0 else 9+3*step))
-        if name=='air':
-            u=t/.55;f=sin(pi*u)
-            target=V((sign*.153,.175+f*(.49 if sign>0 else .29),-.03+f*(.236 if sign>0 else -.441)))
-            foot=foot@X(15+f*(6 if sign>0 else 39))
-        ik(q,root,side,leg,target,V((sign*(.27+.33*step),0,1)),foot)
+    zr,zl,ur,ul=feet_at(name,t)
+    for sign,side,z0,up in [(1,'left',zl,ul),(-1,'right',zr,ur)]:
+        # O pé da frente aponta para o alvo; o de trás abre e levanta o calcanhar quando a base estica.
+        back=smooth((-z0+.05)/.35);heel=smooth((-z0-.22)/.2)
+        target=V((sign*(.125+.03*back),.144+up+.045*heel,z0))
+        foot=Y(sign*(8+30*back))@X(26*heel)
+        if jump>0:
+            tuck=V((sign*.125,h*.01-(.58 if sign>0 else .7),.2 if sign>0 else -.26))
+            target=target.lerp(tuck,smooth(jump));foot=foot.slerp(Y(sign*8)@X(24 if sign>0 else 48),smooth(jump))
+        ik(q,root,side,leg,target,V((sign*(.3+.35*back),0,1)),foot)
     grip=V((x,y,z))*.01
-    if name=='air':
-        grip.z+=.105*smooth((t-.19)/.115)*smooth((.538-t)/.093)
-    hand=Y(az)@X(-el)@Z(90+roll)
+    blade=Y(az)@X(-el)@Z(90+roll)
+    hand=blade@hold_inv
     guide=0
     if name in slides:
         guide,g,rot=rail(name,t,hip)
-        grip=grip.lerp(g,guide);hand=hand.slerp(rot,guide)
-        if name=='sheathe' and t>1.338 or name!='sheathe' and t<slides[name][0]:
+        grip=grip.lerp(g,guide);hand=hand.slerp(rot@hold_inv,guide)
+        if name=='sheathe' and t>slides[name][3] or name!='sheathe' and t<slides[name][0]:
             grip.z+=.155*sin(pi*guide)
             hand=Z(66).slerp(rot,guide)
         elif 0<guide<1:
             grip.z+=.025*sin(pi*guide)**2
     wrist=root+grip-hand@V(cfg['hold']['offset'])
+    # O braço nunca trava esticado.
+    if not guide:
+        o=fk(q,root)[0]['rightUpperArm'];far=off['rightLowerArm'].length+off['rightHand'].length
+        d=wrist-o;wrist=o+d*min(1,(.8*far+.17*far*math.tanh(max(0,d.length-.8*far)/(.17*far)))/max(1e-6,d.length)) if d.length>.8*far else wrist
     pole=V((-.82,-1,-.51))
     f=hand@V((-1,0,0))
     axis=(wrist-fk(q,root)[0]['rightUpperArm']).normalized()
@@ -166,12 +303,15 @@ def pose(name,t):
         aim=(p['rightHand']-p['rightLowerArm']).normalized()
         swing=f.rotation_difference(aim)
         q['rightHand']=q['rightHand']@hand.inverted()@X(0).slerp(swing,.75*sin(pi*guide)**2)@hand
+    elif not guide:
+        # Metade da torção do punho vai para o antebraço.
+        half=X(swivel(q)*.5);q['rightLowerArm']=q['rightLowerArm']@half;q['rightHand']=half.inverted()@q['rightHand']
     if guide>.999:errors.append((err,t))
     # A mão livre estabiliza a bainha ou acompanha o cabo no golpe a duas mãos.
-    left=V((.33+.065*stance,.058+.0011*abs(tw),.14-.002*tw))
+    left=V((.36+.0012*max(0,-tw),.1+.0032*abs(tw),.13+.0034*min(0,tw)-.0022*max(0,tw)))
     lq=Z(-64)@Y(-19)@X(-16)
     if name in slides:
-        reach=guide if name=='sheathe' else max(guide,smooth(t/.14)*smooth((cfg['moves'][name]['duration']-t)/.22))
+        reach=max(guide,smooth((t-.12)/.4)*smooth((2.6-t)/.2)) if name=='sheathe' else max(guide,smooth(t/.14)*smooth((cfg['moves'][name]['duration']-t)/.22))
         axis=V(cfg['sheath']['direction']).normalized()
         anchor=V(cfg['sheath']['position'])+axis*(cfg['points']['sayaHold']-cfg['points']['mouth'])
         f=V((-.29,-1,.17))
@@ -183,43 +323,29 @@ def pose(name,t):
     two=cfg['moves'][name].get('twoHanded')
     if two:
         u=smooth((t-two[0]+.07)/.118)*smooth((two[1]-t+.07)/.118)
-        target=grip-hand@V((0,0,cfg['points']['grip']-cfg['points']['leftGrip']))
+        axis=hand@V(HOLD['blade'])
+        target=grip-axis*(cfg['points']['grip']-cfg['points']['leftGrip'])
         shoulder=fk(q,root)[0]['leftUpperArm']-root
-        axis=hand@V((0,0,1));f=target-shoulder+V((0,-.24,0))
-        orient=frame(f-axis*axis.dot(f),axis.cross(f))
-        left=left.lerp(target-orient@V((.06,-.022,0)),u)
-        left.z+=.14*sin(pi*u)
-        if name=='air':left.y+=.154*sin(pi*u)
+        orient,offset=punho.hand_frame(GRIP,'left',shoulder,target,axis)
+        left=left.lerp(target-offset,u)
+        left.z+=.1*sin(pi*u)
         lq=lq.slerp(orient,u)
     ik(q,root,'left',arm,root+left,V((.85,-1,-.95)),lq)
+    q['hips']=Y(spin)@q['hips']
     return q,root
 def bake(name,t):
-    q,r=pose(name,t)
-    if name not in ('draw','iai') or t>.42:return encode(q,r)
-    # Na entrada a camada do movimento ainda divide o peso com a locomoção.
-    # Corrigir a pequena tendência à pose T nos dois espaços do retarget:
-    # rotação global no avatar e canais locais do mixer de origem.
-    a=slides[name][0]
-    fade=smooth((t-.06)/(a-.06))*smooth((.42-t)/.08)
-    residue=fade*math.exp(-2.2*(t+.012)/hero['animations']['crossfade'])
-    def extend(q):
-        if q.w<0:q=-q
-        return q@X(0).slerp(q,residue)
-    _,world=fk(q,r)
-    world={h:extend(v) for h,v in world.items()}
-    local={h:world[parent[h]].inverted()@v if h in parent else v for h,v in world.items()}
-    result,p=encode(local,r)
-    return {h:extend(v)for h,v in result.items()},p
+    return encode(*pose(name,t))
 def export():
     j=dict(asset=dict(version='2.0',generator='Mirante / Espada · Blender 5.3'),scene=0,scenes=[dict(nodes=[0])],nodes=nodes,accessors=[],bufferViews=[],animations=[])
     d=bytearray()
     for name,m in cfg['moves'].items():
         errors.clear()
-        hz=240 if name=='iai' else 120 if name in slides else 90
-        times=np.unique(np.round(np.r_[np.linspace(0,m['duration'],1+round(hz*m['duration'])),[k[0] for k in cards[name]]],6).astype('f'))
+        end=cards[name][-1][0];hz=240 if name=='iai' else 120
+        times=np.unique(np.round(np.r_[np.linspace(0,end,1+round(hz*end)),[k[0] for k in cards[name]]],6).astype('f'))
         poses=[bake(name,float(t)) for t in times]
         anim=dict(name=name,samplers=[],channels=[]);j['animations'].append(anim)
-        time=acc(j,d,times,'SCALAR');limits(j['accessors'][time],times[:,None])
+        real=(times*rates[name]).astype('f')
+        time=acc(j,d,real,'SCALAR');limits(j['accessors'][time],real[:,None])
         def channel(i,attr,v,tp):
             anim['channels'].append(dict(sampler=len(anim['samplers']),target=dict(node=i,path=attr)))
             anim['samplers'].append(dict(input=time,output=acc(j,d,v,tp),interpolation='LINEAR'))
@@ -236,4 +362,6 @@ def export():
     save(OUT/'anims/espada.glb',j,d)
     (OUT.parent/'character/weapon.json').write_text(json.dumps(cfg,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 errors=[]
+for name in cards:
+    if name not in('draw','sheathe'):solve(name)
 if __name__=='__main__':export()

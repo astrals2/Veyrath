@@ -1,5 +1,14 @@
 {
   "presets": {
+    "miolo": {"lifetime": [0.12,0.28], "direction": [0,1,0], "gravity": 3.2, "drag": 3.3, "sizeEnd": 0.25, "blending": "normal", "texture": "flame", "stretch": 0.12, "rotationSpeed": [0,0], "count": 10, "maxParticles": 60, "speed": [1,4], "spread": 60, "emitRadius": 0.16, "size": [0.06,0.16], "colorStart": "#ffd870", "colorEnd": "#ff6a10", "opacity": [1,0]},
+    "chuvaDeBrasa": {"count": 26, "maxParticles": 104, "lifetime": [0.3,0.9], "speed": [3,9], "direction": [0,1,0], "spread": 80, "emitRadius": 0.2, "gravity": -5, "drag": 2.2, "size": [0.018,0.05], "sizeEnd": 0.15, "colorStart": "#fff0b0", "colorEnd": "#ff4310", "opacity": [1,0], "blending": "additive", "texture": "spark", "stretch": 0.8, "rotationSpeed": [0,0], "wind": 0.3},
+    "brasaDaLamina": {"blending": "additive", "rate": 16, "count": 1, "maxParticles": 30, "lifetime": [0.35,0.8], "speed": [0.3,1.1], "direction": [0,1,0], "spread": 40, "emitRadius": 0.02, "gravity": 1.2, "drag": 1.1, "size": [0.012,0.028], "sizeEnd": 0.2, "colorStart": "#ffe9a0", "colorEnd": "#ff4a12", "opacity": [1,0], "texture": "spark", "stretch": 0.5, "rotationSpeed": [0,0], "wind": 0.5},
+    "linguasDoCorte": {"rate": 110, "count": 1, "maxParticles": 70, "lifetime": [0.18,0.44], "speed": [0.3,1.5], "direction": [0,1,0], "spread": 50, "emitRadius": 0.06, "gravity": 2.6, "drag": 2.2, "size": [0.08,0.24], "sizeEnd": 0.2, "colorStart": "#ff7a14", "colorEnd": "#b01c04", "opacity": [0.85,0], "blending": "normal", "texture": "flame", "stretch": 0.12, "rotationSpeed": [0,0], "wind": 0.3},
+    "rastroDeBrasa": {"blending": "additive", "rate": 170, "count": 1, "maxParticles": 110, "lifetime": [0.22,0.6], "speed": [0.8,3.4], "direction": [0,1,0], "spread": 95, "emitRadius": 0.05, "gravity": -0.8, "drag": 2.4, "size": [0.016,0.042], "sizeEnd": 0.15, "colorStart": "#fff0b0", "colorEnd": "#ff4310", "opacity": [1,0], "texture": "spark", "stretch": 0.85, "rotationSpeed": [0,0], "wind": 0.3},
+    "acende": {"blending": "additive", "count": 22, "maxParticles": 44, "lifetime": [0.2,0.5], "speed": [1,3.6], "direction": [0,1,0], "spread": 75, "emitRadius": 0.16, "gravity": 1.5, "drag": 2.6, "size": [0.02,0.05], "sizeEnd": 0.15, "colorStart": "#fff3bd", "colorEnd": "#ff5518", "opacity": [1,0], "texture": "spark", "stretch": 0.9, "rotationSpeed": [0,0]},
+    "mordidaDeFogo": {"lifetime": [0.16,0.42], "direction": [0,1,0], "gravity": 3.2, "drag": 3.3, "sizeEnd": 0.25, "blending": "normal", "texture": "flame", "stretch": 0.12, "rotationSpeed": [0,0], "count": 9, "maxParticles": 54, "speed": [1.4,4.6], "spread": 62, "emitRadius": 0.2, "size": [0.1,0.26], "colorStart": "#ff7012", "colorEnd": "#a81a04", "opacity": [0.9,0]},
+    "pancadaSolar": {"lifetime": [0.2,0.6], "direction": [0,1,0], "gravity": 3.2, "drag": 3.3, "sizeEnd": 0.25, "blending": "normal", "texture": "flame", "stretch": 0.12, "rotationSpeed": [0,0], "count": 20, "maxParticles": 40, "speed": [2,6.6], "spread": 74, "emitRadius": 0.42, "size": [0.14,0.42], "colorStart": "#ff6a10", "colorEnd": "#a01603", "opacity": [0.88,0]},
+    "coroaIncandescente": {"count": 40, "maxParticles": 80, "lifetime": [0.22,0.65], "speed": [3,9], "direction": [0,1,0], "spread": 86, "emitRadius": 0.6, "gravity": 3.4, "drag": 3.4, "size": [0.14,0.42], "sizeEnd": 0.2, "colorStart": "#ff6a10", "colorEnd": "#a01603", "opacity": [0.9,0], "blending": "normal", "texture": "flame", "stretch": 0.09, "rotationSpeed": [0,0]},
     "fioDoSol": {
       "count": 11, "maxParticles": 22, "lifetime": [0.14, 0.23], "speed": [3.5, 7.2],
       "direction": [0, 1, 0], "spread": 52, "emitRadius": 0.22, "gravity": -1.5, "drag": 3,
@@ -52,7 +61,7 @@
     "ventoSul": {
       "count": 22, "maxParticles": 44, "lifetime": [0.2, 0.34], "speed": [3, 7.6],
       "direction": [0, 1, 0], "spread": 65, "emitRadius": 0.32, "gravity": -12, "drag": 2.9,
-      "size": [0.041, 0.104], "sizeEnd": 0.12, "colorStart": "#f2ffff", "colorEnd": "#58eed9",
+      "size": [0.041, 0.104], "sizeEnd": 0.12, "colorStart": "#fff4c4", "colorEnd": "#ff5a20",
       "opacity": [1, 0], "blending": "additive", "texture": "spark",
       "stretch": 1.48, "rotationSpeed": [0, 0]
     },
@@ -818,6 +827,12 @@
     }
   },
   "events": {
+    "swordEmber": "brasaDaLamina",
+    "slashEmber": ["rastroDeBrasa", "linguasDoCorte"],
+    "swordIgnite": "acende",
+    "fireHit": ["mordidaDeFogo", "miolo"],
+    "fireSlam": ["pancadaSolar", "miolo", "chuvaDeBrasa"],
+    "fireNova": ["coroaIncandescente", "miolo", "chuvaDeBrasa"],
     "attack1": "fioDoSol",
     "attack2": "contraFio",
     "attack3": "meiaLua",

@@ -56,6 +56,17 @@ function spriteTexture(kind) {
       }
       break;
     }
+    case 'flame': { // licking tongue: wide at the bottom, torn at the top
+      g.fillStyle = radial(S * 0.46, [[0, 1], [0.55, 0.9], [1, 0.15]]);
+      g.beginPath(); g.moveTo(0, S * 0.44);
+      g.bezierCurveTo(-S * 0.4, S * 0.4, -S * 0.34, 0, -S * 0.12, -S * 0.12);
+      g.bezierCurveTo(-S * 0.16, -S * 0.28, -S * 0.04, -S * 0.36, S * 0.04, -S * 0.47);
+      g.bezierCurveTo(S * 0.03, -S * 0.3, S * 0.2, -S * 0.22, S * 0.16, -S * 0.06);
+      g.bezierCurveTo(S * 0.25, -S * 0.1, S * 0.25, -S * 0.18, S * 0.24, -S * 0.22);
+      g.bezierCurveTo(S * 0.44, S * 0.08, S * 0.34, S * 0.4, 0, S * 0.44);
+      g.fill();
+      break;
+    }
     case 'square':
       g.fillStyle = 'white'; g.fillRect(-S * 0.3, -S * 0.3, S * 0.6, S * 0.6);
       break;
@@ -264,20 +275,24 @@ export class VFX {
 
   /** Fire a burst for a gameplay event (name from vfx.events). */
   emit(event, pos, dir, scale = 1) {
-    const name = this.events[event];
-    const e = name && this.emitters[name];
-    if (!e) return;
-    e.spawn(pos, dir, Math.max(1, Math.round(opt(e.def.count, 10) * scale)), null);
+    const names = this.events[event];
+    for (const name of Array.isArray(names) ? names : [names]) {
+      const e = name && this.emitters[name];
+      if (e) e.spawn(pos, dir, Math.max(1, Math.round(opt(e.def.count, 10) * scale)), null);
+    }
   }
 
   /** Continuous emission for an event while `active` (rate from preset). */
   stream(event, pos, dt, active, dir) {
-    const name = this.events[event];
-    const e = name && this.emitters[name];
-    if (!e || !active) return;
-    e.rateAcc += opt(e.def.rate, 20) * dt;
-    const n = Math.floor(e.rateAcc);
-    if (n > 0) { e.rateAcc -= n; e.spawn(pos, dir, n, null); }
+    if (!active) return;
+    const names = this.events[event];
+    for (const name of Array.isArray(names) ? names : [names]) {
+      const e = name && this.emitters[name];
+      if (!e) continue;
+      e.rateAcc += opt(e.def.rate, 20) * dt;
+      const n = Math.floor(e.rateAcc);
+      if (n > 0) { e.rateAcc -= n; e.spawn(pos, dir, n, null); }
+    }
   }
 
   /** Continuous emission of a preset by name (location effects). state keeps the per-source accumulator. */

@@ -932,13 +932,72 @@ Papéis novos em `hero.animations.clips` (mesmo formato dos demais): `glide` (lo
 `leap` (uma vez, salto de golfinho), `helm` (loop, pilotando o barco). No clipe de escalada o personagem olha +Z,
 para a parede, com os pés na origem.
 
+### 27.1 Escalada com apoios
+
+| Papel (`hero.animations.clips`) | Tipo | Uso |
+|---|---|---|
+| `climb` | loop | subir. Para descer a engine toca o mesmo clipe ao contrário |
+| `climbSide` | loop, opcional | deslocar para a **direita** da personagem (−X). Para a esquerda toca ao contrário. `stride` = m por ciclo. Sem ele usa `climb` |
+| `climbIdle` | loop | parada na parede |
+| `climbGrab` | uma vez, opcional | do chão ou do ar até agarrar; termina na pose de `climbIdle` |
+| `climbJump` | uma vez, opcional | impulso para cima com Espaço; termina na pose de `climb` na fase 0 |
+| `mantle` | uma vez | passar por cima da borda; termina em pé na pose de `idle` |
+
+Campos opcionais desses clipes:
+- `contacts`: em que fases (0–1 do clipe) cada ponta está apoiada: `{ "leftHand": [[0, 0.55]], "rightHand": [[0, 0.05], [0.5, 1]],
+  "leftFoot": [...], "rightFoot": [...] }`. No apoio a engine prende a ponta no ponto real da rocha (IK) e ela não
+  desliza; fora dele vale o clipe. Sem `contacts`, `climbIdle` apoia as quatro pontas o tempo todo e os outros nenhuma.
+- `pace` (`climb`, `climbSide`): `[[fase, multiplicador], ...]`, ritmo do corpo no ciclo (puxa e descansa). A engine
+  interpola e normaliza para média 1, então `speed` continua sendo a velocidade média. Multiplicador 0,05–4.
+
+Nos clipes em que a ponta está apoiada, ela anda em relação ao corpo exatamente o que o corpo anda na parede
+(com `pace`, o deslocamento do corpo na fase f é `stride × ∫pace`).
+
+A parede dos clipes é vertical, no plano z = `movement.climb.offset`. A engine inclina o corpo com a parede real.
+
+### 27.2 Escorregar e planar
+
+`movement.slideSlope` (0,1–0,9, mesma medida de `terrain.slopeAt` = 1 − normal.y; padrão 0,33 ≈ 48°): acima disso não se
+fica em pé, em terreno, rocha ou estrutura. A personagem escorrega; empurrando contra a parede, escala.
+`movement.slide`, opcionais: `speed` (m/s ao longo da encosta, padrão 8), `friction` (0–0,95 da gravidade, padrão 0,45),
+`steer` (m/s para os lados, padrão 2,5), `clipSlope` (graus da encosta para a qual o clipe foi desenhado, padrão 55).
+Papel `slide` em `hero.animations.clips` (loop, opcional; sem ele usa `fall`): personagem olhando encosta abaixo (+Z).
+
+`movement.glide`: a asa segura o peso, e `fallSpeed` é a descida real. Opcionais: `idleSpeed` (0–1, fração de `speed` sem
+direção apertada, padrão 0,8), `lift` (m/s, impulso para cima ao abrir numa queda forte, padrão 2), `bank` (0–60 graus,
+inclinação nas curvas, padrão 24).
+
+### 27.3 Apoios: campos de `feel.json`
+
+`feel.json → movement.climb`, opcionais: `grabTime` (0,05–1 s, encostar na parede ao agarrar; padrão 0,25), `maxTilt`
+(0–45°, inclinação do corpo com a parede; padrão 25), `handOffset` e `footOffset` (0–0,2 m, do osso da mão/do pé até
+a rocha; padrão 0,03 e 0,06), `mantlePath`: `[[t, frente, cima], ...]`, caminho da origem da personagem durante o
+`mantle`, de `[0,0,0]` a `[1,1,1]` (frações do trajeto da parede até o chão de cima; padrão sobe e depois avança).
+A duração é a do clipe `mantle`. O clipe é no lugar, relativo a essa origem móvel: com a borda a cerca de 1 m acima da
+origem no início e 0,65 m à frente, a mão apoiada na borda desce no clipe o que a origem sobe.
+
 `design/character/glider.json`:
 ```jsonc
 { "model": "assets/glider/pipa.glb",           // origem = entre as mãos, frente +Z
   "position": [0, 2.0, 0.1], "rotation": [0, 0, 0], "scale": 1,   // position só sem o clipe glide; com ele a
                                                // origem do modelo segue o ponto médio das duas mãos
-  "openTime": 0.25 }
+  "openTime": 0.25,                            // s; "closeTime" opcional (padrão igual)
+  "flutter": 0.02,                             // opcional, m (0–0,3): tremor do tecido no vento
+  "unfold": {                                  // opcional; sem ele o modelo cresce de escala
+    "stow": { "position": [0, 1.2, -0.2], "rotation": [-90, 0, 0], "arc": 0.3, "time": [0, 0.4] },
+    "wings": [{ "at": 0, "angle": 88, "time": [0.3, 0.7] }],
+    "spine": [{ "at": 0.3, "angle": 170, "time": [0.1, 0.4] }],
+    "bar": { "closed": 0.3, "time": [0.2, 0.5] },
+    "grip": [0.08, 0.34], "height": 0.55, "overshoot": 0.1 } }
 ```
+
+`unfold` dobra a própria malha aberta, sem modelo extra. `time` é a janela [início, fim] dentro da abertura (0–1) e `angle` é
+o ângulo da dobra quando fechada. `wings[].at`: distância da espinha (m, crescente), espelhada nos dois lados; cada ângulo
+soma ao da dobra anterior. `spine[].at`: posição Z (≥ 0 dobra o bico, < 0 dobra a cauda; várias dobras do mesmo lado vão da ponta para o meio). `bar.closed`: largura da barra de
+mão fechada (fração). `grip`: abaixo do primeiro Y nada dobra (barra); acima do segundo dobra por inteiro. `gripWidth`
+(opcional, padrão 0,5 m): a partir dessa distância da espinha tudo dobra, mesmo o que pende baixo (fitas). `height`: Y do
+tecido, eixo das dobras. `overshoot`: quanto a asa passa do ponto antes de assentar. `stow`: de onde a pipa fechada sai
+(espaço da personagem) até as mãos, com `arc` metros de arco por cima.
 
 ## 28. Penhascos — `design/world/cliffs.json`
 
@@ -947,8 +1006,12 @@ para a parede, com os pés na origem.
   "minSlope": 0.45,      // mesma medida de `terrain.slopeAt` usada por `maxSlope` no scatter
   "spacing": 5,          // m entre rochas
   "scale": [0.8, 1.6], "embed": 0.6,       // m que a rocha afunda no terreno
-  "maxInstances": 900, "seed": 7 }
+  "maxInstances": 900, "seed": 7,
+  "crest": 0.5,          // opcional, m: quanto o topo da rocha pode passar do terreno atrás dela (negativo = enterrado)
+  "yawJitter": 20 }      // opcional, graus (0–90): giro aleatório em volta da direção da encosta
 ```
+A engine abaixa cada rocha até o topo dela (`max.y` da variante) ficar no nível do terreno atrás, com a folga `crest`:
+a pedra reveste a encosta e não sobra como bloco acima do chão.
 A engine espalha as variantes nas encostas íngremes. Paredes quase verticais (mais de 60°) recebem rochas extras,
 proporcionais à área da face; ao passar de `maxInstances`, as encostas suaves perdem rochas primeiro. Se existir um nó `COL_<nome>` (≤ 100 triângulos), ele é a
 colisão escalável daquela variante; sem ele a rocha é só visual. Cada variante ≤ 1.500 triângulos.
@@ -981,3 +1044,73 @@ Eventos novos em `sounds.json → events`: `block`, `deflect`, `charge`, `charge
 `leap`, `climb`, `boatBoard`, `license`, `uiHover`, `uiClick`.
 Eventos novos em `presets.json → events` (direção = frente da personagem): `attack4`, `attack5`, `iai`, `charged`,
 `airSlash`, `block`, `deflect`, `glideTrail` (contínuo), `leap`, `boatWake` (contínuo), `coinDrop` (no inimigo morto).
+
+## 32. Combate v3: pegada, impacto e fogo — `weapon.json`
+
+Tudo opcional.
+
+**Golpes** (`moves.*`): um clipe de ataque **não precisa voltar para a guarda**. Ele pode terminar na pose de
+acompanhamento; a engine faz a transição para `guard` em `weapon.recover` s (padrão 0,22). No combo, o próximo golpe
+entra em `cancel` e começa da pose em que o anterior estiver: alinhe o início de `slashN+1` com a pose de `slashN` em
+`cancel`. Depois de `cancel`, andar também encerra o golpe. `guard` aceita `left: "hilt"`, `hips`, `footL`, `footR` (§25).
+
+| Campo | Significado |
+|---|---|
+| `lunge` | `{ "t", "distance": m, "duration": s }`: passo de distância exata, rápido no começo (a engine encurta na frente do inimigo). Substitui `speed` |
+| `hitStop` | s em que a animação quase para quando o golpe acerta (0–0,2). `weapon.hitStop` é o padrão de todos |
+| `shake` | 0–1, tremor da câmera quando acerta (com `burst`, sempre) |
+| `fire` | 0–3, força do arco de fogo deste golpe (padrão 1) |
+| `burst`, `burstAt` | evento de `presets.json` disparado no instante `hit`, a `burstAt` m à frente (padrão 1,2) |
+
+**Pegada** — `weapon.grip`:
+```jsonc
+{ "right": { "Thumb": { "Metacarpal": [x,y,z], "Proximal": [x,y,z], "Distal": [x,y,z] },
+             "Index": { "Proximal": [x,y,z], "Intermediate": [x,y,z], "Distal": [x,y,z] }, "Middle": {…}, "Ring": {…}, "Little": {…} },
+  "left": {…},       // opcional; sem ele é o espelho da direita
+  "relaxed": {…},    // mão livre ou vazia
+  "palm": [0.06, 0.022], // m do pulso ao centro do punho: ao longo dos dedos, para fora da palma (poses por quadros-chave e mão esquerda)
+  "tilt": 0 }        // graus: cabo na diagonal da palma (idem)
+```
+Ângulos em graus (Euler XYZ) no osso humanoide normalizado, escritos para a mão **direita** (a engine espelha a
+esquerda). Fechar um dedo da direita = Z positivo. Nos clipes a mão direita usa `weapon.hold`.
+
+**Fogo** — `weapon.fire` (sem ele, vale o `trail` simples):
+
+| Campo | Significado |
+|---|---|
+| `colors` | 4 cores: núcleo, meio, fora, borda da chama |
+| `glow` | brilho do núcleo (acima de 1 entra no bloom) |
+| `height`, `under` | m da chama sobre o dorso; fração dela do lado do fio |
+| `scale`, `speed` | desenho da chama (línguas por metro) e velocidade |
+| `lag`, `rise` | s que a ponta da chama atrasa em relação à lâmina; m/s para cima |
+| `drift`, `stretch` | 0–1, quanto do deslocamento do corpo a chama ainda sente (padrão 0,1); `[parada ou andando, atacando]` m que a ponta pode ficar para trás da lâmina (padrão `[0.12, 1.5]`) |
+| `idle`, `attack`, `charge` | nível do fogo 0–1 em guarda, atacando e carregando. Na bainha apaga |
+| `ignite`, `extinguish`, `opacity` | s para acender e apagar; opacidade |
+| `arc` | rastro do corte: `life` (s), `reach` (m além da ponta), `inner` (0–0,9 da lâmina onde começa), `core` (largura do fio claro na borda, 0,01–0,5), `scale`, `opacity`, `heat` (−0,5 a 0,5: mais laranja ou mais claro), `taper` (m até a cauda chegar à força toda), `expand` (crescimento/s), `rise` (m/s) |
+| `light` | `{ color, intensity, distance }`: luz na lâmina |
+| `emissive` | `{ materials: [nomes do .glb], color, strength }`: o aço aquece com o fogo |
+
+Eventos novos em `presets.json`: `swordEmber` (contínuo, lâmina acesa), `slashEmber` (contínuo, cortando; a
+partícula nasce em um ponto da lâmina), `swordIgnite`, `fireHit` (no inimigo atingido) e os citados em `burst`.
+Um evento de disparo aceita uma lista de presets (camadas). Textura nova: `flame`. Evento novo em `sounds.json`: `swordIgnite`.
+
+## 33. Lâmina longa, saque e mão livre — `weapon.json`
+
+Tudo opcional. O braço só consegue tirar da cintura uma lâmina curta; a espada em combate pode ser mais longa.
+
+| Campo | Significado |
+|---|---|
+| `points.tipSheathed` | x da ponta quando a lâmina está na bainha (padrão: `tip`). É o curso do saque |
+| `moves.*.extend` | `[de, até]` s: a lâmina cresce de `tipSheathed` até `tip` nesse intervalo. Com `de` maior que `até` ela encolhe (`sheathe`). Fora desses movimentos: inteira na mão, curta na bainha |
+| `moves.*.knock` | m/s do empurrão no inimigo comum (padrão 4; ele desliza cerca de `knock`/8 m). Chefes ignoram |
+| `grip.free` | 0–1, quanto a mão que não segura nada se fecha enquanto a espada está fora (padrão 0) |
+
+No `.glb`, a malha `Katana` é a lâmina longa e o **primeiro morph target** a leva ao comprimento curto.
+`twoHanded` com início negativo significa duas mãos desde o primeiro quadro: a mão esquerda não solta o cabo entre um golpe
+e outro. Os eventos contínuos (`swordEmber`, `slashEmber`) também aceitam uma lista de presets.
+
+## 34. Giro da espada na mão — `weapon.json`
+
+`moves.*.twirl` (opcional): `{ "t": [de, até], "turns": 2, "lift": 0.02 }`. Entre `de` e `até` s a espada dá `turns` voltas
+inteiras em torno do punho, no plano da palma (negativo inverte), enquanto a mão se abre; `lift` é o quanto ela se afasta da
+palma, em m. Com `trail` na mesma janela o giro deixa o rastro de fogo. Em `sheathe` o fogo apaga em `extend[1]`.

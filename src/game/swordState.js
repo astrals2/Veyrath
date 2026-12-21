@@ -76,8 +76,9 @@ export class SwordState {
 
   ready() { this.state = 'ready'; this.t = 0; this.idle = 0; }
 
-  /** Events since the last call: {type:'move', name} | {type:'hit', move, combo} | {type:'lunge', speed}. */
-  update(dt, held = false) {
+  /** Events since the last call: {type:'move', name} | {type:'hit', move, combo} | {type:'lunge', ...lunge}.
+   * `moving`: the player wants to walk away, which ends a finished cut early instead of waiting for its recovery. */
+  update(dt, held = false, moving = false) {
     this.guardAge += dt;
     this.held = held ? this.held + dt : 0;
     // holding the attack button turns the swing into a charge
@@ -93,11 +94,12 @@ export class SwordState {
       this.t += dt;
       const crossed = (at) => at !== undefined && prev < at && this.t >= at;
       for (const at of [m.hit].flat()) if (crossed(at)) this.pending.push({ type: 'hit', move: this.state, combo: this.combo });
-      if (crossed(m.lunge?.t)) this.pending.push({ type: 'lunge', speed: m.lunge.speed });
+      if (crossed(m.lunge?.t)) this.pending.push({ ...m.lunge, type: 'lunge' });
       if (this.state === 'charge') {
         if (!held) { this.combo = -1; this.start('charged'); }
       } else if (this.state !== 'block') { // block holds its last pose while the button is down
         if (this.queued && CHAIN.test(this.state) && this.state !== 'draw' && this.t >= (m.cancel ?? m.duration)) this.slash();
+        else if (moving && !held && m.hit !== undefined && this.t >= (m.cancel ?? m.duration)) this.ready();
         else if (this.t >= m.duration) {
           if (this.state === 'sheathe') { this.reset(); return []; }
           if (this.queued) this.slash();

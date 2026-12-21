@@ -10,7 +10,11 @@ import { rollCoins, damageTaken, inArc, tierAt, pickWeighted } from '../src/game
 import { Wallet } from '../src/game/economy.js';
 import { QuestBoard } from '../src/game/quests.js';
 import { SequencePuzzle } from '../src/game/puzzles.js';
-import { cliffSpots } from '../src/world/cliffSpots.js';
+import { cliffSpots, crestHeight } from '../src/world/cliffSpots.js';
+import { inWindows, keyAt, paceCurve, MANTLE_PATH } from '../src/player/climbPath.js';
+import { slideNormal, slideVelocity } from '../src/player/ground.js';
+import { bend, foldState, snap } from '../src/character/gliderFold.js';
+import { ClimbLimbs } from '../src/character/climbLimbs.js';
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const world = {
@@ -212,4 +216,108 @@ test('cliff rocks follow the wall surface, not its footprint seen from above', (
 test('cliff rocks respect maxInstances and blocked places', () => {
   assert.equal(cliffSpots({ ...cliffCfg, maxInstances: 40 }, wallTerrain, () => false).length, 40);
   assert.equal(cliffSpots(cliffCfg, wallTerrain, () => true).length, 0);
+});
+
+test('a finished cut can be left by walking, but not before its cancel time', () => {
+  const s = new SwordState(weapon);
+  s.ready(); s.press();
+  const m = weapon.moves.slash1;
+  while (s.t + 0.01 < m.cancel) s.update(0.01, false, true);
+  assert.equal(s.state, 'slash1');
+  s.update(0.02, false, true);
+  assert.equal(s.state, 'ready');
+});
+
+test('attack step reports its distance', () => {
+  const s = new SwordState({ ...weapon, moves: { ...weapon.moves, slash1: { duration: 0.5, hit: 0.2, cancel: 0.4, lunge: { t: 0.1, distance: 1.4, duration: 0.2 } } } });
+  s.ready(); s.press();
+  const ev = [];
+  for (let i = 0; i < 12; i++) ev.push(...s.update(0.0167));
+  assert.deepEqual(ev.filter((e) => e.type === 'lunge'), [{ t: 0.1, distance: 1.4, duration: 0.2, type: 'lunge' }]);
+});
+
+test('the crest behind a rock is the plateau, or the slope itself on a tall hill', () => {
+  const n = new THREE.Vector3(-1, 0.1, 0).normalize(); // the wall faces -X, uphill is +X
+  assert.equal(crestHeight(wallTerrain, 1, 0, n, 10, 8), 30);
+  const hill = { heightAt: (x) => x };
+  assert.ok(Math.abs(crestHeight(hill, 5, 0, n, 10, 8) - 13) < 1e-9);
+  // one spike beside the rock does not lift it
+  const spike = { heightAt: (x, z) => (z > 2 ? 99 : 4) };
+  assert.equal(crestHeight(spike, 0, 0, n, 10, 8), 4);
+});
+
+test('climb pace averages 1 over the cycle and wraps around', () => {
+  const pace = paceCurve([[0.1, 0.2], [0.3, 2.4], [0.6, 0.5], [0.8, 1.8]]);
+  let sum = 0;
+  for (let i = 0; i < 1000; i++) sum += pace(i / 1000);
+  assert.ok(Math.abs(sum / 1000 - 1) < 0.01);
+  assert.ok(Math.abs(pace(0) - pace(1)) < 1e-9);
+  assert.ok(Math.abs(pace(-0.7) - pace(0.3)) < 1e-9); // climbing down runs the phase backwards
+  assert.equal(paceCurve(undefined)(0.4), 1);
+});
+
+test('mantle path goes from the wall to the floor, up before forward', () => {
+  for (const col of [1, 2]) { assert.equal(keyAt(MANTLE_PATH, 0, col), 0); assert.equal(keyAt(MANTLE_PATH, 1, col), 1); }
+  assert.ok(keyAt(MANTLE_PATH, 0.4, 2) > keyAt(MANTLE_PATH, 0.4, 1));
+  assert.ok(inWindows([[0, 0.2], [0.8, 1]], 0.9) && !inWindows([[0, 0.2]], 0.5) && !inWindows(undefined, 0.5));
+});
+
+test('a planted hand stays on its hold while the body moves, and lets go outside the window', () => {
+  const holder = new THREE.Group(), bone = (parent, x, y, z) => { const b = new THREE.Object3D(); b.position.set(x, y, z); parent.add(b); return b; };
+  const T = {};
+  for (const [side, s] of [['left', 1], ['right', -1]]) {
+    T[`${side}UpperArm`] = bone(holder, s * 0.15, 1.25, 0); T[`${side}LowerArm`] = bone(T[`${side}UpperArm`], s * 0.22, 0, 0); T[`${side}Hand`] = bone(T[`${side}LowerArm`], s * 0.2, 0, 0);
+    T[`${side}UpperArm`].rotation.set(-1.2, 0, s * 1.1); T[`${side}LowerArm`].rotation.y = -s * 0.8;
+  }
+  const limbs = new ClimbLimbs(holder, T);
+  const clip = { role: 'climb', phase: 0.2, contacts: { leftHand: [[0, 0.5]] } };
+  const at = () => T.leftHand.getWorldPosition(new THREE.Vector3());
+  const rest = ['leftUpperArm', 'leftLowerArm', 'leftHand'].map((b) => T[b].quaternion.clone());
+  const pose = () => ['leftUpperArm', 'leftLowerArm', 'leftHand'].forEach((b, i) => T[b].quaternion.copy(rest[i])); // what the clip writes each frame
+  const find = (p) => new THREE.Vector3(p.x, p.y, p.z + 0.03);
+  holder.updateMatrixWorld(true);
+  const start = at();
+  for (let i = 0; i < 40; i++) { pose(); limbs.apply(1 / 60, clip, find); }
+  assert.ok(at().distanceTo(start.clone().setZ(start.z + 0.03)) < 0.005, 'reaches the rock');
+  const held = at();
+  for (let i = 0; i < 10; i++) { holder.position.y += 0.008; pose(); limbs.apply(1 / 60, clip, find); }
+  assert.ok(at().distanceTo(held) < 0.01, `slid ${at().distanceTo(held)}`);
+  for (let i = 0; i < 60; i++) { pose(); limbs.apply(1 / 60, { ...clip, phase: 0.7 }, find); }
+  pose(); holder.updateMatrixWorld(true);
+  const free = at();
+  limbs.apply(1 / 60, { ...clip, phase: 0.7 }, find);
+  assert.ok(at().distanceTo(free) < 1e-6);
+});
+
+test('steep ground slides, one flat foothold is enough to stand', () => {
+  const n = (deg) => new THREE.Vector3(Math.sin(deg * Math.PI / 180), Math.cos(deg * Math.PI / 180), 0);
+  assert.equal(slideNormal([{ y: 0, normal: n(40) }], 0, 0.33), null);
+  assert.ok(slideNormal([{ y: 0, normal: n(55) }, { y: 0.1, normal: n(60) }], 0, 0.33));
+  assert.equal(slideNormal([{ y: 0, normal: n(55) }, { y: 0.1, normal: n(5) }], 0, 0.33), null);
+  assert.ok(slideNormal([{ y: 0, normal: n(55) }, { y: -2, normal: n(5) }], 0, 0.33), 'flat ground far below is no foothold');
+});
+
+test('sliding speeds up downhill to its limit and cannot be walked up', () => {
+  const n = new THREE.Vector3(Math.sin(1), Math.cos(1), 0), vel = new THREE.Vector3(), S = { gravity: 24, friction: 0.45, maxSpeed: 8, steer: 2.5 };
+  for (let i = 0; i < 180; i++) slideVelocity(vel, n, { x: -1, z: 0 }, S, 1 / 60);
+  assert.ok(Math.abs(vel.x - 8 * Math.cos(1)) < 0.01 && Math.abs(vel.z) < 1e-6, `${vel.x}`);
+  for (let i = 0; i < 180; i++) slideVelocity(vel, n, { x: 0, z: 1 }, S, 1 / 60);
+  assert.ok(vel.z > 2 && vel.x > 4);
+});
+
+test('glider folds into a narrow bundle, keeps the cloth length and ends exactly open', () => {
+  const F = JSON.parse(readFileSync(new URL('../design/character/glider.json', import.meta.url))).unfold;
+  const rest = [], normals = [];
+  for (let i = -60; i <= 60; i++) { rest.push(i * 0.028, 0.55, 0); normals.push(0, 1, 0); }
+  const at = (p) => { const o = new Float32Array(rest.length), m = new Float32Array(rest.length); bend(rest, normals, o, m, F, foldState(F, p), null); return o; };
+  const width = (o) => Math.max(...o.filter((_, i) => i % 3 === 0)) * 2;
+  assert.ok(width(at(0)) < 0.5, `closed ${width(at(0))}`);
+  at(1).forEach((v, i) => assert.ok(Math.abs(v - rest[i]) < 1e-5));
+  for (const p of [0, 0.3, 0.6, 0.8]) {
+    const o = at(p);
+    let len = 0;
+    for (let i = 3; i < o.length; i += 3) len += Math.hypot(o[i] - o[i - 3], o[i + 1] - o[i - 2], o[i + 2] - o[i - 1]);
+    assert.ok(Math.abs(len - 3.36) < 0.06, `cloth stretched at ${p}: ${len}`);
+  }
+  assert.equal(snap(1, [0.2, 0.9], 0.1), 1);
 });

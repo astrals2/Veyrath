@@ -123,6 +123,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 
 - `Game` does `Object.assign(this, ctx)`. `Wallet` and `QuestBoard` mutate the save and call an injected `persist`.
 - Sword moves are data: `weapon.json` `moves` (SCHEMA §26). A move is keyframed (`keys`, arm IK) or a full-body `clip` (`modelHero.addMoveClips`, sword follows the right hand via `weapon.hold`). Missing moves are not offered. Guard/deflect in `Game.hurt`; attacks root the hero via `player.moveScale`.
+- A cut may end in its follow-through: the engine blends to `guard` (`weapon.recover`), walking after `cancel` leaves it early. Attack steps use `player.drive` (exact distance); `hitStop`, `shake` and `burst` are applied in `Game.strike`.
 - With a weapon, attack timing comes from `SwordState` events; without one, from `PLAYER.comboTime` / `hitAt`.
 - Enemy states: `idle, wander, chase, return, windup, recover, hurt, dead`; leash 40 m.
 - Roaming: up to 6 groups in a 40-80 m ring, despawn at 130 m, tier by distance from spawn. Camps activate at 75 m.
@@ -132,10 +133,18 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | File | Purpose |
 |---|---|
 | `player/controller.js` | Movement, jump, dash, swim, water/dolphin leap, glide, climb, stamina, sand, collision. Emits events via `on/emit` |
+| `player/ground.js` | Too steep to stand: `slideNormal`, `slideVelocity` (pure) |
+| `player/climbPath.js` | Climb timing: contact windows, pace, mantle path (pure) |
 | `player/camera.js` | Orbit camera with terrain/structure pull-in, clamped above water |
 | `core/input.js` | Keyboard, mouse, gamepad, rebinding (`ACTIONS`) |
 
 - Keep `NULL_INPUT` in `main.js` and the autotest mocks in step with the duck-typed input interface.
+- Climbing: the physics follows the `COL_` proxy (`updateClimb`), the drawn body follows the **visible** rock (`followWall`,
+  `surfaceAhead` -> `cliffs.userData.surfaceHit`). `mantling` moves `pos` along `mantlePath` for the length of the clip.
+  `climbUp`/`climbSide` are unpaced speeds; `animator.climbPace` multiplies them (one frame late, like `strokePulse`).
+- `movement.slideSlope` (`player.steep`) is the one limit between standing and sliding/climbing, on terrain, rocks and structures
+  (`feelGround` probes 5 points; one flat foothold is enough to stand).
+- Gliding adds no gravity: `glide.fallSpeed` is the real sink rate. Velocity follows the facing (it turns, then goes).
 - Sprint and dash share one action (tap = dash, hold = run). Gamepad buttons (`PAD`) are not rebindable.
 - World border: soft at 90% of `terrain.half`, hard at 97%.
 
@@ -145,8 +154,10 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 |---|---|
 | `modelHero.js` | **Current hero path.** VRM/GLB load, real-time retargeting, speed-blended locomotion, procedural layers |
 | `weapon.js` | Katana and sheath, keyframed poses, arm/leg IK, trail |
-| `ik.js` | Two-bone IK (pure) |
-| `glider.js` | Kite glider shown while gliding (`glider.json`) | `createGlider` |
+| `ik.js` | Two-bone IK (pure) and `Rig`, bone helpers shared by the weapon and the climb |
+| `climbLimbs.js` | Hands and feet locked to the rock during the clip's `contacts` (SCHEMA §27.1) |
+| `glider.js` | Kite glider: drawn from the back, unfolds, flutters (`glider.json`) |
+| `gliderFold.js` | Bends the open mesh at hinge lines (`unfold`, pure, CPU, only while visible) |
 | `builder.js`, `animator.js`, `chains.js` | **Fallback** primitive hero, procedural animation, hair/cloth chains |
 
 - Hero interface used by `main.js`: `{root, bones{root,hips,chest,foot.L,foot.R}, height, isModel, swimDepth, animator}`.
@@ -166,7 +177,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `sandField.js` | Deformable sand grid (512², 3 cm) around the player |
 | `wind.js` | Global wind and gusts |
 | `cliffs.js` | Rock meshes on steep slopes + climbable `COL_` collision (`cliffs.json`) |
-| `cliffSpots.js` | Pure placement of those rocks: grid on slopes + surface-area extras on walls (tested) |
+| `cliffSpots.js` | Pure placement of those rocks: grid on slopes + surface-area extras on walls; `crestHeight` keeps rock tops level with the ground behind (tested) |
 | `frame.js` | Location-local to world transform |
 
 - Terrain build order: noise, shapes, edge falloff, per-location shapes/paint, fields, surface. An omitted location
@@ -195,6 +206,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | File | Purpose |
 |---|---|
 | `vfx/particles.js` | CPU instanced billboards, one emitter per preset, max 200 |
+| `vfx/bladeFire.js` | Sword fire (SCHEMA §32): flame sheets from the blade's recent positions and the burning arc of a cut; world space, driven by `weapon.updateFire` |
 | `vfx/splashCrown.js` | Pool of 3 water sheets for big impacts |
 | `vfx/afterimage.js` | Frozen-pose skinned ghosts for dash/sprint |
 | `sfx/audio.js` | WebAudio synth recipes, file playback, ambience, zone loops |
@@ -271,6 +283,7 @@ anchor up to 90k), 700k total; enemy 25k tris; VFX emitter 200 particles; SFX 2 
 | `movimento.py`, `mare.py` | `anims/iara.glb`, `anims/mare.glb` |
 | `iara.py` | `characters/iara.vrm` |
 | `nichirin.py` | `weapons/nichirin.glb` |
+| `vertente.py`, `deslize.py` | `anims/vertente.glb` (climb), `anims/deslize.glb` (slide) |
 | `estratos.py` (uses `costao.py`) | `props/penhascos.glb` (6 stratified rock variants + `COL_*`) and `world/cliffs.json` |
 | `coplanares.py`, `controle_v5.py` | Read-only audits |
 | `prancha.py`, `prova*.py` | Proof renders |
@@ -346,6 +359,13 @@ node scripts/shot.mjs "http://localhost:5179/?autotest=2.3&mode=run&cam=90" out.
 SHOT_EVAL="$(cat scripts/audit-floors.js)" node scripts/shot.mjs "http://localhost:5179/?autotest=0.1" out.png
 ```
 
+`scripts/sword-sheet.js` (SHOT_EVAL) renders a contact sheet of sword moves in the real game (`window.__moves=[...]` first).
+`SHOT_GPU=1` makes `shot.mjs` use the real GPU (seconds instead of minutes).
+
+The blade is longer than the arm can draw: `design/blender/alongar.py` stretches `nichirin.glb` and stores the short blade as
+a morph target; `Weapon.setBlade` switches between them (`moves.*.extend`, `points.tipSheathed`, SCHEMA §33). `espada.py`
+exports the clips and `weapon.json`; `twirl` (SCHEMA §34) spins the sword on the palm; the fist comes from `punho.py` (its `fit` argument refits it to the glove).
+
 The floor audit must report 0 for `fight`, `poke` and `grassInside`.
 
 URL params: `autotest`, `mode`, `cam`, `view`, `at`, `map=1`, `debug=anchors`, `spawn=type,type` (not in SCHEMA §21).
@@ -419,7 +439,9 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `controller.js`, `mode
 | Sound/VFX event | `audio.event` / `vfx.emit` call; SCHEMA + validator; Astra adds the mapping in `sounds.json` / `presets.json` |
 | Movement ability | `controller.update` + event, wire in `main.js`, both animators |
 | Animation role | `modelHero` `LOOP_ROLES`/`ONESHOT`, `targetWeights`; clips in `hero.json` |
-| Weapon move | `swordState.SLASHES`, `weapon.json`, `weapon.js` special cases |
+| Climbing feel | Clips, `contacts`, `pace` in `hero.json`; `feel.movement.climb` (Astra); `controller.updateClimb`, `climbLimbs.js` |
+| Weapon move | `weapon.json` `moves` (Astra), `swordState.js` order, `weapon.js` special cases |
+| Sword fire, grip | `weapon.fire` / `weapon.grip` (Astra); `vfx/bladeFire.js`, `weapon.js` `curl`/`hand` |
 | Pausing UI | Paused expression and pointer-lock handler in `main.js` |
 | Terrain shape | `Terrain.applyShape`, SCHEMA |
 | Surface/color layer | `SURFACE`, `COLOR_LAYERS`, `buildSurface`, `mapImage`, `terrainMaterial.js` (sampler budget), `FOOT_SOUND` |
@@ -427,3 +449,7 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `controller.js`, `mode
 | Wave beyond 4 | `waves.js` (JS and GLSL) and `water.js` uniforms |
 | Particle effect | Preset/event in `presets.json`; new sprite in `spriteTexture` |
 | Post pass | `render/post.js`, before `OutputPass` |
+
+Animation files are blended in two steps (`modelHero.js`): action weights are normalised inside each file and `src.mix` blends the
+files in `retarget()`. A file whose weights add up to less than 1 would mix in its bind pose (arms flung out in a T).
+`vertente.py` bakes `feel.movement.climb.jumpDistance` into `climbJump`: re-export it after changing that value.

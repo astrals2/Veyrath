@@ -1,5 +1,5 @@
 // Headless screenshot via Chrome DevTools Protocol. Waits for a console line before capturing.
-// Usage: node scripts/shot.mjs <url> <out.png> [waitForRegex] [timeoutMs]   (env SHOT_EVAL: JS evaluated before capture)
+// Usage: node scripts/shot.mjs <url> <out.png> [waitForRegex] [timeoutMs]   (env SHOT_EVAL: JS evaluated before capture; SHOT_GPU=1: real GPU, much faster)
 import { spawn, spawnSync } from 'node:child_process';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,7 +10,7 @@ const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application
 const port = 9300 + Math.floor(Math.random() * 500);
 const profile = mkdtempSync(join(tmpdir(), 'shot-'));
 const chrome = spawn(CHROME, [
-  '--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1280,720',
+  '--headless=new', ...(process.env.SHOT_GPU ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--window-size=1280,720',
   `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank',
 ], { stdio: 'ignore' });
 

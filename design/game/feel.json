@@ -39,15 +39,35 @@
         "swimSurge": 0.105,
         "glide": {
             "speed": 8.35,
-            "fallSpeed": 1.08,
+            "fallSpeed": 0.85,
+            "idleSpeed": 0.8,
+            "lift": 2.4,
+            "bank": 24,
             "acceleration": 12.8,
             "turnSpeed": 4.7,
             "minHeight": 1.48
         },
         "climb": {
-            "speed": 1.24,
-            "jumpDistance": 1.48,
-            "offset": 0.345
+            "speed": 0.55,
+            "jumpDistance": 2.1,
+            "offset": 0.364,
+            "grabTime": 0.19,
+            "maxTilt": 29,
+            "handOffset": 0.029,
+            "footOffset": 0.154,
+            "mantlePath": [
+                [0, 0, 0], [0.12, 0, 0.025], [0.2, 0.024, 0.105],
+                [0.28, 0.085, 0.23], [0.36, 0.185, 0.39], [0.44, 0.317, 0.545],
+                [0.52, 0.46, 0.69], [0.6, 0.605, 0.795], [0.68, 0.755, 0.88],
+                [0.76, 0.88, 0.948], [0.84, 0.965, 0.99], [0.9, 1, 1], [1, 1, 1]
+            ]
+        },
+        "slideSlope": 0.33,
+        "slide": {
+            "speed": 8,
+            "friction": 0.45,
+            "steer": 2.5,
+            "clipSlope": 55
         },
         "waterLeap": {
             "height": 1.82,
@@ -58,8 +78,8 @@
             "sprintCost": 9.3,
             "dashCost": 18,
             "swimCost": 3.15,
-            "glideCost": 5.4,
-            "climbCost": 8.1,
+            "glideCost": 2.6,
+            "climbCost": 3.6,
             "climbJumpCost": 16,
             "regen": 26,
             "regenDelay": 0.52

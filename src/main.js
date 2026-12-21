@@ -95,7 +95,7 @@ function skyReflections(sky) {
 
 const T0 = performance.now();
 const stage = (n) => console.log(`[load] ${n} ${(performance.now() - T0).toFixed(0)}ms`);
-let hero, player, animator, chains = null, terrain, water = null, props, grass, wind, waves, collision, locations, waterField = null, sandField = null;
+let hero, player, animator, chains = null, terrain, water = null, props, grass, wind, waves, collision, locations, cliffs = null, waterField = null, sandField = null;
 try {
   // ---------- world ----------
   const materials = new MaterialLibrary(design.materials);
@@ -117,7 +117,8 @@ try {
   await locations.build((id) => stage(`location ${id}`));
   scene.add(locations.group);
   stage(`locations (${collision.triangles || 0} collision tris)`);
-  scene.add(await buildCliffs(design.cliffs, terrain, collision));
+  cliffs = await buildCliffs(design.cliffs, terrain, collision);
+  scene.add(cliffs);
   stage('cliffs');
   sandField = new SandField(map, terrain);
   const tm = await createTerrainMaterial(map, terrain, design.materials, sandField);
@@ -136,7 +137,7 @@ try {
   const colliders = new Colliders();
   props = new Props(design, terrain, materials, colliders, {
     ground: (x, z) => locations.ground(x, z),
-    blocked: (x, z) => collision.blocked(x, z, 1.5),
+    blocked: (x, z) => collision.blocked(x, z, 1.5) || !!cliffs?.userData.covers?.(x, z),
   });
   await props.build((n) => stage(`prop ${n}`));
   scene.add(props.group);
@@ -158,8 +159,9 @@ try {
   }
   scene.add(hero.root);
   player = new PlayerController(hero.root, terrain, colliders, feel.movement, hero.height, {
-    waves, swimDepth: hero.isModel ? hero.swimDepth : null, pitchSwim: !hero.isModel, world: collision, sand: map.terrain?.sand,
+    waves, swimDepth: hero.isModel ? hero.swimDepth : null, pitchSwim: !hero.isModel, world: collision, sand: map.terrain?.sand, rocks: cliffs?.userData.surfaceHit,
   });
+  for (const r of ['climbGrab', 'climbJump', 'mantle']) player.climbTimes[r] = animator.seconds?.(r) || 0;
   const spawn = map.spawn || { position: [0, 0], rotation: 0 };
   player.spawn(spawn.position[0], spawn.position[1], spawn.rotation);
   // &at=<location id> or &at=x,z (testing)
@@ -369,7 +371,7 @@ addEventListener('resize', () => {
 
 // ---------- enemies, combat, quests, economy ----------
 const game = new Game({
-  design, scene, camera, hud, hudRoot, hero, animator, player, terrain, collision, locations, vfx, audio, input,
+  design, scene, camera, orbit, hud, hudRoot, hero, animator, player, terrain, collision, locations, vfx, audio, input,
   spawnPoint: map.spawn?.position || [0, 0], random: !AUTOTEST || params.has('spawn'),
   onModal: (open) => { if (open) input.unlock(); else input.lock(); },
   onRespawn: (wp) => { if (wp) teleport(wp); else { player.spawn(...(map.spawn?.position || [0, 0]), map.spawn?.rotation); orbit.snap(player.pos, player.yaw); } },
@@ -383,6 +385,7 @@ try { await boats.load(); glider = await createGlider(design.glider, hero); } ca
 
 player.on('glideOpen', () => audio.event('glideOpen'));
 player.on('glideClose', () => audio.event('glideClose'));
+const climbHold = (p, hand, role) => player.holdNear(p, hand, role);
 player.on('climbStart', () => audio.event('climb'));
 player.on('mantle', () => audio.event('climb'));
 player.on('leap', ({ pos, dolphin }) => {
@@ -434,6 +437,7 @@ function update(dt) {
   const active = started && input.locked && !mapOpen && !(game.dead > 0);
   const basis = orbit.basis();
   player.strokePulse = animator.strokePulse || 0;
+  player.climbPace = animator.climbPace || 1;
   player.update(dt, active ? input : NULL_INPUT, basis, t);
   if (game.dead > 0 && boats.active) boats.leave();
   boats.update(dt, active ? input.axes() : NULL_INPUT.axes());
@@ -461,8 +465,15 @@ function update(dt) {
     jumped: player.justJumped,
     dashStarted: player.justDashed,
     gliding: player.gliding,
+    sliding: player.sliding,
     climbing: !!player.climbing,
     climbSpeed: player.climbSpeed,
+    climbUp: player.climbUp,
+    climbSide: player.climbSide,
+    climbHold,
+    grabbed: player.justGrabbed,
+    climbJumped: player.justClimbJumped,
+    mantling: !!player.mantling,
     boating: player.boating,
     mantled: player.justMantled,
     leapt: player.justLeapt,
@@ -471,7 +482,7 @@ function update(dt) {
     camYaw: Math.atan2(fwd.x, fwd.z),
   });
   hero.root.updateMatrixWorld(true);
-  glider?.update(dt, player.gliding);
+  glider?.update(dt, player.gliding, player.speed);
   vfx.stream('glideTrail', chestPos(), dt, player.gliding);
   if (boats.active) vfx.stream('boatWake', tmpDir.copy(boats.active.object.position), dt * Math.min(1.5, Math.abs(boats.active.speed) / 4), Math.abs(boats.active.speed) > 1);
   if (chains) chains.update(dt, clothWind);

@@ -1,4 +1,5 @@
 /** Glue of the gameplay systems: combat, enemies, loot, economy, NPC dialogs, quests, puzzles, chests, saving. */
+import * as THREE from 'three';
 import { opt } from '../design/loader.js';
 import { ENEMIES, PLAYER, SHOP, MERCHANTS, NPC_GREETINGS } from './catalog.js';
 import { rollCoins, inArc } from './rules.js';
@@ -58,6 +59,10 @@ export class Game {
     if (this.weapon) {
       this.sword = new SwordState(this.design.weapon);
       this.weapon.onStow = () => this.sword.reset();
+      this.weapon.onFire = (kind, pos, dt, level) => {
+        if (kind === 'ignite') { this.vfx.emit('swordIgnite', pos); this.audio.event('swordIgnite'); }
+        else this.vfx.stream(kind === 'cut' ? 'slashEmber' : 'swordEmber', pos, dt * level, true);
+      };
     }
     // &spawn=slime_red,goblin : group in front of the player (testing)
     const list = new URLSearchParams(location.search).get('spawn')?.split(',').filter((t) => ENEMIES[t]);
@@ -115,7 +120,10 @@ export class Game {
     this.sword.block(canFight && this.input.held('block'));
     // a sheathe that only exists as a full-body clip waits for the hero to stand still
     if (moving && this.sword.state === 'ready' && W.clips.has('sheathe') && !this.design.weapon.moves.sheathe.keys) this.sword.idle = Math.min(this.sword.idle, this.design.weapon.sheatheAfter - 0.1);
-    for (const ev of this.sword.update(dt, canFight && this.input.held('attack'))) {
+    // hit-stop: the blade bites for a moment when it lands
+    this.hitStop = Math.max(0, (this.hitStop || 0) - dt);
+    const ax = this.input.axes(), away = active && Math.hypot(ax.x, ax.y) > 0.3;
+    for (const ev of this.sword.update(this.hitStop > 0 ? dt * 0.05 : dt, canFight && this.input.held('attack'), away)) {
       if (ev.type === 'move') {
         W.play(ev.name);
         if (/^slash/.test(ev.name)) { this.combo = this.sword.combo; this.swing(ev.name); }
@@ -123,6 +131,7 @@ export class Game {
         else if (ev.name === 'draw' || ev.name === 'sheathe') this.audio.event(ev.name === 'draw' ? 'swordDraw' : 'swordSheathe');
         else if (ev.name === 'charge') this.audio.event('charge');
       } else if (ev.type === 'hit') this.strike(ev.move);
+      else if (ev.type === 'lunge' && p.grounded && ev.distance !== undefined) this.step(ev);
       else if (ev.type === 'lunge' && p.grounded) {
         p.vel.x += Math.sin(p.yaw) * ev.speed;
         p.vel.z += Math.cos(p.yaw) * ev.speed;
@@ -134,16 +143,36 @@ export class Game {
     p.moveScale = st === 'block' || st === 'charge' || st === 'deflect' ? 0 : W.an.move && st !== 'draw' && st !== 'sheathe' ? 0.12 : 1;
   }
 
+  /** Attack step of a fixed distance, cut short in front of the enemy so the blade, not the body, reaches it. */
+  step({ distance, duration = 0.15 }) {
+    const p = this.player, sx = Math.sin(p.yaw), sz = Math.cos(p.yaw);
+    let d = distance;
+    for (const e of this.enemies.list) {
+      if (e.state === 'dead') continue;
+      const ex = e.pos.x - p.pos.x, ez = e.pos.z - p.pos.z, ahead = ex * sx + ez * sz;
+      if (ahead > 0 && Math.abs(ex * sz - ez * sx) < e.radius + 0.4) d = Math.min(d, Math.max(0, ahead - e.radius - 0.9));
+    }
+    p.drive = { x: sx, z: sz, t: 0, T: duration, d };
+  }
+
   strike(move) {
-    const p = this.player, wide = move === 'charged';
+    const p = this.player, wide = move === 'charged', M = this.design.weapon?.moves[move];
+    const ahead = opt(M?.burstAt, 1.2);
+    if (M?.burst) this.vfx.emit(M.burst, _at(p, 0.6).add(_v.set(Math.sin(p.yaw) * ahead, 0, Math.cos(p.yaw) * ahead)), [Math.sin(p.yaw), 0.6, Math.cos(p.yaw)]);
+    let landed = false;
     const raw = this.attackPower * (PLAYER.moveDamage[move] ?? PLAYER.comboDamage[Math.min(this.combo, PLAYER.comboDamage.length - 1)]);
     for (const e of [...this.enemies.list]) {
       if (Math.abs(e.pos.y - p.pos.y) > 3) continue;
       if (!inArc(p.pos.x, p.pos.z, p.yaw, e.pos.x, e.pos.z, PLAYER.range + e.radius + (wide ? 0.8 : 0), wide ? 240 : PLAYER.arc)) continue;
       const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) || 1;
-      const dmg = this.enemies.hit(e, raw, (e.pos.x - p.pos.x) / d, (e.pos.z - p.pos.z) / d);
-      if (dmg) this.ui.damage(e.pos.x, e.pos.y + e.height, e.pos.z, dmg);
+      const dmg = this.enemies.hit(e, raw, (e.pos.x - p.pos.x) / d, (e.pos.z - p.pos.z) / d, M?.knock);
+      if (!dmg) continue;
+      landed = true;
+      this.ui.damage(e.pos.x, e.pos.y + e.height, e.pos.z, dmg);
+      if (this.weapon?.fire) this.vfx.emit('fireHit', _v.copy(e.pos).setY(e.pos.y + e.height * 0.55), [(e.pos.x - p.pos.x) / d, 0.5, (e.pos.z - p.pos.z) / d]);
     }
+    if (landed) this.hitStop = opt(M?.hitStop, opt(this.design.weapon?.hitStop, 0));
+    if (this.orbit && M?.shake && (landed || M.burst)) this.orbit.shake = Math.max(this.orbit.shake, M.shake);
   }
 
   hurt(dmg, from, attacker) {
@@ -410,4 +439,5 @@ export class Game {
   }
 }
 
+const _v = new THREE.Vector3();
 const _at = (player, h) => player.pos.clone().setY(player.pos.y + h);

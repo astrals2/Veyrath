@@ -5,7 +5,8 @@
     "leftGrip": -0.428,
     "mouth": -0.228,
     "bladeBase": -0.2,
-    "tip": 0.34455,
+    "tip": 0.62697,
+    "tipSheathed": 0.34455,
     "sayaHold": -0.186
   },
   "sheath": {
@@ -39,47 +40,296 @@
   },
   "hold": {
     "offset": [
-      -0.055,
-      -0.016,
-      0.003
+      -0.05,
+      -0.0305,
+      0
     ],
     "blade": [
-      0,
-      0,
-      1
+      -0.30902,
+      0.0,
+      0.95106
     ],
     "edge": [
-      -1,
-      0,
-      0
+      -0.95106,
+      0.0,
+      -0.30902
     ]
+  },
+  "grip": {
+    "right": {
+      "Thumb": {
+        "Metacarpal": [
+          62,
+          18,
+          -11
+        ],
+        "Proximal": [
+          40,
+          -31,
+          55
+        ],
+        "Distal": [
+          -7,
+          -3,
+          53
+        ]
+      },
+      "Index": {
+        "Proximal": [
+          0,
+          -11,
+          44
+        ],
+        "Intermediate": [
+          0,
+          0,
+          25
+        ],
+        "Distal": [
+          0,
+          0,
+          44
+        ]
+      },
+      "Middle": {
+        "Proximal": [
+          0,
+          -11,
+          53
+        ],
+        "Intermediate": [
+          0,
+          0,
+          27
+        ],
+        "Distal": [
+          0,
+          0,
+          43
+        ]
+      },
+      "Ring": {
+        "Proximal": [
+          0,
+          -11,
+          61
+        ],
+        "Intermediate": [
+          0,
+          0,
+          28
+        ],
+        "Distal": [
+          0,
+          0,
+          25
+        ]
+      },
+      "Little": {
+        "Proximal": [
+          0,
+          -11,
+          63
+        ],
+        "Intermediate": [
+          0,
+          0,
+          28
+        ],
+        "Distal": [
+          0,
+          0,
+          21
+        ]
+      }
+    },
+    "relaxed": {
+      "Thumb": {
+        "Metacarpal": [
+          12,
+          -7,
+          4
+        ],
+        "Proximal": [
+          0,
+          -13,
+          6
+        ],
+        "Distal": [
+          0,
+          -11,
+          4
+        ]
+      },
+      "Index": {
+        "Proximal": [
+          0,
+          2,
+          8
+        ],
+        "Intermediate": [
+          0,
+          0,
+          7
+        ],
+        "Distal": [
+          0,
+          0,
+          4
+        ]
+      },
+      "Middle": {
+        "Proximal": [
+          0,
+          1,
+          12
+        ],
+        "Intermediate": [
+          0,
+          0,
+          12
+        ],
+        "Distal": [
+          0,
+          0,
+          7
+        ]
+      },
+      "Ring": {
+        "Proximal": [
+          0,
+          -2,
+          16
+        ],
+        "Intermediate": [
+          0,
+          0,
+          15
+        ],
+        "Distal": [
+          0,
+          0,
+          9
+        ]
+      },
+      "Little": {
+        "Proximal": [
+          0,
+          -5,
+          21
+        ],
+        "Intermediate": [
+          0,
+          0,
+          18
+        ],
+        "Distal": [
+          0,
+          0,
+          11
+        ]
+      }
+    },
+    "palm": [
+      0.05,
+      0.0305
+    ],
+    "tilt": -18,
+    "free": 0.32
   },
   "sheatheAfter": 5.6,
   "comboReset": 0.84,
-  "chargeTime": 0.48,
+  "chargeTime": 0.42,
   "deflectWindow": 0.158,
+  "recover": 0.3,
+  "hitStop": 0.05,
   "trail": {
     "color": "#ff5425",
     "coreColor": "#ffe8a5"
   },
+  "fire": {
+    "colors": [
+      "#ffec96",
+      "#ffa216",
+      "#ff4606",
+      "#a81203"
+    ],
+    "glow": 1.2,
+    "height": 0.36,
+    "under": 0.22,
+    "scale": 6.5,
+    "speed": 2.1,
+    "lag": 0.12,
+    "drift": 0.1,
+    "stretch": [
+      0.1,
+      1.5
+    ],
+    "rise": 0.7,
+    "idle": 0.62,
+    "attack": 1,
+    "charge": 1,
+    "ignite": 0.22,
+    "extinguish": 0.35,
+    "opacity": 0.96,
+    "arc": {
+      "life": 0.42,
+      "reach": 0.3,
+      "inner": 0.4,
+      "core": 0.08,
+      "scale": 2.6,
+      "opacity": 0.96,
+      "expand": 0.6,
+      "rise": 0.5,
+      "heat": -0.06,
+      "taper": 0.9
+    },
+    "light": {
+      "color": "#ff8a3c",
+      "intensity": 2.2,
+      "distance": 5
+    },
+    "emissive": {
+      "materials": [
+        "Aço negro • hamon",
+        "Fio polido"
+      ],
+      "color": "#ff7a35",
+      "strength": 0.75
+    }
+  },
   "guard": {
     "grip": [
-      -0.142,
-      0.137,
-      0.322
+      -0.085,
+      0.105,
+      0.3
     ],
     "blade": [
-      0.165,
-      0.463,
-      0.871
+      0.13,
+      0.4,
+      0.9
     ],
     "edge": [
-      0.086,
-      -0.886,
-      0.455
+      0.06,
+      -0.9,
+      0.4
     ],
-    "twist": 9,
-    "lean": 6
+    "left": "hilt",
+    "twist": -14,
+    "lean": 8,
+    "hips": [
+      0,
+      -0.085,
+      0
+    ],
+    "footL": [
+      0.045,
+      0.2
+    ],
+    "footR": [
+      -0.05,
+      -0.2
+    ]
   },
   "carry": {
     "grip": [
@@ -100,222 +350,284 @@
   },
   "moves": {
     "slash1": {
-      "duration": 0.46,
+      "duration": 0.68,
       "clip": {
         "source": 2,
         "clip": "slash1",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
-      "hit": 0.174,
-      "cancel": 0.302,
+      "hit": 0.165,
+      "cancel": 0.31,
       "lunge": {
-        "t": 0.103,
-        "speed": 3.3
+        "t": 0.045,
+        "distance": 1.2,
+        "duration": 0.21
       },
       "trail": [
-        0.116,
-        0.275
-      ]
+        0.08,
+        0.27
+      ],
+      "twoHanded": [
+        -1,
+        9
+      ],
+      "knock": 8,
+      "hitStop": 0.045,
+      "shake": 0.16,
+      "fire": 0.95
     },
     "slash2": {
-      "duration": 0.425,
+      "duration": 0.66,
       "clip": {
         "source": 2,
         "clip": "slash2",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
-      "hit": 0.159,
-      "cancel": 0.277,
+      "hit": 0.155,
+      "cancel": 0.3,
       "lunge": {
-        "t": 0.092,
-        "speed": 2.85
+        "t": 0.045,
+        "distance": 1.2,
+        "duration": 0.21
       },
       "trail": [
-        0.092,
-        0.256
-      ]
+        0.075,
+        0.255
+      ],
+      "twoHanded": [
+        -1,
+        9
+      ],
+      "knock": 8,
+      "hitStop": 0.045,
+      "shake": 0.16,
+      "fire": 1
     },
     "slash3": {
-      "duration": 0.505,
+      "duration": 0.74,
       "clip": {
         "source": 2,
         "clip": "slash3",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
-      "hit": 0.198,
-      "cancel": 0.326,
+      "hit": 0.175,
+      "cancel": 0.32,
       "lunge": {
-        "t": 0.12,
-        "speed": 3.65
+        "t": 0.05,
+        "distance": 1.25,
+        "duration": 0.22
       },
       "trail": [
-        0.119,
-        0.298
-      ]
+        0.09,
+        0.285
+      ],
+      "twoHanded": [
+        -1,
+        9
+      ],
+      "knock": 8,
+      "hitStop": 0.05,
+      "shake": 0.2,
+      "fire": 1.1
     },
     "slash4": {
-      "duration": 0.39,
+      "duration": 0.9,
       "clip": {
         "source": 2,
         "clip": "slash4",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
-      "hit": 0.146,
-      "cancel": 0.254,
+      "hit": 0.285,
+      "cancel": 0.44,
       "lunge": {
-        "t": 0.075,
-        "speed": 3.1
+        "t": 0.09,
+        "distance": 1.7,
+        "duration": 0.26
       },
       "trail": [
-        0.086,
-        0.243
-      ]
+        0.09,
+        0.41
+      ],
+      "twoHanded": [
+        -1,
+        9
+      ],
+      "knock": 11,
+      "hitStop": 0.06,
+      "shake": 0.3,
+      "fire": 1.25
     },
     "slash5": {
-      "duration": 0.672,
+      "duration": 1.08,
       "clip": {
         "source": 2,
         "clip": "slash5",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
-      "hit": 0.278,
-      "cancel": 0.526,
+      "hit": 0.34,
+      "cancel": 0.6,
       "lunge": {
-        "t": 0.204,
-        "speed": 4.1
+        "t": 0.09,
+        "distance": 2.3,
+        "duration": 0.28
       },
       "trail": [
-        0.217,
-        0.376
+        0.2,
+        0.39
       ],
       "twoHanded": [
-        0.1,
-        0.58
-      ]
+        -1,
+        9
+      ],
+      "knock": 14,
+      "hitStop": 0.085,
+      "shake": 0.65,
+      "fire": 1.55,
+      "burst": "fireSlam",
+      "burstAt": 1.4
     },
     "charge": {
-      "duration": 0.55,
+      "duration": 0.42,
       "clip": {
         "source": 2,
         "clip": "charge",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
       "twoHanded": [
-        0.03,
-        0.55
+        -1,
+        9
       ]
     },
     "charged": {
-      "duration": 0.83,
+      "duration": 1.14,
       "clip": {
         "source": 2,
         "clip": "charged",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
-      "hit": 0.22,
-      "cancel": 0.61,
+      "hit": 0.31,
+      "cancel": 0.66,
       "lunge": {
-        "t": 0.143,
-        "speed": 5.15
+        "t": 0.04,
+        "distance": 2.8,
+        "duration": 0.3
       },
       "trail": [
-        0.142,
-        0.373
+        0.08,
+        0.46
       ],
       "twoHanded": [
-        0,
-        0.351
-      ]
+        -1,
+        9
+      ],
+      "knock": 17,
+      "hitStop": 0.1,
+      "shake": 0.8,
+      "fire": 1.9,
+      "burst": "fireNova",
+      "burstAt": 1.6
     },
     "air": {
-      "duration": 0.55,
+      "duration": 0.72,
       "clip": {
         "source": 2,
         "clip": "air",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
-      "hit": 0.201,
-      "cancel": 0.398,
-      "lunge": {
-        "t": 0.133,
-        "speed": 2.2
-      },
+      "hit": 0.215,
+      "cancel": 0.46,
       "trail": [
-        0.136,
-        0.322
+        0.13,
+        0.3
       ],
       "twoHanded": [
-        0.024,
-        0.372
-      ]
+        -1,
+        9
+      ],
+      "knock": 8,
+      "hitStop": 0.06,
+      "shake": 0.3,
+      "fire": 1.3,
+      "burst": "fireHit",
+      "burstAt": 1.3
     },
     "dashcut": {
-      "duration": 0.465,
+      "duration": 0.72,
       "clip": {
         "source": 2,
         "clip": "dashcut",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
-      "hit": 0.15,
-      "cancel": 0.303,
+      "hit": 0.135,
+      "cancel": 0.3,
       "lunge": {
-        "t": 0.045,
-        "speed": 4.55
+        "t": 0.0,
+        "distance": 2.3,
+        "duration": 0.22
       },
       "trail": [
-        0.068,
-        0.25
-      ]
+        0.045,
+        0.26
+      ],
+      "twoHanded": [
+        -1,
+        9
+      ],
+      "knock": 10,
+      "hitStop": 0.055,
+      "shake": 0.28,
+      "fire": 1.3
     },
     "block": {
-      "duration": 0.225,
+      "duration": 0.2,
       "clip": {
         "source": 2,
         "clip": "block",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
       "twoHanded": [
-        0,
-        0.225
+        -1,
+        9
       ]
     },
     "deflect": {
-      "duration": 0.337,
+      "duration": 0.36,
       "clip": {
         "source": 2,
         "clip": "deflect",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
       "trail": [
-        0.057,
-        0.194
+        0.05,
+        0.2
       ],
       "twoHanded": [
-        0,
-        0.337
-      ]
+        -1,
+        9
+      ],
+      "fire": 0.8
     },
     "draw": {
       "duration": 0.91,
@@ -324,9 +636,13 @@
         "clip": "draw",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
       "attach": 0.275,
+      "extend": [
+        0.565,
+        0.67
+      ],
       "keys": [
         {
           "t": 0,
@@ -531,36 +847,64 @@
       ]
     },
     "iai": {
-      "duration": 0.675,
+      "duration": 0.6912,
       "clip": {
         "source": 2,
         "clip": "iai",
         "speed": 1,
         "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendOut": 0.06
       },
-      "hit": 0.418,
-      "cancel": 0.526,
+      "hit": 0.2952,
+      "cancel": 0.4464,
       "lunge": {
-        "t": 0.31,
-        "speed": 4.25
+        "t": 0.1944,
+        "distance": 2.0,
+        "duration": 0.1728
       },
       "trail": [
-        0.345,
-        0.511
+        0.252,
+        0.3888
       ],
-      "attach": 0.217
+      "attach": 0.1562,
+      "extend": [
+        0.247,
+        0.2772
+      ],
+      "knock": 10,
+      "hitStop": 0.07,
+      "shake": 0.35,
+      "fire": 1.3,
+      "burst": "fireHit",
+      "burstAt": 1.4
     },
     "sheathe": {
-      "duration": 1.56,
+      "duration": 2.85,
       "clip": {
         "source": 2,
         "clip": "sheathe",
         "speed": 1,
-        "blendIn": 0.036,
-        "blendOut": 0.053
+        "blendIn": 0.16,
+        "blendOut": 0.06
       },
-      "attach": 1.27,
+      "trail": [
+        0.3,
+        1.0
+      ],
+      "attach": 2.48,
+      "extend": [
+        1.8,
+        1.66
+      ],
+      "fire": 0.55,
+      "twirl": {
+        "t": [
+          0.3,
+          1.0
+        ],
+        "turns": 2,
+        "lift": 0.025
+      },
       "keys": [
         {
           "t": 0,
@@ -581,7 +925,47 @@
           ]
         },
         {
-          "t": 0.245,
+          "t": 0.3,
+          "grip": [
+            -0.33,
+            0.22,
+            0.36
+          ],
+          "blade": [
+            0.68212,
+            0.66754,
+            -0.2985
+          ],
+          "edge": [
+            -0.69836,
+            0.71573,
+            0.00473
+          ],
+          "twist": -8,
+          "lean": 3
+        },
+        {
+          "t": 1.0,
+          "grip": [
+            -0.35,
+            0.24,
+            0.38
+          ],
+          "blade": [
+            0.68212,
+            0.66754,
+            -0.2985
+          ],
+          "edge": [
+            -0.69836,
+            0.71573,
+            0.00473
+          ],
+          "twist": -8,
+          "lean": 3
+        },
+        {
+          "t": 1.2,
           "grip": [
             -0.339,
             0.095,
@@ -601,7 +985,7 @@
           "lean": 4
         },
         {
-          "t": 0.527,
+          "t": 1.45,
           "grip": [
             -0.19,
             0.162,
@@ -622,7 +1006,7 @@
           "lean": 8
         },
         {
-          "t": 0.691,
+          "t": 1.64,
           "grip": [
             -0.053,
             0.299,
@@ -644,7 +1028,7 @@
           "lean": 17
         },
         {
-          "t": 0.824,
+          "t": 1.8,
           "grip": [
             0.06011,
             0.34383,
@@ -666,7 +1050,7 @@
           "lean": 28
         },
         {
-          "t": 0.896,
+          "t": 1.9,
           "grip": [
             0.06011,
             0.34383,
@@ -688,7 +1072,7 @@
           "lean": 28
         },
         {
-          "t": 0.982,
+          "t": 2.06,
           "grip": [
             0.07922,
             0.31895,
@@ -710,7 +1094,7 @@
           "lean": 24.259999999999998
         },
         {
-          "t": 1.094,
+          "t": 2.24,
           "grip": [
             0.13204,
             0.233,
@@ -732,7 +1116,7 @@
           "lean": 12.379999999999999
         },
         {
-          "t": 1.165,
+          "t": 2.34,
           "grip": [
             0.15124,
             0.19237,
@@ -754,7 +1138,7 @@
           "lean": 7.21
         },
         {
-          "t": 1.203,
+          "t": 2.4,
           "slide": 0,
           "arm": 1,
           "twist": 40,
@@ -762,7 +1146,7 @@
           "left": "saya"
         },
         {
-          "t": 1.338,
+          "t": 2.56,
           "slide": 0,
           "arm": 1,
           "twist": 40,
@@ -770,7 +1154,7 @@
           "left": "saya"
         },
         {
-          "t": 1.445,
+          "t": 2.7,
           "slide": 0,
           "arm": 0.54,
           "twist": 21.6,
@@ -778,7 +1162,7 @@
           "left": "saya"
         },
         {
-          "t": 1.56,
+          "t": 2.85,
           "slide": 0,
           "arm": 0,
           "twist": 0,

@@ -3,6 +3,8 @@ import { createVRMAnimationClip } from '@pixiv/three-vrm-animation';
 import { loadModel } from '../design/assets.js';
 import { opt, deg, pick } from '../design/loader.js';
 import { damp, clamp } from '../util/noise.js';
+import { paceCurve } from '../player/climbPath.js';
+import { ClimbLimbs } from './climbLimbs.js';
 
 // Humanoid bones in parent-first order, with the child used to measure the bone direction.
 const HUMANOID = [
@@ -144,9 +146,10 @@ export async function buildModelHero(hero, feel) {
   return { root, bones, height, hipHeight: hipsHeight, vrm, animator: anim, isModel: true, swimDepth: opt(hero.model.swimDepth, height * 0.62) };
 }
 
-const LOOP_ROLES = ['idle', 'walk', 'run', 'sprint', 'fall', 'air', 'swimIdle', 'swim', 'swimSprint', 'glide', 'climbIdle', 'climb', 'helm'];
+const LOOP_ROLES = ['idle', 'walk', 'run', 'sprint', 'fall', 'air', 'swimIdle', 'swim', 'swimSprint', 'glide', 'climbIdle', 'climb', 'climbSide', 'slide', 'helm'];
 const ATTACK_ROLES = ['attack1', 'attack2', 'attack3'];
-const EXTRA_SHOTS = ['mantle', 'leap'];
+const EXTRA_SHOTS = ['mantle', 'leap', 'climbGrab', 'climbJump'];
+const CLIMB_ROLES = ['climbIdle', 'climb', 'climbSide', 'climbGrab', 'climbJump', 'mantle'];
 const ONESHOT = ['jump', 'land', 'dash', 'idleVariant', ...EXTRA_SHOTS, ...ATTACK_ROLES];
 
 class LocomotionAnimator {
@@ -170,8 +173,9 @@ class LocomotionAnimator {
     this.jumpT = 99; this.landT = 99; this.dashT = 99; this.varT = 99;
     this.attackT = 99; this.attackRole = null;
     this.move = null;        // { name, t }: full-body sword clip, driven by the weapon
-    this.shotT = { mantle: 99, leap: 99 };
-    this.climbPhase = 0;
+    this.shotT = Object.fromEntries(EXTRA_SHOTS.map((r) => [r, 99]));
+    this.climbPhase = 0; this.sidePhase = 0;
+    this.climbPace = 1;      // speed of the body at this moment of the climb cycle (mean 1), read by the controller
     this.idleTimer = 8;
     this.lean = 0;
     this.pitch = 0;
@@ -218,6 +222,7 @@ class LocomotionAnimator {
         speed: opt(spec.speed, 1), duration: t1 - t0, t0, phaseOffset: opt(spec.phaseOffset, 0),
         blendIn: spec.blendIn, blendOut: spec.blendOut, apex: opt(spec.apex, 0.5),
         cadence: Array.isArray(spec.cadence) ? spec.cadence : [0.2, 1], strokes: spec.strokes || null,
+        contacts: spec.contacts || null, pace: paceCurve(spec.pace),
       };
     };
     this.mk = mk;
@@ -229,10 +234,11 @@ class LocomotionAnimator {
     }
     for (const v of this.variants) { v.action.setLoop(THREE.LoopOnce, 1); v.action.clampWhenFinished = true; }
     // fallbacks for missing roles
-    const fb = { walk: 'run', sprint: 'run', fall: 'idle', swim: 'run', swimIdle: 'idle', run: 'idle', swimSprint: 'swim', glide: 'fall', climb: 'idle', climbIdle: 'idle', helm: 'idle' };
+    const fb = { walk: 'run', sprint: 'run', fall: 'idle', swim: 'run', swimIdle: 'idle', run: 'idle', swimSprint: 'swim', glide: 'fall', climb: 'idle', climbSide: 'climb', climbIdle: 'idle', slide: 'fall', helm: 'idle' };
     for (const [r, alt] of Object.entries(fb)) if (!this.roles[r] && this.roles[alt]) this.roles[r] = { ...this.roles[alt], alias: true };
     for (const r of Object.keys(this.roles)) this.weights[r] = r === 'idle' ? 1 : 0;
     this.prepareRetarget();
+    if (!this.direct) this.climbLimbs = new ClimbLimbs(this.holder, this.target);
     this.measureStrides();
     for (const info of Object.values(this.roles)) if (info && info.stride === null) info.stride = 2;
   }
@@ -325,6 +331,8 @@ class LocomotionAnimator {
     }
     return done;
   }
+  /** Seconds a role takes to play (0 when the clip does not exist). */
+  seconds(role) { const R = this.roles[role]; return R && !R.alias ? R.duration / R.speed : 0; }
   shot(role) { if (this.roles[role]) { this.shotT[role] = 0; this.start(role); } }
 
   start(role) {
@@ -349,11 +357,15 @@ class LocomotionAnimator {
     const dur = (r) => (R[r] ? R[r].duration / R[r].speed : 0);
     if (this.move && R[`move:${this.move.name}`]) { T[`move:${this.move.name}`] = 1; return T; }
     if (s.boating) { T.helm = 1; return T; }
-    if (R.mantle && this.shotT.mantle < dur('mantle') * 0.85) { T.mantle = 1; return T; }
+    if (s.mantling && R.mantle) { T.mantle = 1; return T; }
     if (s.climbing) {
-      const k = clamp(s.climbSpeed / 0.6, 0, 1);
-      T.climb = k; T.climbIdle = 1 - k; return T;
+      if (R.climbGrab && this.shotT.climbGrab < dur('climbGrab') * 0.9) { T.climbGrab = 1; return T; }
+      if (R.climbJump && this.shotT.climbJump < dur('climbJump') * 0.9) { T.climbJump = 1; return T; }
+      const k = clamp(s.climbSpeed / Math.max(0.1, opt(this.M.climb?.speed, 1.8) * 0.4), 0, 1);
+      const a = Math.abs(s.climbUp), b = Math.abs(s.climbSide), side = R.climbSide?.alias || a + b < 1e-3 ? 0 : b / (a + b);
+      T.climb = k * (1 - side); T.climbSide = k * side; T.climbIdle = 1 - k; return T;
     }
+    if (s.sliding) { T.slide = 1; return T; }
     if (s.gliding) { T.glide = 1; return T; }
     if (R.leap && !s.grounded && !s.swimming && this.shotT.leap < dur('leap') * 0.9) { T.leap = 1; return T; }
     if (s.swimming) {
@@ -392,8 +404,10 @@ class LocomotionAnimator {
     this.dt = dt;
     this.time += dt;
     this.jumpT += dt; this.landT += dt; this.dashT += dt; this.varT += dt; this.attackT += dt;
-    this.shotT.mantle += dt; this.shotT.leap += dt;
+    for (const r of EXTRA_SHOTS) this.shotT[r] += dt;
     if (s.mantled) this.shot('mantle');
+    if (s.grabbed) { this.shot('climbGrab'); this.climbPhase = 0; this.sidePhase = 0; }
+    if (s.climbJumped) { this.shot('climbJump'); this.climbPhase = 0; }
     if (s.leapt) this.shot('leap');
     if (s.jumped) this.jump();
     if (s.dashStarted) this.dash();
@@ -418,11 +432,12 @@ class LocomotionAnimator {
     // crossfade weights (one-shots may define their own blendIn / blendOut)
     const rate = 1 / Math.max(0.05, opt(this.A.crossfade, 0.18)) * 2.2;
     let sum = 0;
+    const leaving = !this.move && Object.keys(T).some((r) => r.startsWith('move:') && this.weights[r] > 0.05); // a sword clip is fading out
     for (const r of Object.keys(T)) {
       const info = this.roles[r];
       const cur = this.weights[r] || 0;
       const shot = ONESHOT.includes(r) || r.startsWith('move:');
-      const t = cur < T[r] ? info?.blendIn ?? (shot ? 0.07 : null) : info?.blendOut ?? (shot ? 0.15 : null);
+      const t = cur < T[r] ? (leaving && r === 'idle' ? this.recover : info?.blendIn) ?? (shot ? 0.07 : null) : (r.startsWith('move:') && !this.move ? Math.max(info?.blendOut ?? 0.15, this.recover || 0) : info?.blendOut ?? (shot ? 0.15 : null));
       const rr = t !== null && t !== undefined ? 2.2 / Math.max(0.02, t) : rate;
       this.weights[r] = damp(cur, T[r], rr, dt);
       sum += this.weights[r];
@@ -445,21 +460,30 @@ class LocomotionAnimator {
     }
 
     const climb = R.climb;
-    if (climb && !climb.alias && s.climbing) this.climbPhase = (this.climbPhase + (s.climbSpeed * dt) / Math.max(0.3, climb.stride || 1.2)) % 1;
+    if (s.climbing) this.advanceClimb(dt, s);
     // apply weights (aliases share an action: sum them)
     const actionW = new Map();
     for (const [r, info] of Object.entries(R)) {
       if (!info) continue;
       actionW.set(info.action, (actionW.get(info.action) || 0) + (this.weights[r] || 0) / Math.max(sum, 1e-4));
     }
-    for (const [action, w] of actionW) action.setEffectiveWeight(w);
-    if (this.curVariant) this.curVariant.action.setEffectiveWeight(varW / Math.max(sum, 1e-4));
+    if (this.curVariant) actionW.set(this.curVariant.action, varW / Math.max(sum, 1e-4));
+    // Each file has its own mixer, and a mixer whose weights add up to less than 1 fills the rest with its bind pose
+    // (arms flung out in a T). So weights are normalised inside the file, and `mix` blends the files in retarget().
+    const perFile = !this.direct;
+    if (perFile) {
+      for (const src of this.sources) if (src) src.mix = 0;
+      const owner = new Map();
+      for (const info of [...Object.values(R), this.curVariant]) if (info && !owner.has(info.action)) { owner.set(info.action, info.src); info.src.mix += actionW.get(info.action) || 0; }
+      for (const [action, w] of actionW) { const m = owner.get(action).mix; action.setEffectiveWeight(m > 1e-4 ? w / m : 0); }
+    } else for (const [action, w] of actionW) action.setEffectiveWeight(w);
     for (const r of ['swim', 'swimSprint']) {
       const info = R[r];
       if (!info || (r === 'swimSprint' && info.alias)) continue;
       info.action.timeScale = 0;
       info.action.time = info.t0 + ((this.swimPhase + info.phaseOffset) % 1) * info.duration;
     }
+    if (R.slide && !R.slide.alias) R.slide.action.timeScale = R.slide.speed;
     if (R.air) { R.air.action.timeScale = 0; R.air.action.time = R.air.t0 + Math.min(0.9999, this.airU) * R.air.duration; }
     for (const r of ['walk', 'run', 'sprint']) {
       const info = R[r];
@@ -469,6 +493,7 @@ class LocomotionAnimator {
     }
     for (const r of ['idle', 'fall', 'swimIdle']) if (R[r]) R[r].action.timeScale = R[r].speed;
     if (climb && !climb.alias) { climb.action.timeScale = 0; climb.action.time = climb.t0 + this.climbPhase * climb.duration; }
+    if (R.climbSide && !R.climbSide.alias) { R.climbSide.action.timeScale = 0; R.climbSide.action.time = R.climbSide.t0 + this.sidePhase * R.climbSide.duration; }
     if (this.move) {
       const info = R[`move:${this.move.name}`];
       if (info) { info.action.timeScale = 0; info.action.time = info.t0 + Math.min(info.duration * 0.999, this.move.t * info.speed); }
@@ -523,6 +548,7 @@ class LocomotionAnimator {
       if (head) head.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 1, 0), this.headYaw * (neck ? 0.6 : 1)));
     }
 
+    this.climbLimbs?.apply(dt, this.climbClip(s), s.climbHold);
     this.overlay?.(dt, s); // equipped weapon poses arms, torso and legs on top
     this.updateBlink(dt);
     if (this.vrm) {
@@ -530,6 +556,35 @@ class LocomotionAnimator {
       this.vrm.update(dt);
     }
     this.stepContacts(s, sw);
+  }
+
+  /** Climb cycles follow the distance on the wall: down and left play them backwards. */
+  advanceClimb(dt, s) {
+    const { climb, climbSide } = this.roles, wrap = (v) => ((v % 1) + 1) % 1;
+    const onlyUp = !climbSide || climbSide.alias;
+    let pace = 1;
+    if (climb && !climb.alias) {
+      // without a sideways clip, moving sideways still works the climbing one
+      const v = s.climbUp + (onlyUp ? Math.abs(s.climbSide) * (s.climbUp < 0 ? -1 : 1) : 0);
+      this.climbPhase = wrap(this.climbPhase + (v * dt) / Math.max(0.3, climb.stride || 1.2));
+      pace = climb.pace(this.climbPhase);
+    }
+    if (!onlyUp) {
+      this.sidePhase = wrap(this.sidePhase + (s.climbSide * dt) / Math.max(0.2, climbSide.stride || 0.8));
+      const a = Math.abs(s.climbUp), b = Math.abs(s.climbSide);
+      if (a + b > 1e-3) pace = (pace * a + climbSide.pace(this.sidePhase) * b) / (a + b);
+    }
+    this.climbPace = pace;
+  }
+
+  /** The climbing clip that leads the pose now: { role, phase, contacts }, or null. */
+  climbClip(s) {
+    if (!s.climbing) return null;
+    let role = null;
+    for (const r of CLIMB_ROLES) if (this.roles[r] && !this.roles[r].alias && (!role || this.weights[r] > this.weights[role])) role = r;
+    if (!role) return null;
+    const R = this.roles[role];
+    return { role, contacts: R.contacts, phase: clamp((R.action.time - R.t0) / R.duration, 0, 1) };
   }
 
   /** Steps fire when a foot really reaches the ground: it came down from a swing, stopped descending and is the
@@ -626,8 +681,11 @@ class LocomotionAnimator {
     }
 
     // arms held clear of the outfit (hero.model.armOut)
-    const out = deg(opt(this.hero.model?.armOut, 0));
-    if (out && !this.move && !s.climbing && !s.gliding) {
+    // sword, climb and glide clips already pose the arms: fades with them, a switch would make the arms jump
+    let posed = 0, all = 0;
+    for (const [r, w] of Object.entries(this.weights)) { all += w; if (r.startsWith('move:') || r === 'glide' || CLIMB_ROLES.includes(r)) posed += w; }
+    const out = deg(opt(this.hero.model?.armOut, 0)) * (1 - posed / Math.max(all, 1e-4));
+    if (out > 1e-4) {
       T.leftUpperArm?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), out));
       T.rightUpperArm?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), -out));
     }
@@ -649,8 +707,7 @@ class LocomotionAnimator {
   retarget() {
     const world = {}; // humanoid -> computed world quaternion (holder space)
     const active = this.sources.filter((src) => src && !src.self);
-    // weight per source = sum of its action weights
-    const sw = active.map((src) => { let w = 0; for (const info of Object.values(this.roles)) if (info && info.src === src) w += info.action.getEffectiveWeight(); return w; });
+    const sw = active.map((src) => src.mix || 0); // weight per file, set in update()
     const has = (h) => !!this.target[h];
     for (const [h] of HUMANOID) {
       const node = this.target[h];

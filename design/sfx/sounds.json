@@ -1,6 +1,7 @@
 {
   "master": 0.76,
   "sounds": {
+    "labareda": {"volume":0.42,"pitchVariance":0.06,"layers":[{"source":"pinkNoise","attack":0.02,"hold":0.05,"decay":0.42,"sustain":0,"release":0.1,"gain":0.8,"filter":{"type":"bandpass","freq":[260,1300],"q":0.8}},{"source":"noise","attack":0.01,"decay":0.16,"sustain":0,"release":0.06,"gain":0.22,"delay":0.03,"filter":{"type":"highpass","freq":[2600,4200],"q":0.7}},{"source":"sine","freq":[120,62],"freqCurve":"exp","attack":0.01,"decay":0.24,"sustain":0,"release":0.08,"gain":0.5}]},
     "attack": { "files": ["assets/sfx/corte1.wav", "assets/sfx/corte2.wav", "assets/sfx/corte3.wav"], "volume": 0.41, "pitchVariance": 0.083 },
     "enemyHit": { "files": ["assets/sfx/impacto1.wav", "assets/sfx/impacto2.wav", "assets/sfx/impacto3.wav"], "volume": 0.43, "pitchVariance": 0.081 },
     "enemyDeath": { "files": ["assets/sfx/dissolver.wav"], "volume": 0.34, "pitchVariance": 0.069 },
@@ -603,6 +604,7 @@
     }
   },
   "events": {
+    "swordIgnite": "labareda",
     "attack": "attack",
     "enemyHit": "enemyHit",
     "enemyDeath": "enemyDeath",

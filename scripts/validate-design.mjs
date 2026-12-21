@@ -182,6 +182,12 @@ if (hero) {
         num(`hero.animations.clips.${role}.apex`, cl.apex, { min: 0.05, max: 0.95, required: false });
         if (cl.cadence !== undefined) vec(`hero.animations.clips.${role}.cadence`, cl.cadence, 2, true);
         (cl.strokes || []).forEach((st, i) => { num(`hero.animations.clips.${role}.strokes[${i}].phase`, st.phase, { min: 0, max: 1 }); if (!['L', 'R'].includes(st.hand)) err(`hero.animations.clips.${role}.strokes[${i}].hand`, 'L ou R'); });
+        for (const [limb, list] of Object.entries(cl.contacts || {})) {
+          const at = `hero.animations.clips.${role}.contacts.${limb}`;
+          if (!['leftHand', 'rightHand', 'leftFoot', 'rightFoot'].includes(limb)) err(at, 'leftHand, rightHand, leftFoot ou rightFoot');
+          if (!Array.isArray(list) || !list.every((x) => isVec(x, 2) && x[0] >= 0 && x[1] <= 1 && x[0] <= x[1])) err(at, 'esperado [[início, fim], ...] entre 0 e 1');
+        }
+        if (cl.pace !== undefined && !(Array.isArray(cl.pace) && cl.pace.length && cl.pace.every((x, i, a) => isVec(x, 2) && x[0] >= 0 && x[0] <= 1 && x[1] >= 0.05 && x[1] <= 4 && (!i || x[0] > a[i - 1][0])))) err(`hero.animations.clips.${role}.pace`, 'esperado [[fase crescente 0-1, multiplicador 0,05-4], ...]');
       });
     }
   }
@@ -317,6 +323,12 @@ if (feel) {
   num('feel.camera.dashFov', feel.camera?.dashFov, { min: 0, max: 30, required: false });
   num('feel.camera.collisionRadius', feel.camera?.collisionRadius, { min: 0, max: 1, required: false });
   const fm = feel.movement || {}, fa = feel.animation || {};
+  nums('feel.movement.climb', fm.climb, { speed: [0.1, 10], jumpDistance: [0.1, 5], offset: [0.1, 1], grabTime: [0.05, 1], maxTilt: [0, 45], handOffset: [0, 0.2], footOffset: [0, 0.2] });
+  num('feel.movement.slideSlope', fm.slideSlope, { min: 0.1, max: 0.9, required: false });
+  nums('feel.movement.slide', fm.slide, { speed: [1, 30], friction: [0, 0.95], steer: [0, 10], clipSlope: [0, 80] });
+  nums('feel.movement.glide', fm.glide, { speed: [1, 40], idleSpeed: [0, 1], fallSpeed: [0.1, 10], lift: [0, 10], bank: [0, 60] });
+  const mp = fm.climb?.mantlePath;
+  if (mp !== undefined && !(Array.isArray(mp) && mp.length > 1 && mp.every((x, i) => isVec(x, 3) && (!i || x[0] > mp[i - 1][0])) && mp[0].every((v) => v === 0) && mp.at(-1).every((v) => v === 1))) err('feel.movement.climb.mantlePath', 'esperado [[t crescente, frente, cima], ...] de [0,0,0] a [1,1,1]');
   num('feel.movement.jumpCutGravity', fm.jumpCutGravity, { min: 1, max: 3, required: false });
   num('feel.movement.swimAccel', fm.swimAccel, { min: 0.05, max: 1, required: false });
   num('feel.movement.swimGlide', fm.swimGlide, { min: 0.02, max: 1, required: false });
@@ -333,7 +345,7 @@ if (feel) {
 const vfx = load('design/vfx/presets.json');
 if (vfx) {
   const pres = vfx.presets || {};
-  const TEX = ['soft', 'spark', 'ring', 'star', 'leaf', 'square', 'drop', 'foam', 'grain'];
+  const TEX = ['soft', 'spark', 'ring', 'star', 'leaf', 'square', 'drop', 'foam', 'grain', 'flame'];
   for (const [k, v] of Object.entries(pres)) {
     const p = `vfx.presets.${k}`;
     range(`${p}.lifetime`, v.lifetime);
@@ -488,6 +500,7 @@ const WP = load('design/character/weapon.json', false);
 if (WP) {
   file('weapon.model', WP.model);
   for (const k of ['grip', 'leftGrip', 'mouth', 'bladeBase', 'tip', 'sayaHold']) num(`weapon.points.${k}`, WP.points?.[k], { min: -3, max: 3 });
+  num('weapon.points.tipSheathed', WP.points?.tipSheathed, { min: -3, max: 3, required: false }); // SCHEMA §33
   for (const k of ['position', 'direction', 'up']) vec(`weapon.sheath.${k}`, WP.sheath?.[k], 3, true);
   num('weapon.sheatheAfter', WP.sheatheAfter, { min: 1, max: 120 });
   num('weapon.comboReset', WP.comboReset, { min: 0, max: 5 });
@@ -511,6 +524,12 @@ if (WP) {
     if (/^(slash|iai|charged|air|dashcut)/.test(name) && m.hit === undefined) err(`${p}.hit`, 'golpe sem momento de impacto');
     num(`${p}.attach`, m.attach, { min: 0, max: m.duration, required: false });
     vec(`${p}.twoHanded`, m.twoHanded, 2);
+    vec(`${p}.extend`, m.extend, 2);
+    if (m.twirl) { // SCHEMA §34
+      vec(`${p}.twirl.t`, m.twirl.t, 2, true);
+      num(`${p}.twirl.turns`, m.twirl.turns, { min: -6, max: 6, required: false }); num(`${p}.twirl.lift`, m.twirl.lift, { min: -0.2, max: 0.2, required: false });
+    }
+    if (m.extend && m.extend[0] === m.extend[1]) err(`${p}.extend`, 'os dois tempos devem ser diferentes');
     if (m.clip) {
       clips = true;
       num(`${p}.clip.source`, m.clip.source, { min: 0, max: sources.length - 1 });
@@ -525,6 +544,36 @@ if (WP) {
   if (clips) for (const k of ['offset', 'blade', 'edge']) vec(`weapon.hold.${k}`, WP.hold?.[k], 3, true);
   num('weapon.chargeTime', WP.chargeTime, { min: 0.2, max: 2, required: false });
   num('weapon.deflectWindow', WP.deflectWindow, { min: 0.08, max: 0.5, required: false });
+  // SCHEMA §32
+  const n = (p, v, min, max) => num(p, v, { min, max, required: false });
+  n('weapon.recover', WP.recover, 0.05, 1); n('weapon.hitStop', WP.hitStop, 0, 0.2);
+  for (const [name, m] of Object.entries(WP.moves || {})) {
+    const p = `weapon.moves.${name}`;
+    n(`${p}.hitStop`, m.hitStop, 0, 0.2); n(`${p}.shake`, m.shake, 0, 1); n(`${p}.fire`, m.fire, 0, 3); n(`${p}.knock`, m.knock, 0, 30); n(`${p}.burstAt`, m.burstAt, 0, 4);
+    if (m.burst !== undefined && !vfx?.events?.[m.burst]) err(`${p}.burst`, `evento "${m.burst}" não existe em presets.json`);
+    if (m.lunge) {
+      n(`${p}.lunge.distance`, m.lunge.distance, 0, 6); n(`${p}.lunge.duration`, m.lunge.duration, 0.03, 1);
+      if (m.lunge.distance === undefined && m.lunge.speed === undefined) err(`${p}.lunge`, 'use distance (com duration) ou speed');
+    }
+  }
+  for (const hand of ['right', 'left', 'relaxed']) for (const [f, segs] of Object.entries(WP.grip?.[hand] || {})) {
+    const ok = { Thumb: ['Metacarpal', 'Proximal', 'Distal'] }[f] || (['Index', 'Middle', 'Ring', 'Little'].includes(f) ? ['Proximal', 'Intermediate', 'Distal'] : []);
+    for (const [seg, a] of Object.entries(segs)) {
+      if (!ok.includes(seg)) err(`weapon.grip.${hand}.${f}.${seg}`, 'osso de dedo desconhecido');
+      vec(`weapon.grip.${hand}.${f}.${seg}`, a, 3, true);
+    }
+  }
+  vec('weapon.grip.palm', WP.grip?.palm, 2); n('weapon.grip.tilt', WP.grip?.tilt, -45, 45); n('weapon.grip.free', WP.grip?.free, 0, 1);
+  const F = WP.fire;
+  if (F) {
+    n('weapon.fire.drift', F.drift, 0, 1); vec('weapon.fire.stretch', F.stretch, 2);
+    if (F.colors?.length !== 4) err('weapon.fire.colors', '4 cores: núcleo, meio, fora, borda');
+    (F.colors || []).forEach((c, i) => color(`weapon.fire.colors[${i}]`, c));
+    for (const [k, a, b] of [['glow', 0, 6], ['height', 0, 1.5], ['under', 0, 1], ['scale', 1, 40], ['speed', 0, 10], ['lag', 0, 0.5], ['rise', 0, 5], ['opacity', 0, 1], ['ignite', 0.01, 3], ['extinguish', 0.01, 3], ['idle', 0, 1], ['attack', 0, 1], ['charge', 0, 1]]) n(`weapon.fire.${k}`, F[k], a, b);
+    for (const [k, a, b] of [['life', 0.05, 1], ['reach', 0, 2], ['inner', 0, 0.9], ['core', 0.01, 0.5], ['scale', 0.5, 40], ['opacity', 0, 1], ['expand', 0, 4], ['heat', -0.5, 0.5], ['taper', 0.01, 3], ['rise', 0, 5]]) n(`weapon.fire.arc.${k}`, F.arc?.[k], a, b);
+    if (F.light) { color('weapon.fire.light.color', F.light.color); n('weapon.fire.light.intensity', F.light.intensity, 0, 50); n('weapon.fire.light.distance', F.light.distance, 0.5, 20); }
+    if (F.emissive) { color('weapon.fire.emissive.color', F.emissive.color); n('weapon.fire.emissive.strength', F.emissive.strength, 0, 6); if (!F.emissive.materials?.length) err('weapon.fire.emissive.materials', 'lista de nomes de materiais do .glb'); }
+  }
 }
 
 // ---------- glider, cliffs, boats, music (SCHEMA §27-31) ----------
@@ -534,6 +583,26 @@ if (GL) {
   vec('glider.position', GL.position); vec('glider.rotation', GL.rotation);
   num('glider.scale', GL.scale, { min: 0.01, max: 100, required: false });
   num('glider.openTime', GL.openTime, { min: 0.05, max: 2, required: false });
+  num('glider.closeTime', GL.closeTime, { min: 0.05, max: 2, required: false });
+  num('glider.flutter', GL.flutter, { min: 0, max: 0.3, required: false });
+  const U = GL.unfold;
+  if (U) {
+    const time = (p, v) => { if (!isVec(v, 2) || v[0] < 0 || v[1] > 1 || v[0] >= v[1]) err(p, 'esperado [início, fim] entre 0 e 1'); };
+    if (!Array.isArray(U.wings) || !U.wings.length) err('glider.unfold.wings', 'lista de dobras obrigatória');
+    for (const k of ['wings', 'spine']) (U[k] || []).forEach((h, i, a) => {
+      const p = `glider.unfold.${k}[${i}]`;
+      num(`${p}.at`, h.at, k === 'wings' ? { min: 0, max: 20 } : { min: -20, max: 20 });
+      num(`${p}.angle`, h.angle, { min: -180, max: 180 });
+      time(`${p}.time`, h.time);
+      if (k === 'wings' && i && h.at <= a[i - 1].at) err(`${p}.at`, 'as dobras vão da espinha para a ponta');
+    });
+    if (U.bar) { num('glider.unfold.bar.closed', U.bar.closed, { min: 0.05, max: 1 }); time('glider.unfold.bar.time', U.bar.time); }
+    if (U.stow) { vec('glider.unfold.stow.position', U.stow.position, 3, true); vec('glider.unfold.stow.rotation', U.stow.rotation, 3, true); time('glider.unfold.stow.time', U.stow.time); num('glider.unfold.stow.arc', U.stow.arc, { min: 0, max: 2, required: false }); }
+    if (U.grip !== undefined && !(isVec(U.grip, 2) && U.grip[0] < U.grip[1])) err('glider.unfold.grip', 'esperado [y que não dobra, y que dobra]');
+    num('glider.unfold.gripWidth', U.gripWidth, { min: 0.1, max: 5, required: false });
+    num('glider.unfold.height', U.height, { min: -5, max: 5, required: false });
+    num('glider.unfold.overshoot', U.overshoot, { min: 0, max: 0.5, required: false });
+  }
 }
 const CL = load('design/world/cliffs.json', false);
 if (CL) {
@@ -541,6 +610,8 @@ if (CL) {
   num('cliffs.minSlope', CL.minSlope, { min: 0.1, max: 1, required: false });
   num('cliffs.spacing', CL.spacing, { min: 2, max: 40, required: false });
   range('cliffs.scale', CL.scale, false);
+  num('cliffs.crest', CL.crest, { min: -10, max: 10, required: false });
+  num('cliffs.yawJitter', CL.yawJitter, { min: 0, max: 90, required: false });
   num('cliffs.embed', CL.embed, { min: 0, max: 10, required: false });
   num('cliffs.maxInstances', CL.maxInstances, { min: 1, max: 2500, required: false });
 }

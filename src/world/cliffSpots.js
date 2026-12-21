@@ -5,6 +5,23 @@ import { mulberry32 } from '../util/noise.js';
 const SUB = 3;        // wall samples per cell side
 const WALL_NY = 0.5;  // normal.y below this (steeper than 60°) is a wall
 
+/**
+ * Height of the ground behind a rock at (x, z): the highest point uphill (against the normal n) within `depth`, median of
+ * three lines across `width`. A rock whose top passes it stands above the hill as a block instead of facing it.
+ */
+export function crestHeight(terrain, x, z, n, width, depth) {
+  const l = Math.hypot(n.x, n.z) || 1, ux = -n.x / l, uz = -n.z / l;
+  const lines = [-0.35, 0, 0.35].map((k) => {
+    let top = -Infinity;
+    for (let i = 0; i <= 4; i++) {
+      const d = (i / 4) * depth;
+      top = Math.max(top, terrain.heightAt(x + ux * d - uz * k * width, z + uz * d + ux * k * width));
+    }
+    return top;
+  });
+  return lines.sort((a, b) => a - b)[1];
+}
+
 export function cliffSpots(cfg, terrain, blocked) {
   const rng = mulberry32(cfg.seed ?? 7);
   const spacing = Math.max(2, cfg.spacing ?? 5), max = cfg.maxInstances ?? 900, minSlope = cfg.minSlope ?? 0.45;

@@ -33,3 +33,32 @@ export function solveTwoBone(root, target, a, b, pole) {
     end: root.clone().addScaledVector(dir, len),
   };
 }
+
+/** Bone poses in the space of `holder` (the character's frame). */
+export class Rig {
+  constructor(holder) { this.holder = holder; }
+
+  pos(node) { return this.holder.worldToLocal(node.getWorldPosition(new THREE.Vector3())); }
+  quat(node) { return node.getWorldQuaternion(new THREE.Quaternion()).premultiply(this.holder.getWorldQuaternion(this._hq ||= new THREE.Quaternion()).invert()); }
+  setWorld(node, q, w) {
+    const local = this.quat(node.parent).invert().multiply(q);
+    node.quaternion.slerp(local, w);
+    node.updateMatrixWorld(true);
+  }
+
+  /**
+   * Two-bone chain towards `goal`. restFront = bend direction of the second bone at rest (+Z elbows, -Z knees).
+   * Returns the reached end position.
+   */
+  limb(up, low, end, goal, pole, restFront, w) {
+    const root = this.pos(up);
+    const a = low.position.length(), b = end.position.length();
+    const { joint, end: reached } = solveTwoBone(root, goal, a, b, pole);
+    const u = joint.clone().sub(root).normalize(), l = reached.clone().sub(joint).normalize();
+    const qUp = basis(u, orth(l, u, pole.clone().negate())).multiply(basis(low.position, restFront).invert());
+    const qLow = basis(l, orth(u.clone().negate(), l, pole.clone().negate())).multiply(basis(end.position, restFront).invert());
+    this.setWorld(up, qUp, w);
+    this.setWorld(low, qLow, w);
+    return this.pos(end);
+  }
+}

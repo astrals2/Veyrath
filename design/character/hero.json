@@ -44,12 +44,63 @@
         "thigh_l": "leftUpperLeg", "calf_l": "leftLowerLeg", "foot_l": "leftFoot", "ball_l": "leftToes",
         "thigh_r": "rightUpperLeg", "calf_r": "rightLowerLeg", "foot_r": "rightFoot", "ball_r": "rightToes"
       }
+    }, {
+      "file": "assets/anims/vertente.glb", "rig": "custom",
+      "boneMap": {
+        "pelvis": "hips", "spine_01": "spine", "spine_02": "chest", "spine_03": "upperChest",
+        "neck_01": "neck", "Head": "head",
+        "clavicle_l": "leftShoulder", "upperarm_l": "leftUpperArm", "lowerarm_l": "leftLowerArm", "hand_l": "leftHand",
+        "clavicle_r": "rightShoulder", "upperarm_r": "rightUpperArm", "lowerarm_r": "rightLowerArm", "hand_r": "rightHand",
+        "thigh_l": "leftUpperLeg", "calf_l": "leftLowerLeg", "foot_l": "leftFoot", "ball_l": "leftToes",
+        "thigh_r": "rightUpperLeg", "calf_r": "rightLowerLeg", "foot_r": "rightFoot", "ball_r": "rightToes"
+      }
+    }, {
+      "file": "assets/anims/deslize.glb", "rig": "custom",
+      "boneMap": {
+        "pelvis": "hips", "spine_01": "spine", "spine_02": "chest", "spine_03": "upperChest",
+        "neck_01": "neck", "Head": "head",
+        "clavicle_l": "leftShoulder", "upperarm_l": "leftUpperArm", "lowerarm_l": "leftLowerArm", "hand_l": "leftHand",
+        "clavicle_r": "rightShoulder", "upperarm_r": "rightUpperArm", "lowerarm_r": "rightLowerArm", "hand_r": "rightHand",
+        "thigh_l": "leftUpperLeg", "calf_l": "leftLowerLeg", "foot_l": "leftFoot", "ball_l": "leftToes",
+        "thigh_r": "rightUpperLeg", "calf_r": "rightLowerLeg", "foot_r": "rightFoot", "ball_r": "rightToes"
+      }
     }],
     "clips": {
       "glide": { "source": 3, "clip": "glide", "blendIn": 0.115, "blendOut": 0.15 },
-      "climbIdle": { "source": 3, "clip": "climbIdle", "blendIn": 0.14, "blendOut": 0.12 },
-      "climb": { "source": 3, "clip": "climb", "stride": 0.842, "blendIn": 0.115, "blendOut": 0.1 },
-      "mantle": { "source": 3, "clip": "mantle", "blendIn": 0.069, "blendOut": 0.11 },
+      "slide": { "source": 5, "clip": "slide", "blendIn": 0.16, "blendOut": 0.14 },
+      "climbIdle": {
+        "source": 4, "clip": "climbIdle", "blendIn": 0.1, "blendOut": 0.08,
+        "contacts": { "leftHand": [[0,1]], "rightHand": [[0,1]], "leftFoot": [[0,1]], "rightFoot": [[0,1]] }
+      },
+      "climb": {
+        "source": 4, "clip": "climb", "stride": 0.52, "blendIn": 0.075, "blendOut": 0.09,
+        "pace": [[0,0.56],[0.08,0.81],[0.19,1.52],[0.29,1.31],[0.42,0.72],[0.5,0.56],
+                 [0.58,0.81],[0.69,1.52],[0.79,1.31],[0.92,0.72],[1,0.56]],
+        "contacts": {
+          "leftHand": [[0,0.52],[0.90,1]], "rightHand": [[0,0.02],[0.40,1]],
+          "leftFoot": [[0,0.08],[0.49,1]], "rightFoot": [[0,0.58],[0.99,1]]
+        }
+      },
+      "climbSide": {
+        "source": 4, "clip": "climbSide", "stride": 0.36, "blendIn": 0.085, "blendOut": 0.09,
+        "pace": [[0,0.59],[0.12,0.86],[0.34,1.38],[0.53,1.08],[0.74,1.23],[0.91,0.72],[1,0.59]],
+        "contacts": {
+          "leftHand": [[0,0.44],[0.87,1]], "rightHand": [[0,0.01],[0.37,1]],
+          "leftFoot": [[0,0.57],[0.99,1]], "rightFoot": [[0,0.12],[0.51,1]]
+        }
+      },
+      "climbGrab": {
+        "source": 4, "clip": "climbGrab", "blendIn": 0.055, "blendOut": 0.065,
+        "contacts": { "leftHand": [[0.41,1]], "rightHand": [[0.38,0.63],[0.94,1]], "leftFoot": [[0.86,1]], "rightFoot": [[0.77,1]] }
+      },
+      "climbJump": {
+        "source": 4, "clip": "climbJump", "blendIn": 0.04, "blendOut": 0.06,
+        "contacts": { "leftHand": [[0,0.2],[0.84,1]], "rightHand": [[0,0.15],[0.95,1]], "leftFoot": [[0,0.07],[0.98,1]], "rightFoot": [[0,0.2],[0.89,1]] }
+      },
+      "mantle": {
+        "source": 4, "clip": "mantle", "blendIn": 0.06, "blendOut": 0.095,
+        "contacts": { "leftHand": [[0.24,0.375]], "rightHand": [[0.18,0.415]], "leftFoot": [[0,0.14],[0.65,0.86]], "rightFoot": [[0,0.32],[0.88,0.91]] }
+      },
       "leap": { "source": 3, "clip": "leap", "blendIn": 0.072, "blendOut": 0.11 },
       "helm": { "source": 3, "clip": "helm", "blendIn": 0.21, "blendOut": 0.16 },
       "idle": { "source": 0, "clip": "Idle_Loop", "speed": 0.85 },

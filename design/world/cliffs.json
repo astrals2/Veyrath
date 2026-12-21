@@ -1,12 +1,14 @@
 {
   "model": "assets/props/penhascos.glb",
-  "minSlope": 0.345,
-  "spacing": 7.8,
+  "minSlope": 0.4,
+  "spacing": 8.45,
   "scale": [
-    0.85,
-    1.45
+    0.94,
+    1.28
   ],
-  "embed": 2.04,
+  "embed": 1.38,
   "maxInstances": 2500,
-  "seed": 346
+  "seed": 346,
+  "crest": -0.12,
+  "yawJitter": 6
 }

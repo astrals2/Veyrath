@@ -1,8 +1,12 @@
-/** The little kite glider (design/character/glider.json, SCHEMA §27): shown while gliding, held by the hands. */
+/**
+ * The little kite glider (design/character/glider.json, SCHEMA §27). Opening: the closed bundle comes from the back, over
+ * the shoulder, into the hands, and the wings spring open from the spine to the tips. Closing plays it backwards.
+ */
 import * as THREE from 'three';
 import { loadModel } from '../design/assets.js';
 import { opt, deg, vec3 } from '../design/loader.js';
 import { clamp } from '../util/noise.js';
+import { bend, foldState, snap } from './gliderFold.js';
 
 export async function createGlider(cfg, hero) {
   if (!cfg?.model) return null;
@@ -10,7 +14,18 @@ export async function createGlider(cfg, hero) {
   if (!gltf) return null;
   const object = new THREE.Group();
   const model = gltf.scene.clone(true);
-  model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  const F = cfg.unfold || null;
+  const parts = []; // meshes that bend: rest shape and the live copy
+  model.updateMatrixWorld(true);
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.frustumCulled = false;
+    if (!F) return;
+    const rest = o.geometry.clone().applyMatrix4(o.matrixWorld); // hinges are given in the space of the model
+    o.geometry = rest.clone();
+    parts.push({ mesh: o, p: rest.attributes.position.array, n: rest.attributes.normal.array });
+  });
+  if (F) for (const { mesh } of parts) { model.attach(mesh); mesh.position.set(0, 0, 0); mesh.quaternion.identity(); mesh.scale.setScalar(1); }
   model.rotation.set(...vec3(cfg.rotation).map(deg));
   model.scale.setScalar(opt(cfg.scale, 1));
   object.add(model);
@@ -18,18 +33,34 @@ export async function createGlider(cfg, hero) {
   hero.root.add(object);
   const hands = ['leftHand', 'rightHand'].map((h) => hero.vrm?.humanoid.getRawBoneNode(h));
   const held = !!hero.animator.roles?.glide && !hero.animator.roles.glide.alias && hands.every(Boolean);
-  const a = new THREE.Vector3(), b = new THREE.Vector3();
-  let open = 0;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), grip = new THREE.Vector3();
+  const stowAt = new THREE.Vector3(...vec3(F?.stow?.position)), stowQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(...vec3(F?.stow?.rotation).map(deg)));
+  const draw = F?.stow?.time || [0, 0.4], ID = new THREE.Quaternion();
+  const openTime = Math.max(0.05, opt(cfg.openTime, 0.25)), closeTime = Math.max(0.05, opt(cfg.closeTime, openTime));
+  let open = 0, time = 0;
   return {
-    update(dt, gliding) {
-      open = clamp(open + (gliding ? dt : -dt) / Math.max(0.05, opt(cfg.openTime, 0.25)), 0, 1);
+    object,
+    get open() { return open; },
+    update(dt, gliding, speed = 0) {
+      open = clamp(open + (gliding ? dt / openTime : -dt / closeTime), 0, 1);
       object.visible = open > 0;
-      if (!open) return;
-      object.scale.setScalar(open * open * (3 - 2 * open));
+      if (!open) { time = 0; return; }
+      time += dt;
       if (held) {
         hands[0].getWorldPosition(a); hands[1].getWorldPosition(b);
-        object.position.copy(hero.root.worldToLocal(a.add(b).multiplyScalar(0.5)));
-      } else object.position.set(...vec3(cfg.position, [0, 2, 0.1]));
+        grip.copy(hero.root.worldToLocal(a.add(b).multiplyScalar(0.5)));
+      } else grip.set(...vec3(cfg.position, [0, 2, 0.1]));
+      if (!F) { object.position.copy(grip); object.scale.setScalar(open * open * (3 - 2 * open)); return; }
+      const k = snap(open, draw, 0);
+      object.position.lerpVectors(stowAt, grip, k);
+      object.position.y += opt(F.stow?.arc, 0.3) * Math.sin(Math.PI * k);
+      object.quaternion.slerpQuaternions(stowQ, ID, k);
+      const state = foldState(F, open), flutter = { amount: opt(cfg.flutter, 0) * open * clamp(speed / 8, 0.3, 1.3), time };
+      for (const { mesh, p, n } of parts) {
+        const { position, normal } = mesh.geometry.attributes;
+        bend(p, n, position.array, normal.array, F, state, flutter);
+        position.needsUpdate = normal.needsUpdate = true;
+      }
     },
   };
 }

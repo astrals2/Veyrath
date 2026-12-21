@@ -155,12 +155,13 @@ export class EnemyManager {
   }
 
   /** Damage from the player. Returns the damage dealt (0 = could not be hit). */
-  hit(e, raw, dirX, dirZ) {
+  /** knock: speed (m/s) given to a common enemy; it slides about knock / 8 metres. */
+  hit(e, raw, dirX, dirZ, knock = 4) {
     if (e.state === 'dead' || e.alt > 2.2) return 0;
     const dmg = damageTaken(raw, e.def.armor);
     e.hp -= dmg;
     e.flash = 0.12;
-    const push = e.def.boss ? 0.6 : 4;
+    const push = e.def.boss ? 0.6 : knock;
     e.knock.set(dirX * push, 0, dirZ * push);
     this.vfx?.emit('enemyHit', _v.copy(e.pos).setY(e.pos.y + e.height * 0.6));
     this.audio?.event('enemyHit');

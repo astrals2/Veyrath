@@ -7,14 +7,23 @@
  */
 import * as THREE from 'three';
 import { loadModel } from '../design/assets.js';
-import { solveTwoBone, basis, orth } from './ik.js';
+import { Rig, basis, orth } from './ik.js';
 import { clamp, damp } from '../util/noise.js';
+import { BladeFire } from '../vfx/bladeFire.js';
+import { opt } from '../design/loader.js';
 
 const V = (a) => new THREE.Vector3(...a);
 const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), RIGHTX = new THREE.Vector3(1, 0, 0);
 const TRAIL = 40, TRAIL_LIFE = 0.16;
 const FINGERS = ['Index', 'Middle', 'Ring', 'Little'], CURL = { Proximal: 72, Intermediate: 85, Distal: 55 };
 const rad = THREE.MathUtils.degToRad;
+const THUMB = ['Metacarpal', 'Proximal', 'Distal'];
+const IDENTITY = new THREE.Quaternion();
+
+/** Finger rotation (degrees, XYZ, normalized bone of the right hand; the left one is its mirror image). */
+function fingerQuat(a, mirror) {
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(rad(a[0]), rad(mirror ? -a[1] : a[1]), rad(mirror ? -a[2] : a[2])));
+}
 
 /** Sword orientation: +X along the blade, -Y towards the cutting edge. */
 function swordQuat(blade, edge) {
@@ -52,14 +61,17 @@ export async function createWeapon(cfg, hero) {
   return new Weapon(cfg, hero, gltf);
 }
 
-class Weapon {
+class Weapon extends Rig {
   constructor(cfg, hero, gltf) {
+    super(hero.animator.holder);
     this.cfg = cfg;
     this.an = hero.animator;
-    this.holder = this.an.holder;
     this.T = this.an.target;
     const P = cfg.points;
     this.P = P;
+    this.shortTip = opt(P.tipSheathed, P.tip); // the blade may be longer than the arm can draw: shorter inside the sheath (§33)
+    this.morphs = [];
+    this.hot = []; // blade materials that glow with the fire
     const part = (name) => {
       const src = gltf.scene.getObjectByName(name);
       const o = src ? src.clone(true) : new THREE.Group();
@@ -67,8 +79,17 @@ class Weapon {
       o.traverse((m) => {
         if (!m.isMesh) return;
         const toon = (s) => new THREE.MeshToonMaterial({ color: s.color?.clone(), map: s.map || null, emissive: s.color?.clone().multiplyScalar(0.12) });
-        m.material = Array.isArray(m.material) ? m.material.map(toon) : toon(m.material);
+        const list = [m.material].flat().map((s) => {
+          const t = toon(s);
+          if (name === 'Katana' && cfg.fire?.emissive?.materials?.includes(s.name)) {
+            t.emissiveMap = t.map;
+            this.hot.push({ m: t, cold: t.emissive.clone() });
+          }
+          return t;
+        });
+        m.material = Array.isArray(m.material) ? list : list[0];
         m.castShadow = true;
+        if (name === 'Katana' && m.morphTargetInfluences) this.morphs.push(m.morphTargetInfluences);
         m.frustumCulled = false;
       });
       this.holder.add(o);
@@ -79,18 +100,25 @@ class Weapon {
 
     this.holder.updateMatrixWorld(true);
     this.hipsRest = this.holder.worldToLocal(this.T.hips.getWorldPosition(new THREE.Vector3()));
+    // each finger bone goes from `relaxed` (free hand) to closed around the hilt
     this.fingers = {};
+    const G = cfg.grip || {};
     for (const [side, S] of [['right', 'R'], ['left', 'L']]) {
       this.fingers[S] = [];
-      for (const f of FINGERS) for (const seg of Object.keys(CURL)) {
-        const n = this.an.vrm?.humanoid.getNormalizedBoneNode(`${side}${f}${seg}`);
-        if (n) this.fingers[S].push([n, new THREE.Quaternion().setFromAxisAngle(FWD, rad(CURL[seg]) * (S === 'R' ? 1 : -1))]);
-      }
-      for (const seg of ['Proximal', 'Distal']) {
-        const n = this.an.vrm?.humanoid.getNormalizedBoneNode(`${side}Thumb${seg}`);
-        if (n) this.fingers[S].push([n, new THREE.Quaternion().setFromAxisAngle(UP, rad(32) * (S === 'R' ? 1 : -1))]);
-      }
+      const closed = G[side] || G.right, mirror = S === 'L';
+      const add = (finger, seg, fallback) => {
+        const n = this.an.vrm?.humanoid.getNormalizedBoneNode(`${side}${finger}${seg}`);
+        if (!n) return;
+        const a = closed?.[finger]?.[seg], r = G.relaxed?.[finger]?.[seg];
+        this.fingers[S].push([n, r ? fingerQuat(r, mirror) : IDENTITY, a ? fingerQuat(a, mirror) : fallback ? fingerQuat(fallback, mirror) : IDENTITY]);
+      };
+      for (const f of FINGERS) for (const seg of Object.keys(CURL)) add(f, seg, [0, 0, CURL[seg]]);
+      for (const seg of THUMB) add('Thumb', seg, seg === 'Metacarpal' ? null : [0, 32, 0]);
     }
+    this.free = opt(G.free, 0);           // how closed a hand is when it holds nothing but the sword is out
+    this.leftHold = 0;
+    this.palm = G.palm || [0.06, 0.022]; // wrist to the centre of the fist: along the fingers, out of the palm
+    this.gripTilt = rad(opt(G.tilt, 0));  // hilt lying diagonally across the palm
 
     this.pose = blankPose();
     this.from = blankPose();
@@ -104,10 +132,12 @@ class Weapon {
     this.moving = 0;
     this.buildTrail();
     this.an.overlay = (dt, s) => this.apply(dt, s);
+    this.an.recover = opt(cfg.recover, 0.22);
     this.clips = this.an.addMoveClips?.(cfg.moves) || new Set();
     const H = cfg.hold;
     this.holdOffset = V(H?.offset || [0, 0, 0]);
     this.holdQuat = swordQuat(V(H?.blade || [0, 0, 1]), V(H?.edge || [0, -1, 0]));
+    if (cfg.fire) this.fire = new BladeFire(cfg.fire, P, this.holder.getWorldScale(new THREE.Vector3()).x);
   }
 
   /** Sheathed sword transform for a given saya-biki amount (the left hand pulling the saya back). */
@@ -128,7 +158,7 @@ class Weapon {
     if (k.slide !== undefined) {
       const sh = this.sheathPose(k.biki || 0, {});
       p.quat.copy(sh.quat);
-      p.grip.copy(sh.origin).addScaledVector(sh.dir, this.P.grip - k.slide * (this.P.tip - this.P.mouth));
+      p.grip.copy(sh.origin).addScaledVector(sh.dir, this.P.grip - k.slide * (this.shortTip - this.P.mouth));
     } else {
       p.grip.copy(V(k.grip));
       p.quat.copy(swordQuat(V(k.blade), V(k.edge)));
@@ -196,32 +226,12 @@ class Weapon {
     return out;
   }
 
-  // ------------------------------------------------------------------ skeleton helpers (holder space)
-  pos(node) { return this.holder.worldToLocal(node.getWorldPosition(new THREE.Vector3())); }
-  quat(node) { return node.getWorldQuaternion(new THREE.Quaternion()).premultiply(this.holder.getWorldQuaternion(this._hq ||= new THREE.Quaternion()).invert()); }
-  setWorld(node, q, w) {
-    const local = this.quat(node.parent).invert().multiply(q);
-    node.quaternion.slerp(local, w);
-    node.updateMatrixWorld(true);
-  }
+  /** Closes a hand around the hilt: 0 = relaxed, 1 = gripping. */
+  curl(S, w) { for (const [n, open, closed] of this.fingers[S]) n.quaternion.slerpQuaternions(open, closed, w); }
+
+  // ------------------------------------------------------------------ skeleton (pos, quat, setWorld, limb: Rig)
   turn(node, axis, angle) {
     if (node && angle) node.quaternion.premultiply(_q.setFromAxisAngle(axis, angle));
-  }
-
-  /**
-   * Two-bone chain towards `goal`. restFront = bend direction of the second bone at rest (+Z elbows, -Z knees).
-   * Returns the reached end position.
-   */
-  limb(up, low, end, goal, pole, restFront, w) {
-    const root = this.pos(up);
-    const a = low.position.length(), b = end.position.length();
-    const { joint, end: reached } = solveTwoBone(root, goal, a, b, pole);
-    const u = joint.clone().sub(root).normalize(), l = reached.clone().sub(joint).normalize();
-    const qUp = basis(u, orth(l, u, pole.clone().negate())).multiply(basis(low.position, restFront).invert());
-    const qLow = basis(l, orth(u.clone().negate(), l, pole.clone().negate())).multiply(basis(end.position, restFront).invert());
-    this.setWorld(up, qUp, w);
-    this.setWorld(low, qLow, w);
-    return this.pos(end);
   }
 
   /** Puts a hand around the hilt: grip = point inside the fist, quat = sword orientation. Returns the real grip. */
@@ -232,10 +242,15 @@ class Weapon {
     const shoulder = this.pos(up);
     const fingers = orth(grip.clone().sub(shoulder).normalize().add(new THREE.Vector3(0, -0.45, 0)), blade, FWD);
     const palm = new THREE.Vector3().crossVectors(blade, fingers).multiplyScalar(R ? 1 : -1);
-    const offset = fingers.clone().multiplyScalar(0.06).addScaledVector(palm, 0.022);
+    const across = blade.clone();
+    if (this.gripTilt) { // the hand turns around the palm axis, the blade stays where the pose wants it
+      const tilt = new THREE.Quaternion().setFromAxisAngle(palm, this.gripTilt * (R ? 1 : -1));
+      fingers.applyQuaternion(tilt); across.applyQuaternion(tilt);
+    }
+    const offset = fingers.clone().multiplyScalar(this.palm[0]).addScaledVector(palm, this.palm[1]);
     const pole = new THREE.Vector3(R ? -0.75 : 0.75, -0.55, -0.4);
     this.limb(up, low, hand, grip.clone().sub(offset), pole, FWD, w);
-    const q = basis(fingers.clone().multiplyScalar(R ? -1 : 1), blade);
+    const q = basis(fingers.clone().multiplyScalar(R ? -1 : 1), across);
     // half of the wrist twist goes into the forearm, so the wrist does not pinch
     const axis = this.pos(hand).sub(this.pos(low)).normalize();
     const delta = q.clone().multiply(this.quat(hand).invert());
@@ -243,11 +258,30 @@ class Weapon {
     const twist = new THREE.Quaternion(axis.x * proj, axis.y * proj, axis.z * proj, delta.w).normalize();
     this.setWorld(low, _q.identity().slerp(twist, 0.5).multiply(this.quat(low)), w);
     this.setWorld(hand, q, w);
-    for (const [n, curl] of this.fingers[R ? 'R' : 'L']) n.quaternion.identity().slerp(curl, w);
+    this.curl(R ? 'R' : 'L', w);
     return this.pos(hand).add(offset);
   }
 
+  /** Length of the blade now: short in the sheath, growing over `extend` ([from, to] s) as it comes out. */
+  setBlade() {
+    const E = this.cfg.moves[this.state]?.extend;
+    const u = this.state === 'sheathed' ? 0 : E ? clamp((this.t - E[0]) / (E[1] - E[0]), 0, 1) : 1;
+    for (const m of this.morphs) m[0] = 1 - u;
+    this.tip = this.shortTip + (this.P.tip - this.shortTip) * u;
+  }
+
+  /** Spins the sword around the fist (`twirl`: {t: [from, to], turns}, SCHEMA §34); the hand opens while it turns. */
+  twirl(grip, quat) {
+    const W = this.cfg.moves[this.state]?.twirl;
+    if (!W || this.t <= W.t[0] || this.t >= W.t[1]) return 0;
+    const u = (this.t - W.t[0]) / (W.t[1] - W.t[0]), open = Math.min(1, Math.sin(Math.PI * u) * 2.5);
+    quat.multiply(_tw.setFromAxisAngle(FWD, Math.PI * 2 * opt(W.turns, 1) * u * u * (3 - 2 * u)));
+    grip.addScaledVector(_tv.copy(FWD).applyQuaternion(quat), -opt(W.lift, 0.02) * open); // on the open palm, clear of the wrist
+    return open;
+  }
+
   apply(dt, s) {
+    this.setBlade();
     const T = this.T, out = this.pose;
     this.moving = damp(this.moving, clamp((s.speed - 0.4) / 2, 0, 1), 8, dt);
     this.holder.updateMatrixWorld(true);
@@ -267,7 +301,7 @@ class Weapon {
     } else {
       if (this.state === 'ready') mixPose(this.guard, this.carry, this.moving, this.target);
       else this.sample(this.state, this.t, this.target);
-      this.blend = Math.min(1, this.blend + dt / (this.state === 'ready' ? 0.22 : 0.07));
+      this.blend = Math.min(1, this.blend + dt / (this.state === 'ready' ? opt(this.cfg.recover, 0.22) : 0.07));
       mixPose(this.from, this.target, this.blend, out);
     }
 
@@ -302,23 +336,26 @@ class Weapon {
     // hands and blade
     if (out.lw > 0.01) {
       const onSaya = out.hilt < 0.5;
-      const grip = onSaya ? out.lgrip.clone().applyQuaternion(hipsQ).add(hipsPos) : out.lgrip.clone().add(this.hipsRest);
+      const grip = onSaya ? out.lgrip.clone().applyQuaternion(hipsQ).add(hipsPos) : out.lgrip.clone().add(this.hipsRest).add(_v.copy(hipsPos).sub(this.hipsRest).setX(0).setZ(0));
       this.hand('left', grip, onSaya ? hipsQ.clone().multiply(out.lquat) : out.lquat, out.lw);
-    } else for (const [n] of this.fingers.L) n.quaternion.identity();
+    } else this.curl('L', this.state === 'sheathed' ? 0 : this.free);
+    this.leftHold = out.lw * out.hilt;
 
     if (this.state === 'sheathed' && out.arm <= 0.01) {
       this.sword.position.copy(this.saya.position);
       this.sword.quaternion.copy(this.saya.quaternion);
-      for (const [n] of this.fingers.R) n.quaternion.identity();
+      this.curl('R', 0);
     } else {
-      const inSaya = this.state === 'sheathed' || this.state === 'draw' || (this.state === 'sheathe' && this.t > 0.55);
+      const inSaya = this.state === 'sheathed' || this.state === 'draw' || (this.state === 'sheathe' && this.t > (this.cfg.moves.sheathe.extend?.[1] ?? 0.7) - 0.15);
       // near the sheath the targets ride the hips, so the blade stays aligned with the saya
       const grip = inSaya ? out.grip.clone().applyQuaternion(hipsQ).add(hipsPos) : out.grip.clone().add(this.hipsRest).add(_v.copy(hipsPos).sub(this.hipsRest).setX(0).setZ(0));
       const quat = inSaya ? hipsQ.clone().multiply(out.quat) : out.quat;
       const real = this.hand('right', grip, quat, out.arm); // while sheathed this is only the hand leaving the hilt
       // the blade follows the fist, so it never floats out of the hand
       this.sword.quaternion.copy(quat);
-      this.sword.position.copy(out.arm > 0.99 ? real : grip).addScaledVector(_v.copy(RIGHTX).applyQuaternion(quat), -this.P.grip);
+      const fist = (out.arm > 0.99 ? real : grip).clone(), open = this.twirl(fist, this.sword.quaternion);
+      if (open) this.curl('R', 1 - 0.5 * open);
+      this.sword.position.copy(fist).addScaledVector(_v.copy(RIGHTX).applyQuaternion(this.sword.quaternion), -this.P.grip);
       if (this.state === 'sheathed') { this.sword.position.copy(this.saya.position); this.sword.quaternion.copy(this.saya.quaternion); }
     }
     this.updateTrail(dt);
@@ -339,6 +376,7 @@ class Weapon {
     const handQ = this.quat(T.rightHand);
     const quat = handQ.clone().multiply(this.holdQuat);
     const grip = this.pos(T.rightHand).add(_v.copy(this.holdOffset).applyQuaternion(handQ));
+    const open = this.twirl(grip, quat);
     const sword = grip.clone().addScaledVector(_v.copy(RIGHTX).applyQuaternion(quat), -this.P.grip);
 
     // 0 = in the sheath, 1 = in the fist
@@ -347,11 +385,14 @@ class Weapon {
     else if (this.state === 'iai' || this.state === 'draw') held = clamp((t - (m.attach ?? 0.1)) / 0.08 + 0.5, 0, 1);
     this.sword.position.lerpVectors(this.saya.position, sword, held);
     this.sword.quaternion.slerpQuaternions(this.saya.quaternion, quat, held);
-    for (const [n, curl] of this.fingers.R) n.quaternion.identity().slerp(curl, Math.max(held, 0.3));
+    this.curl('R', Math.max(held, 0.3) * (1 - 0.5 * open));
 
     const two = m.twoHanded;
-    const lw = two ? clamp(Math.min(t - two[0], two[1] - t) / 0.08, 0, 1) : 0;
+    // eased from wherever the hand was, so it never lets go between two two-handed cuts
+    const want = two && t >= two[0] && t <= two[1] ? 1 : 0;
+    const lw = this.leftHold = want ? Math.min(1, this.leftHold + dt / 0.08) : Math.max(0, this.leftHold - dt / 0.3);
     if (lw > 0) this.hand('left', grip.clone().addScaledVector(_v.copy(RIGHTX).applyQuaternion(quat), this.P.leftGrip - this.P.grip), quat, lw);
+    else this.curl('L', this.free);
 
     const p = this.pose;
     p.grip.copy(grip).sub(this.hipsRest);
@@ -388,7 +429,34 @@ class Weapon {
     this.colors = [new THREE.Color(this.cfg.trail?.color || '#888888'), new THREE.Color(this.cfg.trail?.coreColor || '#ffffff')];
   }
 
+  /** Fire level wanted by the current state, and the strength of the arc while the blade is cutting. */
+  updateFire(dt) {
+    const F = this.cfg.fire, f = this.fire, m = this.cfg.moves[this.state];
+    if (!f.group.parent) { // the flames live in the world, not on the body
+      let top = this.holder;
+      while (top.parent) top = top.parent;
+      top.add(f.group);
+    }
+    this.sword.updateWorldMatrix(true, false);
+    this.sword.matrixWorld.decompose(_p, _q, _s);
+    const out = this.state === 'sheathed' || (this.state === 'sheathe' && this.t > (m.extend?.[1] ?? 0.2)) || (m?.attach !== undefined && this.state !== 'sheathe' && this.t < (m.extend ? m.extend[0] - 0.05 : m.attach)); // lights up as the tip leaves the sheath
+    const cutting = !!m?.trail && this.t >= m.trail[0] && this.t <= m.trail[1];
+    const level = out ? 0 : this.state === 'ready' ? opt(F.idle, 0.5) : this.state === 'charge' ? opt(F.charge, 1) : m?.hit !== undefined ? opt(F.attack, 1) : opt(F.idle, 0.5);
+    if (level > 0 && !this.burning) this.onFire?.('ignite', _p);
+    this.burning = level > 0;
+    f.tip = this.tip;
+    f.update(dt, _p, _q, level, cutting ? opt(m.fire, 1) : null, this.holder.getWorldPosition(_v), m?.hit !== undefined);
+    for (const h of this.hot) h.m.emissive.copy(h.cold).lerp(_c.set(F.emissive.color || '#ffffff').multiplyScalar(opt(F.emissive.strength, 1)), f.level);
+    if (f.level > 0.05) {
+      // sparks come off a random point of the blade, thrown by its own motion
+      const x = this.P.bladeBase + (this.tip - this.P.bladeBase) * Math.random();
+      _v.set(x, 0, 0).applyMatrix4(this.sword.matrixWorld);
+      this.onFire?.(cutting ? 'cut' : 'burn', _v, dt, f.level);
+    }
+  }
+
   updateTrail(dt) {
+    if (this.fire) return this.updateFire(dt);
     for (const p of this.samples) p.age += dt;
     const window = this.cfg.moves[this.state]?.trail;
     if (window && this.t >= window[0] && this.t <= window[1]) {
@@ -427,4 +495,6 @@ class Weapon {
     P.needsUpdate = C.needsUpdate = true;
   }
 }
+const _tw = new THREE.Quaternion(), _tv = new THREE.Vector3();
+const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _back = new THREE.Vector3(0, 0, -1), _sheath = {};
