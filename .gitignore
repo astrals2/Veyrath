@@ -7,3 +7,6 @@ design/blender/.v6-cache/
 
 debug.log
 __pycache__/
+
+# perfis de navegador gerados por scripts de prova
+design/blender/provas_*/shot-*/
