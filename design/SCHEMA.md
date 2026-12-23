@@ -1169,7 +1169,7 @@ o inimigo tem um golpe simples. Um golpe passa por `telegraph` → `active` → 
 
 **`ai`**: `kin` (família), `turn`, `ring` (m de espera), `rest` [mín, máx], `leash`, `keep` [mín, máx] (arqueiro),
 `evade` {near, time, every}, `fleeAt`/`fleeTime`/`fleeSpeed`, `callOnHit` (golpe de chamado), `heavy` (não recua nem voa),
-`hop`, `runFrom`, `stride`/`runStride` (m/s em que o clipe não desliza), `flight` {height, air, ground, phase},
+`hop`, `stride`/`runStride` (m/s em que o clipe não desliza) e `runFrom` (m/s em que troca de passo), os três gravados por `clipes.py`, `flight` {height, air, ground, phase},
 `revive` {after, hp}, `split` {count, scale, hp, damage}, `explode` {delay, radius, move, burst, sound},
 `deathTime`, `deathClip`, `deathBurst`, `deathSound`, `fallBurst`/`fallSound` (o corpo bate no chão, a 55% de `deathTime`), `hitSound` (no lugar do som comum de corte), `hurtSound` (voz de quem se encolhe), `staggerSound` (default `enemyStagger`; ser jogado longe toca `enemyKnockdown`), `staggerTime`.
 
@@ -1401,3 +1401,17 @@ ombro). O gerador grava `assets/anims/espada.glb` e só os campos de tempo de `w
 | `animation.footLock` | m que um pé apoiado aguenta parado enquanto a pose escorrega (padrão 0,12). Passou disso, ele dá um passo curto |
 | `clips.plummet` | laço da queda longa: entra quando a velocidade de queda passa de 11 m/s |
 | `clips.landHard` | pouso forte (queda longa); some no primeiro terço se a personagem já estiver correndo |
+
+### Inimigos, chefes e NPCs — `enemies.json → look`, `enemies.<id>.animations`
+
+As animações dos `.glb` de `enemies/` e `npcs/` são refeitas por `design/blender/clipes.py`, que troca só os clipes: malha, material e
+esqueleto ficam iguais. A troca de clipe também é por inércia.
+
+| Campo | Significado |
+|---|---|
+| `look.inertia` | multiplica o tempo de mistura de cada troca de clipe (padrão 1,9) |
+| `look.jolt` | tremor do peito a cada golpe recebido, mesmo no meio de um ataque ou em corpo pesado: `light`/`heavy` graus, `fade` 1/s, `shake` rad/s. Ausente: sem tremor |
+| `animations.rest` | parado sem inimigo à vista. Ausente: `idle` |
+| `animations.hitBack`, `hitLeft`, `hitRight` | reação conforme o lado de onde vem o golpe. Ausente: `hit` |
+| `animations.deathBack` | morte por golpe nas costas. Ausente: `death` |
+| `ai.chest` | osso que treme (padrão `Peito`) |

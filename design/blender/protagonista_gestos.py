@@ -311,13 +311,30 @@ def mirrored(q,pos):
 def bake(name,t):
     c=clips[name]
     return carry3(*(mirrored(*solve(c['mirror'],t)) if 'mirror' in c else solve(name,t)))
+def sem_estalo(poses,limite=26,s=2.6):
+    """Quando o cotovelo troca de lado em um quadro só, espalha a troca pelos vizinhos (braço e antebraço juntos)."""
+    n=len(poses)
+    for lado in('left','right'):
+        ossos=[lado+'UpperArm',lado+'LowerArm'];a={h:np.array([list(q[h]) for q,_ in poses]) for h in ossos if h in poses[0][0]}
+        if not a:continue
+        vel=np.zeros(n-1)
+        for v in a.values():
+            for k in range(1,n):
+                if v[k-1]@v[k]<0:v[k]*=-1
+            vel=np.maximum(vel,np.degrees(2*np.arccos(np.clip(np.sum(v[1:]*v[:-1],axis=1),-1,1))))
+        i=np.arange(n);w=np.zeros(n)
+        for k in np.where(vel>limite)[0]:w=np.maximum(w,np.clip(1.6-abs(i-k-.5)/7,0,1))
+        for h,v in a.items():
+            G=np.exp(-((i[:,None]-i[None])/s)**2/2);m=(G/G.sum(1,keepdims=True))@v;v=v*(1-w[:,None])+m*w[:,None];v/=np.linalg.norm(v,axis=1)[:,None]
+            for k in range(n):poses[k][0][h]=Quaternion(v[k])
+    return poses
 def export():
     prepare()
     j=dict(asset=dict(version='2.0',generator='Mirante / Gestos · Blender 5.3'),scene=0,scenes=[dict(nodes=[0])],nodes=nodes,accessors=[],bufferViews=[],animations=[])
     d=bytearray()
     for name,c in clips.items():
         times=np.linspace(0,c['dur'],1+round(60*c['dur'])).astype('f')
-        poses=[bake(name,float(t)) for t in times]
+        poses=sem_estalo([bake(name,float(t)) for t in times])
         anim=dict(name=name,samplers=[],channels=[]);j['animations'].append(anim)
         time=acc(j,d,times,'SCALAR');limits(j['accessors'][time],times[:,None])
         worst=(1,)

@@ -90,7 +90,8 @@ export class Npcs {
     if (!a) return 0;
     a.timeScale = speed;
     if (n.action !== a || ONCE.has(role)) {
-      a.reset(); a.enabled = true; a.setEffectiveWeight(1); a.play();
+      a.reset(); if (role === 'idle' || role === 'talk') a.time = Math.random() * a.getClip().duration; // nobody breathes in step
+      a.enabled = true; a.setEffectiveWeight(1); a.play();
       if (n.action && n.action !== a) { n.action.crossFadeTo(a, fade, false); }
       n.action = a;
     }

@@ -534,6 +534,7 @@ function fights(p, id, d) {
   for (const f of ['hitSound', 'hurtSound', 'staggerSound', 'deathSound']) sound(`${p}.ai.${f}`, A[f]);
   event(`${p}.ai.deathBurst`, A.deathBurst); event(`${p}.ai.fallBurst`, A.fallBurst); event(`${p}.ai.explode.burst`, A.explode?.burst);
   if (A.callOnHit && !d.moves?.[A.callOnHit]) err(`${p}.ai.callOnHit`, 'golpe não existe');
+  for (const f of ['stride', 'runStride', 'runFrom']) num(`${p}.ai.${f}`, A[f], { min: 0.05, max: 20, required: false });
   if (A.keep) vec(`${p}.ai.keep`, A.keep, 2, true);
   let below = 2;
   (d.phases || []).forEach((f, i) => { num(`${p}.phases[${i}].below`, f.below, { min: 0.01, max: 1 }); if (f.below >= below) err(`${p}.phases[${i}].below`, 'deve diminuir'); below = f.below; effect(`${p}.phases[${i}].aura`, f.aura); sound(`${p}.phases[${i}].sound`, f.sound); event(`${p}.phases[${i}].burst`, f.burst); });
@@ -546,6 +547,7 @@ for (const [id, d] of Object.entries(EN?.enemies || {})) {
   fights(`enemies.${id}`, id, d);
 }
 for (const id of Object.keys(ENEMIES)) if (EN && !EN.enemies?.[id]) warn(`enemies.${id}`, 'sem corpo nem golpes');
+if (EN?.look) { num('enemies.look.inertia', EN.look.inertia, { min: 0, max: 6, required: false }); for (const k of ['light', 'heavy', 'fade', 'shake']) num(`enemies.look.jolt.${k}`, EN.look.jolt?.[k], { min: 0, max: 60, required: false }); }
 if (EN?.projectiles) for (const [k, q] of Object.entries(EN.projectiles)) { if (q.color) color(`enemies.projectiles.${k}.color`, q.color); if (q.tail) effect(`enemies.projectiles.${k}.tail`, q.tail); }
 const NPC = load('design/game/npcs.json', false);
 if (NPC) {

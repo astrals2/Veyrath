@@ -592,7 +592,7 @@
         "clip": "air",
         "speed": 1
       },
-      "hit": 0.3,
+      "hit": 0.56,
       "cancel": 0.82,
       "trail": [
         0.545,

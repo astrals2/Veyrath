@@ -3,6 +3,7 @@
  * Everything it can do is data: `moves`, `ai`, `parts` and `phases` of design/game/enemies.json (SCHEMA §35).
  * M = EnemyManager: world queries, effects, sounds, projectiles and areas, the hero, turns.
  */
+import { Inercia } from '../character/inercia.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { opt } from '../design/loader.js';
@@ -73,6 +74,10 @@ export class Fighter {
           const clip = mv.clip && THREE.AnimationClip.findByName(gltf.animations, mv.clip);
           if (clip) this.actions[`move:${mv.name}`] = this.mixer.clipAction(clip);
         }
+        const moved = new Set(gltf.animations.flatMap((c) => c.tracks.filter((t) => t.name.endsWith('.scale')).map((t) => t.name.slice(0, -6))));
+        const bones = Object.values(this.bones);
+        this.soft = new Inercia(bones, this.bones.Root || bones[0], bones.filter((b) => moved.has(b.name)));
+        this.chest = this.bones[opt(this.ai.chest, 'Peito')] || null;
       }
     } else {
       this.body = this.M.placeholder(this);
@@ -85,15 +90,17 @@ export class Fighter {
   // ------------------------------------------------------------------ animation
   play(role, { once = false, fade = 0.15, scale = 1, restart = once } = {}) {
     if (!this.actions) return null;
-    const a = this.actions[role] || this.actions[{ fly: 'move', glide: 'fly', stagger: 'hit', getup: 'idle', knockdown: 'death', takeoff: 'fly', land: 'idle', roar: 'attack' }[role] || 'idle'];
+    const a = this.actions[role] || this.actions[{ fly: 'move', glide: 'fly', stagger: 'hit', getup: 'idle', rest: 'idle', hitBack: 'hit', hitLeft: 'hit', hitRight: 'hit', deathBack: 'death', knockdown: 'death', takeoff: 'fly', land: 'idle', roar: 'attack' }[role] || 'idle'];
     if (!a) return null;
     if (a === this.anim && !restart) { a.timeScale = scale; return a; }
-    if (this.anim !== a) this.anim?.fadeOut(fade);
+    // the new clip starts at once and the old pose fades into it (SCHEMA §46): two clips never blend
+    if (this.anim !== a) this.anim?.stop();
+    this.soft?.pede(fade * opt(this.M.look.inertia, 1.9));
     a.reset();
     a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     a.clampWhenFinished = once;
     a.timeScale = scale;
-    if (this.anim !== a) a.fadeIn(fade); else a.setEffectiveWeight(1);
+    a.setEffectiveWeight(1);
     a.play();
     this.anim = a;
     return a;
@@ -246,6 +253,9 @@ export class Fighter {
     if (!r) return null;
     this.wakeUp();
     if (r.blocked) { this.knock.set(hit.dx * 1.5, 0, hit.dz * 1.5); this.shot('block', 0.25); return r; }
+    const from = angleTo(this.yaw, Math.atan2(-hit.dx, -hit.dz)); // where the blow comes from: > 0 is its left side
+    this.from180 = Math.abs(from) > 1.75;
+    if (!hit.tick) this.jolt(hit);
     const push = hit.tick ? 0 : hit.knock * (this.def.boss ? 0.08 : this.ai.heavy ? 0.04 : 1);
     if (push) this.knock.set(hit.dx * push, 0, hit.dz * push);
     if (r.broke) this.breakPart(r.broke);
@@ -255,9 +265,17 @@ export class Fighter {
     if (r.staggered) { this.drop(); this.shot('stagger', A.end); this.M.say(this.ai.staggerSound || 'enemyStagger', this); }
     if (!this.tough && !hit.tick && hit.knock >= LIGHT_KNOCK && !this.flight) { // thrown off its feet
       this.drop(); this.rise = 2.2 + hit.knock * 0.16; A.set('knockdown', 0.9); this.shot('knockdown', 0.5); this.M.say('enemyKnockdown', this);
-    } else if (interrupted && !r.staggered && !this.tough && !hit.tick && was !== 'flee') { this.drop(); A.set('hurt', 0.24); this.shot('hit', 0.24, 0.04); if (this.ai.hurtSound) this.M.say(this.ai.hurtSound, this); }
+    } else if (interrupted && !r.staggered && !this.tough && !hit.tick && was !== 'flee') { this.drop(); A.set('hurt', 0.24); this.shot(this.from180 ? 'hitBack' : Math.abs(from) < 0.87 ? 'hit' : from > 0 ? 'hitLeft' : 'hitRight', 0.24, 0.04); if (this.ai.hurtSound) this.M.say(this.ai.hurtSound, this); }
     if (this.ai.callOnHit && !this.called) { this.called = true; this.calls = true; }
     return r;
+  }
+
+  /** Every blow shakes the chest away from it, even when the body is too heavy to flinch or in the middle of a move. */
+  jolt(hit) {
+    const J = this.M.look.jolt;
+    if (!J || !this.chest) return;
+    const yaw = Math.atan2(hit.dx, hit.dz) - this.yaw, k = (this.tough ? opt(J.heavy, 5) : opt(J.light, 9)) * (hit.heavy ? 1.6 : 1) * RAD;
+    this.joltX = Math.cos(yaw) * k; this.joltZ = -Math.sin(yaw) * k; this.joltT = 0;
   }
 
   /** Lets go of an interrupted move. */
@@ -292,7 +310,7 @@ export class Fighter {
       return;
     }
     this.deathT = opt(ai.deathTime, 1.5);
-    this.shot('death', Math.min(this.deathT * 0.75, opt(ai.deathClip, 1.1)));
+    this.shot(this.from180 ? 'deathBack' : 'death', Math.min(this.deathT * 0.75, opt(ai.deathClip, 1.1)));
     this.M.say(ai.deathSound || 'enemyDeath', this);
     this.M.vfx?.emit(ai.deathBurst || 'enemyDeath', this.bone(null, _v), null, 1, { radius: this.radius * 2 });
     if (!this.tough && hit.knock) this.rise = 2 + Math.min(16, hit.knock) * 0.12;
@@ -511,7 +529,7 @@ export class Fighter {
     if (A.busy || this.lockAnim > 0) return;
     if (this.anim && this.anim === this.actions?.block && this.anim.isRunning()) return;
     if (this.alt > 1) { this.play(speed > 0.5 ? 'fly' : this.actions?.glide && Math.sin(A.t * 0.7) > 0.6 ? 'glide' : 'fly', { fade: 0.3 }); return; }
-    if (speed < 0.15) { this.play('idle', { fade: 0.2 }); return; }
+    if (speed < 0.15) { this.play(!this.engaged && this.actions?.rest ? 'rest' : 'idle', { fade: this.engaged ? 0.16 : 0.3 }); return; }
     const run = speed > opt(this.ai.runFrom, 3), back = want !== null && Math.abs(angleTo(this.yaw, want)) > 1.9;
     const stride = run ? this.ai.runStride : this.ai.stride;           // m/s at which the clip does not slide
     this.play(run && !back ? 'run' : 'move', { fade: 0.18, scale: (back ? -1 : 1) * (stride ? Math.max(0.5, Math.min(1.8, speed / stride)) : 1) });
@@ -531,11 +549,18 @@ export class Fighter {
     const o = this.object, A = this.actor;
     o.position.set(this.pos.x, this.pos.y + this.alt, this.pos.z);
     o.rotation.y = this.yaw;
-    if (dt) this.mixer?.update(dt);
+    if (dt && this.mixer) {
+      this.soft.antes(); this.mixer.update(dt); this.soft.depois(); this.soft.update(dt);
+      if (this.joltT < 1 && this.chest) {
+        this.joltT += dt;
+        const J = this.M.look.jolt, e = Math.exp(-this.joltT * opt(J.fade, 11)) * Math.sin(Math.min(1, this.joltT / 0.035) * Math.PI / 2) * Math.cos(this.joltT * opt(J.shake, 16));
+        this.chest.quaternion.premultiply(_jq.setFromEuler(_je.set(this.joltX * e, 0, this.joltZ * e)));
+      }
+    }
     if (this.hidden) for (const b of this.hidden) b.scale.setScalar(0.001);
     const flash = A.flash > 0 ? 1 : 0;
     this.skin?.set(flash, this.gone, this.hot * opt(this.D.hot, 1), 1 + this.hot * opt(this.D.brasa, 1.5));
     if (this.body) this.M.paintPlaceholder(this, flash);
   }
 }
-const _push = { x: 0, z: 0 };
+const _push = { x: 0, z: 0 }, _jq = new THREE.Quaternion(), _je = new THREE.Euler();

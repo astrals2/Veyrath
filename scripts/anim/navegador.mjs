@@ -13,6 +13,9 @@ export async function abrir(url, { espera = /\[autotest\] ready/, limite = 12000
   const chrome = spawn(CHROME, ['--headless=new', ...(process.platform === 'linux' ? ['--no-sandbox', '--no-proxy-server'] : []),
     ...(process.env.SHOT_GPU ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
     `--window-size=${largura},${altura}`, '--remote-debugging-port=0', `--user-data-dir=${perfil}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const mata = () => chrome.kill('SIGKILL'); // nada de navegador esquecido quando o script é interrompido
+  process.once('exit', mata);
+  for (const sinal of ['SIGTERM', 'SIGINT']) process.once(sinal, () => process.exit(1));
   const porta = await new Promise((ok, no) => {
     let s = '';
     chrome.stderr.on('data', (d) => { s += d; const m = /ws:\/\/127\.0\.0\.1:(\d+)/.exec(s); if (m) ok(m[1]); });

@@ -161,7 +161,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `life.js` | `Life`: breathing, eye saccades, mood and foot placement of the model hero, after the clips and before the weapon |
 | `../dev/demo.js` | `?demo`: showcase of every hero clip and sword move (`scripts/demo-sheet.js`, `scripts/audit-moves.js`) |
 | `weapon.js` | Katana and sheath riding the clips, left hand to the hilt, writing pose, trail |
-| `inercia.js` | Inertialization: absorbs every pose jump between clips (SCHEMA §46) |
+| `inercia.js` | Inertialization: absorbs every pose jump between clips, hero and `combat/fighter.js` (SCHEMA §46). With a mixer, wrap `mixer.update` in `antes()`/`depois()` |
 | `ik.js` | Two-bone IK (pure) and `Rig`, bone helpers shared by the weapon and the climb |
 | `climbLimbs.js` | Hands and feet locked to the rock during the clip's `contacts` (SCHEMA §27.1) |
 | `glider.js` | Kite glider: drawn from the back, unfolds, flutters (`glider.json`) |
@@ -294,6 +294,7 @@ anchor up to 90k), 700k total; enemy 25k tris; VFX emitter 200 particles; SFX 2 
 
 `blender --background --python design/blender/<script>`. The game never imports these.
 Characters: `cortejo.py -- bestiario povo` rebuilds enemies and NPCs and updates only the model fields of `design/game/*.json`.
+`clipes.py bestiario povo [name...]` rebuilds ONLY the clips inside the published enemy/NPC `.glb` (meshes and skeletons stay byte-identical) and writes `ai.stride/runStride/runFrom`. Look at the result with `scripts/anim-criaturas.mjs` (sheets, video, `--medidas`; page `scripts/anim/criaturas.html`).
 `vigilia.py` = mesh/export kit; `golpes.py` = key poses + IK of humanoids, wolf, slimes; `dragoes.py` = both dragons;
 `sentinelas.py` = humanoid bodies; `romaria.py` = NPC bodies; `oficios.py` = NPC clips (one trade gesture each); `esgrima.py` + `corpo.py` = sword clips (choreography + optimiser, needs `bpy numpy scipy jax`); `espada.py` = sword model only (its old clips are superseded).
 `scripts/keep-shots.mjs` copies approved captures to `design/notes/capturas-combate/`.

@@ -1,14 +1,17 @@
 """Clipes dos habitantes: andar, conversar, saudar, fugir, esconder-se e um gesto de ofício para cada um."""
 from vigilia import *
-from golpes import ik,track
+from golpes import ik,track,stepping
 from romaria import idle
 # hands: place from the shoulder (x outwards, y up, z forwards); Rr turns the tool, Lr the free hand
 BROW=(-.1,.23,.2);CHEST=(-.15,-.16,.19);FACE=(-.13,.08,.23);NECK=(-.05,.2,-.07);OPEN=(.27,-.24,.29);FRONT=(.0,-.24,.4);HIGH=(.09,.44,.14);BELLY=(-.15,-.34,.21);HIP=(.09,-.41,.03);FAR=(.07,.02,.53);EAR=(-.03,.22,.06)
 def hold(a,b,*mid,**end):
     """into a pose, small beats while holding it, and back."""
     n=len(mid)+1;ks=[(0,{}),(.24,a)]
+    fora=dict(L=(.24,-.02,.17)) # a mão contorna o ombro: reto, o cotovelo trocaria de lado
+    if a.get('L')==NECK:ks.insert(1,(.13,fora))
     for i,q in enumerate(mid):ks.append((.24+.48*(i+1)/n,dict(a,**q)))
-    return ks+[(.74,dict(a,**b)),(1,{})]
+    solta=[(.86,fora)] if a.get('L')==NECK and 'L' not in (mid[-1] if mid else {}) else []
+    return ks+[(.74,dict(a,**b))]+solta+[(1,{})]
 G={
 'mestra-ines':hold(dict(L=BROW,head=(-24,14,6),lean=-7,R=(.1,-.22,.3)),dict(head=(-27,-12,-4)),dict(head=(-26,20,8))), # measures the shadow of the sun
 'feirante':hold(dict(L=(.3,-.2,.34),Lr=(0,-50,0),tw=22,head=(4,-14,8),lean=9,R=(.1,-.3,.3)),dict(L=(.0,-.22,.45),tw=-16),dict(L=(.34,-.16,.26),tw=28,head=(0,-22,10))),
@@ -46,17 +49,18 @@ FULL=('jarro','livro','saco') # both hands on the load
 BIG=('lança','cajado','sol','sinos','galhos','remo','âncora')
 WORK={'aprendiz':('Mexer','Esfregar','Carregar'),'tomas':('Esfregar',),'oleiro':('Mexer',),'peixeira':('Esfregar',),'moleiro':('Carregar',),'lavradora':('Gesto',),'ferreira':('Gesto',)}
 STRIKE=[(0,{}),(.3,dict(R=(.16,-.18,-.02),Rr=(82,0,0),L=(-.1,-.24,.4),tw=-34,lean=-3,hip=(0,-.07,-.1),head=(0,26,0),FR=(.03,0,-.24),FL=(.0,0,.06))),(.42,dict(R=(.17,-.17,-.07),Rr=(84,0,0),hip=(0,-.08,-.12))),(.52,dict(R=(-.06,-.12,.5),Rr=(86,0,0),L=(.1,-.34,.12),tw=30,lean=20,hip=(0,-.13,.2),head=(-10,-22,0),FL=(0,0,.36),FR=(.03,0,-.2))),(.66,dict(R=(-.06,-.13,.48),Rr=(86,0,0),tw=28,lean=19,hip=(0,-.13,.19),FL=(0,0,.36),FR=(.03,0,-.2))),(1,{})]
-def stepping(u,duty,amp,up):
-    """foot on the ground at constant speed, then swings back over it."""
-    u%=1
-    if u<duty:return (0,0,amp*(1-2*u/duty))
-    k=(u-duty)/(1-duty);return (0,up*sin(pi*k)**.8,amp*(-1+2*ease(k)))
+# conversa em laço: explica e abre a mão; põe a mão no peito e aponta; conta nos dedos e descarta. Começa e termina na mesma pose.
+_f=dict(L=(.05,-.3,.3),Lr=(-45,0,0),tw=0,lean=2,head=(0,0,0),hip=(0,0,0),roll=0)
+FALAS=[[(0,_f),(.12,dict(L=(.0,-.16,.36),Lr=(-60,20,0),lean=0,head=(-6,4,3))),(.2,dict(L=(.12,-.27,.4),Lr=(-75,-10,0),tw=7,lean=5,head=(7,-4,0))),(.33,dict(L=(.1,-.25,.38),Lr=(-70,0,0),tw=6)),(.46,dict(L=(.32,-.16,.24),Lr=(-55,-30,0),tw=13,lean=-2,head=(-4,-8,8),roll=2)),(.62,dict(L=(.3,-.18,.25),tw=11,head=(-2,-6,9))),(.76,dict(L=(.04,-.22,.36),Lr=(-50,15,0),tw=-4,lean=4,head=(8,2,-3),roll=-1)),(1,_f)],
+    [(0,_f),(.14,dict(L=CHEST,Lr=(0,0,0),lean=-1,head=(5,0,-6),tw=-5)),(.32,dict(L=(-.14,-.17,.2),Lr=(0,0,0),lean=3,head=(10,0,-7),tw=-6)),(.46,dict(L=(.12,.0,.46),Lr=(-60,0,0),tw=-14,lean=5,head=(-5,10,0),hip=(0,0,.02))),(.6,dict(L=(.13,.02,.47),Lr=(-62,0,0),tw=-13,head=(-3,14,2))),(.78,dict(L=(.14,-.26,.34),Lr=(-50,-15,0),tw=4,lean=1,head=(3,-3,5))),(1,_f)],
+    [(0,_f),(.12,dict(L=(-.08,-.1,.32),Lr=(-30,0,10),lean=4,head=(8,-6,0))),(.2,dict(L=(-.06,-.18,.34),Lr=(-30,0,10),head=(12,-6,0))),(.28,dict(L=(-.05,-.09,.33),Lr=(-35,0,5),head=(5,-3,2))),(.36,dict(L=(-.03,-.18,.35),Lr=(-35,0,5),head=(11,-2,2))),(.52,dict(L=(.34,-.1,.2),Lr=(-30,-40,0),tw=15,lean=-3,head=(-7,-12,-6),roll=3)),(.64,dict(L=(.34,-.2,.2),Lr=(-30,-30,0),tw=12,head=(-2,-10,-7))),(.8,dict(L=(.06,-.28,.32),tw=0,lean=4,head=(5,0,0))),(1,_f)]]
 def gait(m):
     robe=m.outfit in ('talar','inverno','fantasma','saia','casaco')
     return dict(Walk=(.17 if robe else .22,.6,1.02 if robe else .98),Flee=(.27 if robe else .36,.36,.6))
 def pose(m,name,t):
     if name=='Idle':
         f=idle(m,'',t)
+        f['Tronco','rotation']=f['Tronco','rotation']@rot(1.3*sin(2*tau*t),0,0) # respira
         if m.ghost:f['Root','translation']=V((0,.075+.028*sin(tau*t-.4),0))
         return f
     f,R,P,S=posekit();w=t*tau;side=1 if m.seed%2 else -1;tool=m.prop;full=tool in FULL;chain=tool=='grilhões';slow=.55 if m.ghost or m.outfit=='guarda' else 1
@@ -87,9 +91,11 @@ def pose(m,name,t):
             p['R']=(rx,ry+(.06 if tool in BIG else .02)+.015*sin(2*w),rz+.05*c);p['Rr']=((13 if run else 4)*c,0,0)
         elif not chain:p['R']=(rx,ry+(.2 if run else .02),rz*.4+sw*c+(.12 if run else 0))
     elif name=='Talk':
-        a=.5+.5*sin(w);b=.5+.5*sin(2*w+1);p.update(lean=2.5+2.5*sin(w-.6),tw=5*sin(w+.5)*slow,head=(4*sin(2*w),6*sin(w-.8),5*sin(w)),hip=(.012*sin(w),0,0))
+        p.update({k:v for k,v in get(fill(FALAS[m.seed%3])).items() if k in('L','Lr','tw','lean','head','hip','roll')} if not(full or chain) else {})
+        x,y,z=p['head'];p.update(lean=p['lean']+1.4*sin(w-.6),tw=p['tw']*slow+2*sin(w+.5),head=(x+2.5*sin(4*w),y+4*sin(w-.8),z+2*sin(2*w)))
+        p['hip']=(p['hip'][0]+.014*sin(w),p['hip'][1]-.004*abs(sin(w)),p['hip'][2])
         p['mouth']=1+5.5*max(0,sin(7*w))*(.6+.4*sin(3*w))
-        if not(full or chain):p['L']=(.02+.15*b*slow,-.3+.15*a*slow,.3+.05*b);p['Lr']=(-38-22*a,20*b-10,0)
+        if full or chain:p.update(tw=6*sin(w+.5)*slow,lean=3+3*sin(w-.6),head=(6*sin(2*w),9*sin(w-.8),5*sin(w)))
     elif name=='Greet':
         formal=m.outfit in('guarda',) ;bow=m.ghost or full or chain or m.outfit in('talar','inverno')
         if bow:p=get(fill([(0,{}),(.32,dict(lean=21,head=(17,0,0),hip=(0,-.02,-.05),**({} if full or chain else dict(L=CHEST)))),(.62,dict(lean=22,head=(18,0,0),hip=(0,-.02,-.05),**({} if full or chain else dict(L=CHEST)))),(1,{})]))

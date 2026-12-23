@@ -292,7 +292,7 @@ SUBIDA=Plano((-.10,.18,1),(.84,.54,0),(-9,20,5),(38,42,38))
 t=toma('slash3',.84,de=('slash2',.3),avanco=(.10,.95,.18))
 t.m(.03,.14,'s',livre=livre(30,14,24,(.1,-.1,1),(.8,.6,0))).m(.165,.27,'s',livre=livre(36,22,-10,(.7,-.3,-.6),(.5,.8,0))).m(.40,.62,'s',cabo=1)
 t.corte(SUBIDA,.152,(.166,.238),(-124,8),(-70,44),(-36,26,6),((-50,22,-10),(34,-4,6)),((-4,74,-6),(1,88,4),(2,95,5)),deriva=16)
-t.pe('right',.08,.21,-10,36,-4,9,30).pe('left',.12,.30,14,-24,42,12,40,True)
+t.pe('right',.08,.21,-10,36,-4,9,30).pe('left',.085,.30,14,-24,42,12,40,True)
 t.volta(.50)
 # 4. Do ombro esquerdo para a direita baixa, com o peso caindo sobre o pé esquerdo.
 QUEDA=Plano((.06,.12,1),(-.75,-.66,0),(2,15,6),(32,39,36))
@@ -305,7 +305,7 @@ t.volta(.58)
 TALHO=Plano((-.01,.02,1),(0,-1,0),(-2,16,5),(40,42,40))
 t=toma('slash5',1.08,de=('slash4',.44),avanco=(.12,1.7,.26))
 t.corte(TALHO,.22,(.292,.372),(-132,36),(-100,46),(-10,2,-6),((-12,-12,0),(2,34,0)),((-1,100,-4),(0,80,4),(0,70,6)),deriva=5)
-t.pe('right',.1,.345,-11,42,-4,18,34,True).pe('left',.115,.40,13,-30,40,16,46,True)
+t.pe('right',.075,.345,-11,42,-4,18,34,True).pe('left',.09,.40,13,-30,40,16,46,True)
 t.volta(.72)
 # ================================================================== carregado e corte da esquiva
 HASSO=lambda a,e=62:swordq(180+a,e,180)  # ao lado do ombro direito, lâmina para cima e para trás
@@ -320,7 +320,7 @@ t.corte(VARRE,.10,(.272,.352),(-142,50),(-84,60),(-48,34,2),((-70,16,-8),(44,14,
 t.pe('right',.06,.295,-12,46,-2,16,30,True).pe('left',.065,.36,15,-32,46,20,46,True)
 t.volta(.74)
 t=toma('dashcut',.72,de=('charge',.42),avanco=(0,2.1,.24))
-t.corte(VARRE,.05,(.096,.166),(-134,48),(-80,60),(-38,32,6),((-56,24,-6),(40,14,6)),((-3,76,-4),(1,78,4),(2,72,8)),deriva=8)
+t.corte(VARRE,.065,(.106,.176),(-128,48),(-80,60),(-38,32,6),((-56,24,-6),(40,14,6)),((-3,76,-4),(1,78,4),(2,72,8)),deriva=8)
 t.pe('right',.0,.15,-12,46,-2,10,24,True).pe('left',.0,.23,15,-32,46,12,46,True)
 t.volta(.40)
 # ================================================================== especiais
@@ -328,8 +328,8 @@ t.volta(.40)
 ONDA=Plano((-.06,.16,1),(.90,.42,0),(-6,18,6),(36,43,39))
 t=toma('azul',2.1,de=('guarda',0),avanco=(1.19,1.0,.2));armada(t,0,.26,0)
 t.pe('left',.03,.24,16,-34,48,5,18).m(.26,1.14,'s',hips=(-4,68,-11),peito=(-72,24,-8),punho=(-28,3,-6),olhar=(4,-2))
-t.corte(ONDA,1.20,(1.246,1.326),(-136,8),(-78,48),(-46,32,8),((-74,24,-10),(42,-6,7)),((-3,68,-8),(1,86,4),(3,93,7)),deriva=16,entra=1.12)
-t.pe('right',1.17,1.29,-11,42,-4,11,30).pe('left',1.27,1.42,15,-26,44,6,36)
+t.corte(ONDA,1.20,(1.246,1.326),(-136,16),(-78,48),(-46,32,8),((-74,24,-10),(42,-6,7)),((-3,68,-8),(1,86,4),(3,93,7)),deriva=16,entra=1.12)
+t.pe('right',1.15,1.295,-11,42,-4,13,30,True).pe('left',1.17,1.40,15,-30,44,12,42,True)
 t.volta(1.74)
 # Dança de Fogo: talho, revés, ascendente, queda e o salto que abre a nova. Sem piruetas: os pés trocam a cada corte.
 t=toma('danca',2.3046,de=('guarda',0))
@@ -420,6 +420,10 @@ def exporta(nomes):
                 a,b,g=T.gira;r=Y(g*min(1,max(0,(t-a)/(b-a))));q['hips']=r@q['hips'];root=r@root
             poses.append(carry3(q,root))
         ts=s['t']
+        if nome=='porte': # o começo da tomada ainda carrega o ajuste do ombro: fica de fora, e a ida e volta para suave nas pontas
+            util=poses[12:];n=len(poses);poses=[]
+            for k in range(n):
+                u=(len(util)-1)*(.5-.5*cos(pi*k/(n-1)));i=min(int(u),len(util)-2);a,b=util[i],util[i+1];poses.append(({h:a[0][h].slerp(b[0][h],u-i) for h in a[0]},a[1]))
         if nome in('guarda','porte'):poses=poses+poses[-2::-1];ts=np.arange(len(poses))/HZ
         anim=dict(name=nome,samplers=[],channels=[]);j['animations'].append(anim);tm=acc(j,d,ts.astype('f'),'SCALAR');limits(j['accessors'][tm],ts.astype('f')[:,None])
         for i,h in enumerate(names):

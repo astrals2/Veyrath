@@ -1,6 +1,7 @@
 """Dragões: placas sobre fendas de brasa, asas rasgadas de quatro dedos. Metros, +Z à frente, +X à esquerda."""
 from vigilia import *
 import random
+from golpes import passa,stepping
 X,Y,Z=V((1,0,0)),V((0,1,0)),V((0,0,1))
 SIDES=(('E',1),('D',-1))
 # stations of the spine, tail to head: bone, y, z, half width, half height
@@ -269,22 +270,23 @@ def wing(m,k,s,x,R):
     m.mesh(lambda p:wt[tuple(round(v,6) for v in p)],k['couro'],pts,F2,[col(k['couro'])]*len(pts))
 
 # ---------------------------------------------------------------- poses
-def curve(t,*pts):
-    """Eased track of tuples or numbers."""
-    for (a,u),(b,v) in zip(pts,pts[1:]):
-        if t<=b:
-            q=ease((t-a)/(b-a))
-            return tuple(i+(j-i)*q for i,j in zip(u,v)) if isinstance(u,tuple) else u+(v-u)*q
-    return pts[-1][1]
+def curve(t,*pts):return passa(pts,t)
 def blend(a,b,t):return [tuple(i+(j-i)*t for i,j in zip(p,q)) for p,q in zip(a,b)]
 def asa(t,*pts):
-    """Same track between named wing shapes."""
-    if t<=pts[0][0]:return WINGS[pts[0][1]]
-    for (a,u),(b,v) in zip(pts,pts[1:]):
-        if t<=b:return blend(WINGS[u],WINGS[v],ease((t-a)/(b-a)))
-    return WINGS[pts[-1][1]]
+    """A mesma curva entre formas de asa com nome."""
+    v=passa([(a,tuple(x for p in WINGS[u] for x in p)) for a,u in pts],t);return [v[i:i+3] for i in range(0,len(v),3)]
 LEGS=[('FE',1,True),('FD',-1,True),('TE',1,False),('TD',-1,False)]
+# segundos de atraso: a cabeça segue o pescoço, a ponta da cauda e os dedos da asa chegam por último
+ATRASO={**{f'Pesc{i}':.014*i for i in range(1,4)},'Crânio':.055,**{f'Cauda{i}':.03*(i+1) for i in range(10)},**{f'Asa{s}2':.03 for s in 'ED'},**{f'Dedo{s}{i}':.05+.008*i for s in 'ED' for i in range(1,5)}}
 def dragon_pose(m,name,t):
+    f=corpo_pose(m,name,t);D=CLIPS[name];feito={}
+    for b,d in ATRASO.items():
+        u=t-d/D;u=u%1 if name in('Idle','Move','Run','Fly','Glide') else max(0,u)
+        q=round(u,5)
+        if q not in feito:feito[q]=corpo_pose(m,name,u)
+        if (b,'rotation') in feito[q]:f[b,'rotation']=feito[q][b,'rotation']
+    return f
+def corpo_pose(m,name,t):
     f,R,P,S=posekit();w=t*tau;loop=name in('Idle','Move','Run','Fly','Glide')
     p=dict(chest=(0,0,0),rot=(0,0,0),hip=0,neck=(0,0,0),head=(0,0,0),jaw=0,tail=(0,0,0),wave=5,turn=0,root=(0,0,0))
     foot={k:V() for k,*_ in LEGS};tuck=0;wl=wr=WINGS['dobrada'];breath=sin(w)
@@ -293,11 +295,10 @@ def dragon_pose(m,name,t):
         p.update(chest=(0,.025*breath-.03,0),rot=(1.2*breath,0,0),neck=(3*sin(w-.6),7*sin(w),0),head=(-3*sin(w-1),5*sin(w-.7),2*sin(w)),jaw=4+3*max(0,breath),wave=7)
         wl=wr=blend(WINGS['dobrada'],WINGS['ameaca'],.05+.05*sin(w-.4))
     elif name in('Move','Run'):
-        run=name=='Run';amp=.52 if run else .4;up=.4 if run else .26
+        run=name=='Run';amp=.74 if run else .42;up=.42 if run else .26
         for k,x,front in LEGS:
-            if run:q=w+(0 if front else pi)+(.55 if x>0 else 0)
-            else:q=w+{'FE':0,'TD':.5*pi,'FD':pi,'TE':1.5*pi}[k]
-            foot[k]=V((0,up*max(0,-sin(q))**1.3,amp*cos(q)))
+            q=t+((0 if front else .5)+(.09 if x>0 else 0) if run else {'FE':0,'TD':.25,'FD':.5,'TE':.75}[k])
+            foot[k]=V(stepping(q,.36 if run else .66,amp,up))
         p.update(chest=(0,(.1 if run else .035)*sin(2*w if not run else w)-(.12 if run else .06),0),rot=((6 if run else 1.5)*cos(w),(0 if run else 3)*sin(w),(0 if run else 2.5)*sin(w)),neck=(-3*cos(w)+(16 if run else 5),(0 if run else -4)*sin(w),0),head=(-10 if run else -3+2*sin(2*w),0,0),jaw=16 if run else 3,wave=4 if run else 8)
         wl=wr=blend(WINGS['dobrada'],WINGS['flecha' if run else 'ameaca'],(.45+.12*sin(w)) if run else .06+.04*sin(2*w))
     elif name in('Fly','Glide'):
@@ -308,8 +309,8 @@ def dragon_pose(m,name,t):
             p.update(chest=(0,.28*sin(w-1.1),0),rot=(-14+4*sin(w),0,0),neck=(8-4*sin(w-.5),0,0),head=(6,0,0),jaw=5,tail=(8,0,0),wave=6)
         else:
             wl=wr=blend(WINGS['aberta'],WINGS['alta'],.12+.05*sin(w));p.update(chest=(0,.06*sin(w),0),rot=(2,0,4*sin(w)),neck=(12,4*sin(w),0),head=(-6,0,0),jaw=3,tail=(3,0,0),wave=6)
-    elif name=='Hit':
-        q=sin(pi*t);p.update(chest=(0,-.06*q,-.16*q),rot=(-4*q,5*q,4*q),neck=(-4*q,9*q,0),head=(-6*q,12*q,9*q),jaw=26*q);wl=wr=blend(WINGS['dobrada'],WINGS['ameaca'],.35*q)
+    elif name.startswith('Hit'):
+        q=sin(pi*t**.7);l={'HitEsq':-1.6,'HitDir':1.6}.get(name,.6);z=-1 if name!='HitTras' else 1;p.update(chest=(.06*l*q,-.08*q,.18*z*q),rot=(4*z*q,6*l*q,6*l*q),neck=(4*z*q,-12*l*q,0),head=(6*z*q,-14*l*q,-9*l*q),jaw=26*q,tail=(0,5*l*q,0));wl=wr=blend(WINGS['dobrada'],WINGS['ameaca'],.35*q)
     elif name=='Stagger':
         q=curve(t,(0,0),(.12,1),(.72,.85),(1,0));shake=sin(t*26)*(1-t)
         p.update(chest=(-.12*q,-.62*q,-.12*q),rot=(12*q,0,9*q+2*shake),neck=(15*q,15*q*sin(t*5+1),0),head=(2*q,10*shake,14*q),jaw=22*q,tail=(-5*q,0,0));wl=blend(WINGS['dobrada'],WINGS['caida'],.8*q);wr=blend(WINGS['dobrada'],WINGS['caida'],.55*q)
@@ -400,5 +401,5 @@ def dragon_pose(m,name,t):
         if name=='Garra' and k=='FD':q3=turn@rot(curve(t,(0,0),(.4,-30),(.5,-10),(.62,35),(1,0)),0,0)
         f['Coxa'+k,'rotation']=pq.inverted()@q1;f['Canela'+k,'rotation']=q1.inverted()@q2;f['Garra'+k,'rotation']=q2.inverted()@q3
     return f
-CLIPS=dict(Idle=4,Move=1.5,Run=.8,Fly=1.15,Glide=3,Takeoff=.9,Land=.9,Hit=.3,Stagger=1.6,Death=2.2,Garra=1.6,Sopro=2.6,Investida=2.2,Mergulho=2.4,Nova=2.8,Cauda=1.8,Rugido=2)
-ROLES=dict(idle='Idle',move='Move',run='Run',fly='Fly',glide='Glide',takeoff='Takeoff',land='Land',hit='Hit',stagger='Stagger',death='Death',attack='Garra',roar='Rugido',attack_claw='Garra',attack_breath='Sopro',attack_dive='Mergulho',attack_nova='Nova')
+CLIPS=dict(Idle=4,Move=1.5,Run=.8,Fly=1.15,Glide=3,Takeoff=.9,Land=.9,Hit=.36,HitTras=.36,HitEsq=.36,HitDir=.36,Stagger=1.6,Death=2.2,Garra=1.6,Sopro=2.6,Investida=2.2,Mergulho=2.4,Nova=2.8,Cauda=1.8,Rugido=2)
+ROLES=dict(idle='Idle',move='Move',run='Run',fly='Fly',glide='Glide',takeoff='Takeoff',land='Land',hit='Hit',hitBack='HitTras',hitLeft='HitEsq',hitRight='HitDir',stagger='Stagger',death='Death',attack='Garra',roar='Rugido',attack_claw='Garra',attack_breath='Sopro',attack_dive='Mergulho',attack_nova='Nova')

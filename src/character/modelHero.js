@@ -389,6 +389,7 @@ class LocomotionAnimator {
     if (this.roles[role]) { this.attackRole = role; this.attackT = 0; this.start(role); }
   }
   land(impact, hard = false) {
+    if (this.move) return; // the strike already lands by itself
     if (hard && this.roles.landHard) { this.shot('landHard'); this.landT = 99; return; }
     if (this.roles.land) { this.landT = 0; this.landImpact = impact; this.start('land'); }
   }
