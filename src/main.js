@@ -564,7 +564,7 @@ function heroGround(x, z) { return Math.max(terrain.heightAt(x, z), collision.fl
 
 // ?demo : vitrine de animações (src/dev/demo.js)
 const demoStep = params.has('demo') ? (await import('./dev/demo.js')).startDemo({ animator, game, orbit, camera, player, hud, design }) : null;
-if (demoStep) started = true;
+if (demoStep) { started = true; window.__demo = demoStep; }
 
 function frame() {
   requestAnimationFrame(frame);

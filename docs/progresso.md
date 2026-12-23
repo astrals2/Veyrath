@@ -10,11 +10,14 @@
 - Cena de demonstração: `?demo` (`src/dev/demo.js`): ↑↓ escolhe, Enter repete, ←→ gira, +/- zoom, S lento.
   36 animações existentes (locomoção, natação, escalada e os golpes do montante).
 
+- Fase 5 (parcial): arco do golpe com caminho em curva (Hermite) e paleta azul-violeta. Sequência em
+  `personagem/v9_golpe.jpg`. Lâmina continua jade (arquivo da espada não alterado).
+
 ## Falta
 - Modelo: roupa e acessórios novos, mãos.
 - Materiais: pele, olhos, tecido/couro/metal, mapas de normal e rugosidade.
 - Animações: as antigas continuam em uso; só serão removidas quando houver substituta (o jogo depende delas).
-- VFX da espada.
+- VFX: intensidade por tipo de golpe, ondas de impacto novas; a aura segue a antiga.
 
 ## Decisões
 - Base: modelo anterior só para rosto, corpo, esqueleto e molas (CC0). Geometria nova é gerada por script.

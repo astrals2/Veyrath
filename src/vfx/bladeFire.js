@@ -45,7 +45,7 @@ function grid(cols, rows, sheets, attributes) {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _dir = new THREE.Vector3(), _side = new THREE.Vector3(), _axis = new THREE.Vector3(), _o = new THREE.Vector3(), _q = new THREE.Quaternion();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _dir = new THREE.Vector3(), _side = new THREE.Vector3(), _axis = new THREE.Vector3(), _o = new THREE.Vector3(), _m1 = new THREE.Vector3(), _m2 = new THREE.Vector3(), _q = new THREE.Quaternion();
 
 export class BladeFire {
   /** P: weapon.points. `scale` turns the design's metres into world metres. */
@@ -229,11 +229,17 @@ export class BladeFire {
         for (let i = 1; i <= steps; i++) {
           const u = i / steps;
           this.travelled += (angle / steps) * this.length;
-          this.pushArc(_o.lerpVectors(prev.pos, pos, u), _axis.set(1, 0, 0).applyQuaternion(_q.slerpQuaternions(prev.quat, quat, u)), this.travelled, swing, dt * (1 - u), life);
+          // Hermite com a velocidade do quadro anterior: o caminho da empunhadura não faz quina
+          const u2 = u * u, u3 = u2 * u, h01 = -2 * u3 + 3 * u2, h10 = u3 - 2 * u2 + u, h11 = u3 - u2;
+          const m0 = prev.cutting ? prev.vel : _m1.subVectors(pos, prev.pos);
+          _o.copy(prev.pos).multiplyScalar(1 - h01).addScaledVector(pos, h01).addScaledVector(m0, h10)
+            .addScaledVector(_m2.subVectors(pos, prev.pos), h11);
+          this.pushArc(_o, _axis.set(1, 0, 0).applyQuaternion(_q.slerpQuaternions(prev.quat, quat, u)), this.travelled, swing, dt * (1 - u), life);
         }
       }
     }
-    this.prev ||= { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), cutting: false };
+    this.prev ||= { pos: new THREE.Vector3().copy(pos), quat: new THREE.Quaternion(), cutting: false, vel: new THREE.Vector3() };
+    this.prev.vel.subVectors(pos, this.prev.pos);
     this.prev.pos.copy(pos); this.prev.quat.copy(quat); this.prev.cutting = !!swing;
 
     const G = this.arcMesh.geometry;
