@@ -508,3 +508,6 @@ files in `retarget()`. A file whose weights add up to less than 1 would mix in i
 - Ordem no fim de `modelHero.update`: clipes → camadas → `life` → arma. A arma vem por último; o que mexer no braço depois dela descola a mão do cabo.
 - Clipes de `rootXZ` têm os pés cravados contra o `lunge`/`push` do JSON: mudou distância ou tempo no JSON sem reassar o clipe, o pé escorrega.
 - Cabelo: `design/blender/cabelo.py` (mechas/textura) + `iara_v9.py` (monta o VRM). Revisão: `design/blender/estudio.py`.
+
+`design/blender/pintar_roupa.py` gera a textura e o mapa de normal do vestido em `.v6-cache/iara9/`, lidos por `iara_v9.py`.
+O anel de impacto vive em `updateShock` (`src/main.js`) e no passe `GradeShader` (`src/render/post.js`); a aura em `BladeFire.addAura`.

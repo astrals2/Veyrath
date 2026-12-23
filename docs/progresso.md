@@ -19,11 +19,21 @@
   Mãos: a espada é posicionada depois da respiração, então não descola mais da palma; na defesa a palma encosta na lâmina.
   Folhas em `personagem/anim_golpes.jpg`, `anim_especiais.jpg`, `anim_reacoes.jpg`, `anim_idle.jpg`, `anim_defesa.jpg` e `anim_camera.jpg`.
 
+- Roupa: vestido repintado a partir da textura CC0 original (`pintar_roupa.py`), com mapa de normal; bolsa nova no
+  quadril direito; aros e filetes soltos removidos; broche da amarra menor.
+- Física: colisores em pernas, quadril, antebraços e mãos para saia, fitas, cabelo e lanterna; fita do cabelo e brincos
+  com molas. Dedos fecham no cabo da espada e na barra da asa delta.
+- Fase 5: aura fresnel com ruído na lâmina (`weapon.fire.aura`) e anel de distorção nos golpes pesados
+  (`weapon.shockwave`).
+- Medido em captura headless com GPU: 23,0 ms por quadro (modelo antigo: 22,5 ms). Não confirma 60 fps; falta medir no
+  navegador em uso normal.
+
 ## Falta
-- Modelo: roupa e acessórios novos, mãos.
-- Materiais: pele, olhos, tecido/couro/metal, mapas de normal e rugosidade.
-- Animações: caminhada, corrida, natação e escalada ainda são as antigas. As reações não se ajustam à inclinação do terreno.
-- VFX: intensidade por tipo de golpe, ondas de impacto novas; a aura segue a antiga.
+- Materiais: pele e olhos são os da base; sem mapa de rugosidade ou metal (o material toon não usa).
+- Modelo: sem volume novo em costuras e peças separadas do vestido (o relevo é pintado).
+- Bainha nas costas parece uma placa chapada; faz parte de `montante.glb`, que não deve ser remodelado.
+- Animações: caminhada, corrida, natação e escalada antigas; reações não se ajustam à inclinação do terreno; pé arrasta
+  ao levantar.
 
 ## Decisões
 - Base: modelo anterior só para rosto, corpo, esqueleto e molas (CC0). Geometria nova é gerada por script.
@@ -34,4 +44,7 @@
     blender -b --factory-startup -P design/blender/estudio.py -- design/assets/characters/iara.vrm folha.png
 `iara_v9.py` parte de `design/blender/.v6-cache/iara9/base.vrm` (fora do git). Para recriar:
     git show 4f61a6a:design/assets/characters/iara.vrm > design/blender/.v6-cache/iara9/base.vrm
-`estudio.py` serve também para NPCs e inimigos (`--part full|face|hands`).
+`estudio.py` serve também para NPCs e inimigos (`--part full|face|waist|hands`).
+
+Vestido: rodar `uv run --with pillow --with numpy python design/blender/pintar_roupa.py` antes do `iara_v9.py`
+(precisa do `Victoria_Rubin.vrm` CC0 em `%TEMP%/iara-art-v2/`; endereço em `design/assets/CREDITS.md`).
