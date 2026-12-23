@@ -19,6 +19,8 @@ export class OrbitCamera {
     camera.fov = this.fov;
     camera.updateProjectionMatrix();
     this.shake = 0;
+    this.fight = { distance: 1, lift: 0, side: 0 }; // wanted by the fight (Game.frame), eased here
+    this.fightK = 1; this.fightLift = 0; this.fightSide = 0; this.fightRate = 3;
     this.world = null;       // StaticCollision (structures) for camera pull-in
     this.sensitivityMul = 1; // player settings
     this.invertY = false;
@@ -48,7 +50,10 @@ export class OrbitCamera {
 
     const smooth = opt(C.followSmoothing, 12);
     const goal = _t.copy(target);
-    goal.y += opt(C.height, 1.5);
+    this.fightK = damp(this.fightK, this.fight.distance, this.fightRate, dt);
+    this.fightLift = damp(this.fightLift, this.fight.lift, 3, dt);
+    this.fightSide = damp(this.fightSide, this.fight.side, 3, dt);
+    goal.y += opt(C.height, 1.5) + this.fightLift;
     this.focus.x = damp(this.focus.x, goal.x, smooth, dt);
     this.focus.z = damp(this.focus.z, goal.z, smooth, dt);
     this.focus.y = damp(this.focus.y, goal.y, smooth * 0.6, dt);
@@ -56,9 +61,9 @@ export class OrbitCamera {
     const cp = Math.cos(this.pitch);
     const dir = _d.set(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
     const right = _r.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-    const focus = _f.copy(this.focus).addScaledVector(right, -opt(C.shoulderOffset, 0));
+    const focus = _f.copy(this.focus).addScaledVector(right, -opt(C.shoulderOffset, 0) - this.fightSide);
     // dash: the camera lags back for a moment
-    let dist = this.distance + (dashing ? opt(C.dashKick, 0) * Math.sin(Math.PI * dashProgress) : 0);
+    let dist = this.distance * this.fightK + (dashing ? opt(C.dashKick, 0) * Math.sin(Math.PI * dashProgress) : 0);
     // pull in if terrain blocks the view
     for (let i = 1; i <= 8; i++) {
       const t = (i / 8) * dist;

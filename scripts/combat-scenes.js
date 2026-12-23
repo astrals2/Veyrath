@@ -8,6 +8,7 @@
   const orbitUpdate = g.orbit.update;
   g.orbit.update = (...a) => { orbitUpdate(...a); if (cam) applyCam(); };
   function applyCam() {
+    if (!cam) return; // the game's own camera
     const c = g.camera, t = cam.target ? cam.target() : [p.pos.x, p.pos.y, p.pos.z], y = cam.yaw;
     c.fov = cam.fov || 40; c.updateProjectionMatrix();
     c.position.set(t[0] + Math.sin(y) * cam.dist, t[1] + cam.h, t[2] + Math.cos(y) * cam.dist);
@@ -203,6 +204,27 @@
     stage(); for (const [t, a, b] of [['wolf', 8, -2], ['wolf', 8, 2], ['wolf', 10, 0], ['wolf', 9, 4]]) spawn(t, a, b);
     view(9, 9, Math.PI, 0.5, null, 55);
     return sheet(Array.from({ length: 12 }, (_, i) => [`${(i * 0.8).toFixed(1)}s`, () => { step(0.8); heal(); }]), 4, 480, 360);
+  };
+  /** HUD of a common fight: small bars over the wounded, focus bar, numbers. */
+  S.hud_luta = async () => {
+    stage(); G.sword.reset(); G.sword.state = 'ready'; G.focus.value = 62;
+    const l = [['goblin', 4, 1.6], ['skeleton', 5.5, -1.6], ['wolf', 7, 3.5]].map(([t, a, b]) => { const s = spawn(t, a, b); s.brain.rest = 1e9; s.actor.set('aggro'); return s; });
+    l.forEach((e, i) => { e.actor.hp = e.actor.maxHp * [0.35, 0.7, 0.9][i]; });
+    step(0.8); G.damage(l[0], { damage: 14, poise: 0, dx: 0, dz: 1, knock: 0, kind: 'sword', reach: 9 }); step(0.12);
+    await new Promise((r) => setTimeout(r, 400));
+  };
+  /** The game's own camera: free, against a small one, a big one, during a breath and on a hit. */
+  S.camera_luta = () => {
+    const info = {}, k = (n) => { info[n] = [+g.camera.position.distanceTo(p.pos).toFixed(2), +g.orbit.fightK.toFixed(2)]; }; let e;
+    const back = () => { stage(); G.sword.reset(); G.sword.state = 'ready'; };
+    return sheet([
+      ['livre', () => { back(); step(1); k('livre'); }],
+      ['goblin', () => { back(); e = spawn('goblin', 4); for (let i = 0; i < 90; i++) { heal(); g.step(DT); } k('goblin'); }],
+      ['acerto', () => { p.yaw = Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z); e.actor.hp = 1e4; until(() => G.punch > 0.1, 0.1); G.landed(0.04); step(0.12); k('acerto'); }],
+      ['dragão', () => { back(); e = puppet('dragon', 9); step(0.1); e.actor.set('aggro'); G.bossNow = e; step(1.6); k('dragao'); }],
+      ['sopro', () => { G.enemies.list[0].begin(e.moves.sopro); step(1.6); k('sopro'); }],
+      ['investida', () => { back(); e = puppet('dragon', 14); e.actor.set('aggro'); G.bossNow = e; step(1); e.begin(e.moves.investida); step(0.9); k('investida'); }],
+    ], 3, 640, 400, info);
   };
   /** Free fights with a hero that only stands: how often each enemy attacks and hits, any NaN or body stuck. */
   S.medidas = () => { // only the fight is simulated, not the world: 25 s per enemy in a blink

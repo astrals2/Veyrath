@@ -20,6 +20,7 @@ import { inWindows, keyAt, paceCurve, MANTLE_PATH } from '../src/player/climbPat
 import { slideNormal, slideVelocity } from '../src/player/ground.js';
 import { bend, foldState, snap } from '../src/character/gliderFold.js';
 import { ClimbLimbs } from '../src/character/climbLimbs.js';
+import { FIGHT, frameFight } from '../src/combat/framing.js';
 import { VILLAGER, react, nextBeat, pauseOf } from '../src/game/villager.js';
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -411,5 +412,27 @@ test('28 NPCs with the required clips, a role and their own words', () => {
   for (const [id, d] of list) {
     for (const k of ['idle', 'look', 'hands', 'gesture', 'walk', 'talk', 'flee', 'greet']) assert.ok(d.animations[k], `${id}.${k}`);
     assert.ok(NPCS.roles[d.role] && d.greeting && d.height > 1, id);
+  }
+});
+
+test('fight camera: neutral alone, back for big ones, 30% wider for a breath, closer on a hit', () => {
+  const C = { ...FIGHT, distance: 1.1, perMetre: 0.15, maxDistance: 1.6, lift: 0.2, hit: 0.9 }, small = { height: 1.3, alt: 0 }, big = { height: 5.3, alt: 0, boss: true };
+  assert.equal(frameFight(C, null).distance, 1);
+  const a = frameFight(C, small), b = frameFight(C, big), w = frameFight(C, { ...big, move: { stream: 'x' } }, true);
+  assert.ok(b.distance > a.distance && b.lift > a.lift && frameFight(C, small, true).distance < a.distance);
+  assert.ok(Math.abs(w.distance / b.distance - 1.3) < 1e-9);
+  assert.equal(frameFight(C, { ...small, move: { stream: 'x' } }).distance, a.distance);
+});
+
+test('every sound of a move, reaction or villager exists and lasts 2 s or less', () => {
+  const J = JSON.parse(readFileSync(new URL('../design/sfx/sounds.json', import.meta.url), 'utf8')), used = new Set(['enemyStagger', 'enemyKnockdown', 'npcGreet', 'npcTalk', 'npcScared', 'npcHelp', 'npcStrike']);
+  for (const [id, d] of Object.entries(DESIGN.enemies)) {
+    for (const k of ['hitSound', 'hurtSound', 'deathSound', 'staggerSound']) if (d.ai?.[k]) used.add(d.ai[k]);
+    const own = Object.entries(d.moves).map(([n, m]) => { for (const k of ['sound', 'voice', 'landSound']) if (m[k]) used.add(m[k]); return `${m.voice}|${m.sound}|${m.landSound}`; });
+    assert.ok(new Set(own).size >= own.length - 1, `${id}: moves sound alike`);
+  }
+  for (const ev of used) {
+    const s = J.sounds[J.events[ev]]; assert.ok(s, ev);
+    for (const l of s.layers || []) assert.ok((l.delay || 0) + (l.attack || 0) + (l.hold || 0) + (l.decay || 0) + (l.release || 0) <= 2.01, ev);
   }
 });

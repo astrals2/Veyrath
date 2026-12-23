@@ -252,10 +252,10 @@ export class Fighter {
     if (r.phase !== null) this.onPhase(r.phase);
     if (r.killed) { this.die(hit); return r; }
     const interrupted = r.staggered || !['windup', 'active'].includes(was);
-    if (r.staggered) { this.drop(); this.shot('stagger', A.end); }
+    if (r.staggered) { this.drop(); this.shot('stagger', A.end); this.M.say(this.ai.staggerSound || 'enemyStagger', this); }
     if (!this.tough && !hit.tick && hit.knock >= LIGHT_KNOCK && !this.flight) { // thrown off its feet
-      this.drop(); this.rise = 2.2 + hit.knock * 0.16; A.set('knockdown', 0.9); this.shot('knockdown', 0.5);
-    } else if (interrupted && !r.staggered && !this.tough && !hit.tick && was !== 'flee') { this.drop(); A.set('hurt', 0.24); this.shot('hit', 0.24, 0.04); }
+      this.drop(); this.rise = 2.2 + hit.knock * 0.16; A.set('knockdown', 0.9); this.shot('knockdown', 0.5); this.M.say('enemyKnockdown', this);
+    } else if (interrupted && !r.staggered && !this.tough && !hit.tick && was !== 'flee') { this.drop(); A.set('hurt', 0.24); this.shot('hit', 0.24, 0.04); if (this.ai.hurtSound) this.M.say(this.ai.hurtSound, this); }
     if (this.ai.callOnHit && !this.called) { this.called = true; this.calls = true; }
     return r;
   }

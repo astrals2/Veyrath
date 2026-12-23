@@ -642,6 +642,10 @@ Eventos novos de som (`sounds.json → events`): `discover`, `waypointActivate`,
 
 ## 20. Movimento e animação v3
 
+`feel.json → camera.fight` (opcional; regra em `src/combat/framing.js`): câmera de luta. `range` (18 m, alcance do alvo; o dobro para chefes),
+`distance` (fator base), `perMetre` (soma por metro de altura do alvo acima de 1,7 m), `maxDistance` (teto do fator), `lift` / `maxLift` (m que a mira sobe),
+`side` (m para o lado, para a heroína não cobrir o alvo), `wide` (1,3: sopro, mergulho e investida de chefe), `hit` e `hitTime` (aproxima quando a lâmina acerta), `rate` / `hitRate` (suavização).
+
 `feel.json`:
 ```jsonc
 {
@@ -1166,7 +1170,7 @@ o inimigo tem um golpe simples. Um golpe passa por `telegraph` → `active` → 
 `evade` {near, time, every}, `fleeAt`/`fleeTime`/`fleeSpeed`, `callOnHit` (golpe de chamado), `heavy` (não recua nem voa),
 `hop`, `runFrom`, `stride`/`runStride` (m/s em que o clipe não desliza), `flight` {height, air, ground, phase},
 `revive` {after, hp}, `split` {count, scale, hp, damage}, `explode` {delay, radius, move, burst, sound},
-`deathTime`, `deathClip`, `deathBurst`, `deathSound`, `fallBurst`/`fallSound` (o corpo bate no chão, a 55% de `deathTime`), `hitSound`, `staggerTime`.
+`deathTime`, `deathClip`, `deathBurst`, `deathSound`, `fallBurst`/`fallSound` (o corpo bate no chão, a 55% de `deathTime`), `hitSound` (no lugar do som comum de corte), `hurtSound` (voz de quem se encolhe), `staggerSound` (default `enemyStagger`; ser jogado longe toca `enemyKnockdown`), `staggerTime`.
 
 **`parts`**: `{type: "shield"|"weak", arc: [de, até] graus a partir da frente, mult, when, stun, every, bone, retreat}`.
 O escudo segura golpes comuns e quebra com golpe pesado (`heavy` em `weapon.json`). **`phases`**: `[{below, armor, tempo,

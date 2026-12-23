@@ -14,6 +14,7 @@ import { Npcs } from './npcs.js';
 import { GameUI } from '../ui/gameui.js';
 import { SwordState } from './swordState.js';
 import { createWeapon } from '../character/weapon.js';
+import { FIGHT, frameFight } from '../combat/framing.js';
 
 const STORE = 'gn.game.v1';
 
@@ -49,6 +50,7 @@ export class Game {
     // the hero fights with the same Actor as the enemies: life, poise, invulnerability
     this.actor = new Actor({ hp: this.maxHp, poise: PLAYER.poise, invuln: 0.6, staggerTime: 0.45 });
     this.focus = new Focus(PLAYER.focus);
+    this.fightCam = { ...FIGHT, ...this.design.feel?.camera?.fight };
     this.hitStop = 0; this.guardT = 0; this.plunge = null;
     this.enemies.onDeflected = (e, dmg, dx, dz) => this.damage(e, { damage: dmg, dx, dz, knock: 6, poise: 30, kind: 'sword', reach: 9 });
     this.combo = 0; this.attackT = 0; this.sinceAttack = 9; this.hitIn = -1; this.calm = 99; this.dead = 0; this.saveT = 10;
@@ -259,7 +261,19 @@ export class Game {
     } else { this.ui.damage(e.pos.x, e.pos.y + e.height, e.pos.z, 'bloqueado', 'blocked'); if (!hit.heavy) this.audio.event('block'); }
     return true;
   }
-  landed(stop) { this.hitStop = Math.max(this.hitStop, stop); }
+  landed(stop) { this.hitStop = Math.max(this.hitStop, stop); this.punch = this.fightCam.hitTime; }
+
+  /** Camera for the fight: back and up for big ones, wider for a breath or a charge, closer when the blade lands. */
+  frame(dt) {
+    if (!this.orbit) return;
+    const C = this.fightCam, p = this.player.pos;
+    let foe = this.bossNow && this.bossNow.engaged && this.bossNow.pos.distanceTo(p) < C.range * 2 ? this.bossNow : null, near = C.range;
+    if (!foe) for (const e of this.enemies.list) { const d = e.pos.distanceTo(p); if (e.engaged && !e.dead && d < near) { near = d; foe = e; } }
+    this.punch = Math.max(0, (this.punch || 0) - dt);
+    Object.assign(_foe, foe ? { height: foe.height, alt: foe.alt, boss: foe.boss, move: ['windup', 'active'].includes(foe.actor.state) ? foe.actor.move : null } : null);
+    this.orbit.fight = frameFight(C, foe && _foe, this.punch > 0);
+    this.orbit.fightRate = this.punch > 0 ? C.hitRate : C.rate;
+  }
 
   /** Energy half moon that leaves the blade and travels (Lâmina Azul, last cut of the combo). */
   releaseWave(M, hit, struck) {
@@ -563,6 +577,7 @@ export class Game {
       p.slow = this.enemies.areas.slowAt(p.pos, 'hero');
       this.enemies.update(gdt, p, this.dead <= 0);
       this.npcs.update(dt, p.pos);
+      this.frame(dt);
       const here = this.locations.current?.id;
       if (here) this.progress('visit', here);
       if ((this.saveT -= dt) <= 0) { this.saveT = 10; this.persist(); }
@@ -584,5 +599,5 @@ export class Game {
   }
 }
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _foe = {};
 const _at = (player, h) => player.pos.clone().setY(player.pos.y + h);

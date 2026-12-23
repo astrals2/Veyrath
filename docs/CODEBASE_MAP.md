@@ -78,7 +78,7 @@ src/
   player/             movement controller, orbit camera
   character/          VRM hero, sword, fallback primitive hero
   combat/             shared combat of hero, enemies and bosses (SCHEMA §35): `actor.js` life/poise/states, `moves.js` hit shapes,
-                      `brain.js` move choice and turns, `steer.js`, `focus.js` (pure, tested); `fighter.js` enemy in the world,
+                      `brain.js` move choice and turns, `steer.js`, `focus.js`, `framing.js` fight camera (pure, tested); `fighter.js` enemy in the world,
                       `skin.js` flash/rim/dissolve shader, `projectiles.js`, `areas.js` (delayed strikes, puddles)
   game/               hero combat glue, enemies, NPCs, quests, economy, puzzles
   world/              terrain, locations, props, collision, waves, water/sand fields, wind

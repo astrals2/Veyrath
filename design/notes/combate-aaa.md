@@ -1,7 +1,7 @@
 # Diário do combate AAA
 
 Estado: EM ANDAMENTO
-Próximo passo: M7 (câmera, feel, sons, HUD)
+Próximo passo: M8 (polimento)
 
 ## Marcos
 - [x] M1. Diagnóstico e plano
@@ -10,7 +10,7 @@ Próximo passo: M7 (câmera, feel, sons, HUD)
 - [x] M4. Dragões (dragon e dragon_young)
 - [x] M5. 12 tipos de inimigos
 - [x] M6. 28 NPCs
-- [ ] M7. Câmera, feel, sons e HUD
+- [x] M7. Câmera, feel, sons e HUD
 - [ ] M8. Polimento
 - [ ] M9. Crítica final
 
@@ -88,6 +88,14 @@ Ainda abaixo do pedido: o sopro é estreito para o tamanho do Ancião (`soproDeF
 5. Avental ainda dobra seco na corrida (sem física de tecido). Aceito, visto de perto só na fuga.
 Decisão: durante a conversa o painel é o texto do diálogo; o balão aparece na saudação, no chamado e no susto.
 
+### M7 (câmera, feel, sons, HUD)
+1. Heroína cobria o inimigo pequeno: câmera de luta desloca 0,55 m para o lado (`feel.camera.fight.side`). Corrigido.
+2. Dragão não cabia de perto: distância 1,64x e mira mais alta; sopro e investida 1,3x a mais. Corrigido.
+3. Golpes do mesmo inimigo repetiam som: 18 receitas novas em `sounds.json`; teste cobra som próprio e até 2 s. Corrigido.
+4. Reações sem voz: `hurtSound`, `staggerSound`, `enemyKnockdown`. Corrigido.
+5. Marcas da barra de chefe: 3 fases = 2 losangos internos + o losango da ponta direita (início da fase 1). Mantido.
+Hit stop: 0,04 nos cortes 1 a 3, 0,05 no 4, 0,08 no 5 e no carregado, 0,12 no fim dos especiais.
+
 ## Progresso (uma linha por iteração: data | mudou | passou | falhou)
 - 2026-12-23 | M1: diagnóstico, decisões, skill de apoio, captura em lote no Linux | validate, testes 27/27, captura | nada
 - 2026-12-23 | M2: `src/combat/`, golpes por dados dos 12 inimigos, efeitos com shader, HUD de foco e chefe | validate, testes 34/34, cenas sem erro de console | clipes próprios de cada golpe ainda não existem (usam `Attack`) até o M5
@@ -95,3 +103,4 @@ Decisão: durante a conversa o painel é o texto do diálogo; o balão aparece n
 - 2026-12-23 | M4: dois dragões novos, IK nas patas, asas articuladas, 3 e 2 fases, raios, morte | validate, testes 34/34, build, capturas olhadas | nada
 - 2026-12-23 | M5: clipe por golpe em 10 inimigos, escudo e carapaça que quebram, pedra do golem | validate, testes 34/34, build, capturas olhadas | nada
 - 2026-12-23 | M6: pernas, 10+ clipes e gesto próprio nos 28 NPCs, rotina, saudação, fuga, guarda que luta | validate, testes 36/36, build, rotina de 60 s sem NaN | nada
+- 2026-12-23 | M7: câmera de luta, 18 sons, vozes de reação, HUD conferido | validate, testes 38/38, build, medidas 12 inimigos sem NaN | nada

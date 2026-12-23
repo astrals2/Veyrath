@@ -16,7 +16,13 @@
         "followSmoothing": 15,
         "autoRecenter": 0,
         "dashFov": 5.4,
-        "dashKick": 0.16
+        "dashKick": 0.16,
+        "talkLift": 0.24,
+        "fight": {
+            "range": 18, "distance": 1.08, "perMetre": 0.16, "maxDistance": 1.65,
+            "lift": 0.24, "maxLift": 1.1, "side": 0.55,
+            "wide": 1.3, "hit": 0.9, "hitTime": 0.22, "rate": 2.6, "hitRate": 13
+        }
     },
     "movement": {
         "walkSpeed": 1.42,

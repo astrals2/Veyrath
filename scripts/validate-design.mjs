@@ -323,6 +323,8 @@ if (feel) {
   num('feel.movement.dashCurve', feel.movement?.dashCurve, { min: 1, max: 6, required: false });
   num('feel.movement.dashCarry', feel.movement?.dashCarry, { min: 0, max: 1, required: false });
   num('feel.camera.dashFov', feel.camera?.dashFov, { min: 0, max: 30, required: false });
+  num('feel.camera.talkLift', feel.camera?.talkLift, { min: 0, max: 0.4, required: false });
+  nums('feel.camera.fight', feel.camera?.fight, { range: [1, 60], distance: [0.5, 2], perMetre: [0, 1], maxDistance: [1, 3], lift: [0, 1], maxLift: [0, 4], side: [0, 2], wide: [1, 2], hit: [0.5, 1], hitTime: [0, 1], rate: [0.5, 20], hitRate: [0.5, 40] });
   num('feel.camera.collisionRadius', feel.camera?.collisionRadius, { min: 0, max: 1, required: false });
   const fm = feel.movement || {}, fa = feel.animation || {};
   nums('feel.movement.climb', fm.climb, { speed: [0.1, 10], jumpDistance: [0.1, 5], offset: [0.1, 1], grabTime: [0.05, 1], maxTilt: [0, 45], handOffset: [0, 0.2], footOffset: [0, 0.2] });
@@ -519,7 +521,7 @@ function fights(p, id, d) {
     if (m.projectile && !EN.projectiles?.[m.projectile.kind]) err(`${q}.projectile.kind`, `"${m.projectile.kind}" não existe em projectiles`);
   }
   const A = d.ai || {};
-  for (const f of ['hitSound', 'deathSound']) sound(`${p}.ai.${f}`, A[f]);
+  for (const f of ['hitSound', 'hurtSound', 'staggerSound', 'deathSound']) sound(`${p}.ai.${f}`, A[f]);
   event(`${p}.ai.deathBurst`, A.deathBurst); event(`${p}.ai.fallBurst`, A.fallBurst); event(`${p}.ai.explode.burst`, A.explode?.burst);
   if (A.callOnHit && !d.moves?.[A.callOnHit]) err(`${p}.ai.callOnHit`, 'golpe não existe');
   if (A.keep) vec(`${p}.ai.keep`, A.keep, 2, true);
