@@ -7,6 +7,7 @@ sys.path.insert(0,str(Path(__file__).parent))
 from vigilia import *
 from feras import *
 from sentinelas import *
+from dragoes import dragon,dragon_pose,ELDER,YOUNG,CLIPS,ROLES
 def publish(section,data):
     # only the fields that come from the model change: moves, ai, phases and routines are written by hand
     path=OUT.parent/'game'/(section+'.json');doc=json.loads(path.read_text(encoding='utf8')) if path.exists() else {}
@@ -18,15 +19,17 @@ if 'bestiario' in sys.argv:
     for name,height,radius,windup,step in [
         ('slime_green',.69,.45,.6,.81),('slime_blue',.83,.49,.6,.69),('slime_red',1.01,.55,.6,.62),('wolf',1.18,.5,.6,.62),
         ('goblin',1.36,.45,.6,.72),('goblin_archer',1.34,.45,.9,.71),('goblin_armored',1.57,.55,.6,.86),('skeleton',1.75,.45,.6,.81),
-        ('golem',2.91,1.1,1.2,1.14),('goblin_chief',2.21,.8,.6,.84),('dragon_young',2.25,1.3,1,.86),('dragon',4.12,2.4,1.3,1.16)]:
+        ('golem',2.91,1.1,1.2,1.14),('goblin_chief',2.21,.8,.6,.84),('dragon_young',2.9,1.3,1,.86),('dragon',5.3,2.4,1.3,1.16)]:
         m=Model(name);clips=dict(Idle=step*3.5,Move=step,Run=step*.694,Attack=windup,Hit=.24,Death=.85)
         if name.startswith('slime'):
             slime(m,len(enemies));pose=slime_pose
-        elif name=='wolf' or name.startswith('dragon'):
-            beast(m,name!='wolf',name=='dragon');pose=beast_pose
-            if m.dragon:clips['Fly']=step*1.35
+        elif name=='wolf':
+            beast(m,False,False);pose=beast_pose
+        elif name.startswith('dragon'):
+            dragon(m,ELDER if name=='dragon' else YOUNG);pose=dragon_pose;clips=CLIPS
         else:sentinel(m);pose=sent_pose
         enemies[name]=dict(**m.export('enemies',height,clips,pose),radius=radius)
+    for name in ('dragon','dragon_young'):enemies[name]['animations']=dict(ROLES)
     publish('enemies',enemies)
 if 'povo' in sys.argv:
     from romaria import people,person,idle

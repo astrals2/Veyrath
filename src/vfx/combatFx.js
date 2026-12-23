@@ -245,8 +245,8 @@ const TYPES = {
         vC = position.xy; vS = aStrand;
         vec4 wp = vec4(p + s * position.y * uWidth * (aStrand < 0.5 ? 1.0 : 0.55) * (1.0 - 0.6 * position.x), 1.0); ${VERT_END.replace('vW', 'vWp')} vW2 = wp.xyz; }`,
     frag: `varying vec2 vC; varying float vS;
-      void main() { float d = abs(vC.y), core = 1.0 - smoothstep(0.12, 0.3, d), halo = pow(max(0.0001, 1.0 - d), 2.2);
-        put(ramp(clamp(halo * 0.62 + core, 0.0, 1.0)), (halo * 0.7 + core) * env() * (vS < 0.5 ? 1.0 : 0.65));
+      void main() { float d = abs(vC.y), core = 1.0 - smoothstep(0.05, 0.2, d), halo = pow(max(0.0001, 1.0 - d), 2.2);
+        put(ramp(clamp(halo * 0.55 + core * 0.8, 0.0, 1.0)), (halo * 0.7 + core) * env() * (vS < 0.5 ? 1.0 : 0.65));
         #include <colorspace_fragment>
       }`,
     place(fx, o, h) {

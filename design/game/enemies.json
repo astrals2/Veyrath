@@ -1413,15 +1413,24 @@
     "dragon_young": {
       "model": "assets/enemies/dragon_young.glb",
       "scale": 1,
-      "height": 2.25,
+      "height": 2.9,
       "animations": {
         "idle": "Idle",
         "move": "Move",
         "run": "Run",
-        "attack": "Attack",
+        "fly": "Fly",
+        "glide": "Glide",
+        "takeoff": "Takeoff",
+        "land": "Land",
         "hit": "Hit",
+        "stagger": "Stagger",
         "death": "Death",
-        "fly": "Fly"
+        "attack": "Garra",
+        "roar": "Rugido",
+        "attack_claw": "Garra",
+        "attack_breath": "Sopro",
+        "attack_dive": "Mergulho",
+        "attack_nova": "Nova"
       },
       "radius": 1.3,
       "moves": {
@@ -1577,16 +1586,24 @@
           "bone": "Peito",
           "arcs": [
             [
-              "AsaE2",
-              "AsaE3"
+              "AsaE3",
+              "PontaE"
             ],
             [
-              "AsaD2",
-              "AsaD3"
+              "AsaD3",
+              "PontaD"
+            ],
+            [
+              "AsaE2",
+              "AsaD2"
             ],
             [
               "AsaE1",
-              "AsaD1"
+              "AsaE3"
+            ],
+            [
+              "AsaD1",
+              "AsaD3"
             ]
           ],
           "voice": "dragonCharge",
@@ -1626,7 +1643,8 @@
         "ring": 4.5,
         "deathTime": 2.6,
         "deathClip": 1.9,
-        "deathBurst": "dragonDeath",
+        "deathBurst": "shoutWave",
+        "fallBurst": "dragonDeath",
         "deathSound": "dragonDeath",
         "hitSound": "scaleHit",
         "staggerTime": 1.5,
@@ -1651,20 +1669,35 @@
           "shake": 0.5
         }
       ],
-      "brasa": 2
+      "brasa": 2,
+      "look": {
+        "rim": "#ff9a5a",
+        "rimStrength": 0.1,
+        "hot": "#4a1606",
+        "dissolve": "#ff8a35"
+      }
     },
     "dragon": {
       "model": "assets/enemies/dragon.glb",
       "scale": 1,
-      "height": 4.12,
+      "height": 5.3,
       "animations": {
         "idle": "Idle",
         "move": "Move",
         "run": "Run",
-        "attack": "Attack",
+        "fly": "Fly",
+        "glide": "Glide",
+        "takeoff": "Takeoff",
+        "land": "Land",
         "hit": "Hit",
+        "stagger": "Stagger",
         "death": "Death",
-        "fly": "Fly"
+        "attack": "Garra",
+        "roar": "Rugido",
+        "attack_claw": "Garra",
+        "attack_breath": "Sopro",
+        "attack_dive": "Mergulho",
+        "attack_nova": "Nova"
       },
       "radius": 2.4,
       "moves": {
@@ -1820,16 +1853,24 @@
           "bone": "Peito",
           "arcs": [
             [
-              "AsaE2",
-              "AsaE3"
+              "AsaE3",
+              "PontaE"
             ],
             [
-              "AsaD2",
-              "AsaD3"
+              "AsaD3",
+              "PontaD"
+            ],
+            [
+              "AsaE2",
+              "AsaD2"
             ],
             [
               "AsaE1",
-              "AsaD1"
+              "AsaE3"
+            ],
+            [
+              "AsaD1",
+              "AsaD3"
             ]
           ],
           "voice": "dragonCharge",
@@ -1919,7 +1960,8 @@
         "ring": 6,
         "deathTime": 3,
         "deathClip": 2.2,
-        "deathBurst": "dragonDeath",
+        "deathBurst": "shoutWave",
+        "fallBurst": "dragonDeath",
         "deathSound": "dragonDeath",
         "hitSound": "scaleHit",
         "staggerTime": 1.6,
@@ -1952,7 +1994,13 @@
           "shake": 0.8
         }
       ],
-      "brasa": 2.2
+      "brasa": 2.2,
+      "look": {
+        "rim": "#ff9a5a",
+        "rimStrength": 0.1,
+        "hot": "#4a1606",
+        "dissolve": "#ff8a35"
+      }
     }
   },
   "look": {

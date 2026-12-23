@@ -520,7 +520,7 @@ function fights(p, id, d) {
   }
   const A = d.ai || {};
   for (const f of ['hitSound', 'deathSound']) sound(`${p}.ai.${f}`, A[f]);
-  event(`${p}.ai.deathBurst`, A.deathBurst); event(`${p}.ai.explode.burst`, A.explode?.burst);
+  event(`${p}.ai.deathBurst`, A.deathBurst); event(`${p}.ai.fallBurst`, A.fallBurst); event(`${p}.ai.explode.burst`, A.explode?.burst);
   if (A.callOnHit && !d.moves?.[A.callOnHit]) err(`${p}.ai.callOnHit`, 'golpe não existe');
   if (A.keep) vec(`${p}.ai.keep`, A.keep, 2, true);
   let below = 2;

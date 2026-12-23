@@ -41,6 +41,9 @@ class Model:
         def skin(i):
             w=b if isinstance(b,str) else b(V(v[i]))
             if isinstance(w,str):return (names.index(w),0,0,0),(1,0,0,0)
+            if isinstance(w,list):
+                w=[(names.index(a),t) for a,t in w if t>.001][:4];k=sum(t for _,t in w);w+=[(0,0)]*(4-len(w))
+                return tuple(a for a,_ in w),tuple(t/k for _,t in w)
             a,d,t=w;t=clamp(t)
             return (names.index(a),names.index(d),0,0),(1-t,t,0,0)
         idx=len(verts)
@@ -124,8 +127,9 @@ class Model:
         if folder=='enemies':
             # Evaluate the skinned surface, including soles, claws and shield rims.
             sample=np.array([v for vs,*_ in self.groups.values() for v in vs])
-            joints=np.array([q[:2] for _,_,_,js,_ in self.groups.values() for q in js])
-            weights=np.array([q[:2] for _,_,_,_,ws in self.groups.values() for q in ws])
+            joints=np.array([q for _,_,_,js,_ in self.groups.values() for q in js])
+            weights=np.array([q for _,_,_,_,ws in self.groups.values() for q in ws])
+            soft=np.array([b.startswith(('Asa','Dedo')) for b in self.bones])[joints[:,0]]*9.0 # wings never hold the body up
             positions=np.asarray([list(p) for p,parent in self.bones.values()])
             def ground(frame):
                 world={}
@@ -136,21 +140,22 @@ class Model:
                 row=np.array([list(tr[1]) for tr in world.values()])
                 row[:,3]-=(row[:,:3]*positions).sum(axis=1)
                 low=0
-                for k in range(2):
+                for k in range(4):
                     co=row[joints[:,k]]
                     low=low+weights[:,k]*(np.einsum('ij,ij->i',co[:,:3],sample)+co[:,3])
-                offset=-float(low.min())
+                offset=-float((low+soft).min())
                 return offset
         for name,dur in clips.items():
             a=dict(name=name,channels=[],samplers=[]);j['animations'].append(a)
             ts=np.linspace(0,dur,max(12,round(dur*30))+1)
             time=add(ts,'SCALAR');j['accessors'][time].update(min=[0.0],max=[float(np.float32(dur))])
             frames=[pose(self,name,t/dur) for t in ts]
-            if folder=='enemies' and name!='Fly':
+            if folder=='enemies' and name!='Fly' and name not in getattr(self,'free',()):
                 offsets=[]
                 for frame in frames:
                     dy=ground(frame)
                     if self.name.startswith('slime') and name not in ('Death','Idle','Hit'):dy=max(0,dy)
+                    if hasattr(self,'free') and name!='Death':dy=max(0,dy)
                     if name=='Attack' and self.name=='wolf':dy=max(0,dy)
                     offsets.append(dy)
                 for frame,dy in zip(frames,offsets):

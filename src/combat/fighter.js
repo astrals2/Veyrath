@@ -508,6 +508,8 @@ export class Fighter {
     if (this.flight || this.alt > 0) { this.rise -= 16 * dt; this.alt = Math.max(0, this.alt + this.rise * dt); if (!this.alt) this.rise = 0; }
     this.walk(dt, null, 0);
     this.gone = Math.max(0, (t - T * 0.6) / (T * 0.4));
+    if (this.ai.fallBurst && !this.fallen && t >= T * 0.55) { this.fallen = true; this.M.vfx?.emit(this.ai.fallBurst, _v.copy(this.pos).setY(this.pos.y + this.height * 0.2), null, 1, { radius: this.radius * 2 }); this.M.say(this.ai.fallSound || 'explosion', this); this.M.shake(0.8, this.pos); }
+    if (this.gone > 0.3 && !this.unshadowed) { this.unshadowed = true; this.object.traverse((o) => { o.castShadow = false; }); }
     this.sync(dt);
   }
 

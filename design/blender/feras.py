@@ -119,42 +119,7 @@ def beast(m,dragon,elder):
         x,y,z=tail[i]
         for s in sides:
             m.path('Cauda'+str(i),shine,[(x,y,z),(x+s*rr[i]*.77,y+.03,z-.099),(x+s*rr[i]*(2 if dragon else 1),y+(.12 if dragon else -.028),z-.231)],[rr[i]*.53,rr[i]*.61,.001],7,dye=[coat,gold if elder else shine,dark])
-    if dragon:
-        wings(m,b,dark,coat,shine,web,elder)
-        wyrm(m,b,h,neck,jaw,1.31,.97,dark,coat,shine,belly,elder)
 
-def wings(m,b,dark,coat,shine,web,elder):
-    for s in sides:
-        root=V((s*.164,.898,.22));el=V((s*.667,1.227,-.067));hand=V((s*1.195,1.686,.24))
-        ends=[V((s*x,y,z)) for x,y,z in [(2.574,1.39,-.355),(2.269,.894,-.81),(1.764,.693,-1.126),(1.176,.53,-1.235),(.635,.576,-1.035),(.123,.763,-.56)]]
-        a=m.bone('Asa'+str(s),root,b);u=m.bone('Pulso'+str(s),el,a);v=m.bone('Vela'+str(s),hand,u)
-        def wing(p):
-            if abs(p.x)<.44:return (b,a,ease((abs(p.x)-.12)/.32))
-            if abs(p.x)<.92:return (a,u,ease((abs(p.x)-.44)/.48))
-            return (u,v,ease((abs(p.x)-.92)/.48))
-        m.path(wing,coat,[root,el,hand,hand+V((s*.089,.142,.04)),hand+V((s*.115,.247,.121))],[.112,.089,.071,.044,.001],10,dye=[dark,coat,shine,gold,light])
-        for k,end in enumerate(ends):
-            # Fan of fingers follows the leading edge back to the scapula.
-            def hinge(j):return [hand,hand,hand,hand,el,root][j]
-            start=hinge(k)
-            def ray(j,t):
-                p=hinge(j).lerp(ends[j],t)
-                return p+V((s*.071,.139,-.048))*sin(t*pi)
-            m.path(wing,dark,[ray(k,i/6) for i in range(7)],[.062 if k==0 else .04,.048,.041,.035,.024,.016,.001],8,dye=[coat,shine,coat,dark,dark,gold if elder else shine,light])
-            if k==5:continue
-            points=[];tones=[];faces=[]
-            for i in range(10):
-                t=.018+.982*i/9
-                for j in range(9):
-                    r=j/8;p=ray(k,t).lerp(ray(k+1,t),r)
-                    p+=V((0,.085*sin(t*pi)+.136*t**4,.22*t**4))*sin(pi*r)
-                    points.append(p)
-                    tones.append(mix(col(dark),col(web),(.26+.73*sin(pi*r)**.7)*(.44+.56*sin(t*2.45))) if i<9 else col(shine if elder else coat))
-                    ix=i*9+j
-                    if i*j:faces.extend([(ix-10,ix-9,ix),(ix-10,ix,ix-1)])
-            m.mesh(wing,web,points,faces,tones)
-            for j in (2,6):
-                m.path(wing,coat,[points[i*9+j] for i in range(1,9)],[.003,.006,.007,.005,.004,.003,.002,.001],5)
 def beast_pose(m,role,t):
     f,R,P,S=posekit();w=t*tau;dragon=m.dragon;loop=role in ('Move','Run');run=role=='Run';fly=role=='Fly'
     hit=sin(pi*t) if role=='Hit' else 0;fall=ease((t-.11)/.77) if role=='Death' else 0
@@ -219,30 +184,3 @@ def beast_pose(m,role,t):
                 R('Canela'+key,(-104 if front else 113)*impact)
                 R('Garra'+key,(60 if front else -64)*impact)
     return f
-def wyrm(m,b,h,neck,jaw,y,z,dark,coat,shine,belly,elder):
-    # Scutes follow the concave line under the throat. Forked nasal crest, swept temple fans.
-    for i in range(9):
-        t=i/8;alt=.486+t*.688;d=.542+.49*t-.034*sin(pi*t);w=.171-.071*t
-        m.path(b if i<2 else neck,belly,[(0,alt,d),(0,alt+.068,d+.044),(0,alt+.118,d+.063)],[(w*.43,.035),(w,.061),(w*.87,.043)],9,(1,0,0),dye=[dark,belly,gold if elder else shine])
-    m.path(h,coat,[(0,y+.011,z+.067),(0,y+.039,z+.212),(0,y+.014,z+.362),(0,y+.054,z+.473)],[(.132,.121),(.105,.083),(.093,.077),(.035,.017)],8,(1,0,0),True,[coat,shine,coat,shine])
-    m.path(h,'*'+gold,[(0,y+.129,z+.122),(0,y+.174,z+.031),(0,y+.287,z-.105),(0,y+.31+.139*elder,z-.29)],[.036,.068,.041,.001],7,flat=True,dye=[dark,shine,belly,light])
-    for s in sides:
-        m.path(h,coat,[(s*.077,y-.06,z+.254),(s*.089,y-.036,z+.381),(s*.041,y+.023,z+.471)],[.064,.057,.019],8,dye=[coat,shine,coat])
-        m.o(h,ink,(s*.081,y+.01,z+.391),(.024,.016,.027),9,5)
-        m.path(h,'*'+gold,[(s*.053,y+.035,z+.378),(s*.065,y+.102,z+.436),(s*.04,y+.149,z+.521)],[.034,.02,.001],7)
-        m.path(jaw,coat,[(s*.059,y-.179,z+.163),(s*.071,y-.164,z+.347),(s*.023,y-.109,z+.446)],[.049,.042,.014],8)
-        for i in range(3):
-            m.path(h,bone,[(s*.081,y-.061,z+.34+.033*i),(s*.085,y-.137+.017*i,z+.356+.033*i)],[.014,.001],6)
-        count=7 if elder else 4
-        for i in range(count):
-            u=i/(count-1)
-            m.path(h,coat,[(s*.147,y+.126-.235*u,z-.013),(s*.281,y+.177-.334*u,z-.167),(s*(.432+.108*elder)*(.84+.16*sin(pi*u)),y+.201-.472*u,z-.298-.117*elder)],[(.071,.052),(.083,.036),(.001,.001)],7,(0,1,0),True,[dark,shine,belly])
-        if elder:
-            for i in range(3):
-                m.path(h,'*'+gold,[(s*.12,y+.165,z-.02),(s*(.22+.086*i),y+.281,z-.17),(s*(.243+.111*i),y+.437,z-.42),(s*(.16+.121*i),y+.529-.072*i,z-.608)],[.045,.053,.029,.001],7,flat=True,dye=[dark,coat,gold,light])
-            m.path(jaw,gold,[(s*.105,y-.151,z+.221),(s*.191,y-.318,z+.108),(s*.229,y-.483,z-.069),(s*.351,y-.494,z-.355)],[.021,.015,.01,.001],6)
-        for i in range(7):
-            t=i/6
-            m.path(neck,coat,[(s*.098,.914+.376*t,.36+.401*t),(s*.156,1.105+.334*t,.22+.431*t),(s*.114,1.327+.299*t,.03+.474*t)],[(.062,.053),(.091,.032),(.002,.001)],7,(0,1,0),True,[dark,shine,belly])
-        m.path('Cauda7',coat,[(0,.767,-2.074),(s*.139,.831,-2.276),(s*.215,.91,-2.558)],[(.047,.042),(.116,.025),(.002,.001)],8,(1,0,0),True,[coat,shine,gold])
-    m.path('Cauda7',shine,[(0,.799,-2.152),(0,.815,-2.352),(0,.923,-2.65)],[.043,.058,.001],8,dye=[coat,shine,light])

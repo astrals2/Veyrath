@@ -61,6 +61,19 @@
   /** An enemy that only does what the scene asks. */
   const puppet = (type, ahead) => { const e = spawn(type, ahead); e.actor.set('aggro'); e.brain.rest = 1e9; e.camp = null; return e; };
   const heal = () => { G.hp = G.maxHp; G.actor.set('idle'); G.dead = 0; };
+  S.fase3_dragon = async () => { // with the HUD: boss bar, focus bar, ring of fire being charged
+    stage(); const e = puppet('dragon', 11); G.focus.value = 70; G.enemies.hit(e, { damage: e.maxHp * 0.72, poise: 0, dx: 0, dz: 1, knock: 0, kind: 'sword', reach: 20 });
+    e.roar = false; step(1.2); e.yaw = Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z); view(9, 2.4, p.yaw + Math.PI + 0.5, 2.2, mid(e, 0.35), 50); e.begin(e.moves.nova); step(1.15);
+    await new Promise((r) => setTimeout(r, 700)); // the bars fade in by CSS
+  };
+  S.raios_dragon = () => {
+    stage(); const e = puppet('dragon', 11); e.actor.phase = 2; view(11, 2, 2.6, 3, at(e), 46);
+    return sheet([['0,4 s', () => { e.begin(e.moves.nova); step(0.4); }], ['1,0 s', () => step(0.6)], ['1,4 s', () => step(0.35)], ['nova', () => step(0.35)]], 2, 800, 600);
+  };
+  for (const t of ['dragon', 'dragon_young']) S[`morte_${t}`] = () => {
+    stage(); const e = puppet(t, 8); step(0.2); view(e.height * 2.4, e.height * 0.7, 1.4, e.height * 0.4, at(e), 44);
+    return sheet([['golpe final', () => { G.enemies.hit(e, { damage: 9e9, poise: 0, dx: 0, dz: 1, knock: 5, kind: 'sword', reach: 20, heavy: true }); step(0.1); }], ...[0.3, 0.4, 0.5, 0.5, 0.4, 0.3, 0.3].map((d, i, a) => [`${(0.1 + a.slice(0, i + 1).reduce((x, y) => x + y)).toFixed(1)} s`, () => step(d)])], 4, 480, 360);
+  };
   for (const t of ALL) {
     const k = BIG[t] || 1;
     S[`golpes_${t}`] = () => { // each move: telegraph, blow, recovery
@@ -73,6 +86,18 @@
         frames.push([`${m.name} preparo`, () => { set(); until(() => A().state === 'windup' && A().t > A().end * 0.8, 4); }]);
         frames.push([`${m.name} golpe`, () => { until(() => A().state !== 'windup', 3); until(() => A().state !== 'active' || A().t > A().end * 0.55, 3); }]);
         frames.push([`${m.name} depois`, () => { until(() => A().state !== 'active', 3); step(m.projectile || m.rain ? 0.5 : 0.1); }]);
+      }
+      return sheet(frames, 6, 400, 300);
+    };
+    S[`modelo_${t}`] = () => { // the model from four sides, and its face
+      stage(); const e = puppet(t, 3 * k + 5); step(0.6); const h = e.height, turn = (a, d = 1.9, y = 0.35, look = 0.45, f) => () => view(h * d, h * y, e.yaw + a, h * look, f || at(e), 40);
+      const face = () => { const b = e.bones?.['Crânio'] || e.bones?.Cabeça; if (!b) return at(e)(); const v = e.bone(b.name); return [v.x, v.y, v.z]; };
+      return sheet([['frente', turn(0.5)], ['lado', turn(1.57)], ['costas', turn(3.7)], ['rosto', turn(0.75, 0.55, 0.06, 0, face)]], 2, 800, 600);
+    };
+    S[`clipes_${t}`] = () => { // locomotion and other clips that are not moves, sampled
+      stage(); const e = puppet(t, 3 * k + 5), frames = []; const skip = /^attack/;
+      for (const role of Object.keys(e.actions).filter((r) => !r.startsWith('move:') && !skip.test(r))) for (const u of role === 'death' ? [0.15, 0.35, 0.6, 1] : /hit|roar/.test(role) ? [0.5] : [0.2, 0.7]) {
+        frames.push([`${role} ${u}`, () => { view(e.height * 2.3, e.height * 0.5, e.yaw + 1.2, e.height * 0.4, at(e), 40); const a = e.play(role, { fade: 0, restart: true }); e.mixer.stopAllAction(); a.play(); a.setEffectiveWeight(1); a.time = a.getClip().duration * u * 0.999; a.timeScale = 0; e.mixer.update(0); g.scene.updateMatrixWorld(true); }]);
       }
       return sheet(frames, 6, 400, 300);
     };

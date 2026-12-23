@@ -1149,7 +1149,7 @@ o inimigo tem um golpe simples. Um golpe passa por `telegraph` → `active` → 
 `evade` {near, time, every}, `fleeAt`/`fleeTime`/`fleeSpeed`, `callOnHit` (golpe de chamado), `heavy` (não recua nem voa),
 `hop`, `runFrom`, `stride`/`runStride` (m/s em que o clipe não desliza), `flight` {height, air, ground, phase},
 `revive` {after, hp}, `split` {count, scale, hp, damage}, `explode` {delay, radius, move, burst, sound},
-`deathTime`, `deathClip`, `deathBurst`, `deathSound`, `hitSound`, `staggerTime`.
+`deathTime`, `deathClip`, `deathBurst`, `deathSound`, `fallBurst`/`fallSound` (o corpo bate no chão, a 55% de `deathTime`), `hitSound`, `staggerTime`.
 
 **`parts`**: `{type: "shield"|"weak", arc: [de, até] graus a partir da frente, mult, when, stun, every, bone, retreat}`.
 O escudo segura golpes comuns e quebra com golpe pesado (`heavy` em `weapon.json`). **`phases`**: `[{below, armor, tempo,

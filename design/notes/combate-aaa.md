@@ -1,13 +1,13 @@
 # Diário do combate AAA
 
 Estado: EM ANDAMENTO
-Próximo passo: M4 (dragões)
+Próximo passo: M5 (os 10 outros inimigos)
 
 ## Marcos
 - [x] M1. Diagnóstico e plano
 - [x] M2. Arquitetura comum de combate (src/combat/)
 - [x] M3. Espada, especiais, medidor de foco, shaders e presets de energia e fogo
-- [ ] M4. Dragões (dragon e dragon_young)
+- [x] M4. Dragões (dragon e dragon_young)
 - [ ] M5. 12 tipos de inimigos
 - [ ] M6. 28 NPCs
 - [ ] M7. Câmera, feel, sons e HUD
@@ -65,7 +65,16 @@ Capturas: `node scripts/combat-shots.mjs <pasta> [cena,cena*]` carrega o jogo um
 4. Lâmina Azul fina vista de lado: onda inclinada 38° e com `body`. Corrigido.
 5. Rachaduras pareciam favo branco: ruído quebra as bordas e a cor parou no laranja. Corrigido.
 
+### M4 (dragões)
+1. Modelo antigo parecia mascote: refeito em `design/blender/dragoes.py` (24,9 mil e 21,8 mil triângulos, 17 clipes).
+2. Fendas quase invisíveis: bordas de brasa nas placas que caem sobre os veios. Corrigido.
+3. Preparo pintava o corpo inteiro de laranja: `look.hot` escuro nos dragões. Corrigido.
+4. Morte: corpo flutuava, sombra sobrava e a explosão vinha antes da queda. Corrigido (`soft` em `vigilia.py`, `fallBurst`).
+5. Raios saíam brancos contra o céu: paleta RAIO e `cover` .75. Corrigido.
+Ainda abaixo do pedido: o sopro é estreito para o tamanho do Ancião (`soproDeFogo`), revisar no M8.
+
 ## Progresso (uma linha por iteração: data | mudou | passou | falhou)
 - 2026-12-23 | M1: diagnóstico, decisões, skill de apoio, captura em lote no Linux | validate, testes 27/27, captura | nada
 - 2026-12-23 | M2: `src/combat/`, golpes por dados dos 12 inimigos, efeitos com shader, HUD de foco e chefe | validate, testes 34/34, cenas sem erro de console | clipes próprios de cada golpe ainda não existem (usam `Attack`) até o M5
 - 2026-12-23 | M3: 5 golpes com peso próprio, 3 especiais, queda em espiral, foco, paletas da lâmina | validate, testes 34/34, build, capturas olhadas | nada
+- 2026-12-23 | M4: dois dragões novos, IK nas patas, asas articuladas, 3 e 2 fases, raios, morte | validate, testes 34/34, build, capturas olhadas | nada
