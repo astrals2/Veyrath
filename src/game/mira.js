@@ -3,6 +3,7 @@
  * side or the wheel changes target. Data: design/game/feel.json → camera.lock (SCHEMA §44).
  */
 import * as THREE from 'three';
+import { tela } from '../core/tela.js';
 import { opt } from '../util/opt.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
@@ -108,6 +109,6 @@ export class Mira {
     this.ponto(e, _p).project(camera);
     if (_p.z > 1) { s.opacity = 0; return; }
     s.opacity = this.seen === false ? 0.35 : 1;
-    s.transform = `translate(${((_p.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((0.5 - _p.y * 0.5) * innerHeight).toFixed(1)}px) translate(-50%, -50%) scale(${(1.9 - 0.9 * this.pop).toFixed(3)}) rotate(${((1 - this.pop) * 60).toFixed(1)}deg)`;
+    s.transform = `translate(${((_p.x * 0.5 + 0.5) * tela.w - tela.x).toFixed(1)}px, ${((0.5 - _p.y * 0.5) * tela.h - tela.y).toFixed(1)}px) translate(-50%, -50%) scale(${(1.9 - 0.9 * this.pop).toFixed(3)}) rotate(${((1 - this.pop) * 60).toFixed(1)}deg)`;
   }
 }

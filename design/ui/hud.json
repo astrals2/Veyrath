@@ -55,7 +55,7 @@
     "seaColor": "#0c334c",
     "badgeColor": "#1b324e",
     "structureColor": "#f2c995",
-    "fitWorld": true,
+    "fitWorld": true, "revealDistance": 120, "farZoom": 1.5,
     "shading": 0.55,
     "undiscovered": 0.76,
     "markerColor": "#ffdc92",
@@ -85,5 +85,6 @@
     "speechColor": "#2b2440",
     "bossBarColor": "#e8413c",
     "bossBarBackground": "#2b111c"
-  }
+  },
+  "touch": { "buttonSize": 58, "opacity": 0.82, "stickRadius": 58, "lookSpeed": 1.6 }
 }

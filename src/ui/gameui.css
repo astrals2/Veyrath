@@ -17,7 +17,7 @@
 .g-drop small { opacity: 0.7; }
 .g-drop.out { opacity: 0; transform: translateX(30px); }
 @keyframes g-in { from { opacity: 0; transform: translateX(30px); } }
-.g-world { position: absolute; inset: 0; overflow: hidden; }
+.g-world { position: absolute; inset: var(--fora); overflow: hidden; }
 .g-tag, .g-dmg { position: absolute; left: 0; top: 0; white-space: nowrap; text-align: center; }
 .g-tag { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; }
 .g-tag em { font: 800 22px/1 sans-serif; color: var(--panel-accent, #fff); }
@@ -28,13 +28,13 @@
 .g-tag u { display: block; width: 62px; height: 5px; border-radius: 3px; background: var(--hp-bg, rgba(0,0,0,0.6)); overflow: hidden; }
 .g-tag u i { display: block; height: 100%; background: var(--enemy-hp, #c33); }
 .g-dmg { font-size: 18px; font-weight: 800; }
-.g-hurt { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 120px 30px var(--enemy-hp, #c33); }
+.g-hurt { position: absolute; inset: var(--fora); opacity: 0; box-shadow: inset 0 0 120px 30px var(--enemy-hp, #c33); }
 .g-hurt.on { animation: g-hurt 0.45s ease-out; }
 @keyframes g-hurt { from { opacity: 0.8; } to { opacity: 0; } }
 .g-banner { position: absolute; left: 50%; top: 27%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font-size: 22px; opacity: 0; transition: opacity 0.3s; }
 .g-banner small { font-size: 14px; opacity: 0.8; }
 .g-banner.on { opacity: 1; }
-.g-panel { position: absolute; inset: 0; display: none; align-items: flex-end; justify-content: center; padding-bottom: 7vh; pointer-events: auto; }
+.g-panel { position: absolute; inset: var(--fora); display: none; align-items: flex-end; justify-content: center; padding-bottom: 7vh; pointer-events: auto; }
 .g-panel.on { display: flex; }
 .g-panel .box { width: min(560px, 92vw); max-height: 80vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 18px 22px; border-radius: 14px; background: var(--panel-bg, rgba(0,0,0,0.82)); }
 .g-panel h2 { margin: 0; font-size: 18px; color: var(--panel-accent, #fff); }

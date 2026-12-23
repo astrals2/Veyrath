@@ -1,9 +1,15 @@
 /* Layout only. Colors, fonts and accents come from design/ui/hud.json as CSS variables. */
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
-#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+/* The canvas covers the whole window, notch included; core/tela.js reads this box and draws exactly that many pixels.
+   dvh: the part of the page the phone shows now, with or without its address bar. */
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #000; -webkit-text-size-adjust: 100%; }
+#game { position: fixed; left: 0; top: 0; width: 100%; height: 100%; height: 100dvh; display: block; touch-action: none; }
+/* the interface stays clear of the notch and of the home bar; what must cover everything goes back out with --fora */
 #hud {
-  position: fixed; inset: 0; pointer-events: none;
+  --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
+  --fora: calc(-1 * var(--st)) calc(-1 * var(--sr)) calc(-1 * var(--sb)) calc(-1 * var(--sl));
+  position: fixed; left: var(--sl); top: var(--st); width: calc(100% - var(--sl) - var(--sr)); height: calc(100% - var(--st) - var(--sb)); height: calc(100dvh - var(--st) - var(--sb));
+  pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   font-family: var(--hud-font, sans-serif); color: var(--hud-text, #fff);
   text-shadow: 0 1px 3px var(--hud-shadow, #000);
 }
@@ -25,7 +31,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 .hud-tempo svg { width: 16px; height: 16px; }
 .hud-hint b { color: var(--hud-accent, #fff); font-weight: 600; }
 .hud-overlay {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: absolute; inset: var(--fora); display: flex; flex-direction: column; align-items: center; justify-content: center;
   pointer-events: auto; cursor: pointer; background: var(--hud-overlay-bg, rgba(0,0,0,0.35));
   font-size: 22px; letter-spacing: 0.08em; transition: opacity 0.4s;
 }
@@ -66,9 +72,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 .hud-minimap canvas { display: block; }
 .hud-region { position: absolute; top: calc(var(--mm-size, 180px) + 28px); left: 18px; width: var(--mm-size, 180px); text-align: center; font-size: 12px; letter-spacing: 0.12em; opacity: 0.85; }
 .hud-region.tr { left: auto; right: 18px; }
-.hud-map { position: absolute; inset: 0; pointer-events: auto; display: none; background: var(--map-bg, rgba(0,0,0,0.9)); cursor: grab; }
+.hud-map { position: absolute; inset: var(--fora); touch-action: none; pointer-events: auto; display: none; background: var(--map-bg, rgba(0,0,0,0.9)); cursor: grab; }
 .hud-map.on { display: block; }
-.hud-map canvas { position: absolute; inset: 0; }
+.hud-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .hud-map .panel {
   position: absolute; right: 24px; top: 50%; transform: translateY(-50%); width: 300px; padding: 18px 20px; border-radius: 14px;
   background: var(--menu-panel, rgba(20,20,30,0.85)); display: none; cursor: default;
@@ -85,7 +91,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 .hud-btn:hover, .hud-btn.primary { background: var(--menu-accent, #fff); color: var(--menu-panel-solid, #111); text-shadow: none; }
 .hud-menu {
-  position: absolute; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: auto;
+  position: absolute; inset: var(--fora); display: none; align-items: center; justify-content: center; pointer-events: auto;
   background: var(--menu-bg, rgba(0,0,0,0.6)); backdrop-filter: blur(3px);
 }
 .hud-menu.on { display: flex; }
@@ -105,3 +111,66 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 .hud-cursor { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 13px; opacity: 0; transition: opacity 0.3s; }
 .hud-cursor.on { opacity: 0.9; }
 .map-open .hud-minimap, .map-open .hud-region, .map-open .hud-hint, .map-open .hud-stamina, .map-open .hud-prompt { display: none; }
+
+/* ---- full screen button, notice, touch controls (core/tela.js, ui/toque.js) ---- */
+.hud-cheia {
+  position: absolute; right: 14px; bottom: 14px; z-index: 60; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; pointer-events: auto; cursor: pointer;
+  border: 1px solid var(--menu-accent, #fff); border-radius: 999px; background: var(--prompt-bg, rgba(0,0,0,0.5)); color: var(--prompt-color, #fff); font: inherit; font-size: 14px;
+}
+.hud-cheia svg { width: 20px; height: 20px; }
+/* seen on the start screen and in the pause; with fingers, always */
+#hud:not(.toque):not(:has(.hud-overlay:not(.hidden), .hud-menu.on)) .hud-cheia { display: none; }
+.hud-aviso {
+  position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 90; width: max-content; max-width: min(520px, 92%); padding: 12px 18px; border-radius: 12px;
+  background: var(--menu-panel-solid, #222); color: var(--hud-text, #fff); font-size: 15px; line-height: 1.4; opacity: 0; transition: opacity 0.25s;
+}
+.hud-aviso.on { opacity: 1; }
+.hud-map .fechar { position: absolute; right: calc(16px + var(--sr)); bottom: calc(16px + var(--sb)); z-index: 3; min-height: 44px; display: none; }
+.de-toque, .toque .de-mouse { display: none; } .toque .de-toque { display: inline; }
+.toque .hud-map .fechar { display: flex; background: var(--menu-panel-solid, #222); color: var(--hud-text, #fff); }
+.tq { position: absolute; inset: var(--fora); z-index: 1; pointer-events: auto; touch-action: none; --b: var(--tq, 58px); --r: calc(18px + var(--sr)); --d: calc(16px + var(--sb)); opacity: var(--tq-op, 0.8); }
+.tq.livre { display: none; }
+.tq-manche { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity 0.12s; }
+.tq-manche.on { opacity: 1; }
+.tq-manche::before { content: ''; position: absolute; left: -58px; top: -58px; width: 116px; height: 116px; border-radius: 50%; border: 2px solid var(--menu-accent, #fff); background: rgba(10,24,44,0.28); }
+.tq-manche i { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; background: var(--menu-accent, #fff); opacity: 0.85; }
+.tq-b {
+  position: absolute; width: var(--b); height: var(--b); padding: 0; border-radius: 50%; border: 1.5px solid var(--menu-accent, #fff); background: var(--prompt-bg, rgba(0,0,0,0.5)); color: var(--prompt-color, #fff);
+  font: 600 12px/1 var(--small, sans-serif); touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+.tq-b.on { background: var(--menu-accent, #fff); color: var(--menu-panel-solid, #111); }
+.tq .a1 { width: calc(var(--b) * 1.4); height: calc(var(--b) * 1.4); right: var(--r); bottom: var(--d); font-size: 14px; }
+.tq .a2 { right: calc(var(--r) + var(--b) * 1.55); bottom: var(--d); }
+.tq .a3 { right: calc(var(--r) + var(--b) * 1.4); bottom: calc(var(--d) + var(--b) * 1.12); }
+.tq .a4 { right: calc(var(--r) + var(--b) * 0.3); bottom: calc(var(--d) + var(--b) * 1.55); }
+.tq .a5 { right: calc(var(--r) + var(--b) * 1.45); bottom: calc(var(--d) + var(--b) * 2.25); }
+.tq :is(.e1, .e2, .e3, .e4, .e5) { width: 46px; height: 46px; font-size: 11px; bottom: var(--d); }
+.tq .e1 { right: calc(var(--r) + var(--b) * 2.75); } .tq .e2 { right: calc(var(--r) + var(--b) * 2.75 + 52px); } .tq .e3 { right: calc(var(--r) + var(--b) * 2.75 + 104px); }
+.tq .e4 { right: calc(var(--r) + var(--b) * 2.75); bottom: calc(var(--d) + 54px); } .tq .e5 { right: calc(var(--r) + var(--b) * 2.75 + 52px); bottom: calc(var(--d) + 54px); }
+.tq :is(.t1, .t2, .t3) { top: calc(10px + var(--st)); width: auto; min-width: 58px; height: 44px; padding: 0 12px; border-radius: 22px; }
+.tq .t1 { right: calc(var(--r) + 54px); } .tq .t2 { right: calc(var(--r) + 126px); } .tq .t3 { right: calc(var(--r) + 212px); }
+.toque .hud-cheia { right: 18px; top: 10px; bottom: auto; padding: 0; width: 44px; justify-content: center; }
+.toque .hud-cheia span { display: none; }
+.toque:has(.g-panel.on) .hud-cheia, .toque.map-open .hud-cheia { display: none; }
+.toque .g-top { top: 64px; right: 18px; }
+.toque .hud-prompt { pointer-events: auto; min-height: 44px; z-index: 3; left: 50%; top: auto; bottom: 34%; transform: translateX(-50%); max-width: 60vw; }
+.toque .hud-prompt:not(.on) { pointer-events: none; }
+.toque .hud-prompt.on { transform: translateX(-50%); }
+.toque .g-specials, .toque .hud-cursor, .toque .hud-fps { display: none; }
+.toque .hud-minimap { transform: scale(0.72); transform-origin: 0 0; } .toque .hud-region { top: 128px; width: 110px; font-size: 11px; } .toque .hud-tempo { top: 152px; width: 110px; }
+.toque .g-hp { width: min(240px, 34vw); bottom: 14px; left: 26%; } .toque .g-potions { bottom: 40px; left: 26%; } .toque .g-focus { width: min(200px, 28vw); bottom: 4px; left: 26%; }
+.toque .hud-dica { bottom: auto; top: 22%; }
+.toque .g-drops { bottom: 46%; }
+.toque :is(.hud-menu .bind button, .hud-btn, .g-panel button) { min-height: 44px; }
+@media (orientation: portrait) {
+  .toque .g-hp, .toque .g-potions, .toque .g-focus { left: 50%; bottom: calc(var(--tq, 58px) * 3.6 + 12px); } .toque .g-potions { bottom: calc(var(--tq, 58px) * 3.6 + 38px); } .toque .g-focus { bottom: calc(var(--tq, 58px) * 3.6); }
+  .toque .g-hp { width: 200px; } .toque .g-focus { width: 170px; }
+  .tq :is(.e1, .e2, .e3) { bottom: calc(var(--d) + var(--b) * 2.6); }
+  .tq .a5 { right: calc(var(--r) + var(--b) * 2.6); bottom: calc(var(--d) + var(--b) * 1.3); }
+  .tq .e1 { right: var(--r); } .tq .e2 { right: calc(var(--r) + 52px); } .tq .e3 { right: calc(var(--r) + 104px); } .tq .e4 { right: calc(var(--r) + 156px); bottom: calc(var(--d) + var(--b) * 2.6); }
+  .tq .e5 { right: calc(var(--r) + 208px); bottom: calc(var(--d) + var(--b) * 2.6); }
+  .toque .hud-map .legend { bottom: calc(72px + var(--sb)); left: 14px; max-width: calc(100% - 28px); }
+  .toque .hud-prompt { bottom: 46%; }
+  .toque .g-top { top: 116px; } .toque .g-tracker { max-width: 46vw; }
+  .hud-overlay::before { font-size: 11vw; }
+}

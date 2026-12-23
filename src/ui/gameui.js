@@ -3,6 +3,7 @@
  * Layout in gameui.css; colours and the miki icon come from design/ui/hud.json (SCHEMA §24).
  */
 import * as THREE from 'three';
+import { tela } from '../core/tela.js';
 import './gameui.css';
 import { assetUrl } from '../design/assets.js';
 
@@ -185,7 +186,7 @@ export class GameUI {
   project(camera, x, y, z) {
     _p.set(x, y, z).project(camera);
     if (_p.z > 1 || Math.abs(_p.x) > 1.1 || Math.abs(_p.y) > 1.1) return null;
-    return [(_p.x * 0.5 + 0.5) * innerWidth, (-_p.y * 0.5 + 0.5) * innerHeight];
+    return [(_p.x * 0.5 + 0.5) * tela.w, (-_p.y * 0.5 + 0.5) * tela.h];
   }
 
   update(dt, s) {

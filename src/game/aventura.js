@@ -58,7 +58,7 @@ export class Aventura {
   }
 
   /** Line above the interaction key while writing. */
-  get aviso() { return this.escrita.fase === 'traco' ? { key: 'Mouse', text: `siga o traço · ${this.g.input.label('forward')}${this.g.input.label('left')}${this.g.input.label('back')}${this.g.input.label('right')} também serve · ${this.g.input.label('block')}: parar` } : null; }
+  get aviso() { return this.escrita.fase === 'traco' ? this.g.input.toque ? { key: 'Dedo', text: 'siga o traço arrastando à direita · Aparar: parar' } : { key: 'Mouse', text: `siga o traço · ${this.g.input.label('forward')}${this.g.input.label('left')}${this.g.input.label('back')}${this.g.input.label('right')} também serve · ${this.g.input.label('block')}: parar` } : null; }
 
   // ------------------------------------------------------------------ interactions
   /** Anything that is not talking to someone. */
@@ -263,6 +263,15 @@ export class Aventura {
       const m = (H.d.missoes?.missoes || []).find((q) => H.estadoMissao(q.id) === 'aberta'), who = m && G.npcs.list.find((n) => n.id === m.de);
       if (who) out.push({ titulo: 'Alguém precisa de ajuda', texto: `Fale com ${who.name}, em ${G.locations.list.find((l) => l.id === who.loc)?.name}`, pos: { x: who.pos.x, z: who.pos.z }, glyph: '!' });
     }
+    return out;
+  }
+
+  /** Places a mission in course or a clue already read points to: the map may show them before they are discovered. */
+  revelados() {
+    const H = this.h, out = new Set();
+    for (const m of H.ativas) out.add(H.passo(m)?.local || m.local);
+    for (const n of H.nomes.list) if (H.nomes.conhecidas(n.id).length) out.add(n.local);
+    out.delete(undefined);
     return out;
   }
 

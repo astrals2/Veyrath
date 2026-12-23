@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { tela } from '../core/tela.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -47,7 +48,7 @@ export function createPost(renderer, scene, camera, post = {}) {
   composer.addPass(new RenderPass(scene, camera));
   const b = post.bloom;
   if (b) {
-    const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), opt(b.strength, 0.4), opt(b.radius, 0.5), opt(b.threshold, 0.85));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(tela.w, tela.h), opt(b.strength, 0.4), opt(b.radius, 0.5), opt(b.threshold, 0.85));
     composer.addPass(bloom);
   }
   const grade = new ShaderPass(GradeShader);

@@ -1,4 +1,6 @@
 import { opt } from '../design/loader.js';
+import { tela } from '../core/tela.js';
+import { locaisVisiveis, semSobrepor, regioesConhecidas } from './mapaItens.js';
 
 const TYPE_NAMES = {
   castle: 'Castelo', temple: 'Templo', statue: 'Estátua', shrine: 'Santuário', village: 'Vila', camp: 'Acampamento',
@@ -36,7 +38,8 @@ export class WorldMap {
     this.el = document.createElement('div');
     this.el.className = 'hud-map';
     this.el.innerHTML = `<canvas></canvas><div class="title">Mapa</div>
-      <div class="legend">arraste: mover · roda: zoom · clique num ícone: detalhes · <span class="kc">M</span>/<span class="kc">Esc</span> fechar</div>
+      <div class="legend"><span class="de-mouse">arraste: mover · roda: zoom · clique num ícone: detalhes · <span class="kc">M</span>/<span class="kc">Esc</span> fechar</span><span class="de-toque">arraste: mover · dois dedos: zoom · toque num ícone: detalhes</span></div>
+      <button class="hud-btn fechar" aria-label="Fechar o mapa">Fechar</button>
       <div class="panel"><div class="type"></div><h3></h3><p></p><div class="btns"></div></div>`;
     root.appendChild(this.el);
     this.cv = this.el.querySelector('canvas');
@@ -46,36 +49,45 @@ export class WorldMap {
     this.zoom = 1; // screen px per meter
     this.onTeleport = null;
     this.onClose = null;
-    let drag = null;
-    this.el.addEventListener('mousedown', (e) => {
-      if (e.target !== this.cv) return;
-      drag = { x: e.clientX, y: e.clientY, cx: this.center.x, cz: this.center.z, moved: false };
-      this.el.style.cursor = 'grabbing';
+    // one pointer drags, two pinch, a short touch or click selects; the wheel zooms
+    const pts = new Map(); let grab = null;
+    const anchor = () => {
+      const p = [...pts.values()], x = p.reduce((s, q) => s + q.x, 0) / p.length, y = p.reduce((s, q) => s + q.y, 0) / p.length;
+      grab = { ...grab, at: this.toWorld(x, y), span: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0, zoom: this.zoom };
+    };
+    this.cv.addEventListener('pointerdown', (e) => {
+      try { this.cv.setPointerCapture(e.pointerId); } catch { /* a synthetic event */ }
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) grab = { x: e.clientX, y: e.clientY, moved: false }; else grab.moved = true;
+      anchor();
     });
-    addEventListener('mousemove', (e) => {
+    this.cv.addEventListener('pointermove', (e) => {
       if (!this.isOpen) return;
-      if (drag) {
-        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
-        this.center.x = drag.cx - dx / this.zoom; this.center.z = drag.cz - dy / this.zoom;
+      const p = pts.get(e.pointerId);
+      if (p) {
+        p.x = e.clientX; p.y = e.clientY;
+        if (Math.hypot(p.x - grab.x, p.y - grab.y) > (e.pointerType === 'touch' ? 10 : 3)) grab.moved = true;
+        const q = [...pts.values()], x = q.reduce((s, k) => s + k.x, 0) / q.length, y = q.reduce((s, k) => s + k.y, 0) / q.length;
+        if (grab.span && q.length > 1) this.zoom = this.clampZoom(grab.zoom * Math.hypot(q[0].x - q[1].x, q[0].y - q[1].y) / grab.span);
+        if (grab.moved) this.hold(x, y, grab.at);
       }
-      this.hover = this.pick(e.clientX, e.clientY);
-      this.el.style.cursor = drag ? 'grabbing' : this.hover ? 'pointer' : '';
+      this.hover = e.pointerType === 'touch' ? null : this.pick(e.clientX, e.clientY);
+      this.el.style.cursor = p ? 'grabbing' : this.hover ? 'pointer' : '';
     });
-    addEventListener('mouseup', (e) => {
-      if (!drag || !this.isOpen) { drag = null; return; }
-      if (!drag.moved) this.select(this.pick(e.clientX, e.clientY));
-      drag = null;
+    const up = (e) => {
+      if (!pts.delete(e.pointerId)) return;
+      if (pts.size) { anchor(); return; }
+      if (e.type === 'pointerup' && !grab.moved && this.isOpen) this.select(this.pick(e.clientX, e.clientY, e.pointerType === 'touch' ? 34 : 24));
       this.el.style.cursor = '';
-    });
+    };
+    this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up);
     this.el.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const r = this.cv.getBoundingClientRect();
-      const before = this.toWorld(e.clientX - r.left, e.clientY - r.top);
-      this.zoom = Math.min(8, Math.max(this.minZoom(), this.zoom * (e.deltaY > 0 ? 0.85 : 1.18)));
-      const after = this.toWorld(e.clientX - r.left, e.clientY - r.top);
-      this.center.x += before.x - after.x; this.center.z += before.z - after.z;
+      const at = this.toWorld(e.clientX, e.clientY);
+      this.zoom = this.clampZoom(this.zoom * (e.deltaY > 0 ? 0.85 : 1.18));
+      this.hold(e.clientX, e.clientY, at);
     }, { passive: false });
+    this.el.querySelector('.fechar').onclick = () => this.onClosePress?.();
 
     // ---- minimap
     const MM = this.cfg.minimap || {};
@@ -105,15 +117,30 @@ export class WorldMap {
     return (this.icons[type] = im);
   }
 
-  minZoom() { return Math.min(innerWidth, innerHeight) / this.terrain.size * 0.9; }
-  toScreen(x, z) { return { x: (x - this.center.x) * this.zoom + this.cv.width / 2, y: (z - this.center.z) * this.zoom + this.cv.height / 2 }; }
-  toWorld(sx, sy) { return { x: (sx - this.cv.width / 2) / this.zoom + this.center.x, z: (sy - this.cv.height / 2) / this.zoom + this.center.z }; }
+  minZoom() { return Math.min(tela.w, tela.h) / this.terrain.size * 0.9; }
+  clampZoom(z) { return Math.min(8, Math.max(this.minZoom(), z)); }
+  /** Zoomed out: only what is known, the goal and the active waypoints. */
+  get longe() { return this.zoom < this.minZoom() * opt(this.cfg.map?.farZoom, 1.5); }
+  toScreen(x, z) { return { x: (x - this.center.x) * this.zoom + tela.w / 2, y: (z - this.center.z) * this.zoom + tela.h / 2 }; }
+  toWorld(sx, sy) { return { x: (sx - tela.w / 2) / this.zoom + this.center.x, z: (sy - tela.h / 2) / this.zoom + this.center.z }; }
+  /** Moves the map so that the world point `at` lies under the screen point; the map never leaves the screen. */
+  hold(sx, sy, at) {
+    const now = this.toWorld(sx, sy), lim = this.terrain.half;
+    this.center.x = clampN(this.center.x + at.x - now.x, -lim, lim); this.center.z = clampN(this.center.z + at.z - now.z, -lim, lim);
+  }
+  /** Follows the window (core/tela.js). Drawn in CSS pixels, with up to twice the dots of a sharp screen. */
+  resize() {
+    if (!this.isOpen) return;
+    this.dpr = Math.min(2, tela.dpr || 1);
+    this.cv.width = Math.round(tela.w * this.dpr); this.cv.height = Math.round(tela.h * this.dpr);
+    this.zoom = this.clampZoom(this.zoom);
+  }
 
   open(player) {
     this.isOpen = true;
     this.el.classList.add('on');
     this.el.parentElement?.classList.add('map-open');
-    this.cv.width = innerWidth; this.cv.height = innerHeight;
+    this.resize();
     const fit = !!(this.cfg.map || {}).fitWorld;
     this.center = fit ? { x: 0, z: 0 } : { x: player.pos.x, z: player.pos.z };
     this.zoom = fit ? this.minZoom() : Math.max(this.minZoom(), 1.4);
@@ -127,9 +154,9 @@ export class WorldMap {
   }
 
   /** Item under the cursor: { L, wp } or null. */
-  pick(cx, cy) {
-    let best = null, bd = 24;
-    for (const L of this.locs.list) {
+  pick(cx, cy, reach = 24) {
+    let best = null, bd = reach;
+    for (const { L } of this.shown || []) {
       const s = this.toScreen(L.position[0], L.position[1]);
       const d = Math.hypot(s.x - cx, s.y - cy);
       if (d < bd) { bd = d; best = { L, wp: this.locs.waypoints.find((w) => w.loc === L) || null }; }
@@ -144,17 +171,17 @@ export class WorldMap {
     const { L, wp } = item;
     const known = this.locs.isDiscovered(L.id);
     this.panel.querySelector('.type').textContent = known ? TYPE_NAMES[L.type] || L.type : 'não descoberto';
-    this.panel.querySelector('h3').textContent = known ? L.name : '???';
-    this.panel.querySelector('p').textContent = known ? L.description || '' : 'Explore a região para revelar este local.';
+    this.panel.querySelector('h3').textContent = known ? L.name : 'Lugar por descobrir';
+    this.panel.querySelector('p').textContent = known ? L.description || '' : 'Há alguma coisa aqui. Chegue mais perto para saber o que é.';
     const btns = this.panel.querySelector('.btns');
     btns.innerHTML = '';
-    if (wp?.active) {
+    if (wp?.active && known) {
       const b = document.createElement('button');
       b.className = 'hud-btn primary';
       b.textContent = 'Teleportar';
       b.onclick = () => { this.onTeleport?.(wp); };
       btns.appendChild(b);
-    } else if (wp) {
+    } else if (wp && known) {
       btns.innerHTML = '<p style="opacity:.7">Ative o ponto de teleporte deste local para viajar até ele.</p>';
     }
   }
@@ -236,7 +263,8 @@ export class WorldMap {
     if (!this.isOpen) return;
     const MP = this.cfg.map || {};
     const ctx = this.cv.getContext('2d');
-    const W = this.cv.width, H = this.cv.height, T = this.terrain, Z = this.zoom;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const W = tela.w, H = tela.h, T = this.terrain, Z = this.zoom;
     // open sea around the world
     ctx.fillStyle = MP.seaColor || shade(MP.waterColor || '#3a6a8a', -0.35);
     ctx.fillRect(0, 0, W, H);
@@ -251,15 +279,31 @@ export class WorldMap {
     // fog of war
     ctx.drawImage(this.fogCanvas(), o.x, o.y, T.size * Z, T.size * Z);
 
+    // goal, places and waypoints; where two would touch, the more important one stays
+    const goals = this.markers?.() || [], far = this.longe;
+    this.shown = locaisVisiveis(this.locs.list, {
+      descoberto: (id) => this.locs.isDiscovered(id), revelados: this.revelados?.(), x: player.pos.x, z: player.pos.z, perto: opt(MP.revealDistance, 120), longe: far,
+    });
+    const showNames = Z > 1.3, items = [];
+    for (const it of this.shown) {
+      const { L } = it, hot = this.sel?.L === L || this.hover?.L === L, known = it.estado === 'conhecido';
+      items.push({ ...it, ...this.toScreen(L.position[0], L.position[1]), r: known ? (hot ? 19 : 16) : 9, hot, known, fixo: hot, peso: hot ? 3 : known ? 2 : 1, wp: this.locs.waypoints.find((w) => w.loc === L && w.active) });
+    }
+    const drawn = semSobrepor(items);
+    this.shown = drawn;
     // region names
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `600 ${Math.round(clampN(11 + Z * 4, 12, 22))}px ${this.font}`;
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0.22em';
-    for (const r of T.regions) {
+    const named = regioesConhecidas(this.locs.list, (id) => this.locs.isDiscovered(id), (x, z) => this.regionAt(x, z), player.pos.x, player.pos.z);
+    for (const [i, r] of T.regions.entries()) {
+      if (!named.has(i)) continue;
       const c = r.circle ? [r.circle.x, r.circle.z] : r.polygon ? centroid(r.polygon) : null;
       if (!c || !r.name) continue;
-      const s = this.toScreen(c[0], c[1]);
+      const s = this.toScreen(c[0], c[1]), half = ctx.measureText(r.name.toUpperCase()).width / 2;
+      const y0 = s.y, busy = () => drawn.some((it) => Math.abs(it.x - s.x) < half + it.r && Math.abs(it.y - s.y) < it.r + 12);
+      for (const dy of [0, -26, 26, -52, 52]) { s.y = y0 + dy; if (!busy()) break; } // a badge never covers the name
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(20,30,45,0.45)';
       ctx.strokeText(r.name.toUpperCase(), s.x, s.y);
       ctx.fillStyle = 'rgba(255,250,235,0.92)';
@@ -267,24 +311,26 @@ export class WorldMap {
     }
     ctx.restore();
 
-    // waypoints, then location badges (+ names when zoomed in)
-    for (const wp of this.locs.waypoints) {
-      const s = this.toScreen(wp.pos.x, wp.pos.z);
-      drawWaypoint(ctx, s.x + 20, s.y + 14, 8, wp.active, MP.waypointColor || '#80c0ff');
+    for (const it of drawn) {
+      if (!it.known) { drawHint(ctx, it.x, it.y, it.hot ? 8 : 6, MP.markerColor || '#ffffff'); continue; }
+      this.drawBadge(ctx, it.L.type, it.x, it.y, it.r, MP.markerColor || '#ffffff', it.hot);
+      if (it.wp) drawWaypoint(ctx, it.x + it.r * 0.8, it.y + it.r * 0.8, 7, true, MP.waypointColor || '#80c0ff');
     }
-    const showNames = Z > 1.3;
-    for (const L of this.locs.list) {
-      const known = this.locs.isDiscovered(L.id);
-      const s = this.toScreen(L.position[0], L.position[1]);
-      const hot = this.sel?.L === L || this.hover?.L === L;
-      this.drawBadge(ctx, L.type, s.x, s.y, hot ? 19 : 16, known, MP.markerColor || '#ffffff', hot);
-      if (known && (showNames || hot)) label(ctx, L.name, s.x, s.y + 30, this.font, 13);
-      else if (!known && hot) label(ctx, '???', s.x, s.y + 30, this.font, 13);
+    // names below the badges, never one over another
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    const boxes = [];
+    for (const it of [...drawn].reverse()) {
+      if (!it.known || !(showNames || it.hot)) continue;
+      ctx.font = `600 13px ${this.font}`;
+      const w = ctx.measureText(it.L.name).width / 2 + 4, y = it.y + it.r + 13;
+      if (!it.hot && boxes.some((b) => Math.abs(b.x - it.x) < b.w + w && Math.abs(b.y - y) < 17)) continue;
+      boxes.push({ x: it.x, y, w }); label(ctx, it.L.name, it.x, y, this.font, 13);
     }
-
-    for (const m of this.markers?.() || []) {
-      const s = this.toScreen(m.x, m.z);
-      drawMark(ctx, s.x, s.y - 18, 10, m, this.font, 0);
+    const marked = [];
+    for (const m of goals) {
+      const s = this.toScreen(m.x, m.z), over = drawn.some((it) => Math.hypot(it.x - s.x, it.y - s.y) < it.r + 11);
+      if (marked.some((q) => Math.hypot(q.x - s.x, q.y - s.y) < 22)) continue;
+      marked.push(s); drawMark(ctx, s.x, s.y - (over ? 30 : 0), 11, m, this.font, 0);
     }
 
     // player: view cone + arrow
@@ -299,26 +345,29 @@ export class WorldMap {
     drawArrow(ctx, p.x, p.y, Math.atan2(Math.cos(player.yaw), Math.sin(player.yaw)), 13, MP.playerColor || '#ffffff');
 
     drawCompass(ctx, W - 58, 58, 30, this.font);
-    this.drawScale(ctx, W - 40, H - 34);
+    this.drawScale(ctx, W - 40, H - (this.el.parentElement?.classList.contains('toque') ? 84 : 34));
   }
 
-  drawBadge(ctx, type, x, y, r, known, color, hot) {
+  /** Index of the region with most weight at a point, or -1. */
+  regionAt(x, z) {
+    const w = this.terrain.regionWeights(x, z);
+    let bi = -1, bw = 0.3;
+    this.terrain.regions.forEach((_, i) => { if (w[i] > bw) { bw = w[i]; bi = i; } });
+    return bi;
+  }
+
+  /** Icon of a discovered place. */
+  drawBadge(ctx, type, x, y, r, color, hot) {
     const MP = this.cfg.map || {};
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = known ? MP.badgeColor || 'rgba(30,42,62,0.92)' : 'rgba(60,66,76,0.8)';
-    ctx.fill();
+    ctx.fillStyle = MP.badgeColor || 'rgba(30,42,62,0.92)'; ctx.fill();
     ctx.shadowColor = 'transparent';
-    ctx.lineWidth = hot ? 3 : 2; ctx.strokeStyle = known ? color : 'rgba(220,225,230,0.6)';
-    ctx.stroke();
+    ctx.lineWidth = hot ? 3 : 2; ctx.strokeStyle = color; ctx.stroke();
     const im = this.icons[type];
-    if (known && im?.complete && im.naturalWidth) ctx.drawImage(im, x - r * 0.68, y - r * 0.68, r * 1.36, r * 1.36);
-    else {
-      ctx.fillStyle = known ? color : 'rgba(230,235,240,0.75)';
-      ctx.font = `700 ${Math.round(r * 1.05)}px ${this.font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(known ? '•' : '?', x, y + 1);
-    }
+    if (im?.complete && im.naturalWidth) ctx.drawImage(im, x - r * 0.68, y - r * 0.68, r * 1.36, r * 1.36);
+    else { ctx.beginPath(); ctx.arc(x, y, r * 0.25, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); }
     ctx.restore();
   }
 
@@ -355,6 +404,7 @@ export class WorldMap {
     ctx.drawImage(this.img, (px - R + T.half) * ipm, (pz - R + T.half) * ipm, 2 * R * ipm, 2 * R * ipm, -R * k, -R * k, 2 * R * k, 2 * R * k);
     this.drawPaths(ctx, (x, z) => [(x - px) * k, (z - pz) * k], k, 0.9);
     for (const wp of this.locs.waypoints) {
+      if (!wp.active && !this.locs.isDiscovered(wp.loc.id)) continue;
       const dx = (wp.pos.x - px) * k, dz = (wp.pos.z - pz) * k;
       if (Math.hypot(dx, dz) > S / 2) continue;
       drawWaypoint(ctx, dx, dz, 6 * u, wp.active, MP.waypointColor || '#80c0ff', -rot);
@@ -363,7 +413,7 @@ export class WorldMap {
       const dx = (L.position[0] - px) * k, dz = (L.position[1] - pz) * k;
       if (Math.hypot(dx, dz) > S / 2 + 20 || !this.locs.isDiscovered(L.id)) continue;
       ctx.save(); ctx.translate(dx, dz); ctx.rotate(-rot);
-      this.drawBadge(ctx, L.type, 0, 0, 11 * u, true, MP.markerColor || '#ffffff', false);
+      this.drawBadge(ctx, L.type, 0, 0, 11 * u, MP.markerColor || '#ffffff', false);
       ctx.restore();
     }
     // gameplay markers (quest targets, givers); far ones stick to the rim
@@ -399,9 +449,7 @@ export class WorldMap {
     // label: current location, else region with most weight
     let text = this.locs.current?.name || '';
     if (!text && T.regions.length) {
-      const w = T.regionWeights(px, pz);
-      let bi = -1, bw = 0.3;
-      T.regions.forEach((r, i) => { if (w[i] > bw) { bw = w[i]; bi = i; } });
+      const bi = this.regionAt(px, pz);
       text = bi >= 0 ? T.regions[bi].name || '' : '';
     }
     if (text !== this.lastLabel) { this.regionEl.textContent = text; this.lastLabel = text; }
@@ -419,6 +467,14 @@ function drawMark(ctx, x, y, r, mark, font, rot) {
   ctx.restore();
 }
 
+/** A place not discovered yet: a small hollow dot, without letter or name. */
+function drawHint(ctx, x, y, r, color) {
+  ctx.save();
+  ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(20,30,45,0.45)'; ctx.fill();
+  ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5; ctx.strokeStyle = color; ctx.stroke();
+  ctx.restore();
+}
 function drawArrow(ctx, x, y, ang, size, color) {
   ctx.save();
   ctx.translate(x, y); ctx.rotate(ang);

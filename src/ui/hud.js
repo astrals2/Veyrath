@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { opt } from '../design/loader.js';
+import { tela, cheia } from '../core/tela.js';
 
 const CEU = {
   sol: '<circle cx="12" cy="12" r="4.6" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
@@ -66,8 +67,14 @@ export class HUD {
     this.lastPrompt = null;
 
     this.overlay = el('div', 'hud-overlay');
-    this.overlay.innerHTML = 'CLIQUE PARA JOGAR<small>Esc libera o mouse</small>';
     root.appendChild(this.overlay);
+    this.loading(false);
+
+    this.cheiaEl = el('button', 'hud-cheia');
+    this.cheiaEl.setAttribute('aria-label', 'Tela cheia');
+    this.cheiaEl.innerHTML = '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Tela cheia</span>';
+    this.cheiaEl.onclick = (e) => { e.stopPropagation(); this.telaCheia(); };
+    root.appendChild(this.cheiaEl);
 
     this.fps = el('div', 'hud-fps');
     root.appendChild(this.fps);
@@ -91,6 +98,7 @@ export class HUD {
       [k('potion') + k('quests'), 'poção · caderno'],
       [k('map'), 'mapa'],
       [k('cursor'), 'liberar cursor · Esc: menu'],
+      [k('cheia'), 'tela cheia'],
       [k('hints'), 'fechar esta lista'],
     ];
     this.hint.innerHTML = rows.map(([keys, t]) => `<div class="row"><span class="keys">${keys}</span><span>${t}</span></div>`).join('');
@@ -115,8 +123,17 @@ export class HUD {
 
   cursorHint(v) { this.cursorEl.classList.toggle('on', v); }
 
+  /** In or out of full screen; where the browser cannot, says why. */
+  async telaCheia() { const why = await cheia.alternar(); if (why) this.avisar(why); }
+  /** A sentence that must be read, over anything else. */
+  avisar(text) {
+    this.avisoEl ||= this.root.appendChild(el('div', 'hud-aviso'));
+    this.avisoEl.textContent = text; this.avisoEl.classList.add('on');
+    clearTimeout(this.avisoTimer); this.avisoTimer = setTimeout(() => this.avisoEl.classList.remove('on'), 7000);
+  }
+
   loading(v) {
-    this.overlay.innerHTML = v ? 'CARREGANDO…<small>modelos, texturas e sons</small>' : 'CLIQUE PARA JOGAR<small>Esc libera o mouse</small>';
+    this.overlay.innerHTML = v ? 'CARREGANDO…<small>modelos, texturas e sons</small>' : this.toque ? 'TOQUE PARA JOGAR<small>Melhor com o celular deitado</small>' : 'CLIQUE PARA JOGAR<small>Esc libera o mouse</small>';
     this.overlay.style.cursor = v ? 'wait' : 'pointer';
   }
 
@@ -149,8 +166,8 @@ export class HUD {
     this.stamina.style.opacity = ratio < 0.999 ? '1' : '0';
     _p.copy(player.pos); _p.y += player.height * 0.6;
     _p.project(camera);
-    const x = (_p.x * 0.5 + 0.5) * innerWidth + this.offset[0];
-    const y = (-_p.y * 0.5 + 0.5) * innerHeight + this.offset[1];
+    const x = (_p.x * 0.5 + 0.5) * tela.w - tela.x + this.offset[0];
+    const y = (-_p.y * 0.5 + 0.5) * tela.h - tela.y + this.offset[1];
     this.stamina.style.transform = `translate(${x}px, ${y}px)`;
   }
 }

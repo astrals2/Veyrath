@@ -21,6 +21,7 @@ import { buildModelHero } from './character/modelHero.js';
 import { Chains } from './character/chains.js';
 import { Animator } from './character/animator.js';
 import { Input } from './core/input.js';
+import { tela, vigiar, cheia } from './core/tela.js';
 import { OrbitCamera } from './player/camera.js';
 import { PlayerController } from './player/controller.js';
 import { VFX } from './vfx/particles.js';
@@ -29,6 +30,7 @@ import { Afterimages } from './vfx/afterimage.js';
 import { Audio } from './sfx/audio.js';
 import { HUD } from './ui/hud.js';
 import { WorldMap } from './ui/mapui.js';
+import { Toque, ehToque } from './ui/toque.js';
 import { Menu } from './ui/menu.js';
 import { Game } from './game/game.js';
 import { Boats } from './game/boats.js';
@@ -57,6 +59,7 @@ if (missing.length) fatal(`Arquivos de design ausentes (tarefa do designer):\n${
 if (!document.createElement('canvas').getContext('webgl2')) {
   fatal('Seu navegador está com WebGL desativado ou indisponível.\nUse Chrome/Edge, ou no LibreWolf/Firefox abra about:config e defina webgl.disabled = false.');
 }
+hud.toque = ehToque() || params.has('toque');
 hud.loading(true);
 const frameYield = () => new Promise((r) => setTimeout(r, 0)); // lets the loading text repaint between stages
 
@@ -66,7 +69,7 @@ const L = map.lighting || {};
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: AUTOTEST, powerPreference: 'high-performance', preserveDrawingBuffer: AUTOTEST });
 const governor = new Governor(map.performance, devicePixelRatio);
 renderer.setPixelRatio(governor.ratio);
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(tela.w, tela.h, false); // the size on the page belongs to the CSS: see core/tela.js
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -74,7 +77,7 @@ renderer.toneMappingExposure = opt(L.exposure, 1);
 
 const scene = new THREE.Scene();
 const viewDistance = opt(map.viewDistance, 600);
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, Math.max(1500, viewDistance * 4));
+const camera = new THREE.PerspectiveCamera(55, tela.w / tela.h, 0.1, Math.max(1500, viewDistance * 4));
 if (map.fog) scene.fog = new THREE.FogExp2(new THREE.Color(map.fog.color || '#888888'), opt(map.fog.density, 0.008));
 
 const hemi = new THREE.HemisphereLight(L.ambientSky || '#888888', L.ambientGround || '#444444', opt(L.ambientIntensity, 0.8));
@@ -331,6 +334,7 @@ function teleport(wp) {
   grass.update(player.pos, player.pos, Infinity);
   vfx.emit('teleport', player.pos);
 }
+worldMap.onClosePress = () => closeMap();
 worldMap.onTeleport = (wp) => { teleport(wp); closeMap(); };
 
 // distance to nearest water (for ambience), sampled sparsely
@@ -351,7 +355,7 @@ function sampleWaterDist() {
 
 // ---------- UI state: start overlay, pause menu, map, free cursor ----------
 let started = false, mapOpen = false, cursorFree = false;
-hud.overlay.addEventListener('click', () => { input.lock(); audio.start(); started = true; });
+hud.overlay.addEventListener('click', () => { started = true; audio.start(); input.lock(); });
 canvas.addEventListener('click', () => {
   if (started && !input.locked && !mapOpen && !menu.visible && !game.modal) { cursorFree = false; hud.cursorHint(false); input.lock(); }
 });
@@ -382,13 +386,19 @@ function closeMap() {
   audio.event('uiClose');
   input.lock();
 }
+if (hud.toque) new Toque(hudRoot, input, design.hud?.touch, { onPausa: () => input.unlock() });
+// a page may go full screen only inside the key press itself, not in the next frame
+addEventListener('keydown', (e) => { if (!e.repeat && !input.capture && input.bindings.cheia?.includes(e.code) && !e.target.closest?.('input,textarea,select')) hud.telaCheia(); });
 addEventListener('keydown', (e) => { if (mapOpen && e.code === 'Escape') closeMap(); });
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+// the only place that resizes anything
+const ajustarTela = vigiar(canvas, hudRoot, ({ w, h, dpr }, dprMudou) => {
+  if (dprMudou) { governor.max = Math.min(dpr, opt(map.performance?.maxPixelRatio, 1.75)); governor.min = Math.min(governor.max, governor.min); setQuality(Math.min(governor.ratio, governor.max), governor.shadowEvery); }
+  camera.aspect = w / h;
+  if (camera.view?.enabled) camera.clearViewOffset();
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  composer.setSize(innerWidth, innerHeight);
-  if (mapOpen) { worldMap.cv.width = innerWidth; worldMap.cv.height = innerHeight; }
+  renderer.setSize(w, h, false);
+  composer.setSize(w, h);
+  worldMap.resize();
 });
 
 // ---------- enemies, combat, quests, economy ----------
@@ -411,6 +421,7 @@ await game.load();
 game.applyRewards();
 game.onTravel = (id) => { const wp = locations.waypoints.find((w) => w.loc.id === id); if (wp) teleport(wp); };
 worldMap.markers = () => game.markers();
+worldMap.revelados = () => game.aventura.revelados();
 
 const boats = new Boats({ scene, terrain, waves, design, player });
 let glider = null;
@@ -586,7 +597,7 @@ function update(dt) {
   // the dialog panel takes the lower half: the picture slides up so that who speaks stays in view
   const lift = game.modal && game.npcs.speaker ? opt(feel.camera?.talkLift, 0.24) : 0;
   talkLift += (lift - talkLift) * Math.min(1, dt * 6);
-  if (talkLift > 0.002) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * talkLift, innerWidth, innerHeight);
+  if (talkLift > 0.002) camera.setViewOffset(tela.w, tela.h, 0, tela.h * talkLift, tela.w, tela.h);
   else if (camera.view?.enabled) camera.clearViewOffset();
 
   // keep the shadow frustum centred on the player
@@ -619,11 +630,13 @@ function frame() {
   const dt = clock.getDelta();
   if (!AUTOTEST && menu.settings.autoResolution && governor.push(dt * 1000)) setQuality(governor.ratio, governor.shadowEvery);
   renderer.shadowMap.autoUpdate = governor.shadowEvery === 1 || ++frameNo % governor.shadowEvery === 0;
+  ajustarTela();
   const step = AUTOTEST ? 0.0001 : Math.min(dt, 1 / 20);
   update(demoStep ? demoStep(step) : step);
   composer.render();
 }
 
+ajustarTela(true); // whatever happened to the window while loading
 // ?autotest=SECONDS : scripted input simulated synchronously, then that moment is rendered (headless smoke tests)
 if (AUTOTEST) {
   let tt = 0;
@@ -679,4 +692,4 @@ if (BENCH) {
   runBench({ update, composer, renderer, player, orbit, locations, game, grass, camera, root: hudRoot, seconds: Number(params.get('bench')) || 6, governor: params.has('auto') ? { push: (ms) => { if (governor.push(ms)) setQuality(governor.ratio, governor.shadowEvery); } } : null });
 } else frame();
 
-window.__game = { props, boats, step: (dt) => update(dt), render: () => composer.render(), orbit, animator, scene, player, hero, afterimages, terrain, design, camera, renderer, composer, waterField, sandField, crown, vfx, bigSplash, wind, waves, locations, collision, input, teleport, game };
+window.__game = { props, boats, step: (dt) => update(dt), render: () => composer.render(), orbit, animator, scene, player, hero, afterimages, terrain, design, camera, renderer, composer, waterField, sandField, crown, vfx, bigSplash, wind, waves, locations, collision, input, teleport, game, tela, ajustarTela };

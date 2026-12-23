@@ -33,7 +33,7 @@ export class Dicas {
   }
   show(e) {
     this.cur = e; this.t = 0;
-    const kc = e.rotulo ? [e.rotulo] : e.teclas.map((k) => this.input.label(k));
+    const kc = (e.rotulo ? [this.input.toque ? 'Arraste' : e.rotulo] : e.teclas.map((k) => this.input.label(k))).filter(Boolean);
     this.el.innerHTML = `<span class="keys">${kc.map((k) => `<span class="kc">${k}</span>`).join('')}</span><span>${e.texto}</span>`;
     this.el.classList.remove('ok'); this.el.classList.add('on');
     this.onShow?.(e);

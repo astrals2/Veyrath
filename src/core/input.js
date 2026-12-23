@@ -22,6 +22,7 @@ export const ACTIONS = [
   { id: 'map', name: 'Mapa', keys: ['KeyM'] },
   { id: 'cursor', name: 'Liberar o cursor', keys: ['AltLeft'] },
   { id: 'hints', name: 'Mostrar/ocultar dicas', keys: ['KeyH'] },
+  { id: 'cheia', name: 'Tela cheia', keys: ['KeyP'] },
 ];
 // standard-mapping gamepad buttons per action
 const PAD = { jump: [0], sprint: [1, 5], interact: [2], attack: [7, 3], block: [6], potion: [4], mira: [11], azul: [14], danca: [13], solar: [15], quests: [12], map: [8], walk: [10], menu: [9] };
@@ -51,6 +52,8 @@ export class Input {
     this.mouseDY = 0;
     this.wheel = 0;
     this.locked = false;
+    this.toque = null; // names of the touch buttons while playing with fingers (ui/toque.js): then the lock is only a flag
+    this.stick = null;
     this.capture = null; // rebinding: next key/button goes here
     this.padPrev = [];
     this.bindings = Object.fromEntries(ACTIONS.map((a) => [a.id, [...a.keys]]));
@@ -62,6 +65,7 @@ export class Input {
       this.keys.add(code);
       this.pressed.add(code);
     };
+    this.press = press;
     addEventListener('keydown', (e) => {
       if (['Space', 'Tab', 'AltLeft', 'AltRight'].includes(e.code) || (this.locked && e.code.startsWith('Arrow'))) e.preventDefault();
       if (e.repeat) return;
@@ -72,19 +76,19 @@ export class Input {
     addEventListener('mousedown', (e) => {
       const code = `Mouse${e.button}`;
       if (this.capture) { press(code, e); return; }
-      if (!this.locked) return;
+      if (!this.locked || this.toque) return;
       press(code, e);
     });
     addEventListener('mouseup', (e) => this.keys.delete(`Mouse${e.button}`));
     addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
+      if (!this.locked || this.toque) return;
       this.mouseDX += e.movementX;
       this.mouseDY += e.movementY;
     });
     addEventListener('wheel', (e) => { if (this.locked) this.wheel += Math.sign(e.deltaY); }, { passive: true });
     document.addEventListener('pointerlockchange', () => {
-      this.locked = document.pointerLockElement === canvas;
+      this.locked = this.toque ? this.preso : document.pointerLockElement === canvas;
       if (!this.locked) this.keys.clear();
     });
   }
@@ -107,14 +111,17 @@ export class Input {
     this.reverse();
     try { localStorage.removeItem(STORE); } catch { /* ignore */ }
   }
-  label(action, slot = 0) { return keyLabel(this.bindings[action]?.[slot]); }
+  label(action, slot = 0) { if (this.toque && action in this.toque) return this.toque[action]; return keyLabel(this.bindings[action]?.[slot]); }
 
-  lock() { try { const p = this.canvas.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* needs a user gesture */ } }
-  unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  /** With fingers there is nothing to capture: the same event, without the browser. */
+  prender(v) { if (this.preso === v) return; this.preso = v; document.dispatchEvent(new Event('pointerlockchange')); }
+  look(dx, dy) { if (this.locked) { this.mouseDX += dx; this.mouseDY += dy; } }
+  lock() { if (this.toque) { this.prender(true); return; } try { const p = this.canvas.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* needs a user gesture */ } }
+  unlock() { if (this.toque) { this.prender(false); return; } if (document.pointerLockElement) document.exitPointerLock(); }
   down(code) { return this.keys.has(code); }
   hit(code) { return this.pressed.has(code); }
-  held(action) { return (this.bindings[action] || []).some((c) => this.keys.has(c)) || this.padHeld(action); }
-  tapped(action) { return (this.bindings[action] || []).some((c) => this.pressed.has(c)) || this.padTapped(action); }
+  held(action) { return (this.bindings[action] || []).some((c) => this.keys.has(c)) || this.keys.has(`T_${action}`) || this.padHeld(action); }
+  tapped(action) { return (this.bindings[action] || []).some((c) => this.pressed.has(c)) || this.pressed.has(`T_${action}`) || this.padTapped(action); }
 
   gamepad() {
     const pads = navigator.getGamepads?.() || [];
@@ -133,6 +140,7 @@ export class Input {
     if (this.held('back')) y -= 1;
     if (this.held('right')) x += 1;
     if (this.held('left')) x -= 1;
+    if (this.stick) { x += this.stick.x; y += this.stick.y; }
     const gp = this.gamepad();
     if (gp) {
       const dz = (v) => (Math.abs(v) < 0.15 ? 0 : v);

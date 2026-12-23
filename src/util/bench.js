@@ -2,6 +2,7 @@
  * ?bench or ?bench=SECONDS — measures the real frame rate of this machine: a few places with the camera turning and one fight, then a panel
  * with the numbers. Resolution stays fixed (no governor) unless &auto is given. Nothing is saved to the player's game.
  */
+import { tela } from '../core/tela.js';
 const pct = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
 
 /** GPU time of whole frames, where the browser allows it. */
@@ -54,7 +55,7 @@ export async function runBench({ update, composer, renderer, player, orbit, loca
     for (const l of [wall, sim, draw, timer.ms]) l.sort((x, y) => x - y);
     rows.push({ lugar: P.name, fps: +(1000 / pct(wall, 0.5)).toFixed(0), fps5piores: +(1000 / pct(wall, 0.95)).toFixed(0), quadroMs: +pct(wall, 0.5).toFixed(1), jogoMs: +pct(sim, 0.5).toFixed(1), desenhoMs: +pct(draw, 0.5).toFixed(1), gpuMs: timer.ms.length ? +pct(timer.ms, 0.5).toFixed(1) : null, chamadas: calls, triangulos: tris });
   }
-  const res = { gpu, tela: `${innerWidth}x${innerHeight}`, escala: +renderer.getPixelRatio().toFixed(2), linhas: rows };
+  const res = { gpu, tela: `${tela.w}x${tela.h}`, escala: +renderer.getPixelRatio().toFixed(2), linhas: rows };
   const text = [`Placa: ${gpu}`, `Tela: ${res.tela} × ${res.escala}`, '', ...rows.map((r) => `${r.lugar}: ${r.fps} fps (5% piores: ${r.fps5piores}) · jogo ${r.jogoMs} ms · desenho ${r.desenhoMs} ms · placa ${r.gpuMs ?? '—'} ms · ${r.chamadas} chamadas · ${(r.triangulos / 1e6).toFixed(1)} M triângulos`)].join('\n');
   panel.innerHTML = '<h3>Teste de desempenho</h3><pre></pre><button class="hud-btn">Copiar resultado</button>';
   panel.querySelector('pre').textContent = text;
