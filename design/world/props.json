@@ -10,7 +10,8 @@
       "radius": 0.37,
       "height": 4.15
     },
-    "lodDistance": 176
+    "lodDistance": 176,
+    "far": { "distance": 46, "ratio": 0.36 }
   },
   "fir": {
     "model": "assets/props/fir.glb",
@@ -23,7 +24,8 @@
       "radius": 0.32,
       "height": 5.6
     },
-    "lodDistance": 216
+    "lodDistance": 216,
+    "far": { "distance": 42, "ratio": 0.35 }
   },
   "dawnTree": {
     "model": "assets/props/dawnTree.glb",
@@ -36,7 +38,8 @@
       "radius": 0.47,
       "height": 4.75
     },
-    "lodDistance": 191
+    "lodDistance": 191,
+    "far": { "distance": 42, "ratio": 0.25 }
   },
   "berryBush": {
     "model": "assets/props/berryBush.glb",
@@ -44,7 +47,8 @@
     "sway": 0.47,
     "castShadow": true,
     "sinkDepth": 0.035,
-    "lodDistance": 61
+    "lodDistance": 61,
+    "far": { "distance": 22, "ratio": 0.35 }
   },
   "mossRock": {
     "model": "assets/props/mossRock.glb",

@@ -49,7 +49,7 @@
     });
     for (const t of Object.keys(seen)) r[t] = +(seen[t].size * S * S).toFixed(1);
     for (let x = Math.ceil(x0); x <= x1; x++) for (let z = Math.ceil(z0); z <= z1; z++) {
-      if (T.surfaceAt(x, z) !== 'grass') continue;
+      if (T.surfaceAt(x, z) !== 'grass' || T.isCovered(x, z)) continue; // covered: no blade grows there
       const h = T.heightAt(x, z);
       if (C.floorAt(x, z, h + 0.4) > h - 0.05) continue;
       if (C.raycast(p.set(x, h + 0.6, z), up, 25) < 25) { r.grassInside++; (at.grass ||= []).length < 4 && at.grass.push([x, +h.toFixed(2), z]); }

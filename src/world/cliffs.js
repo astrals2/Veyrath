@@ -8,6 +8,7 @@ import { deg, opt, pick } from '../design/loader.js';
 import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cliffSpots, crestHeight } from './cliffSpots.js';
+import { indexed, instanced, lighter, lodReady } from './lod.js';
 
 const ROCK_CELL = 32; // m: lookup grid of `surfaceHit`
 const CELL = 128; // m: one instanced batch per cell, so off-screen cliffs are culled
@@ -18,6 +19,7 @@ export async function buildCliffs(cfg, terrain, collision) {
   if (!cfg?.model) return group;
   const gltf = await loadModel(cfg.model);
   if (!gltf) return group;
+  await lodReady;
   gltf.scene.updateMatrixWorld(true);
   const variants = gltf.scene.children.filter((n) => !n.name.startsWith('COL_')).map((node) => {
     const inv = node.matrixWorld.clone().invert();
@@ -60,22 +62,32 @@ export async function buildCliffs(cfg, terrain, collision) {
       for (let k = 0; k < a.count; k++) { v.fromBufferAttribute(a, k).applyMatrix4(m); tris.push(v.x, v.y, v.z); }
     }
   }
+  const lods = [];
   for (const { variant, matrices } of batches.values()) {
     for (const part of variant.meshes) {
-      const mesh = new THREE.InstancedMesh(part.geometry, part.material, matrices.length);
-      matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.computeBoundingSphere();
-      group.add(mesh);
+      part.solid ||= indexed(part.geometry);
+      if (cfg.far) part.light ||= lighter(part.solid, opt(cfg.far.ratio, 0.3));
+      const { meshes, lod } = instanced(part.solid, part.light, part.material, matrices, null, { far: cfg.far, castShadow: true });
+      group.add(...meshes);
+      if (lod) lods.push(lod);
     }
   }
   collision.extend(tris);
+  group.userData.lods = lods;
+  group.userData.update = (cam) => { for (const b of lods) b.update(cam); };
   group.userData.surfaceHit = (origin, dir, far) => surfaceHit(rocks, origin, dir, far);
   // true where a rock stands over the ground: nothing grows inside it
   group.userData.covers = (x, z) => {
     const y = terrain.heightAt(x, z), hit = surfaceHit(rocks, p.set(x, y + 50, z), v.set(0, -1, 0), 50);
     return !!hit && hit.point.y > y + 0.1;
   };
+  for (const rock of new Set([...rocks.values()].flat())) {
+    const { center: c, radius: r } = rock.sphere; // no blade of grass through the stone
+    terrain.cover(c.x - r, c.z - r, c.x + r, c.z + r, (x, y, z) => {
+      _ray.origin.set(x, c.y + r, z); _ray.direction.set(0, -1, 0); _ray.applyMatrix4(rock.inverse);
+      return !!rock.bvh.raycastFirst(_ray, THREE.FrontSide, 0, Math.max(0.01, c.y + r - y) / rock.scale);
+    });
+  }
   return group;
 }
 

@@ -5,6 +5,7 @@ import { createSky } from './render/sky.js';
 import { createWater } from './render/water.js';
 import { Grass } from './render/grass.js';
 import { createPost } from './render/post.js';
+import { Governor } from './render/governor.js';
 import { createTerrainMaterial } from './render/terrainMaterial.js';
 import { Terrain } from './world/terrain.js';
 import { Props } from './world/props.js';
@@ -38,6 +39,8 @@ import './ui/theme.js'; // keep last: the designer's theme must come after every
 
 const params = new URLSearchParams(location.search);
 const AUTOTEST = params.has('autotest');
+const BENCH = params.has('bench') && !AUTOTEST; // measures this machine (src/util/bench.js)
+if (BENCH) Storage.prototype.setItem = () => {}; // the tour must not change the player's save
 const DEBUG = (params.get('debug') || '').split(',');
 const { design, missing } = loadDesign();
 const canvas = document.getElementById('game');
@@ -58,8 +61,9 @@ const frameYield = () => new Promise((r) => setTimeout(r, 0)); // lets the loadi
 // ---------- renderer / scene ----------
 const map = design.map;
 const L = map.lighting || {};
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: AUTOTEST });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: AUTOTEST, powerPreference: 'high-performance', preserveDrawingBuffer: AUTOTEST });
+const governor = new Governor(map.performance, devicePixelRatio);
+renderer.setPixelRatio(governor.ratio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -200,7 +204,12 @@ const composer = createPost(renderer, scene, camera, map.post || {});
 const worldMap = new WorldMap(hudRoot, design.hud, terrain, locations);
 const menu = new Menu(hudRoot, input);
 hud.setHints(input);
-const applySettings = () => { orbit.sensitivityMul = menu.settings.sensitivity; orbit.invertY = menu.settings.invertY; };
+const applySettings = () => { orbit.sensitivityMul = menu.settings.sensitivity; orbit.invertY = menu.settings.invertY; if (!menu.settings.autoResolution) setQuality(governor.max, 1); };
+function setQuality(ratio, shadowEvery) {
+  governor.ratio = ratio; governor.shadowEvery = shadowEvery;
+  if (Math.abs(renderer.getPixelRatio() - ratio) < 1e-3) return;
+  renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio);
+}
 applySettings();
 grass.update(player.pos, player.pos, Infinity);
 
@@ -557,6 +566,7 @@ function update(dt) {
   if (water) { water.userData.follow(camera.position); water.userData.followPlayer(player.pos); }
   grass.update(player.pos, camera.position);
   props.update(camera.position);
+  cliffs?.userData.update?.(camera.position);
   worldMap.updateMinimap(dt, player, orbit.yaw);
   worldMap.draw(player, orbit.yaw);
 
@@ -566,9 +576,13 @@ function update(dt) {
 }
 const _cw = new THREE.Vector3();
 
+let frameNo = 0;
 function frame() {
   requestAnimationFrame(frame);
-  update(AUTOTEST ? 0.0001 : Math.min(clock.getDelta(), 1 / 20));
+  const dt = clock.getDelta();
+  if (!AUTOTEST && menu.settings.autoResolution && governor.push(dt * 1000)) setQuality(governor.ratio, governor.shadowEvery);
+  renderer.shadowMap.autoUpdate = governor.shadowEvery === 1 || ++frameNo % governor.shadowEvery === 0;
+  update(AUTOTEST ? 0.0001 : Math.min(dt, 1 / 20));
   composer.render();
 }
 
@@ -621,6 +635,10 @@ if (AUTOTEST) {
   if (params.get('map')) { mapOpen = true; worldMap.open(player); }
   setTimeout(() => console.log('[autotest] ready'), 500);
 }
-frame();
+if (BENCH) {
+  started = true; hud.showOverlay(false);
+  const { runBench } = await import('./util/bench.js');
+  runBench({ update, composer, renderer, player, orbit, locations, game, grass, camera, root: hudRoot, seconds: Number(params.get('bench')) || 6, governor: params.has('auto') ? { push: (ms) => { if (governor.push(ms)) setQuality(governor.ratio, governor.shadowEvery); } } : null });
+} else frame();
 
-window.__game = { boats, step: (dt) => update(dt), render: () => composer.render(), orbit, animator, scene, player, hero, afterimages, terrain, design, camera, renderer, composer, waterField, sandField, crown, vfx, bigSplash, wind, waves, locations, collision, input, teleport, game };
+window.__game = { props, boats, step: (dt) => update(dt), render: () => composer.render(), orbit, animator, scene, player, hero, afterimages, terrain, design, camera, renderer, composer, waterField, sandField, crown, vfx, bigSplash, wind, waves, locations, collision, input, teleport, game };

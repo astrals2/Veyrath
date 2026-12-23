@@ -294,6 +294,10 @@ export class Terrain {
     for (const [k, y] of target) H[k] = y;
     return target.size;
   }
+  /** Marks the gentle ground (where grass could grow) under something: over(x, y, z) answers for each point of the box. */
+  cover(x0, z0, x1, z1, over) {
+    this.forBox(x0, z0, x1, z1, (k, x, z) => { if (!this.covered[k] && this.slopeAt(x, z) < 0.35 && over(x, this.heights[k], z)) this.covered[k] = 1; });
+  }
   isCovered(x, z) { return this.covered[this.vertexIndex(x, z)] === 1; }
 
   buildRegions(regions) {

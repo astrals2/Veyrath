@@ -10,5 +10,6 @@
   "maxInstances": 2500,
   "seed": 346,
   "crest": -0.12,
-  "yawJitter": 6
+  "yawJitter": 6,
+  "far": { "distance": 60, "ratio": 0.3 }
 }

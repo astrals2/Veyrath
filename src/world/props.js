@@ -6,6 +6,7 @@ import { clamp } from '../util/noise.js';
 import { loadModel } from '../design/assets.js';
 import { addWind, addNearFade } from '../render/materials.js';
 import { makeFrame } from './frame.js';
+import { indexed, instanced, lighter, lodReady } from './lod.js';
 
 const TOON_STEPS = (() => {
   const t = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 190, 190, 190, 255, 255, 255, 255, 255]), 3, 1);
@@ -71,7 +72,7 @@ async function buildModelPrefab(def) {
       });
     } else m = mat.clone();
     if (opt(def.sway, 0) > 0) addWind(m);
-    out.push({ material: m, geometry: merged, sway: opt(def.sway, 0) > 0, external: true });
+    out.push({ material: m, geometry: indexed(merged), sway: opt(def.sway, 0) > 0, external: true });
   }
   return { meshes: out, height: maxY };
 }
@@ -198,6 +199,7 @@ export class Props {
 
   async build(onPrefab) {
     const { design, materials, instances } = this;
+    await lodReady;
     const color = new THREE.Color();
     const viewDist = this.terrain.viewDistance;
     for (const [name, all] of instances) {
@@ -215,18 +217,13 @@ export class Props {
         if (!cells.has(k)) cells.set(k, []);
         cells.get(k).push(it);
       }
-      for (const list of cells.values()) for (const { material, geometry, sway, external } of built.meshes) {
+      if (def.far) for (const b of built.meshes) b.light = lighter(b.geometry, opt(def.far.ratio, 0.3));
+      for (const list of cells.values()) for (const { material, geometry, light, sway, external } of built.meshes) {
         const surf = addNearFade(external ? material : materials.surface(material, { sway }));
-        const mesh = new THREE.InstancedMesh(geometry, surf, list.length);
-        mesh.castShadow = opt(def.castShadow, true);
-        mesh.receiveShadow = true;
-        list.forEach(({ m, tint }, i) => {
-          mesh.setMatrixAt(i, m);
-          mesh.setColorAt(i, color.setScalar(1 + tint));
-        });
-        mesh.computeBoundingSphere();
-        this.group.add(mesh);
-        mesh.userData.lod = lod;
+        const batch = instanced(geometry, light, surf, list.map((q) => q.m), list.map((q) => color.clone().setScalar(1 + q.tint)), { far: def.far, castShadow: opt(def.castShadow, true) });
+        const mesh = batch.meshes[0];
+        this.group.add(...batch.meshes);
+        mesh.userData.lod = lod; mesh.userData.batch = batch.lod;
         this.lodMeshes.push(mesh);
         const outlineMat = external ? null : materials.outline(material, { sway, instanced: true });
         if (outlineMat) {
@@ -243,9 +240,14 @@ export class Props {
 
   /** Cells farther than their prefab's lodDistance are hidden. */
   update(camPos) {
+    if (this.lastCam?.distanceToSquared(camPos) < 0.36) return;
+    (this.lastCam ||= new THREE.Vector3()).copy(camPos);
     for (const m of this.lodMeshes) {
       const c = m.boundingSphere.center, r = m.userData.lod + m.boundingSphere.radius;
-      m.visible = c.distanceToSquared(camPos) < r * r;
+      const v = c.distanceToSquared(camPos) < r * r, b = m.userData.batch;
+      if (!b) { m.visible = v; continue; }
+      if (v) b.update(camPos);
+      b.show(v);
     }
   }
 }

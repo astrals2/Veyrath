@@ -1210,3 +1210,22 @@ Comuns: `type`, `colors` (4, do mais quente ao mais frio), `glow` (acima de 1 en
 
 O "depth fade" é pela altura do piso sob o efeito, não por textura de profundidade: evita um passe extra em GPU integrada.
 Nada é alocado por quadro: cada tipo tem um conjunto de até 10 malhas, compiladas ao entrar no jogo.
+
+## 37. Desempenho — `map.json → performance`, `far` em `props.json` e `cliffs.json`
+
+```jsonc
+// map.json
+"performance": { "targetFps": 60,      // 30–240: quadros por segundo que o jogo tenta manter
+  "maxPixelRatio": 1.75,               // nitidez máxima (pixels desenhados por pixel da tela)
+  "minPixelRatio": 0.7,                // até onde a nitidez pode cair
+  "window": 45, "patience": 6 }        // opcionais: quadros por medida; medidas boas antes de tentar mais nitidez
+// props.json (por prefab) e cliffs.json
+"far": { "distance": 46, "ratio": 0.36 } // opcional: além de `distance` metros usa uma cópia com essa fração dos triângulos
+```
+
+- A cópia leve é feita ao carregar (`src/world/lod.js`): em folhagem ficam `ratio` das folhas, maiores, para a copa continuar cheia;
+  nas outras malhas os triângulos são fundidos. Nenhum arquivo novo é necessário.
+- `src/render/governor.js` mede os quadros: lento, desenha menos pixels; no limite, atualiza a sombra a cada dois quadros. Sobrando
+  tempo, devolve a nitidez. O jogador desliga isso no menu (Esc → Imagem).
+- **Medir numa máquina real**: abra o jogo com `?bench` (`?bench=3` muda os segundos por lugar, `&auto` liga o regulador). Ele percorre
+  quatro locais e uma luta e mostra fps, os 5% piores quadros, tempo do jogo, do desenho e da placa. Não altera o progresso salvo.

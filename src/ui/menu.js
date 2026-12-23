@@ -1,12 +1,13 @@
 import { ACTIONS } from '../core/input.js';
 
 const STORE = 'gn.settings.v1';
+const DEFAULTS = { sensitivity: 1, invertY: false, autoResolution: true };
 
 /** Pause menu (Esc / lost pointer lock): resume, key rebinding, mouse sensitivity, invert Y. */
 export class Menu {
   constructor(root, input) {
     this.input = input;
-    try { this.settings = { sensitivity: 1, invertY: false, ...JSON.parse(localStorage.getItem(STORE)) }; } catch { this.settings = { sensitivity: 1, invertY: false }; }
+    try { this.settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE)) }; } catch { this.settings = { ...DEFAULTS }; }
     this.el = document.createElement('div');
     this.el.className = 'hud-menu';
     this.el.innerHTML = `<div class="box">
@@ -15,6 +16,8 @@ export class Menu {
       <h4>Câmera</h4>
       <label class="opt">Sensibilidade do mouse <input type="range" min="0.2" max="3" step="0.05" data-set="sensitivity"><span class="val"></span></label>
       <label class="opt"><input type="checkbox" data-set="invertY"> Inverter eixo vertical</label>
+      <h4>Imagem</h4>
+      <label class="opt"><input type="checkbox" data-set="autoResolution"> Ajustar a nitidez sozinho para manter o jogo fluido</label>
       <h4>Controles — clique numa tecla para trocar</h4>
       <div class="binds"></div>
       <div class="actions"><button class="hud-btn" data-act="reset">Restaurar teclas padrão</button></div>
@@ -34,6 +37,9 @@ export class Menu {
     const inv = this.el.querySelector('[data-set=invertY]');
     inv.checked = !!this.settings.invertY;
     inv.onchange = () => { this.settings.invertY = inv.checked; this.save(); };
+    const auto = this.el.querySelector('[data-set=autoResolution]');
+    auto.checked = !!this.settings.autoResolution;
+    auto.onchange = () => { this.settings.autoResolution = auto.checked; this.save(); };
     this.render();
   }
 

@@ -90,6 +90,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 .hud-menu input[type=range] { flex: 1; accent-color: var(--menu-accent, #fff); }
 .hud-menu input[type=checkbox] { accent-color: var(--menu-accent, #fff); width: 18px; height: 18px; }
 .hud-menu .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.hud-bench { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); max-width: 94vw; padding: 16px 22px; border-radius: 14px; pointer-events: auto; font-size: 13px; background: var(--menu-panel, rgba(20,20,30,0.9)); }
+.hud-bench h3 { margin: 0 0 8px; font-size: 16px; }
+.hud-bench pre { margin: 0 0 12px; white-space: pre-wrap; font: inherit; line-height: 1.6; user-select: text; }
 .hud-cursor { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 13px; opacity: 0; transition: opacity 0.3s; }
 .hud-cursor.on { opacity: 0.9; }
 .map-open .hud-minimap, .map-open .hud-region, .map-open .hud-hint, .map-open .hud-stamina, .map-open .hud-prompt { display: none; }

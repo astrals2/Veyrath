@@ -16,6 +16,8 @@ import { Wallet } from '../src/game/economy.js';
 import { QuestBoard } from '../src/game/quests.js';
 import { SequencePuzzle } from '../src/game/puzzles.js';
 import { Colliders } from '../src/world/colliders.js';
+import { Nav } from '../src/world/nav.js';
+import { Governor } from '../src/render/governor.js';
 import { cliffSpots, crestHeight } from '../src/world/cliffSpots.js';
 import { inWindows, keyAt, paceCurve, MANTLE_PATH } from '../src/player/climbPath.js';
 import { slideNormal, slideVelocity } from '../src/player/ground.js';
@@ -443,4 +445,26 @@ test('rocks hold every body, also across the border of a grid cell', () => {
   assert.ok(C.inside(7.5, 1, 4)); assert.ok(!C.inside(7.5, 2.5, 4)); assert.ok(!C.inside(9, 1, 4));
   for (const x of [7.4, 7.6, 8.1, 8.6]) { C.resolve(x, 4, 1.2, 0, o); assert.ok(Math.hypot(o.x - 7.5, o.z - 4) >= 1.599, `x ${x}`); }
   C.resolve(7.6, 4, 1.2, 2.1, o); assert.equal(o.x, 7.6); // above the rock nothing pushes
+});
+
+test('nav: walks around a wall, does not cut corners, says when there is no way', () => {
+  const wall = (x, z) => (Math.abs(z) < 0.5 && x > -4 && x < 4 ? null : 0), N = new Nav(wall);
+  assert.ok(!N.clear(0, -3, 0, 0, 3, 0)); assert.ok(N.clear(6, -3, 0, 6, 3, 0));
+  const w = N.find(0, -3, 0, 0, 3, 0); assert.ok(w.whole);
+  let p = { x: 0, z: -3 }; for (const c of w) { assert.ok(N.clear(p.x, p.z, 0, c.x, c.z, 0)); p = c; }
+  assert.ok(Math.hypot(p.x, p.z - 3) < 1.3);
+  const shut = new Nav((x, z) => (Math.hypot(x, z) > 2 && Math.hypot(x, z) < 3 ? null : 0)); const s = shut.find(0, 0, 0, 9, 0, 0); assert.ok(!s || !s.whole);
+  // a body that follows heading() arrives
+  const b = { pos: { x: 0, y: 0, z: -3 }, radius: 0.45 }; b.route = { t: 0, path: null, k: 0, x: 0, z: 0, age: 0 };
+  for (let i = 0; i < 60 * 8 && Math.hypot(b.pos.x, b.pos.z - 3) > 1; i++) { N.tick(); const a = N.heading(b, 0, 3, 1 / 60) ?? Math.atan2(-b.pos.x, 3 - b.pos.z); b.pos.x += Math.sin(a) * 3 / 60; b.pos.z += Math.cos(a) * 3 / 60; assert.ok(Math.abs(b.pos.z) > 0.3 || Math.abs(b.pos.x) > 3.7); }
+  assert.ok(Math.hypot(b.pos.x, b.pos.z - 3) <= 1);
+});
+
+test('resolution: falls while slow, stops at the floor, recovers without see-saw', () => {
+  const run = (g, cost, n) => { const seen = []; for (let i = 0; i < n; i++) if (g.push(Math.max(16.7, cost(g)))) seen.push(g.ratio); return seen; };
+  const g = new Governor({ warmup: 0 }, 1.75);
+  run(g, (q) => 14 * q.ratio, 3000); assert.ok(g.ratio < 1.75 && g.ratio > 0.9); // settles where 60 fps fits
+  assert.equal(run(g, (q) => 14 * q.ratio, 6000).length, 0);                    // and stays there
+  const slow = new Governor({ warmup: 0 }, 1); run(slow, () => 40, 4000); assert.equal(slow.ratio, 0.7); assert.equal(slow.shadowEvery, 2);
+  const fast = new Governor({ warmup: 0 }, 1); assert.equal(run(fast, () => 16.7, 4000).length, 0); fast.push(900); assert.equal(fast.ratio, 1);
 });

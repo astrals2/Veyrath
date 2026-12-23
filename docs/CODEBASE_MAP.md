@@ -173,6 +173,8 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `terrain.js` | Heightfield, surface/region/path fields, data textures, chunked LOD, map image |
 | `locations.js` | Points of interest: structures, anchors, waypoints, discovery, lights, ambient VFX |
 | `props.js` | Placed and scattered instanced props; registers their cylinders in `Colliders` |
+| `nav.js` | `Nav`: short A* on a remembered 0.6 m grid, for enemies and NPCs to walk around fences, houses, rocks, water (pure, tested; one search per frame) |
+| `lod.js` | Light copies of instanced geometry (meshoptimizer) and the near/far split of each batch, used by `props.js` and `cliffs.js` |
 | `colliders.js` | `Colliders`: rocks and trunks as cylinders (pure, tested). Hero, enemies, NPCs and projectiles ask here; buildings are in `collision.js` |
 | `collision.js` | BVH triangle collision for structures (three-mesh-bvh) |
 | `waves.js` | Gerstner waves: GLSL + CPU height |
@@ -202,6 +204,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `grass.js` | Streamed instanced 16 m grass chunks |
 | `sky.js` | Gradient sky, sun, clouds; also the env map source |
 | `post.js` | Render, bloom, grade, output |
+| `governor.js` | `Governor`: trades pixel ratio and shadow rate for frame rate (pure, tested; `map.json → performance`). `src/util/bench.js` is the `?bench` tour that measures a real machine |
 | `parts.js` | Design "Part" to geometry/matrix, mirroring |
 
 ### `src/vfx/`, `src/sfx/`

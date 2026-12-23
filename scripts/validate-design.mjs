@@ -227,6 +227,7 @@ if (hero) {
 const props = load('design/world/props.json') || {};
 for (const [name, pf] of Object.entries(props)) {
   const p = `props.${name}`;
+  farLook(`${p}.far`, pf.far);
   if (pf.model) { file(`${p}.model`, pf.model); if (pf.collider) num(`${p}.collider.radius`, pf.collider.radius, { min: 0 }); continue; }
   if (!Array.isArray(pf.parts) || !pf.parts.length) { err(`${p}.parts`, 'prefab sem partes nem model'); continue; }
   const count = pf.parts.reduce((n, q) => n + (q.mirror ? 2 : 1), 0);
@@ -237,6 +238,11 @@ for (const [name, pf] of Object.entries(props)) {
 
 // ---------- map ----------
 const map = load('design/world/map.json');
+if (map?.performance) {
+  const Q = map.performance;
+  num('map.performance.targetFps', Q.targetFps, { min: 30, max: 240, required: false }); num('map.performance.maxPixelRatio', Q.maxPixelRatio, { min: 0.5, max: 3, required: false });
+  num('map.performance.minPixelRatio', Q.minPixelRatio, { min: 0.3, max: 3, required: false }); num('map.performance.window', Q.window, { min: 10, max: 300, required: false }); num('map.performance.patience', Q.patience, { min: 1, max: 100, required: false });
+}
 if (map) {
   num('map.size', map.size, { min: 50, max: 2048 });
   if (map.cellSize !== undefined) num('map.cellSize', map.cellSize, { min: 0.5, max: 4 });
@@ -679,6 +685,10 @@ if (GL) {
     num('glider.unfold.overshoot', U.overshoot, { min: 0, max: 0.5, required: false });
   }
 }
+function farLook(at, F) {
+  if (F === undefined) return;
+  num(`${at}.distance`, F.distance, { min: 5, max: 500, required: false }); num(`${at}.ratio`, F.ratio, { min: 0.05, max: 1, required: false });
+}
 const CL = load('design/world/cliffs.json', false);
 if (CL) {
   file('cliffs.model', CL.model);
@@ -689,6 +699,7 @@ if (CL) {
   num('cliffs.yawJitter', CL.yawJitter, { min: 0, max: 90, required: false });
   num('cliffs.embed', CL.embed, { min: 0, max: 10, required: false });
   num('cliffs.maxInstances', CL.maxInstances, { min: 1, max: 2500, required: false });
+  farLook('cliffs.far', CL.far);
 }
 const BO = load('design/world/boats.json', false);
 if (BO) {
