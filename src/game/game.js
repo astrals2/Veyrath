@@ -125,7 +125,7 @@ export class Game {
     this.aimAssist(PLAYER.range + 1.5);
     this.animator.attack?.(this.combo);
     this.audio.event(move === 'charged' ? 'chargedAttack' : 'attack');
-    this.vfx.emit({ iai: 'iai', charged: 'charged', air: 'airSlash' }[move] || `attack${this.combo + 1}`, _at(p, 1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
+    if (!this.design.weapon?.moves[move]?.swing) this.vfx.emit({ iai: 'iai', charged: 'charged', air: 'airSlash' }[move] || `attack${this.combo + 1}`, _at(p, 1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
   }
 
   /** One of the three specials: costs focus. */
@@ -203,8 +203,10 @@ export class Game {
     if (!L) return;
     L.t += dt;
     if (this.sword.state !== 'air' || p.swimming || L.t > 3) { this.plunge = null; return this.endCast(); }
-    if (L.t > L.P.hang && !p.grounded) { p.vel.y = Math.min(p.vel.y, -L.P.speed); if (this.sword.t > L.P.hold) this.sword.t = L.P.hold; } // the pose waits for the ground
-    if (p.grounded && L.t > 0.05) { this.plunge = null; this.endCast(); if (L.t > L.P.hang) this.strike('impacto', 0, true); }
+    const [from, to] = L.P.loop;
+    if (L.t > L.P.hang && !p.grounded) p.vel.y = Math.min(p.vel.y, -L.P.speed);
+    if (!p.grounded && this.sword.t > to) this.sword.t -= to - from; // one turn after another until the ground
+    if (p.grounded && L.t > 0.05) { this.plunge = null; this.endCast(); if (this.sword.t < to) this.sword.t = to; if (L.t > L.P.hang) this.strike('impacto', 0, true); }
   }
 
   /** Attack step of a fixed distance, cut short in front of the enemy so the blade, not the body, reaches it. */

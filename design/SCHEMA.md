@@ -1159,7 +1159,7 @@ speed, rest, hide: [ossos], aura, roar, hot, sound, burst, shake}]`, `below` = f
 **`weapon.json → moves`** (golpes do herói): `box` (mesmas formas de `hit`), `heavy`, `poise`, `kind` (`sword`, `energy`,
 `fire`), `reach` (m de altura), `palette` (de `fire.palettes`), `swing` (evento), `safe` (s em que o especial ainda pode ser
 largado com a esquiva), `cast` {until, effects}, `wave` {effect, distance, speed, radius, lift, power, stream} e, no `air`,
-`plunge` {hop, hang, hold, speed, effect, box, burst, poise, knock, hitStop, shake}. `hit`, `box`, `burst`, `swing`, `knock`,
+`plunge` {hop, hang, loop: [de, até] (trecho do clipe repetido até o chão), speed, effect, box, burst, poise, knock, hitStop, shake}. `hit`, `box`, `burst`, `swing`, `knock`,
 `hitStop`, `shake`, `poise` e `burstAt` aceitam uma lista, um valor por impacto. Especiais: `azul`, `danca`, `solar`; custo e
 dano em `PLAYER` (`catalog.js`). `fire.palettes.<nome>`: {colors, light, emissive}; `fire.emissive.focus` e `.charge` somam
 brilho com o foco cheio e na carga.
@@ -1176,9 +1176,9 @@ Comuns: `type`, `colors` (4, do mais quente ao mais frio), `glow` (acima de 1 en
 
 | `type` | O que é | Campos próprios |
 |---|---|---|
-| `crescent` | meia-lua que avança | `width`, `angle`, `roll`, `speed` |
+| `crescent` | meia-lua que avança | `width`, `angle`, `roll`, `speed`, `body` (corpo da meia-lua atrás do fio) |
 | `wall` | anel de chama que abre | `height`, `inner`, `ease` |
-| `blast` | explosão: núcleo branco, anel laranja, fumaça | `rise`, `smoke` |
+| `blast` | explosão: núcleo branco, anel laranja, fumaça | `rise`, `smoke`, `fit` (fração do raio do golpe) |
 | `bolt` | raio entre dois pontos | `width`, `rough`, `rate`, `arch` |
 | `aura` | espiral de energia em volta do corpo | `height`, `width`, `turns`, `speed` |
 | `tail` | fita atrás de um projétil | `width` |

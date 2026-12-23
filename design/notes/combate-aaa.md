@@ -1,12 +1,12 @@
 # Diário do combate AAA
 
 Estado: EM ANDAMENTO
-Próximo passo: M3 (espada, especiais, foco)
+Próximo passo: M4 (dragões)
 
 ## Marcos
 - [x] M1. Diagnóstico e plano
 - [x] M2. Arquitetura comum de combate (src/combat/)
-- [ ] M3. Espada, especiais, medidor de foco, shaders e presets de energia e fogo
+- [x] M3. Espada, especiais, medidor de foco, shaders e presets de energia e fogo
 - [ ] M4. Dragões (dragon e dragon_young)
 - [ ] M5. 12 tipos de inimigos
 - [ ] M6. 28 NPCs
@@ -57,8 +57,15 @@ Capturas: `node scripts/combat-shots.mjs <pasta> [cena,cena*]` carrega o jogo um
 (nenhum)
 
 ## Críticas
-(vazio)
+
+### M3 (espada)
+1. Energia de carga invisível: `env()` de `combatFx.js` media a entrada pela vida do efeito, infinita nos contínuos. Corrigido.
+2. Explosão preta e facetada: a esfera deslocada de `blast` virou 34 cartões com ruído. Corrigido.
+3. Clarão estourava o cabelo: `luzFogo`, `luzAzul` e `luzSolar` mais fracas e mais altas (`presets.json`). Corrigido.
+4. Lâmina Azul fina vista de lado: onda inclinada 38° e com `body`. Corrigido.
+5. Rachaduras pareciam favo branco: ruído quebra as bordas e a cor parou no laranja. Corrigido.
 
 ## Progresso (uma linha por iteração: data | mudou | passou | falhou)
 - 2026-12-23 | M1: diagnóstico, decisões, skill de apoio, captura em lote no Linux | validate, testes 27/27, captura | nada
 - 2026-12-23 | M2: `src/combat/`, golpes por dados dos 12 inimigos, efeitos com shader, HUD de foco e chefe | validate, testes 34/34, cenas sem erro de console | clipes próprios de cada golpe ainda não existem (usam `Attack`) até o M5
+- 2026-12-23 | M3: 5 golpes com peso próprio, 3 especiais, queda em espiral, foco, paletas da lâmina | validate, testes 34/34, build, capturas olhadas | nada

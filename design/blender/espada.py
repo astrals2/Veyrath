@@ -11,13 +11,16 @@ cfg=dict(model='assets/weapons/nichirin.glb',
     sheath=dict(position=[.171,.141,.079],direction=[.195,-.52,-.832],up=[.72,.75,0],
                 biki=dict(position=[.214,.027,-.104],direction=[.195,-.52,-.832])),
     hold={k:[round(a,5)for a in v]for k,v in HOLD.items()},grip=GRIP,
-    sheatheAfter=5.6,comboReset=.84,chargeTime=.42,deflectWindow=.158,recover=.3,hitStop=.05,
-    trail=dict(color='#ff5425',coreColor='#ffe8a5'),
-    fire=dict(colors=['#ffec96','#ffa216','#ff4606','#a81203'],glow=1.2,height=.36,under=.22,scale=6.5,speed=2.1,lag=.12,drift=.1,stretch=[.1,1.5],rise=.7,
+    sheatheAfter=5.6,comboReset=.84,chargeTime=.42,deflectWindow=.2,recover=.3,hitStop=.04,
+    trail=dict(color='#49b6ff',coreColor='#ffffff'),
+    fire=dict(colors=['#ffffff','#bfeeff','#49b6ff','#1b4fd8'],glow=1.35,height=.36,under=.22,scale=6.5,speed=2.1,lag=.12,drift=.1,stretch=[.1,1.5],rise=.7,
         idle=.62,attack=1,charge=1,ignite=.22,extinguish=.35,opacity=.96,
         arc=dict(life=.42,reach=.3,inner=.4,core=.08,scale=2.6,opacity=.96,expand=.6,rise=.5,heat=-.06,taper=.9),
-        light=dict(color='#ff8a3c',intensity=2.2,distance=5),
-        emissive=dict(materials=['Aço negro • hamon','Fio polido'],color='#ff7a35',strength=.75)),
+        light=dict(color='#6fc4ff',intensity=2.2,distance=5),
+        # azul-gelo é a cor da lâmina; fogo e sol só entram nos golpes que os pedem
+        palettes=dict(fogo=dict(colors=['#fff6cf','#ffb52e','#ff5a14','#a81203'],light='#ff8a3c',emissive='#ff7a35'),
+            sol=dict(colors=['#fffbe0','#ffe07a','#ffb52e','#c9640c'],light='#ffd36a',emissive='#ffc04a')),
+        emissive=dict(materials=['Aço negro • hamon','Fio polido'],color='#5fbcff',strength=.75,focus=.9,charge=1.6)),
     guard=dict(grip=[-.085,.105,.3],blade=[.13,.4,.9],edge=[.06,-.9,.4],left='hilt',twist=-14,lean=8,
         hips=[0,-.085,0],footL=[.045,.2],footR=[-.05,-.2]),
     carry=dict(grip=[-.292,.015,.094],blade=[-.271,-.532,-.802],edge=[.162,-.846,.509]),moves={})
@@ -42,12 +45,14 @@ def take(name,dur,frames,hit=None,cancel=None,trail=None,two=None,attach=None,st
     """step=(pé que anda, início, distância, duração); feet=(z direito, z esquerdo no início, z final do pé que anda)."""
     r=lambda v:round(v*rate,4)
     obj=dict(duration=r(dur),clip=dict(source=2,clip=name,speed=1,blendIn=.036,blendOut=.06))
-    if hit is not None:obj.update(hit=r(hit),cancel=r(cancel))
+    if hit is not None:obj.update(hit=[r(h)for h in hit]if isinstance(hit,list)else r(hit),cancel=r(cancel))
     if step:obj['lunge']=dict(t=r(step[1]),distance=step[2],duration=r(step[3]))
     if trail:obj['trail']=[r(v)for v in trail]
     if two:obj['twoHanded']=[r(v)for v in two]
     if attach:obj['attach']=r(attach)
     if 'extend' in extra:extra['extend']=[r(v)for v in extra['extend']]
+    if 'safe' in extra:extra['safe']=r(extra['safe'])
+    if 'cast' in extra:extra['cast']['until']=r(extra['cast']['until'])
     obj.update(extra)
     cfg['moves'][name]=obj
     cards[name]=edges([(t,*v)for t,v in frames])
@@ -85,43 +90,74 @@ AMBAS=[-1,9]
 take('slash1',.68,[(0,guard),(.07,k(-21,47,9,-152,58,None,86,-28,-44,-2,-5)),(.12,k(-17,45,29,-50,64,None,81,-14,-22,10,-2)),
     (.165,k(-3,27,51,6,14,None,76,8,10,24,2)),(.205,k(9,9,46,42,-18,None,72,22,32,31,5)),(.27,k(16,1,36,76,-28,60,70,32,48,31,7)),
     (.36,k(16,0,35,81,-28,55,70,33,50,30,7)),(.68,k(13,3,35,70,-22,50,75,24,38,24,5))],
-    .165,.31,[.08,.27],two=AMBAS,step=('R',.045,1.2,.21),feet=(-.2,.24,.44),knock=8,hitStop=.045,shake=.16,fire=.95)
+    .165,.31,[.08,.27],two=AMBAS,step=('R',.045,1.2,.21),feet=(-.2,.24,.44),knock=5,hitStop=.04,shake=.12,fire=.95,poise=12,box=dict(shape='cone',range=2.6,angle=130),swing='cut1')
 # 2. Gyaku: sobe da esquerda e atravessa na horizontal, passo do esquerdo.
 take('slash2',.66,[(0,follow('slash1',.31)),(.065,k(15,9,28,114,-16,None,73,36,60,25,7)),(.115,k(10,18,42,70,-2,None,75,20,32,20,4)),
     (.155,k(-3,25,52,0,8,None,76,0,0,18,0)),(.195,k(-17,28,45,-60,12,None,77,-20,-34,18,-4)),(.255,k(-24,28,32,-106,12,-95,76,-34,-58,16,-7)),
     (.35,k(-24,27,31,-112,10,-92,76,-36,-60,16,-7)),(.66,k(-21,23,33,-98,6,-84,80,-28,-46,13,-5))],
-    .155,.3,[.075,.255],two=AMBAS,step=('L',.045,1.2,.21),feet=(.44,-.44,.44),knock=8,hitStop=.045,shake=.16,fire=1)
+    .155,.3,[.075,.255],two=AMBAS,step=('L',.045,1.2,.21),feet=(.44,-.44,.44),knock=5,hitStop=.04,shake=.12,fire=1,poise=12,box=dict(shape='cone',range=2.6,angle=140),swing='cut2')
 # 3. Corte ascendente: agacha à direita e explode para cima, o corpo inteiro sobe.
 take('slash3',.74,[(0,follow('slash2',.3)),(.08,k(-21,5,16,-126,-34,None,68,-38,-62,30,-9)),(.13,k(-15,3,37,-66,-30,None,71,-20,-32,26,-4)),
     (.175,k(-2,21,52,0,2,None,83,4,6,12,0)),(.215,k(8,44,45,42,46,None,94,20,30,-3,4)),(.275,k(13,57,29,82,64,120,99,30,48,-10,8)),
     (.36,k(13,57,27,92,62,118,98,32,50,-10,8)),(.74,k(10,50,28,78,56,108,94,24,38,-4,6))],
-    .175,.32,[.09,.285],two=AMBAS,step=('R',.05,1.25,.22),feet=(-.44,.44,.44),knock=8,hitStop=.05,shake=.2,fire=1.1)
+    .175,.32,[.09,.285],two=AMBAS,step=('R',.05,1.25,.22),feet=(-.44,.44,.44),knock=6,hitStop=.06,shake=.2,fire=1.1,rate=1.14,poise=18,box=dict(shape='cone',range=2.7,angle=110),swing='cut3')
 # 4. Volta inteira avançando, lâmina estendida: um anel de fogo.
 take('slash4',.9,[(0,follow('slash3',.32)),(.085,k(15,33,27,108,16,-60,84,32,54,10,5,0,-32)),(.155,k(12,25,37,78,2,-90,77,22,34,16,3,.2,-122)),
     (.23,k(8,23,43,52,0,-90,76,12,18,18,0,.25,-248)),(.285,k(-2,23,53,4,0,-90,74,0,2,22,0,.05,-334)),(.33,k(-16,24,45,-62,-3,-90,73,-20,-32,22,-4,0,-360)),
     (.4,k(-23,21,31,-108,-8,-84,72,-34,-56,20,-7,0,-360)),(.5,k(-24,20,30,-114,-10,-80,72,-36,-58,20,-7,0,-360)),(.9,k(-20,18,33,-96,-8,-72,78,-26,-42,15,-5,0,-360))],
-    .285,.44,[.09,.41],two=AMBAS,step=('L',.09,1.7,.26),feet=(.44,-.44,.44),knock=11,hitStop=.06,shake=.3,fire=1.25)
+    .285,.44,[.09,.41],two=AMBAS,step=('L',.09,1.7,.26),feet=(.44,-.44,.44),knock=8,hitStop=.06,shake=.3,fire=1.25,poise=20,box=dict(shape='sphere',radius=2.8),swing='cut4')
 # 5. Salto longo e corte vertical até o chão.
 take('slash5',1.08,[(0,follow('slash4',.44)),(.09,k(-17,38,22,-80,76,-20,78,-18,-30,12,-3,.1,-360)),(.19,k(-4,62,12,-6,134,0,112,-4,-6,-16,0,1,-360)),
     (.27,k(-4,61,26,-2,106,0,114,0,0,-4,0,1,-360)),(.325,k(-3,29,53,0,18,0,86,4,6,28,0,.2,-360)),(.37,k(-3,4,48,0,-22,0,69,5,8,38,0,0,-360)),
     (.47,k(-3,1,46,1,-26,0,66,5,8,40,0,0,-360)),(.76,k(-3,3,45,2,-22,0,68,4,6,36,0,0,-360)),(1.08,k(-6,9,38,5,2,0,80,-4,-6,20,0,0,-360))],
-    .34,.6,[.2,.39],two=AMBAS,step=('R',.09,2.3,.28),feet=(-.44,.44,.44),knock=14,hitStop=.085,shake=.65,fire=1.55,burst='fireSlam',burstAt=1.4)
+    .34,.6,[.2,.39],two=AMBAS,step=('R',.09,2.3,.28),feet=(-.44,.44,.44),knock=14,hitStop=.08,shake=.6,fire=1.55,poise=45,heavy=True,box=dict(shape='cone',range=3.2,angle=100),burst='iceSlam',burstAt=1.6,swing='cut5',
+    wave=dict(effect='ondaDaLamina',distance=6,speed=17,radius=1.3,lift=.9,power=.5))
 waki=k(-24,9,4,-140,-14,60,71,-42,-72,22,-6)
 take('charge',.42,[(0,guard),(.14,k(-22,28,20,-50,48,30,82,-26,-42,8,-4)),(.3,k(-25,13,6,-132,-6,60,73,-40,-68,20,-6)),(.42,waki)],
-    two=AMBAS,feet=(-.42,.4,None))
+    two=AMBAS,feet=(-.42,.4,None),cast=dict(until=9,effects=['espiralCarga']))
 # Carregado: passo longo e giro para a esquerda, duas mãos, explosão na frente.
 take('charged',1.14,[(0,waki),(.07,k(-26,17,8,-134,-2,80,71,-44,-76,20,-6)),(.14,k(-25,24,24,-92,0,90,74,-28,-52,16,-4,.15,60)),
     (.21,k(-22,27,33,-72,2,90,77,-18,-36,14,-2,.35,200)),(.27,k(-17,27,42,-44,0,90,77,-8,-18,16,0,.15,318)),(.31,k(-4,24,53,2,-2,90,74,6,8,24,2,0,360)),
     (.35,k(12,21,46,62,-4,90,72,26,42,24,5,0,360)),(.43,k(20,18,33,110,-6,88,70,38,62,24,8,0,360)),(.54,k(21,17,32,117,-6,84,70,40,64,23,8,0,360)),
     (.8,k(20,17,33,112,-6,78,73,36,58,20,7,0,360)),(1.14,k(8,14,33,48,12,40,84,12,20,13,3,0,360))],
-    .31,.66,[.08,.46],two=AMBAS,step=('R',.04,2.8,.3),feet=(-.42,.4,.44),knock=17,hitStop=.1,shake=.8,fire=1.9,burst='fireNova',burstAt=1.6)
-take('air',.72,[(0,guard),(.1,k(-8,62,10,-6,128,0,102,-6,-10,-16,0,1)),(.16,k(-6,58,29,-2,96,0,102,-2,-4,-4,0,1)),
-    (.215,k(-5,26,52,0,10,0,98,2,4,26,0,1)),(.27,k(-3,5,46,2,-34,0,94,5,9,38,0,.9)),(.4,k(-3,2,43,3,-42,0,92,5,9,40,0,.7)),(.72,k(-5,6,36,5,-14,0,90,0,0,24,0,.2))],
-    .215,.46,[.13,.3],two=AMBAS,knock=8,hitStop=.06,shake=.3,fire=1.3,burst='fireHit',burstAt=1.3)
+    .31,.66,[.08,.46],two=AMBAS,step=('R',.04,2.8,.3),feet=(-.42,.4,.44),knock=17,hitStop=.08,shake=.7,fire=1.9,poise=60,heavy=True,box=dict(shape='sphere',radius=3.4),burst='iceSlam',burstAt=.6,swing='cutCharged')
+# Queda em espiral: prende no ar, gira com a lâmina à frente (o jogo repete o laço até o chão) e crava em brasa.
+take('air',1.1,[(0,guard),(.1,k(-8,60,12,-6,120,0,102,-6,-10,-14,0,1)),(.16,k(-14,30,44,-40,-20,90,98,-10,-18,20,0,1,0)),
+    (.26,k(-14,28,45,-40,-24,90,98,-10,-18,24,0,1,-120)),(.36,k(-14,28,45,-40,-24,90,98,-10,-18,24,0,1,-240)),(.46,k(-14,30,44,-40,-20,90,98,-10,-18,20,0,1,-360)),
+    (.5,k(-6,50,30,-10,90,0,88,0,0,10,0,.4,-360)),(.55,k(-3,4,48,0,-24,0,66,5,8,40,0,0,-360)),(.7,k(-3,1,46,1,-28,0,62,5,8,42,0,0,-360)),(1.1,k(-6,8,38,4,0,0,80,-4,-6,22,0,0,-360))],
+    .3,.82,[.13,.62],two=AMBAS,feet=(-.4,.42,None),knock=5,hitStop=.04,shake=.2,fire=1.5,palette='fogo',poise=14,kind='fire',box=dict(shape='sphere',radius=2.2),
+    plunge=dict(hop=3.5,hang=.16,loop=[.16,.46],speed=19,effect='espiralQueda',box=dict(shape='sphere',radius=3.4),burst='airImpact',burstAt=.4,poise=60,heavy=True,kind='fire',knock=13,hitStop=.1,shake=.75))
 take('dashcut',.72,[(0,k(-23,11,14,-122,-10,70,74,-36,-60,30,-6)),(.06,k(-23,16,24,-92,-4,90,71,-30,-50,34,-4)),(.1,k(-17,21,41,-52,0,90,72,-12,-22,32,0)),
     (.135,k(-3,23,53,2,2,90,73,8,12,30,2)),(.17,k(12,23,46,62,4,90,73,28,44,27,6)),(.24,k(20,22,33,108,6,90,72,40,64,24,9)),(.34,k(21,22,32,116,6,86,73,42,66,22,9)),
     (.72,k(17,18,34,94,4,74,80,32,50,16,6))],
-    .135,.3,[.045,.26],two=AMBAS,step=('R',.0,2.3,.22),feet=(-.42,.36,.44),knock=10,hitStop=.055,shake=.28,fire=1.3)
+    .135,.3,[.045,.26],two=AMBAS,step=('R',.0,2.3,.22),feet=(-.42,.36,.44),knock=8,hitStop=.05,shake=.28,fire=1.3,poise=20,box=dict(shape='line',length=3,width=2.2,back=1),swing='cut4')
+# ---- Especiais. Lâmina Azul: 1,2 s recolhendo energia atrás do corpo, e um arco inteiro de baixo para cima que solta a onda.
+take('azul',2.1,[(0,guard),(.22,k(-24,16,8,-128,-4,60,74,-36,-60,18,-6)),(.6,k(-26,8,2,-142,-16,60,68,-44,-74,24,-7)),(1.1,k(-27,6,0,-146,-20,60,65,-48,-80,27,-8)),
+    (1.2,k(-26,9,8,-134,-22,60,66,-44,-72,27,-8)),(1.25,k(-18,14,36,-64,-10,None,71,-20,-34,24,-4)),(1.29,k(-2,24,54,0,8,None,78,4,8,18,2)),(1.33,k(14,38,44,62,26,None,85,28,46,8,6)),
+    (1.42,k(20,48,28,108,38,96,88,38,62,2,8)),(1.6,k(20,49,27,112,40,94,88,39,63,2,8)),(2.1,k(8,24,32,50,26,60,85,14,22,8,3))],
+    1.29,1.72,[1.18,1.46],two=AMBAS,step=('R',1.2,1.1,.2),feet=(-.42,.4,.44),knock=12,hitStop=.12,shake=.75,fire=2.6,poise=70,heavy=True,kind='energy',safe=1.1,
+    box=dict(shape='cone',range=3,angle=170),burst='azulCut',burstAt=.8,swing='cutAzul',cast=dict(until=1.2,effects=['espiralAzul']),
+    wave=dict(effect='laminaAzul',distance=12,speed=24,radius=2.4,lift=.95,power=1,stream='slashFrost'))
+def dance(parts):
+    """Encadeia trechos das tomadas do combo: (tomada, de, até, intervalo antes, giro somado)."""
+    out=[];t=0
+    for name,a,b,gap,spin in parts:
+        t+=gap;keys=[c for c in cards[name] if a-1e-6<=c[0]<=b+1e-6]
+        for c in keys:out.append((round(t+c[0]-a,4),(*c[1:13],c[13]+spin)))
+        t+=b-a
+    return out
+# Dança de Fogo: talho, volta, subida, volta e o golpe que abre a nova.
+passos=dance([('slash1',.0,.27,0,0),('slash4',.085,.4,.1,0),('slash3',.08,.275,.1,-360),('slash4',.085,.4,.1,-360),('slash5',.09,1.08,.12,-360)])
+fim=passos[-1][0]
+take('danca',fim,passos,[.165,.57,.88,1.275,1.8],2.08,[.06,1.86],two=AMBAS,feet=(-.3,.3,None),rate=.92,knock=[3,3,4,4,17],hitStop=[.04,.04,.05,.05,.12],shake=[.2,.25,.3,.35,1],
+    fire=2,palette='fogo',poise=[14,16,18,20,70],heavy=True,kind='fire',safe=0,box=[dict(shape='sphere',radius=2.9)]*4+[dict(shape='sphere',radius=4.4)],
+    burst=[None]*4+['fireNova'],burstAt=[1.2,1.5,1.2,1.5,.9],swing=['fireCut1','fireCut2','fireCut1','fireCut2',None],cast=dict(until=1.6,effects=['espiralFogo']))
+# Investida Solar: seis metros rasantes, dois talhos em X e o pulso que nasce no chão.
+take('solar',1.3,[(0,guard),(.16,k(-23,13,10,-126,-8,70,68,-40,-66,34,-6)),(.26,k(-24,14,8,-130,-6,70,68,-40,-68,38,-6,.25)),(.42,k(-21,44,12,-140,54,None,76,-26,-42,20,-5,.15)),
+    (.46,k(-4,30,50,0,16,None,74,6,8,26,2)),(.5,k(15,5,36,72,-28,None,70,30,48,32,7)),(.56,k(17,44,14,136,54,None,76,28,46,16,6)),
+    (.6,k(-2,28,51,0,14,None,73,-4,-6,26,0)),(.64,k(-19,3,38,-68,-28,None,67,-28,-46,34,-6)),(.82,k(-21,2,34,-80,-28,-60,65,-32,-52,34,-7)),(1.3,k(-14,9,34,-34,4,-40,80,-18,-28,18,-3))],
+    [.46,.62],.92,[.38,.72],two=AMBAS,feet=(-.42,.42,None),lunge=dict(t=.2,distance=6,duration=.26),knock=[4,15],hitStop=[.05,.12],shake=[.35,.8],fire=2,palette='sol',
+    poise=[25,60],heavy=True,kind='energy',safe=.16,box=[dict(shape='line',length=3,width=2.6,back=5),dict(shape='sphere',radius=4)],burst=['solarStep','solarPulse'],burstAt=[1,.6],cast=dict(until=.5,effects=['espiralSolar']))
 cross=k(-17,32,33,66,30,-70,82,4,10,12,2)
 take('block',.2,[(0,guard),(.08,k(-20,28,32,52,34,-40,83,2,4,10,2)),(.2,cross)],two=AMBAS,feet=(-.26,.28,None))
 take('deflect',.36,[(0,cross),(.05,k(-18,26,28,60,24,-70,80,10,20,18,4)),(.11,k(-20,42,42,66,28,-95,86,-4,-8,6,0)),(.19,k(-30,48,28,30,60,-60,88,-14,-26,0,-3)),
@@ -145,7 +181,7 @@ sacode=k(-39,5,30,-34,-30,-25,h=85,turn=-10,tw=-20,lean=14,bank=-4)
 take('draw',.91,[(0,rest),(.22,seat),(.33,seat),(.565,out),(.65,pivot),(.751,salute),(.91,guard)],attach=.275,extend=[.565,.67],feet=(-.14,.12,None))
 take('iai',.96,[(0,rest),(.16,seat),(.258,seat),(.343,out),(.376,k(0,33,50,78,-6,-100,84,-4,20,24,4)),(.41,k(-12,30,52,6,2,-90,82,0,2,20,2)),(.45,k(-36,32,40,-66,8,-90,76,-22,-42,20,-4)),
     (.53,k(-46,33,21,-98,10,-88,74,-34,-60,20,-7)),(.63,k(-47,33,18,-104,10,-84,74,-36,-63,20,-8)),(.96,k(-42,28,20,-92,6,-74,79,-30,-50,15,-6))],
-    .41,.62,[.35,.54],attach=.217,extend=[.343,.385],step=('R',.27,2.0,.24),feet=(-.14,.16,.44),rate=.72,knock=10,hitStop=.07,shake=.35,fire=1.3,burst='fireHit',burstAt=1.4)
+    .41,.62,[.35,.54],attach=.217,extend=[.343,.385],step=('R',.27,2.0,.24),feet=(-.14,.16,.44),rate=.72,knock=9,hitStop=.07,shake=.35,fire=1.3,poise=22,box=dict(shape='cone',range=3,angle=160),swing='cut1')
 # Guardar: duas voltas da espada sobre a palma, um golpe seco que sacode a brasa, e só então a bainha.
 take('sheathe',2.85,[(0,guard),(.3,gira),(1.0,gira2),(1.17,sacode),(1.34,sacode),(1.52,salute),(1.66,pivot),(1.8,out),(1.9,out),(2.4,seat),(2.56,seat),(2.85,rest)],
     attach=2.48,extend=[1.8,1.66],trail=[.3,1.0],fire=.55,twirl=dict(t=[.3,1.0],turns=2,lift=.025),feet=(-.16,.14,None))
@@ -247,7 +283,7 @@ def solve(name):
     for _ in range(3):v[1:-1]=(v[:-2]+2*v[1:-1]+v[2:])/4
     rolls[name]=(ts,v)
 start_from=dict(slash1=(None,0),slash2=('slash1',.3),slash3=('slash2',.29),slash4=('slash3',.31),slash5=('slash4',.43),
-    charge=(None,0),charged=('charge',.42),air=(None,0),block=(None,0),deflect=('block',.2))
+    charge=(None,0),charged=('charge',.42),air=(None,0),block=(None,0),azul=(None,0),danca=(None,0),solar=(None,0),deflect=('block',.2))
 def pose(name,t,force=None):
     x,y,z,az,el,roll,h,turn,tw,lean,bank,jump,spin=interp(cards[name],t)
     if force is not None:roll=force

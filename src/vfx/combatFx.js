@@ -20,7 +20,7 @@ const HEAD = /* glsl */ `
   varying vec3 vW;
   const float PI = 3.14159265;
   // fades in at once, out over the last part of the life; uFade is the handle being released
-  float env() { float u = uAge / uLife; return smoothstep(0.0, 0.06, u) * (1.0 - smoothstep(0.55, 1.0, u)) * uFade; }
+  float env() { return smoothstep(0.0, min(0.12, uLife * 0.06), uAge) * (1.0 - smoothstep(0.55, 1.0, uAge / uLife)) * uFade; }
   void put(vec3 col, float a) { a = clamp(a, 0.0, 1.0) * uOpacity; if (a < 0.004) discard; gl_FragColor = vec4(col * a, a * uCover); }
   // softens the line where an effect cuts the ground
   float soft(float h) { return smoothstep(0.0, h, vW.y - uFloor); }
@@ -60,7 +60,7 @@ const GROUND = {
     float line = exp(-pow((r - f + 0.03) / 0.025, 2.0));
     float streak = smoothstep(0.45, 0.8, vnoise(vec2(off * 22.0 + uSeed, r * 2.0)));
     float a = (front * (0.25 + 0.75 * n) * (0.5 + 0.5 * streak) + line * uDetail) * inside * env();
-    put(ramp(clamp(front * n * 0.8 + line, 0.0, 1.0)), a);`,
+    put(ramp(clamp(front * n * 0.8 + line * 0.7, 0.0, 1.0)), a);`,
   // glowing cracks opened by a heavy blow
   racha: `
     vec2 p = vL * uDetail + uSeed; float best = 9.0, second = 9.0;
@@ -68,11 +68,11 @@ const GROUND = {
       vec2 c = floor(p) + vec2(i, j), o = c + vec2(hash(c), hash(c + 7.7)); float q = length(o - p);
       if (q < best) { second = best; best = q; } else if (q < second) second = q;
     }
-    float w = second - best, open = smoothstep(reach, reach + 0.25, uAge * 6.0);
+    float w = second - best + 0.09 * smoothstep(0.35, 0.7, vnoise(p * 1.7 + 9.0)), open = smoothstep(reach, reach + 0.25, uAge * 6.0);
     float cut = (1.0 - smoothstep(0.02, 0.075 * (1.35 - reach), w)) * smoothstep(1.0, 0.55, reach + 0.3 * vnoise(p)) * open;
     float cool = smoothstep(0.1, 0.8, uAge / uLife);
     float halo = (1.0 - smoothstep(0.0, 0.3, w)) * smoothstep(0.9, 0.2, reach) * open * (1.0 - cool) * 0.35;
-    float h = clamp(1.0 - cool * 1.1, 0.0, 1.0);
+    float h = clamp(0.66 - reach * 0.2 - cool * 0.7, 0.0, 1.0);
     vec3 col = mix(vec3(0.02, 0.016, 0.02), ramp(h), smoothstep(0.02, 0.25, h));
     float a = max(cut, halo) * env() * inside * uOpacity; if (a < 0.004) discard;
     gl_FragColor = vec4(col * a, a * max(uCover, cool * cut));`,
@@ -141,25 +141,25 @@ const TYPES = {
   // half moon that flies: white line on the leading edge, streaks torn behind it
   crescent: {
     geo: () => gridGeo(48, 8, (p, k, u, v) => { p[k] = u * 2 - 1; p[k + 1] = v; p[k + 2] = 0; }),
-    uniforms: { uRadius: { value: 1.5 }, uWidth: { value: 0.6 }, uSpan: { value: 1.4 } },
+    uniforms: { uRadius: { value: 1.5 }, uWidth: { value: 0.6 }, uSpan: { value: 1.4 }, uBody: { value: 1 } },
     vert: `uniform float uRadius, uWidth, uSpan; varying vec2 vC;
       void main() { float a = position.x * uSpan, w = uWidth * pow(max(0.0001, cos(position.x * 1.5708)), 0.75);
         float r = uRadius - w * (1.0 - position.y); vC = vec2(position.x, position.y);
         vec4 wp = modelMatrix * vec4(sin(a) * r, 0.0, cos(a) * r - uRadius * 0.55, 1.0); ${VERT_END} }`,
-    frag: `varying vec2 vC; uniform float uRadius;
+    frag: `varying vec2 vC; uniform float uRadius, uBody;
       void main() {
         float tip = 1.0 - abs(vC.x), r = vC.y;
         float n = fbm(vec2(vC.x * 6.0 + uSeed, r * 2.2 + uTime * 5.0)), n2 = vnoise(vec2(vC.x * 26.0, r * 1.5 + uTime * 9.0));
         float line = exp(-pow((r - 0.9) / 0.085, 2.0)) * smoothstep(0.0, 0.25, tip);
-        float body = pow(max(0.0001, r), 1.5) * (0.35 + 0.9 * n) * smoothstep(0.0, 0.3, tip) * (1.0 - smoothstep(0.93, 1.0, r));
+        float body = pow(max(0.0001, r), 1.5) * (0.35 + 0.9 * n) * smoothstep(0.0, 0.3, tip) * (1.0 - smoothstep(0.93, 1.0, r)) * uBody;
         float tear = smoothstep(0.5, 0.85, n2) * r * 0.5;
-        float h = clamp(line + body * 0.75 + tear * body, 0.0, 1.0);
+        float h = clamp(line + min(body / max(0.5, uBody), 1.0) * 0.62 + tear * 0.25, 0.0, 1.0);
         put(ramp(h), (line + body + tear * body) * env() * soft(0.12));
         #include <colorspace_fragment>
       }`,
     place(fx, o, h) {
       const U = h.mat.uniforms;
-      U.uRadius.value = opt(o.radius, h.def.radius ?? 1.5); U.uWidth.value = opt(h.def.width, 0.6); U.uSpan.value = (opt(o.angle, h.def.angle ?? 160) * Math.PI) / 360;
+      U.uRadius.value = opt(o.radius, h.def.radius ?? 1.5); U.uWidth.value = opt(h.def.width, 0.6); U.uBody.value = opt(h.def.body, 1); U.uSpan.value = (opt(o.angle, h.def.angle ?? 160) * Math.PI) / 360;
       _q.setFromAxisAngle(UP, o.yaw || 0); h.mesh.quaternion.copy(_q).multiply(_tilt.setFromAxisAngle(FWD, (opt(o.roll, h.def.roll ?? 0) * Math.PI) / 180));
     },
   },
@@ -191,30 +191,38 @@ const TYPES = {
       if (U.uSlope.value.length() > 0.6) U.uSlope.value.setLength(0);
     },
   },
-  // explosion: a boiling ball whose heat dies from white to smoke
+  // explosion: puffs thrown from the centre, each one going from white heat to dark smoke
   blast: {
-    geo: () => new THREE.IcosahedronGeometry(1, 12),
+    geo: () => {
+      const q = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(), n = 34, r = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) { // even directions over the upper two thirds of a sphere; the last puffs are the rising column
+        const y = -0.25 + 1.25 * ((i + 0.5) / n), a = i * 2.399963, k = Math.sqrt(Math.max(0, 1 - y * y)), col = i > n - 7 ? 0.35 : 1;
+        r.set([Math.cos(a) * k * col, y, Math.sin(a) * k * col, (i * 0.618034) % 1], i * 4);
+      }
+      g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
+      g.setAttribute('aPuff', new THREE.InstancedBufferAttribute(r, 4)); g.instanceCount = n;
+      return g;
+    },
     uniforms: { uRadius: { value: 1.5 }, uSmoke: { value: new THREE.Color('#222222') }, uRise: { value: 0.6 } },
-    vert: `${NOISE.replace(/uniform[^;]*;/g, '').replace(/\/\/ heat[\s\S]*$/, '')} uniform float uRadius, uRise, uAge, uLife, uSeed, uTime; varying float vN; varying vec3 vNrm, vView;
-      void main() { float u = uAge / uLife, grow = 1.0 - pow(1.0 - min(1.0, u * 1.7), 3.0);
-        vec3 p = position; vec2 q = p.xy * 1.8 + p.zx * 1.1 + uSeed;
-        vN = vnoise(q * 1.3 + uTime * 0.7) * 0.6 + vnoise(q * 3.1 - uTime * 1.1) * 0.4;
-        float bump = 0.72 + 0.62 * vN;
-        vec4 wp = modelMatrix * vec4(p * uRadius * grow * bump + vec3(0.0, uRise * u * uRadius, 0.0), 1.0);
-        vNrm = normalize(p); vView = normalize(cameraPosition - wp.xyz); ${VERT_END.replace('vW', 'vWp')} vW2 = wp.xyz; }`,
-    frag: `uniform vec3 uSmoke; varying float vN; varying vec3 vNrm, vView;
-      void main() {
-        float u = uAge / uLife, f = abs(dot(normalize(vNrm), normalize(vView)));
-        float heat = clamp(1.0 - u * 2.4 + (vN - 0.5) * 1.6 + (f - 0.7) * 0.7, 0.0, 1.0);
-        float eat = smoothstep(u * 1.25 - 0.35, u * 1.25 - 0.1, vN + 0.12);   // holes open while it dies
-        float light = 0.65 + 0.5 * clamp(vNrm.y, 0.0, 1.0);
-        vec3 col = mix(uSmoke * light, ramp(heat), smoothstep(0.04, 0.3, heat));
-        float a = eat * smoothstep(0.0, 0.42, f) * (1.0 - smoothstep(0.7, 1.0, u)) * uFade * uOpacity * soft(0.25);
+    vert: `attribute vec4 aPuff; uniform float uRadius, uRise, uAge, uLife, uSeed; varying vec2 vUv2; varying float vU, vS, vTop;
+      void main() { float s = fract(aPuff.w + uSeed), u = clamp(uAge / uLife * (0.85 + 0.45 * s), 0.0, 1.0); vU = u; vS = s; vUv2 = uv; vTop = aPuff.y;
+        float out_ = (1.0 - pow(1.0 - min(1.0, u * 1.5), 3.5)) * (0.45 + 0.5 * s);
+        vec3 p = (modelMatrix * vec4(aPuff.xyz * out_ * uRadius + vec3(0.0, uRise * uRadius * u * (0.5 + s), 0.0), 1.0)).xyz;
+        float a = s * 6.28 + u * (s - 0.5) * 2.5, z = uRadius * mix(0.45, 1.15, sqrt(u)) * (0.7 + 0.5 * fract(s * 7.3));
+        vec4 mv = viewMatrix * vec4(p, 1.0); mv.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * position.xy * z;
+        vW = p + vec3(0.0, position.y * z, 0.0); gl_Position = projectionMatrix * mv; }`,
+    frag: `uniform vec3 uSmoke; varying vec2 vUv2; varying float vU, vS, vTop;
+      void main() { vec2 q = vUv2 * 2.0 - 1.0; float d = length(q);
+        float n = fbm(q * 1.4 + vec2(vS * 40.0, vS * 17.0 - uTime * 0.9)), m = fbm(q * 2.8 + vec2(vS * 9.0, uTime * 0.7));
+        float body = 1.0 - smoothstep(0.3, 0.92, d + (n - 0.5) * 0.95);
+        float heat = clamp(1.08 - vU * 2.1 + (m - 0.5) * 1.1 - d * 0.3, 0.0, 1.0);
+        vec3 col = mix(uSmoke * (0.75 + 0.6 * (n - 0.3) + 0.25 * vTop), ramp(heat), smoothstep(0.04, 0.26, heat));
+        float a = body * smoothstep(0.0, 0.05, vU) * (1.0 - smoothstep(0.45, 1.0, vU)) * mix(0.42, 0.8, heat) * uFade * uOpacity * soft(0.3);
         if (a < 0.004) discard;
         gl_FragColor = vec4(col * a, a * mix(1.0, uCover, heat));
         #include <colorspace_fragment>
       }`,
-    place(fx, o, h) { const U = h.mat.uniforms; U.uRadius.value = opt(o.radius, h.def.radius ?? 1.5); U.uRise.value = opt(h.def.rise, 0.5); U.uSmoke.value.set(h.def.smoke || '#222222'); },
+    place(fx, o, h) { const U = h.mat.uniforms; U.uRadius.value = opt(o.radius, h.def.radius ?? 1.5) * (o.radius ? opt(h.def.fit, 1) : 1); U.uRise.value = opt(h.def.rise, 0.5); U.uSmoke.value.set(h.def.smoke || '#222222'); },
   },
   // lightning between two points; the shape jumps `rate` times a second
   bolt: {

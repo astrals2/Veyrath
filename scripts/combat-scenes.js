@@ -32,7 +32,7 @@
   const mid = (e, k = 0.5) => () => [p.pos.x + (e.pos.x - p.pos.x) * k, p.pos.y, p.pos.z + (e.pos.z - p.pos.z) * k];
   const at = (e) => () => [e.pos.x, e.pos.y, e.pos.z];
   /** Contact sheet: frames = [[label, advance()], ...] */
-  function sheet(frames, cols = 4, w = 480, h = 360) {
+  function sheet(frames, cols = 4, w = 480, h = 360, info) {
     const c = document.createElement('canvas'); c.width = cols * w; c.height = Math.ceil(frames.length / cols) * h;
     const x = c.getContext('2d'), cv = g.renderer.domElement;
     frames.forEach(([label, go], i) => {
@@ -41,6 +41,7 @@
       x.drawImage(cv, (cv.width - sw) / 2, (cv.height - sh) / 2, sw, sh, X, Y, w, h);
       x.font = '600 15px sans-serif'; x.fillStyle = '#000a'; x.fillRect(X, Y, x.measureText(label).width + 12, 22); x.fillStyle = '#fff'; x.fillText(label, X + 6, Y + 16);
     });
+    c.info = info;
     return c;
   }
   Object.assign(window, { __k: { g, G, p, S, step, until, stage, spawn, view, mid, at, sheet, applyCam } });
@@ -85,6 +86,35 @@
       ], 5, 420, 320);
     };
   }
+  /** Hero with the sword out in front of a puppet; the camera stays on the fight. */
+  const duel = (type = 'goblin', ahead = 2.6, v = [4.6, 1.9, 1.15, 0.9]) => {
+    stage(); G.sword.reset(); G.sword.state = 'ready'; G.focus.value = 100;
+    const e = type && puppet(type, ahead); if (e) { e.actor.hp = e.actor.maxHp = 1e4; e.actor.cfg = { ...e.actor.cfg, poise: 1e9 }; e.actor.poise = e.actor.maxPoise = 1e9; }
+    step(0.15); view(v[0], v[1], v[2], v[3], e ? mid(e, 0.4) : null, v[4] || 46);
+    return e;
+  };
+  const T = (t, name) => () => until(() => G.sword.state === name && G.sword.t >= t, 4);
+  S.combo = () => { // the five cuts: just before, on and after the blow
+    duel(); const F = [], M = g.design.weapon.moves;
+    for (let i = 1; i <= 5; i++) { const n = `slash${i}`, h = M[n].hit;
+      F.push([`${i} antes`, () => { if (i === 1) G.sword.press(); T(h * 0.6, n)(); }], [`${i} golpe`, T(h + 0.03, n)], [`${i} depois`, () => { G.sword.queued = i < 5; T(h + 0.1, n)(); }]); }
+    return sheet(F, 6, 400, 300);
+  };
+  const special = (name, times, v, ahead = 4) => () => {
+    duel('goblin', ahead, v); return sheet(times.map((t, i) => [`${name} ${t.toFixed(2)}s`, () => { if (!i) G.special(name); T(t, name)(); }]), 4, 480, 360);
+  };
+  S.lamina_azul = special('azul', [0.2, 0.7, 1.15, 1.26, 1.32, 1.42, 1.55, 1.8], [7.5, 2.4, 1.2, 0.9], 7);
+  S.danca_fogo = special('danca', [0.14, 0.2, 0.42, 0.56, 0.84, 1.18, 1.5, 1.68, 1.76, 1.9], [6.2, 2.6, 1.15, 0.9], 2.6);
+  S.investida_solar = special('solar', [0.14, 0.26, 0.36, 0.48, 0.55, 0.64, 0.74, 0.95], [7, 2.4, 1.2, 0.9], 6);
+  S.queda = () => {
+    duel('goblin', 1.6, [6, 2, 1.15, 1.4]); p.vel.y = 9; p.grounded = false; let t0;
+    return sheet([['salto', () => step(0.35)], ['preso no ar', () => { G.sword.press({ air: true }); step(0.14); }], ['giro', () => step(0.12)], ['queda', () => step(0.1)], ['impacto', () => { until(() => p.grounded, 3); step(0.04); }], ['+0.1', () => step(0.1)], ['+0.25', () => step(0.15)], ['+0.5', () => step(0.25)]], 4, 480, 360);
+  };
+  S.defesa = () => {
+    const e = duel('goblin', 2, [4, 1.7, 1.2, 0.9]);
+    const log = [], hit = () => { G.actor.invuln = 0; log.push(G.hurt(10, e.pos, e, { poise: 10, knock: 3 }), +G.sword.guardAge.toFixed(2), G.sword.state); };
+    return sheet([['guarda', () => { g.input.held = (a) => a === 'block'; step(0.5); }], ['bloqueio', () => { hit(); step(0.05); }], ['desvio', () => { g.input.held = () => false; step(0.4); g.input.held = (a) => a === 'block'; step(0.1); hit(); step(0.05); }], ['desvio +0.1', () => step(0.1)]], 4, 480, 360, log);
+  };
   S.grupo = () => { // a pack against a hero that stands still, from above
     stage(); for (const [t, a, b] of [['wolf', 8, -2], ['wolf', 8, 2], ['wolf', 10, 0], ['wolf', 9, 4]]) spawn(t, a, b);
     view(9, 9, Math.PI, 0.5, null, 55);
