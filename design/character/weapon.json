@@ -39,84 +39,28 @@
           18,
           -11
         ],
-        "Proximal": [
-          40,
-          -31,
-          55
-        ],
-        "Distal": [
-          -7,
-          -3,
-          53
-        ]
+        "Proximal": [40, -31, 58],
+        "Distal": [-7, -3, 58]
       },
       "Index": {
-        "Proximal": [
-          0,
-          -11,
-          44
-        ],
-        "Intermediate": [
-          0,
-          0,
-          25
-        ],
-        "Distal": [
-          0,
-          0,
-          44
-        ]
+        "Proximal": [0, -11, 47],
+        "Intermediate": [0, 0, 29],
+        "Distal": [0, 0, 49]
       },
       "Middle": {
-        "Proximal": [
-          0,
-          -11,
-          53
-        ],
-        "Intermediate": [
-          0,
-          0,
-          27
-        ],
-        "Distal": [
-          0,
-          0,
-          43
-        ]
+        "Proximal": [0, -11, 56],
+        "Intermediate": [0, 0, 31],
+        "Distal": [0, 0, 48]
       },
       "Ring": {
-        "Proximal": [
-          0,
-          -11,
-          61
-        ],
-        "Intermediate": [
-          0,
-          0,
-          28
-        ],
-        "Distal": [
-          0,
-          0,
-          25
-        ]
+        "Proximal": [0, -11, 64],
+        "Intermediate": [0, 0, 32],
+        "Distal": [0, 0, 30]
       },
       "Little": {
-        "Proximal": [
-          0,
-          -11,
-          63
-        ],
-        "Intermediate": [
-          0,
-          0,
-          28
-        ],
-        "Distal": [
-          0,
-          0,
-          21
-        ]
+        "Proximal": [0, -11, 66],
+        "Intermediate": [0, 0, 32],
+        "Distal": [0, 0, 26]
       }
     },
     "relaxed": {
