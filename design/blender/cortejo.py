@@ -8,6 +8,7 @@ from vigilia import *
 from feras import *
 from sentinelas import *
 from dragoes import dragon,dragon_pose,ELDER,YOUNG,CLIPS,ROLES
+from golpes import human_pose,wolf_pose,slime_moves,clips as takes,roles
 def publish(section,data):
     # only the fields that come from the model change: moves, ai, phases and routines are written by hand
     path=OUT.parent/'game'/(section+'.json');doc=json.loads(path.read_text(encoding='utf8')) if path.exists() else {}
@@ -16,20 +17,19 @@ def publish(section,data):
     path.write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 if 'bestiario' in sys.argv:
     enemies={}
-    for name,height,radius,windup,step in [
-        ('slime_green',.69,.45,.6,.81),('slime_blue',.83,.49,.6,.69),('slime_red',1.01,.55,.6,.62),('wolf',1.18,.5,.6,.62),
-        ('goblin',1.36,.45,.6,.72),('goblin_archer',1.34,.45,.9,.71),('goblin_armored',1.57,.55,.6,.86),('skeleton',1.75,.45,.6,.81),
-        ('golem',2.91,1.1,1.2,1.14),('goblin_chief',2.21,.8,.6,.84),('dragon_young',2.9,1.3,1,.86),('dragon',5.3,2.4,1.3,1.16)]:
-        m=Model(name);clips=dict(Idle=step*3.5,Move=step,Run=step*.694,Attack=windup,Hit=.24,Death=.85)
+    for name,height,radius,step in [
+        ('slime_green',.69,.45,.81),('slime_blue',.83,.49,.69),('slime_red',1.01,.55,.62),('wolf',1.18,.5,.62),
+        ('goblin',1.36,.45,.72),('goblin_archer',1.34,.45,.71),('goblin_armored',1.57,.55,.86),('skeleton',1.75,.45,.81),
+        ('golem',2.91,1.1,1.14),('goblin_chief',2.21,.8,.84),('dragon_young',2.9,1.3,.86),('dragon',5.3,2.4,1.16)]:
+        m=Model(name);clips=takes(name,step)
         if name.startswith('slime'):
-            slime(m,len(enemies));pose=slime_pose
+            slime(m,len(enemies));pose=slime_moves
         elif name=='wolf':
-            beast(m,False,False);pose=beast_pose
+            beast(m,False,False);pose=wolf_pose
         elif name.startswith('dragon'):
             dragon(m,ELDER if name=='dragon' else YOUNG);pose=dragon_pose;clips=CLIPS
-        else:sentinel(m);pose=sent_pose
-        enemies[name]=dict(**m.export('enemies',height,clips,pose),radius=radius)
-    for name in ('dragon','dragon_young'):enemies[name]['animations']=dict(ROLES)
+        else:sentinel(m);pose=human_pose
+        enemies[name]=dict(**m.export('enemies',height,clips,pose),radius=radius);enemies[name]['animations']=dict(ROLES) if name.startswith('dragon') else roles(clips)
     publish('enemies',enemies)
 if 'povo' in sys.argv:
     from romaria import people,person,idle

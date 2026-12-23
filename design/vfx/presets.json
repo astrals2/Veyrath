@@ -164,7 +164,7 @@
   "effects": {
     "avisoInimigo": {"type": "aviso", "colors": ["#fff0c4", "#ff8a2e", "#f0301e", "#8c0f14"], "glow": 1.1, "opacity": 0.95, "cover": 0.85},
     "miraVermelha": {"type": "aviso", "colors": ["#ffe0d0", "#ff5a3d", "#e0182a", "#7d0a1c"], "glow": 1.2, "opacity": 0.95, "cover": 0.85},
-    "avisoAcido": {"type": "aviso", "colors": ["#f4ffb0", "#b4f04a", "#5fbf2c", "#1f5c1a"], "glow": 1, "opacity": 0.9, "cover": 0.8},
+    "avisoAcido": {"type": "aviso", "colors": ["#fbffd0", "#d8ff3a", "#2f7d08", "#123c02"], "glow": 1, "opacity": 0.9, "cover": 0.95},
     "avisoAgua": {"type": "aviso", "colors": ["#f0ffff", "#9fe0ff", "#3f8fe8", "#17357f"], "glow": 1.05, "opacity": 0.9, "cover": 0.8},
     "trilhaDeBrasa": {"type": "aviso", "colors": ["#fff6cf", "#ffb52e", "#ff5a14", "#8c1405"], "glow": 1.4, "opacity": 1, "cover": 0.8},
     "luaDeGelo": {"type": "crescent", "colors": ["#ffffff", "#bfeeff", "#49b6ff", "#1b4fd8"], "glow": 1.7, "cover": 0.2, "life": 0.26, "speed": 5, "radius": 1.7, "width": 0.75, "angle": 170, "roll": 12},

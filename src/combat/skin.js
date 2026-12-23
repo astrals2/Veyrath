@@ -33,7 +33,7 @@ export class Skin {
             mix(mix(cell(i + vec3(0,0,1)), cell(i + vec3(1,0,1)), f.x), mix(cell(i + vec3(0,1,1)), cell(i + 1.0), f.x), f.y), f.z); }
         ${s.fragmentShader.replace('#include <opaque_fragment>', `
         float rimF = pow(max(0.0001, 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)))), 2.6);
-        outgoingLight += uRim * rimF * uRimK + uHotColor * uHot * (0.12 + rimF * 1.4);
+        outgoingLight += uRim * rimF * uRimK + uHotColor * uHot * (0.03 + rimF * 1.25);
         outgoingLight = mix(outgoingLight, vec3(1.6), uFlash);
         if (uGone > 0.0) { float g = mist(vRest * 9.0) * 0.7 + mist(vRest * 23.0) * 0.3 - uGone * 1.1; if (g < 0.0) discard; outgoingLight += uEdge * (1.0 - smoothstep(0.0, 0.09, g)); }
         #include <opaque_fragment>`)}`;

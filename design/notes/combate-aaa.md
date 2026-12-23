@@ -1,14 +1,14 @@
 # Diário do combate AAA
 
 Estado: EM ANDAMENTO
-Próximo passo: M5 (os 10 outros inimigos)
+Próximo passo: M6 (28 NPCs)
 
 ## Marcos
 - [x] M1. Diagnóstico e plano
 - [x] M2. Arquitetura comum de combate (src/combat/)
 - [x] M3. Espada, especiais, medidor de foco, shaders e presets de energia e fogo
 - [x] M4. Dragões (dragon e dragon_young)
-- [ ] M5. 12 tipos de inimigos
+- [x] M5. 12 tipos de inimigos
 - [ ] M6. 28 NPCs
 - [ ] M7. Câmera, feel, sons e HUD
 - [ ] M8. Polimento
@@ -73,8 +73,16 @@ Capturas: `node scripts/combat-shots.mjs <pasta> [cena,cena*]` carrega o jogo um
 5. Raios saíam brancos contra o céu: paleta RAIO e `cover` .75. Corrigido.
 Ainda abaixo do pedido: o sopro é estreito para o tamanho do Ancião (`soproDeFogo`), revisar no M8.
 
+### M5 (outros 10 inimigos)
+1. Todo golpe usava o mesmo clipe: `design/blender/golpes.py` traz poses-chave com IK de mãos e pés, um clipe por golpe.
+2. Corpo levantava do chão quando a lâmina descia: arma, escudo e pedra não contam mais no apoio (`soft` em `vigilia.py`).
+3. Preparo lavava o modelo de laranja: brilho só na borda (`skin.js`). Corrigido.
+4. Recuo do golpe leve não se via: pico em 20% do clipe `Hit`. Corrigido.
+5. Lâminas pretas e aviso verde sobre grama: aço claro e `avisoAcido` com núcleo escuro. Corrigido.
+
 ## Progresso (uma linha por iteração: data | mudou | passou | falhou)
 - 2026-12-23 | M1: diagnóstico, decisões, skill de apoio, captura em lote no Linux | validate, testes 27/27, captura | nada
 - 2026-12-23 | M2: `src/combat/`, golpes por dados dos 12 inimigos, efeitos com shader, HUD de foco e chefe | validate, testes 34/34, cenas sem erro de console | clipes próprios de cada golpe ainda não existem (usam `Attack`) até o M5
 - 2026-12-23 | M3: 5 golpes com peso próprio, 3 especiais, queda em espiral, foco, paletas da lâmina | validate, testes 34/34, build, capturas olhadas | nada
 - 2026-12-23 | M4: dois dragões novos, IK nas patas, asas articuladas, 3 e 2 fases, raios, morte | validate, testes 34/34, build, capturas olhadas | nada
+- 2026-12-23 | M5: clipe por golpe em 10 inimigos, escudo e carapaça que quebram, pedra do golem | validate, testes 34/34, build, capturas olhadas | nada

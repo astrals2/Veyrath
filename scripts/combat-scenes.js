@@ -70,6 +70,11 @@
     stage(); const e = puppet('dragon', 11); e.actor.phase = 2; view(11, 2, 2.6, 3, at(e), 46);
     return sheet([['0,4 s', () => { e.begin(e.moves.nova); step(0.4); }], ['1,0 s', () => step(0.6)], ['1,4 s', () => step(0.35)], ['nova', () => step(0.35)]], 2, 800, 600);
   };
+  S.elenco = () => { // every common enemy close up, three quarter view
+    const frames = []; let e;
+    for (const t of ALL.filter((t) => !t.startsWith('dragon'))) frames.push([t, () => { stage(); e = puppet(t, 4 + (BIG[t] || 1)); step(0.5); view(e.height * 2.1, e.height * 0.45, e.yaw + 0.55, e.height * 0.48, at(e), 36); }]);
+    return sheet(frames, 5, 480, 480);
+  };
   for (const t of ['dragon', 'dragon_young']) S[`morte_${t}`] = () => {
     stage(); const e = puppet(t, 8); step(0.2); view(e.height * 2.4, e.height * 0.7, 1.4, e.height * 0.4, at(e), 44);
     return sheet([['golpe final', () => { G.enemies.hit(e, { damage: 9e9, poise: 0, dx: 0, dz: 1, knock: 5, kind: 'sword', reach: 20, heavy: true }); step(0.1); }], ...[0.3, 0.4, 0.5, 0.5, 0.4, 0.3, 0.3].map((d, i, a) => [`${(0.1 + a.slice(0, i + 1).reduce((x, y) => x + y)).toFixed(1)} s`, () => step(d)])], 4, 480, 360);
@@ -81,7 +86,7 @@
       stage(); let e;
       for (const m of moves) {
         const far = Math.min(m.air ? 7 : m.range[1] > 5 ? 6.5 * Math.min(k, 1.6) : 2.2 * k, Math.max(1, m.range[1])) + ({ golem: 1, dragon: 2.4, dragon_young: 1.3 }[t] || 0.4);
-        const set = () => { stage(); heal(); if (m.air) p.grounded = true; e = puppet(t, far); if (m.phase > 1) { e.actor.phase = m.phase - 1; } if (m.air && e.flight) { e.flight.up = true; e.alt = e.ai.flight.height; } step(0.05); e.yaw = Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z); view(4.6 * k + far * 0.7, 2.2 * k + 0.6, 1.25, 0.6 * k, mid(e, 0.55), 46); e.begin(m); };
+        const set = () => { stage(); heal(); if (m.air) p.grounded = true; e = puppet(t, far); if (m.phase > 1) { e.actor.phase = m.phase - 1; } if (m.air && e.flight) { e.flight.up = true; e.alt = e.ai.flight.height; } step(0.05); e.yaw = Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z); view(3 * k + far * 0.6 + 0.4, 1.3 * k + 0.5, 1.25, 0.6 * k, mid(e, 0.55), 46); e.begin(m); };
         const A = () => e.actor;
         frames.push([`${m.name} preparo`, () => { set(); until(() => A().state === 'windup' && A().t > A().end * 0.8, 4); }]);
         frames.push([`${m.name} golpe`, () => { until(() => A().state !== 'windup', 3); until(() => A().state !== 'active' || A().t > A().end * 0.55, 3); }]);

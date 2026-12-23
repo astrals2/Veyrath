@@ -10,6 +10,9 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
+        "stagger": "Stagger",
+        "knockdown": "Knockdown",
+        "getup": "Getup",
         "death": "Death"
       },
       "radius": 0.45,
@@ -135,6 +138,9 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
+        "stagger": "Stagger",
+        "knockdown": "Knockdown",
+        "getup": "Getup",
         "death": "Death"
       },
       "radius": 0.49,
@@ -254,6 +260,9 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
+        "stagger": "Stagger",
+        "knockdown": "Knockdown",
+        "getup": "Getup",
         "death": "Death"
       },
       "radius": 0.55,
@@ -386,7 +395,11 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "stagger": "Stagger",
+        "knockdown": "Knockdown",
+        "getup": "Getup",
+        "death": "Death",
+        "roar": "Uivo"
       },
       "radius": 0.5,
       "moves": {
@@ -510,7 +523,11 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "stagger": "Stagger",
+        "knockdown": "Knockdown",
+        "getup": "Getup",
+        "death": "Death",
+        "roar": "Grito"
       },
       "radius": 0.45,
       "moves": {
@@ -684,7 +701,11 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "stagger": "Stagger",
+        "knockdown": "Knockdown",
+        "getup": "Getup",
+        "death": "Death",
+        "roar": "Grito"
       },
       "radius": 0.45,
       "moves": {
@@ -844,7 +865,12 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "stagger": "Stagger",
+        "knockdown": "Knockdown",
+        "getup": "Getup",
+        "death": "Death",
+        "block": "Block",
+        "roar": "Grito"
       },
       "radius": 0.55,
       "moves": {
@@ -971,7 +997,11 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "stagger": "Stagger",
+        "knockdown": "Knockdown",
+        "getup": "Getup",
+        "death": "Death",
+        "block": "Block"
       },
       "radius": 0.45,
       "moves": {
@@ -1080,6 +1110,9 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
+        "stagger": "Stagger",
+        "knockdown": "Knockdown",
+        "getup": "Getup",
         "death": "Death"
       },
       "radius": 1.1,
@@ -1231,7 +1264,11 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "stagger": "Stagger",
+        "knockdown": "Knockdown",
+        "getup": "Getup",
+        "death": "Death",
+        "roar": "Grito"
       },
       "radius": 0.8,
       "moves": {

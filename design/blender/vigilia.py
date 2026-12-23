@@ -129,7 +129,7 @@ class Model:
             sample=np.array([v for vs,*_ in self.groups.values() for v in vs])
             joints=np.array([q for _,_,_,js,_ in self.groups.values() for q in js])
             weights=np.array([q for _,_,_,_,ws in self.groups.values() for q in ws])
-            soft=np.array([b.startswith(('Asa','Dedo')) for b in self.bones])[joints[:,0]]*9.0 # wings never hold the body up
+            soft=np.array([b.startswith(('Asa','Dedo','Arma','Escudo','Maos')) for b in self.bones])[joints[:,0]]*9.0 # wings and weapons never hold the body up
             positions=np.asarray([list(p) for p,parent in self.bones.values()])
             def ground(frame):
                 world={}

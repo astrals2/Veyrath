@@ -90,6 +90,7 @@ def weapon(m,style):
             m.path('Peito',bone,[(x,1.265,z),(x-.08,y,z)],.008,6)
             m.path('Peito',red,[(x-.045,y-.11,z),(x-.072,y-.025,z),(x-.088,y+.018,z)],[.005,.024,.009],6)
         return
+    b=m.bone('Arma',m.pos(b),b)
     heavy=style in ('goblin_chief','goblin_armored')
     m.path(b,boot,[(x,.502,.247),(x,.534,.254),(x,.86,.318),(x,.921,.33)],[.032,.046,.031,.044],10,dye=[gold,cord,boot,gold])
     for i in range(6):m.path(b,cord,[(x,.546+i*.051,.256+i*.01),(x,.563+i*.051,.26+i*.01)],.039,8)
@@ -101,16 +102,16 @@ def weapon(m,style):
             def loop(q,side):
                 return [(x+side,y*q+1.118*(1-q),.383+s*(.119+(v-.119)*q)) for y,v in contour]
             rr=[loop(q,side) for q,side in [(.27,-.057),(.81,-.039),(.865,-.035),(1,0),(.865,.035),(.81,.039),(.27,.057)]]
-            m.mesh(b,'*'+steel,*loft(rr),[col(c) for c in (iron,iron,gold,edge,gold,iron,iron) for _ in contour],True)
+            m.mesh(b,'*'+steel,*loft(rr),[col(c) for c in (steel,'8fa3b2',edge,'f2f7fa',edge,'8fa3b2',steel) for _ in contour],True)
             for side in sides:
                 m.path(b,'*'+gold,[(x+side*.055,.998,.383+s*.187),(x+side*.057,1.114,.383+s*.232),(x+side*.055,1.226,.383+s*.175)],[.002,.013,.002],6)
         m.o(b,'*'+gold,(x,1.118,.374),(.076,.079,.076),10,6)
     else:
         m.path(b,'*'+gold,[(x,.924,.149),(x,.87,.318),(x,.896,.484)],[.008,.043,.015],8)
-        m.path(b,'*'+steel,[(x,.891,.323),(x,.983,.337),(x,1.19,.418),(x,1.362,.547),(x,1.468,.687)],[(.021,.062),(.027,.099),(.025,.087),(.019,.069),(.001,.001)],4,(1,0,0),True,[iron,steel,iron,steel,edge])
+        m.path(b,'*'+steel,[(x,.891,.323),(x,.983,.337),(x,1.19,.418),(x,1.362,.547),(x,1.468,.687)],[(.021,.062),(.027,.099),(.025,.087),(.019,.069),(.001,.001)],4,(1,0,0),True,[steel,edge,'8fa3b2',edge,'eef6fa'])
         m.path(b,'*'+edge,[(x,.954,.421),(x,1.185,.504),(x,1.35,.611),(x,1.468,.687)],[.014,.014,.011,.001],6)
     if style in ('skeleton','goblin_armored'):
-        b='Mão1';x=.415
+        b=m.bone('Escudo',m.pos('Mão1'),'Mão1');x=.415
         for i,(w,c) in enumerate([(.341,'*'+gold),(.319,'*'+iron),(.273,'*'+steel),(.252,'*'+iron)]):
             m.o(b,c,(x,.757,.383+i*.023),(w,1.19*w,.081),16,6)
         for s in sides:
@@ -118,11 +119,12 @@ def weapon(m,style):
         m.gem(b,x,.752,.528,.059,.121,'!ef562c')
 
 def sentinel(m):
-    armature(m);chief=m.name=='goblin_chief';armor=chief or m.name=='goblin_armored';arch=m.name=='goblin_archer';sk=m.name=='skeleton';g=m.name=='golem'
+    armature(m);m.aim=(0,.907,.42) if m.name in ('goblin','skeleton') else (0,.977,.21);chief=m.name=='goblin_chief';armor=chief or m.name=='goblin_armored';arch=m.name=='goblin_archer';sk=m.name=='skeleton';g=m.name=='golem'
     m.skin,m.hi,m.dark=('83734c','be955b','482838') if chief else ('77924e','b4bd62','354337') if not arch else ('529078','98c38c','193537')
     b='Peito';a='Bacia';h='Cabeça';c=iron if armor else boot
     if g:
-        basalt(m);return runes(m)
+        for i,(at,par) in enumerate((((0,1.0,.1),'Peito'),((0,1.2,0),'Peito'))):m.bone('Casca'+str(i),at,par)
+        m.bone('Maos',(0,.62,.5),'Peito');basalt(m);runes(m);return shell(m)
     if not sk:
         gobface(m,chief,armor,arch)
         m.rings(bind(a,b,.824,.099),m.skin,[(.621,.202,.139),(.717,.211,.151),(.823,.183,.133),(.937,.237,.164,.021),(1.056,.299,.218,.022),(1.131,.342,.193,.018),(1.189,.214,.154,.042),(1.266,.136,.122,.102)],20)
@@ -318,3 +320,17 @@ def runes(m):
         m.path(b,lava,[(r*sin(a),1.047+r*cos(a),.277) for r in (.152,.178)],.006,5)
     m.path('Cabeça','*'+gold,[(0,1.397,.267),(0,1.287,.274),(0,1.222,.247)],[(.022,.017),(.053,.025),(.007,.005)],6,(1,0,0),True)
 def rockshade(j):return (steel,iron,'57516b')[j]
+def shell(m):
+    """Plates over the breast (Casca0) and shoulders (Casca1), and the boulder it tears from the ground."""
+    for s in sides:
+        for i,(y,w) in enumerate([(1.17,.2),(1.03,.17),(.88,.13)]):
+            v=[(s*.03,y+.075,.3),(s*(w+.06),y+.09,.27),(s*(w+.13),y,.215),(s*(w+.03),y-.085,.27),(s*.03,y-.06,.31)]
+            m.panel('Casca0',['7d7a94','696481','57516b'][i],v,.05,True)
+        for i in range(3):
+            a=.35+i*.62;x=s*(.4+.17*sin(a));z=.02+.24*cos(a)
+            m.path('Casca1','7d7a94',[(s*.36,1.34,.02),(x,1.33,z*.75),(s*(.43+.23*sin(a)),1.12,z*1.12)],[(.12,.05),(.15,.05),(.05,.03)],6,None,True,['57516b','7d7a94','9a97ad'])
+    import random
+    r=random.Random(3);c=m.pos('Maos')
+    def cut(i,a,p):
+        q=1+.13*cos(a*3+i*1.7);return (p[0]*q,p[1],c.z+(p[2]-c.z)*q),.82+.3*r.random()
+    m.rings('Maos','57516b',[(c.y+y*1.15,w*1.15,w*1.05,0) for y,w in ((-.26,.12),(-.17,.25),(0,.3),(.16,.24),(.26,.1))],9,0,c.z,1,cut,True)
