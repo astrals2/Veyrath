@@ -613,6 +613,8 @@ if (WP) {
     for (const [k, a, b] of [['glow', 0, 6], ['height', 0, 1.5], ['under', 0, 1], ['scale', 1, 40], ['speed', 0, 10], ['lag', 0, 0.5], ['rise', 0, 5], ['opacity', 0, 1], ['ignite', 0.01, 3], ['extinguish', 0.01, 3], ['idle', 0, 1], ['attack', 0, 1], ['charge', 0, 1]]) n(`weapon.fire.${k}`, F[k], a, b);
     for (const [k, a, b] of [['life', 0.05, 1], ['reach', 0, 2], ['inner', 0, 0.9], ['core', 0.01, 0.5], ['scale', 0.5, 40], ['opacity', 0, 1], ['expand', 0, 4], ['heat', -0.5, 0.5], ['taper', 0.01, 3], ['rise', 0, 5]]) n(`weapon.fire.arc.${k}`, F.arc?.[k], a, b);
     if (F.light) { color('weapon.fire.light.color', F.light.color); n('weapon.fire.light.intensity', F.light.intensity, 0, 50); n('weapon.fire.light.distance', F.light.distance, 0.5, 20); }
+    for (const [k, a, b] of [['width', 0, 0.1], ['power', 0.2, 8], ['opacity', 0, 1], ['speed', 0, 10]]) if (F.aura?.[k] !== undefined) n(`weapon.fire.aura.${k}`, F.aura[k], a, b);
+    for (const [k, a, b] of [['radius', 0.5, 20], ['duration', 0.05, 2], ['strength', 0, 0.2]]) if (WP.shockwave?.[k] !== undefined) n(`weapon.shockwave.${k}`, WP.shockwave[k], a, b);
     if (F.emissive) { color('weapon.fire.emissive.color', F.emissive.color); n('weapon.fire.emissive.strength', F.emissive.strength, 0, 6); if (!F.emissive.materials?.length) err('weapon.fire.emissive.materials', 'lista de nomes de materiais do .glb'); }
   }
 }

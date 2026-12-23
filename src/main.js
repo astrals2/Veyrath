@@ -195,6 +195,34 @@ const crown = new SplashCrown(map.water?.splash, scene);
 const afterimages = new Afterimages(hero.root, design.vfx.afterimages, scene);
 const audio = new Audio(design.sfx);
 const composer = createPost(renderer, scene, camera, map.post || {});
+
+// distortion ring on the heavy blows: the moves that burst on the ground (SCHEMA §32)
+const SHOCK = design.weapon?.shockwave;
+const shock = { t: 9, move: null, last: 0, pos: new THREE.Vector3(), power: 0 };
+function updateShock(dt) {
+  const U = composer.userData.haze.uShock.value, w = game.weapon;
+  if (!SHOCK || !w) return;
+  const m = w.cfg.moves[w.state];
+  if (m?.burst && (shock.move !== w.state || w.t < shock.last)) { shock.move = w.state; shock.armed = true; }
+  if (m?.burst && shock.armed && w.t >= m.hit) {
+    const ahead = m.burstAt ?? 1.2;
+    shock.pos.set(player.pos.x + Math.sin(player.yaw) * ahead, player.pos.y + 0.6, player.pos.z + Math.cos(player.yaw) * ahead);
+    shock.t = 0; shock.armed = false; shock.power = m.shake ?? 0.5;
+  }
+  if (!m?.burst) shock.move = null;
+  shock.last = w.t;
+  shock.t += dt;
+  const k = shock.t / (SHOCK.duration ?? 0.4);
+  U.w = 0;
+  if (k >= 1) return;
+  const d = camera.position.distanceTo(shock.pos);
+  _shock.copy(shock.pos).project(camera);
+  if (_shock.z > 1) return;
+  const size = (SHOCK.radius ?? 3) * (1 - (1 - k) * (1 - k)) / (2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+  composer.userData.haze.uAspect.value = camera.aspect;
+  U.set(_shock.x * 0.5 + 0.5, _shock.y * 0.5 + 0.5, size, (SHOCK.strength ?? 0.02) * shock.power * (1 - k));
+}
+const _shock = new THREE.Vector3();
 const worldMap = new WorldMap(hudRoot, design.hud, terrain, locations);
 const menu = new Menu(hudRoot, input);
 hud.setHints(input);
@@ -428,6 +456,7 @@ function handleUIKeys() {
 }
 
 function update(dt) {
+  updateShock(dt);
   simTime += dt;
   const t = simTime;
   globalUniforms.uTime.value = t;
@@ -439,7 +468,7 @@ function update(dt) {
   const basis = orbit.basis();
   player.strokePulse = animator.strokePulse || 0;
   player.climbPace = animator.climbPace || 1;
-  player.update(dt, active ? input : NULL_INPUT, basis, t);
+  player.update(dt, active && !(game.stun > 0) ? input : NULL_INPUT, basis, t);
   if (game.dead > 0 && boats.active) boats.leave();
   boats.update(dt, active ? input.axes() : NULL_INPUT.axes());
   for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) later.splice(i, 1)[0].fn();
@@ -464,6 +493,9 @@ function update(dt) {
     dashProgress: player.dashProgress,
     accel: player.accel,
     turnRate: player.turnRate,
+    wishing: player.wishing,
+    wishTurn: player.wishTurn,
+    busy: !!game.sword?.drawn || game.dead > 0,
     jumped: player.justJumped,
     dashStarted: player.justDashed,
     gliding: player.gliding,

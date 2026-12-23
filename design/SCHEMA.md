@@ -1076,6 +1076,13 @@ entra em `cancel` e começa da pose em que o anterior estiver: alinhe o início 
 Ângulos em graus (Euler XYZ) no osso humanoide normalizado, escritos para a mão **direita** (a engine espelha a
 esquerda). Fechar um dedo da direita = Z positivo. Nos clipes a mão direita usa `weapon.hold`.
 
+**Onda de impacto** — `weapon.shockwave` (opcional): `{ "radius": m, "duration": s, "strength": 0–0,2 }`. Anel de
+distorção de tela no instante `hit` dos golpes com `burst`, centrado a `burstAt` m à frente; a força é multiplicada pelo
+`shake` do golpe.
+
+**Aura** — `weapon.fire.aura` (opcional): `{ "width": m, "power", "opacity": 0–1, "speed" }`. Casca fresnel com ruído em
+volta da lâmina, nas cores do fogo, proporcional ao nível do fogo.
+
 **Fogo** — `weapon.fire` (sem ele, vale o `trail` simples):
 
 | Campo | Significado |

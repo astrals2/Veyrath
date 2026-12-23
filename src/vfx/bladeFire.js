@@ -129,7 +129,51 @@ export class BladeFire {
     }
   }
 
-  clear() { this.histN = 0; this.arcN = 0; this.prev = null; this.level = 0; this.flames.visible = this.arcMesh.visible = false; if (this.light) this.light.intensity = 0; }
+  /** Fresnel shell with moving noise around the blade meshes under `root`; it follows their morphs and the fire level. */
+  addAura(root) {
+    const A = this.F.aura;
+    if (!A) return;
+    const meshes = [];
+    root.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    this.auraMat = material(this.F, { uLevel: { value: 0 }, uWidth: { value: opt(A.width, 0.012) }, uPower: { value: opt(A.power, 2.2) }, uOpacity: { value: opt(A.opacity, 0.5) }, uSpeed: { value: opt(A.speed, 1.4) } }, /* glsl */ `
+      #include <common>
+      #include <morphtarget_pars_vertex>
+      uniform float uWidth; varying vec3 vN, vV, vP;
+      void main() {
+        #include <beginnormal_vertex>
+        #include <begin_vertex>
+        #include <morphtarget_vertex>
+        vP = transformed;
+        vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
+        vN = normalize(normalMatrix * objectNormal);
+        mv.xyz += vN * uWidth;
+        vV = -mv.xyz;
+        gl_Position = projectionMatrix * mv;
+      }`, /* glsl */ `
+      uniform float uTime, uLevel, uPower, uOpacity, uSpeed; varying vec3 vN, vV, vP;
+      void main() {
+        float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), uPower);
+        vec2 p = vec2(vP.x * 9.0 - uTime * uSpeed, (vP.y + vP.z) * 26.0);
+        float n = fbm(p + fbm(p * 1.7 + uTime));
+        float a = smoothstep(0.25, 0.75, n + f * 0.5) * f * uOpacity * uLevel;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(ramp(0.35 + n * 0.5), a);
+        #include <colorspace_fragment>
+      }`);
+    this.auraMat.blending = THREE.AdditiveBlending;
+    this.auraMat.side = THREE.FrontSide;
+    this.auraMeshes = meshes.map((m) => {
+      const shell = new THREE.Mesh(m.geometry, this.auraMat);
+      shell.morphTargetInfluences = m.morphTargetInfluences;
+      shell.morphTargetDictionary = m.morphTargetDictionary;
+      shell.frustumCulled = false;
+      shell.visible = false;
+      m.add(shell);
+      return shell;
+    });
+  }
+
+  clear() { this.auraMeshes?.forEach((m) => { m.visible = false; }); this.histN = 0; this.arcN = 0; this.prev = null; this.level = 0; this.flames.visible = this.arcMesh.visible = false; if (this.light) this.light.intensity = 0; }
 
   /** World position of the flame at `u` along the blade as it was `age` seconds ago. */
   past(u, age, out) {
@@ -155,6 +199,11 @@ export class BladeFire {
 
     const on = this.level > 0.01;
     this.flames.visible = on;
+    if (this.auraMat) {
+      this.auraMeshes.forEach((m) => { m.visible = on; });
+      this.auraMat.uniforms.uTime.value = this.time;
+      this.auraMat.uniforms.uLevel.value = this.level;
+    }
     if (this.light) this.light.intensity = 0;
     if (!on) { this.histN = 0; return; }
     const axis = _axis.set(1, 0, 0).applyQuaternion(quat);
