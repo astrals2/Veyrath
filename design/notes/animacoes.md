@@ -132,3 +132,15 @@ O que NÃO era: hemisfério de quatérnio dentro dos clipes (as chaves já eram 
 ## Ferramentas
 - `anim-sheet.mjs`, `anim-metrics.mjs` (protagonista no jogo) e `anim-criaturas.mjs` (palco das criaturas): folhas, vídeos e medidas.
 - Um `timeout` deixava o Chrome aberto e afogava a máquina; `navegador.mjs` agora fecha o que abriu.
+
+## Críticas visuais
+- 1ª (graves): parada quase estática; braços em T no fim do pulo; criatura caída se levantava para morrer. Corrigidos: `weightShift`, chaves do salto em `mare.py`, `die(…, lying)`.
+- 2ª (sem grave): meia-lua do golpe 4 deitada enquanto a lâmina descia na diagonal; todas passaram a seguir o plano de corte (`roll` = inclinação do plano), sem anel de 300° em corte que não gira.
+- 3ª (sem grave): combo, dança e investida na luta do jogo; arcos e lâmina coincidem.
+
+## O que ainda não é AAA / próximo passo
+- Clipes feitos por script: não têm a riqueza de captura de movimento, principalmente dedos, rosto e tecido.
+- Meia-volta (6,4 cm) e curva (4,0 cm) ainda deslizam; um quadro do golpe 2 com fio a 25°.
+- Asas do dragão giram até 65° por quadro ao decolar.
+- `weapon.js` ainda aloca vetores na empunhadura por IK.
+- Conferir 60 fps em uma placa de vídeo de verdade.

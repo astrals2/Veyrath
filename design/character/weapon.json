@@ -670,7 +670,7 @@
         "width": 2.2,
         "back": 1
       },
-      "swing": "cut4"
+      "swing": "cutRaso"
     },
     "azul": {
       "duration": 2.1,
@@ -846,8 +846,8 @@
       "swing": [
         "fireCut1",
         "fireCut2",
-        "fireCut1",
-        "fireCut2",
+        "fireCut3",
+        "fireCut4",
         null
       ],
       "cast": {
@@ -1017,7 +1017,7 @@
         "range": 3,
         "angle": 160
       },
-      "swing": "cut1",
+      "swing": "cutIai",
       "twoHanded": [
         0.6,
         9
