@@ -359,6 +359,7 @@ class LocomotionAnimator {
     for (const r of Object.keys(this.roles)) T[r] = 0;
     const R = this.roles;
     const dur = (r) => (R[r] ? R[r].duration / R[r].speed : 0);
+    if (this.demo && R[this.demo]) { T[this.demo] = 1; return T; }
     if (this.move && R[`move:${this.move.name}`]) { T[`move:${this.move.name}`] = 1; return T; }
     if (s.boating) { T.helm = 1; return T; }
     if (s.mantling && R.mantle) { T.mantle = 1; return T; }
@@ -510,6 +511,13 @@ class LocomotionAnimator {
       if (info.action.time > info.t0 + info.duration) { info.action.time = info.t0 + info.duration; info.action.timeScale = 0; }
     }
 
+    // vitrine (?demo): o clipe escolhido roda sozinho, em repetição
+    const dm = this.demo && R[this.demo];
+    if (dm) {
+      const loop = !ONESHOT.includes(this.demo);
+      dm.action.timeScale = 0;
+      dm.action.time = dm.t0 + (loop ? (this.demoT * dm.speed) % dm.duration : Math.min(dm.duration * 0.999, (this.demoT * dm.speed) % (dm.duration + 0.6)));
+    }
     if (this.direct) this.mixer.update(dt);
     else {
       const seen = new Set();

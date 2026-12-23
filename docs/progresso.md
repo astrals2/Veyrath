@@ -7,12 +7,14 @@
   Mechas em camadas com sulcos e pontas, gradiente roxo, anel de brilho, ligado às molas existentes.
   Custo medido em jogo: +3% de tempo de quadro.
 
+- Cena de demonstração: `?demo` (`src/dev/demo.js`): ↑↓ escolhe, Enter repete, ←→ gira, +/- zoom, S lento.
+  36 animações existentes (locomoção, natação, escalada e os golpes do montante).
+
 ## Falta
 - Modelo: roupa e acessórios novos, mãos.
 - Materiais: pele, olhos, tecido/couro/metal, mapas de normal e rugosidade.
 - Animações: as antigas continuam em uso; só serão removidas quando houver substituta (o jogo depende delas).
 - VFX da espada.
-- Cena de demonstração.
 
 ## Decisões
 - Base: modelo anterior só para rosto, corpo, esqueleto e molas (CC0). Geometria nova é gerada por script.

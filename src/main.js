@@ -562,9 +562,14 @@ const _cw = new THREE.Vector3();
 /** Ground under one foot, never a roof above the hero. */
 function heroGround(x, z) { return Math.max(terrain.heightAt(x, z), collision.floorAt(x, z, player.pos.y + 0.5, 1.2) ?? -Infinity); }
 
+// ?demo : vitrine de animações (src/dev/demo.js)
+const demoStep = params.has('demo') ? (await import('./dev/demo.js')).startDemo({ animator, game, orbit, camera, player, hud, design }) : null;
+if (demoStep) started = true;
+
 function frame() {
   requestAnimationFrame(frame);
-  update(AUTOTEST ? 0.0001 : Math.min(clock.getDelta(), 1 / 20));
+  const dt = AUTOTEST ? 0.0001 : Math.min(clock.getDelta(), 1 / 20);
+  update(demoStep ? demoStep(dt) : dt);
   composer.render();
 }
 

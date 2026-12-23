@@ -498,3 +498,7 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `boats.js`, `npcs.js`,
 Animation files are blended in two steps (`modelHero.js`): action weights are normalised inside each file and `src.mix` blends the
 files in `retarget()`. A file whose weights add up to less than 1 would mix in its bind pose (arms flung out in a T).
 `vertente.py` bakes `feel.movement.climb.jumpDistance` into `climbJump`: re-export it after changing that value.
+
+## Vitrine e arte da protagonista
+- `?demo` → `src/dev/demo.js`: toca cada papel de animação (`animator.demo`) e cada golpe do montante.
+- Cabelo: `design/blender/cabelo.py` (mechas/textura) + `iara_v9.py` (monta o VRM). Revisão: `design/blender/estudio.py`.
