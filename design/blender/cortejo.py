@@ -32,12 +32,11 @@ if 'bestiario' in sys.argv:
         enemies[name]=dict(**m.export('enemies',height,clips,pose),radius=radius);enemies[name]['animations']=dict(ROLES) if name.startswith('dragon') else roles(clips)
     publish('enemies',enemies)
 if 'povo' in sys.argv:
-    from romaria import people,person,idle
+    from romaria import people,person
+    from oficios import body
+    from barqueiro import pilot
     npcs={}
-    for key,(name,line,height,*style) in people.items():
+    for key,(name,line,height,*style) in list(people.items()):
         model=Model(key.split('/')[1]);person(model,*style)
-        npcs[key]=dict(name=name,greeting=line,**model.export('npcs',height,dict(Idle=4.2+.19*(len(npcs)%8)),idle))
-    if 'retratos' in sys.argv:
-        from barqueiro import pilot
-        pilot(model_only=True)
-    else:publish('npcs',npcs)
+        npcs[key]=dict(name=name,greeting=line,**body(model,height))
+    npcs.update(pilot(model_only=True));publish('npcs',npcs)

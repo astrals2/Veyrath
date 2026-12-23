@@ -65,8 +65,10 @@ def face(m):
             m.hoop(b,'*'+gold,(s*.052,h,.133),.043,.034,.0026,24,(0,s*16,0))
             m.path(b,'*'+gold,[(0,h+.006,.137),(s*.013,h+.004,.139)],.0026,5)
     m.rings(b,c,[(1.521,.005,.009,.114),(1.526,.014,.013,.118),(1.534,.01,.014,.119),(1.558,.005,.006,.116)],10)
+    b=m.bone('Boca',(0,1.493,.115),'Rosto')
     m.path(b,'733742' if not g else ink,[skinpt(x,1.495+q,.005) for x,q in [(-.028,-.001),(-.009,.001),(.002,0),(.014,.001),(.029,.001)]],[.0003,.0018,.0013,.0016,.0002],6)
     if f:m.path(b,'d7877b' if not g else m.trim,[skinpt(x,1.49,.006) for x in (-.016,0,.015)],[.0005,.002,.0005],6)
+    b='Rosto'
     if style=='barba' or m.prop in ('coroa','bolsas') and not f:
         for s in sides:
             m.path(b,hair,[(s*.002,1.514,.117),(s*.031,1.515,.115),(s*.068,1.489,.099)],[.006,.012,.002],8)
@@ -118,26 +120,33 @@ def rosette(m,b,x,y,z,c,r):
         a=i*tau/5
         m.o(b,c,(x+r*.57*sin(a),y+r*.57*cos(a),z),(.36*r,.6*r,.18*r),8,5,(0,0,-i*72))
     m.o(b,'*'+gold,(x,y,z+.009),(r*.3,r*.3,r*.28),8,5)
+def cloth(p):
+    # skirts and robes follow the leg that is closest, the more the lower
+    k=.95*ease((.95-p.y)/.32);r=ease(.5+p.x/.26);low=.5*ease((.5-p.y)/.36)
+    return [('Quadril',1-k),('Perna1',k*r*(1-low)),('Perna-1',k*(1-r)*(1-low)),('Canela1',k*r*low),('Canela-1',k*(1-r)*low)]
 def person(m,build,tone,hair,style,base,trim,outfit,prop):
     m.seed=list(people).index(next(k for k in people if k.endswith('/'+m.name)))
     m.fem=build in (0,2);m.ghost=tone>=4;m.style=style;m.hair=hair;m.base=base;m.trim=trim;m.outfit=outfit;m.prop=prop
     m.skin=['f2b799','d69671','b66d4e','844936','4a7583','dda6ad'][tone];m.width=[.968,1.03,1.01,1.108][build]
-    b=m.bone('Tronco',(0,1.018,0));h=m.bone('Rosto',(0,1.417,0),b);a='Root'
+    hips=m.bone('Quadril',(0,.93,0));b=m.bone('Tronco',(0,1.018,0),hips);h=m.bone('Rosto',(0,1.417,0),b);m.bone('Manto',(0,1.29,-.09),b);a=cloth
     w=[.93,1.04,1.035,1.22][build];m.w=w
     face(m);hairdo(m)
     m.rings(b,m.skin,[(1.314,.069,.068),(1.392,.052,.054),(1.502,.053,.052,.006)],14)
     long=outfit in ('talar','inverno','fantasma');guard=outfit=='guarda';apron=outfit=='avental'
     hem={'talar':.115,'inverno':.233,'fantasma':.108,'saia':.314,'guarda':.65,'casaco':.45,'avental':.555,'curto':.599,'trapos':.508}[outfit]
     for s in sides:
+        m.bone('Perna'+str(s),(s*.09*w,.86,0),hips)
+    for s in sides:
         x=s*(.099 if long or outfit in ('saia','casaco') else .116)*w;z=.022*s
         if not long:
             x+=s*(.029 if guard or prop in ('martelo','remo','âncora') else .009)
             z+=s*(.047 if m.seed%2 else -.068)
-        m.path(a,iron if guard else coal,[(s*.085*w,.875,0),(s*.094*w,.733,0),(x,.538,z+.016),(x,.454,z+.012),(x,.362,z),(x,.142,z)],[.076,.079,.064,.059,.054,.052],12,(1,0,0))
-        m.rings(a,boot,rows((.093,.071,.082,boot),(.161,.061,.058,ink),(.221,.06,.06,boot),(.345,.085,.083,boot),(.368,.087,.087,cord),(.383,.09,.091,gold),(.396,.088,.087,iron)),14,x,z)
-        m.rings(a,boot,[(0,.071,.128,.052,0,ink),(.028,.076,.131,.054,0,ink),(.037,.076,.13,.054,0,cord),(.062,.073,.13,.052),(.092,.067,.108,.03),(.148,.061,.062,0)],14,x,z,.77)
-        m.path(a,'*'+gold if guard else cord,[(x-.062,.077,z+.079),(x,.107,z+.094),(x+.062,.077,z+.079)],.008,6)
-        if guard:m.gem(a,x,.319,z+.085,.031,.055,iron)
+        up,low,sole='Perna'+str(s),m.bone('Canela'+str(s),(s*.09*w+(x-s*.09*w)*.526,.46,z*.526+.03),'Perna'+str(s)),m.bone('Sola'+str(s),(x,.1,z),'Canela'+str(s))
+        m.path(lambda p:(low,up,ease((p.y-.4)/.12)),iron if guard else coal,[(s*.085*w,.875,0),(s*.094*w,.733,0),(x,.538,z+.016),(x,.454,z+.012),(x,.362,z),(x,.142,z)],[.076,.079,.064,.059,.054,.052],12,(1,0,0))
+        m.rings(low,boot,rows((.093,.071,.082,boot),(.161,.061,.058,ink),(.221,.06,.06,boot),(.345,.085,.083,boot),(.368,.087,.087,cord),(.383,.09,.091,gold),(.396,.088,.087,iron)),14,x,z)
+        m.rings(sole,boot,[(0,.071,.128,.052,0,ink),(.028,.076,.131,.054,0,ink),(.037,.076,.13,.054,0,cord),(.062,.073,.13,.052),(.092,.067,.108,.03),(.148,.061,.062,0)],14,x,z,.77)
+        m.path(sole,'*'+gold if guard else cord,[(x-.062,.077,z+.079),(x,.107,z+.094),(x+.062,.077,z+.079)],.008,6)
+        if guard:m.gem(low,x,.319,z+.085,.031,.055,iron)
     # layered wrap tunic and ribbed hems
     def fold(i,t,p):
         x,y,z=p;q=(.968+.036*sin(t*14+.27*y)+.012*cos(24*t))*1.025
@@ -146,7 +155,7 @@ def person(m,build,tone,hair,style,base,trim,outfit,prop):
     skirt=.245+.081*long+.052*(outfit=='saia')
     rr=rows((hem,skirt,.193,ink),(hem+.012,skirt+.002,.195,trim),(hem+.029,skirt,.194,trim),(hem+.034,skirt,.193,gold),(hem+.045,skirt,.192,base),(hem+.075,skirt-.005,.186,base),(hem+.082,skirt-.006,.185,trim),(hem+.092,skirt-.009,.184,base),((hem+.947)*.5+.042,.245,.189,base),(.84,.203,.159,base),(.969,.16,.108,ink))
     m.rings(a,base,[(y,r*w,d,0,0,c) for y,r,d,_,__,c in rr],56,warp=fold)
-    m.rings(bind(a,b,1,.077),base,[(.886,.181*w,.127),(.968,.155*w,.112),(1.07,.14*w,.101),(1.147,.166*w,.118,.006),(1.234,.193*w,.136 if m.fem else .117,.009),(1.302,.205*w,.116),(1.348,.202*w,.096),(1.375,.115*w,.079),(1.392,.076,.07)],24)
+    m.rings(bind(hips,b,1,.077),base,[(.886,.181*w,.127),(.968,.155*w,.112),(1.07,.14*w,.101),(1.147,.166*w,.118,.006),(1.234,.193*w,.136 if m.fem else .117,.009),(1.302,.205*w,.116),(1.348,.202*w,.096),(1.375,.115*w,.079),(1.392,.076,.07)],24)
     for s in sides:
         def lapel(x,y,z):return (x*s*w,y,z+.011*s)
         pts=[lapel(.079,1.387,.037),lapel(.1,1.329,.093),lapel(.057,1.249,.15),lapel(-.028,1.15,.134),lapel(-.117,1.027,.082)]
@@ -157,13 +166,13 @@ def person(m,build,tone,hair,style,base,trim,outfit,prop):
         m.rings(b,trim,rows((1.306,.166,.12,base),(1.334,.197,.128,trim),(1.371,.146,.102,trim),(1.402,.113,.09,base),(1.413,.101,.087,gold)),24,warp=lambda i,t,p:((p[0],p[1]+.023*sin(2*t+.6+i*.51),p[2]),1))
     if outfit in ('inverno','casaco','guarda','fantasma','talar'):
         for s in sides:
-            m.path(b,iron if guard else base,[(.061*s,1.364,-.031),(.193*s*w,1.333,-.022),(.227*s*w,1.263,-.079),(.199*s*w,1.049,-.134),(.227*s*w,hem+.181,-.235),(.26*s*w,hem+.047,-.283)],[(.075,.051),(.074,.065),(.087,.064),(.116,.048),(.125,.028),(.008,.002)],12,(1,0,0),dye=[coal,base,base,ink,base,trim])
+            m.path(lambda p:('Tronco','Manto',ease((1.25-p.y)/.3)),iron if guard else base,[(.061*s,1.364,-.031),(.193*s*w,1.333,-.022),(.227*s*w,1.263,-.079),(.199*s*w,1.049,-.134),(.227*s*w,hem+.181,-.235),(.26*s*w,hem+.047,-.283)],[(.075,.051),(.074,.065),(.087,.064),(.116,.048),(.125,.028),(.008,.002)],12,(1,0,0),dye=[coal,base,base,ink,base,trim])
             if outfit=='inverno':
                 for j in range(12):
                     t=j*2.4/12
                     m.path(b,bone,[(s*.23*sin(t),1.359,.126*cos(t)),(s*.266*sin(t),1.327,.146*cos(t)),(s*.268*sin(t),1.241+.052*sin(5*j),.161*cos(t))],[.043,.046,.001],8,dye=[cord,bone,'fff0cb'])
     if apron:
-        m.path(bind(a,b,1,.15),cord,[(0,1.242,.156),(0,1.005,.132),(0,.842,.172),(0,.512,.224),(0,.465,.225)],[(.106,.012),(.137,.014),(.151,.014),(.174,.016),(.151,.012)],12,(1,0,0),dye=[boot,cord,cord,boot,cord])
+        m.path(lambda p:bind(hips,b,1,.15)(p) if p.y>.86 else cloth(p),cord,[(0,1.242,.156),(0,1.005,.132),(0,.842,.172),(0,.512,.224),(0,.465,.225)],[(.106,.012),(.137,.014),(.151,.014),(.174,.016),(.151,.012)],12,(1,0,0),dye=[boot,cord,cord,boot,cord])
     m.rings(a,boot,rows((.903,.186*w,.142,ink),(.92,.191*w,.15,cord),(.931,.188*w,.153,gold),(.94,.187*w,.152,boot),(.984,.178*w,.144,boot),(.995,.176*w,.14,trim),(1.01,.166*w,.138,trim),(1.021,.158*w,.13,ink)),24)
     m.gem(a,0,.964,.161,.041,.04,m.trim if not m.ghost else '!'+m.trim)
     if not apron and outfit!='trapos':
@@ -205,7 +214,7 @@ def sleeve(m,s):
         m.path(hand,c,[h+V(p) for p in pts],[.012,.011,.01,.007],7)
     m.path(hand,c,[h+V((-s*.017,.022,.016)),h+V((-s*.04,-.003,.029)),h+V((-s*.035,-.029,.035))],[.016,.014,.009],7)
 def tools(m):
-    b=m.hand;x,y,z=m.pos(b);z+=.028;p=m.prop;c=m.trim;h='Rosto';t='Tronco';a='Root'
+    b=m.hand;x,y,z=m.pos(b);z+=.028;p=m.prop;c=m.trim;h='Rosto';t='Tronco';a=cloth
     def rod(length,lo,r=.017):
         m.path(b,cord,[(x,lo,z),(x,lo+.06,z),(x,y-.095,z),(x,y+.095,z),(x,length-.08,z),(x,length,z)],[r*.8,r,r,r,r,r*1.12],10,dye=[gold,boot,cord,cord,boot,gold])
         for d in (lo+.072,length-.081,y-.081,y+.082):
@@ -347,7 +356,7 @@ def idle(m,role,t):
         R('Dedos'+str(s),r*1.66*cos(q+s),r*3.16*sin(q-.69),s*r*2.07*sin(q+.23))
     return f
 def embroidery(m,hem,skirt):
-    a='Root';b='Tronco';w=m.w;c=m.trim;d=m.base;p=m.prop;h='Rosto'
+    a=cloth;b='Tronco';w=m.w;c=m.trim;d=m.base;p=m.prop;h='Rosto'
     # Highlights at the temple and a lock crossing the parting.
     s=(-1,1)[m.seed%2]
     if m.style in ('longo','liso','cauda','curto','trança'):

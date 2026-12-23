@@ -20,6 +20,7 @@ import { inWindows, keyAt, paceCurve, MANTLE_PATH } from '../src/player/climbPat
 import { slideNormal, slideVelocity } from '../src/player/ground.js';
 import { bend, foldState, snap } from '../src/character/gliderFold.js';
 import { ClimbLimbs } from '../src/character/climbLimbs.js';
+import { VILLAGER, react, nextBeat, pauseOf } from '../src/game/villager.js';
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const world = {
@@ -30,6 +31,7 @@ const world = {
   npcs: ['a/n1', 'a/n2', 'b/n3'].map((id) => ({ id, name: id, loc: id.split('/')[0] })),
 };
 
+const NPCS = JSON.parse(readFileSync(new URL('../design/game/npcs.json', import.meta.url), 'utf8'));
 test('harder enemies drop more coins, never overlapping downwards', () => {
   const order = ['slime_green', 'slime_blue', 'slime_red', 'goblin', 'goblin_armored', 'goblin_chief', 'dragon'];
   for (let i = 1; i < order.length; i++) assert.ok(ENEMIES[order[i]].coins[0] > ENEMIES[order[i - 1]].coins[0], order[i]);
@@ -391,4 +393,23 @@ test('focus: earned by blows and guard, spent by the specials', () => {
   for (let i = 0; i < 4; i++) f.hit(false);
   assert.equal(f.value, 32); assert.ok(!f.spend('azul')); f.hit(true); assert.ok(f.spend('azul')); assert.equal(f.value, 7);
   f.guard(2); assert.equal(f.value, 8); f.add(500); assert.equal(f.value, 100);
+});
+
+test('villagers: each role answers a fight its own way, and nobody runs forever', () => {
+  const R = (r) => ({ ...VILLAGER, ...NPCS.roles[r] });
+  for (const r of Object.keys(NPCS.roles)) assert.equal(react(R(r), Infinity, 0), null);
+  assert.equal(react(R('civil'), 10, 0), 'flee'); assert.equal(react(R('civil'), 10, 99), 'hide');
+  assert.equal(react(R('vendedor'), 10, 0), 'hide'); assert.equal(react(R('vendedor'), 2, 0), 'flee');
+  assert.equal(react(R('guarda'), 10, 0), 'help'); assert.equal(react(R('guarda'), 10, 99), 'watch'); assert.equal(react(R('mistico'), 3, 0), 'watch');
+  assert.equal(react(R('civil'), 16, 0), null);
+  for (let i = 0; i < 20; i++) assert.notEqual(nextBeat(['a', 'b', 'c'], 'b', i / 20), 'b');
+  assert.ok(pauseOf(R('civil'), 0) >= 5 && pauseOf(R('civil'), 1) <= 20);
+});
+
+test('28 NPCs with the required clips, a role and their own words', () => {
+  const list = Object.entries(NPCS.npcs); assert.equal(list.length, 28);
+  for (const [id, d] of list) {
+    for (const k of ['idle', 'look', 'hands', 'gesture', 'walk', 'talk', 'flee', 'greet']) assert.ok(d.animations[k], `${id}.${k}`);
+    assert.ok(NPCS.roles[d.role] && d.greeting && d.height > 1, id);
+  }
 });

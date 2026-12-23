@@ -1,7 +1,7 @@
 # Diário do combate AAA
 
 Estado: EM ANDAMENTO
-Próximo passo: M6 (28 NPCs)
+Próximo passo: M7 (câmera, feel, sons, HUD)
 
 ## Marcos
 - [x] M1. Diagnóstico e plano
@@ -9,7 +9,7 @@ Próximo passo: M6 (28 NPCs)
 - [x] M3. Espada, especiais, medidor de foco, shaders e presets de energia e fogo
 - [x] M4. Dragões (dragon e dragon_young)
 - [x] M5. 12 tipos de inimigos
-- [ ] M6. 28 NPCs
+- [x] M6. 28 NPCs
 - [ ] M7. Câmera, feel, sons e HUD
 - [ ] M8. Polimento
 - [ ] M9. Crítica final
@@ -80,9 +80,18 @@ Ainda abaixo do pedido: o sopro é estreito para o tamanho do Ancião (`soproDeF
 4. Recuo do golpe leve não se via: pico em 20% do clipe `Hit`. Corrigido.
 5. Lâminas pretas e aviso verde sobre grama: aço claro e `avisoAcido` com núcleo escuro. Corrigido.
 
+### M6 (28 NPCs)
+1. Avental e saia torciam fora da pose parada: joelho fora do eixo quadril-tornozelo (`romaria.py`, osso `Canela`). Corrigido.
+2. Joelho furava o manto ao ajoelhar: peso da saia nas pernas (`cloth`) e agachamento menor para saias longas. Corrigido.
+3. Painel cobria quem fala: imagem sobe 24% da tela (`feel.camera.talkLift`). Corrigido.
+4. Efeito dos místicos nascia no chão, escondido: partículas saem do peito, círculo fica no piso. Corrigido.
+5. Avental ainda dobra seco na corrida (sem física de tecido). Aceito, visto de perto só na fuga.
+Decisão: durante a conversa o painel é o texto do diálogo; o balão aparece na saudação, no chamado e no susto.
+
 ## Progresso (uma linha por iteração: data | mudou | passou | falhou)
 - 2026-12-23 | M1: diagnóstico, decisões, skill de apoio, captura em lote no Linux | validate, testes 27/27, captura | nada
 - 2026-12-23 | M2: `src/combat/`, golpes por dados dos 12 inimigos, efeitos com shader, HUD de foco e chefe | validate, testes 34/34, cenas sem erro de console | clipes próprios de cada golpe ainda não existem (usam `Attack`) até o M5
 - 2026-12-23 | M3: 5 golpes com peso próprio, 3 especiais, queda em espiral, foco, paletas da lâmina | validate, testes 34/34, build, capturas olhadas | nada
 - 2026-12-23 | M4: dois dragões novos, IK nas patas, asas articuladas, 3 e 2 fases, raios, morte | validate, testes 34/34, build, capturas olhadas | nada
 - 2026-12-23 | M5: clipe por golpe em 10 inimigos, escudo e carapaça que quebram, pedra do golem | validate, testes 34/34, build, capturas olhadas | nada
+- 2026-12-23 | M6: pernas, 10+ clipes e gesto próprio nos 28 NPCs, rotina, saudação, fuga, guarda que luta | validate, testes 36/36, build, rotina de 60 s sem NaN | nada

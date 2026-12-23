@@ -81,6 +81,8 @@
     "panelBackground": "#1a304f",
     "panelAccent": "#ffdb94",
     "focusColor": "#8fe0ff",
+    "speechBackground": "#fbf3e2",
+    "speechColor": "#2b2440",
     "bossBarColor": "#e8413c",
     "bossBarBackground": "#2b111c"
   }

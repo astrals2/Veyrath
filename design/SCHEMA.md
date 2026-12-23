@@ -849,7 +849,24 @@ Duração ideal: `attack` ≈ o tempo de preparo (0,6–1,3 s), `hit` ≤ 0,3 s,
 { "default": { "model": "assets/npcs/aldeao.glb", "animations": { "idle": "Idle" } },
   "npcs": { "avelume/feirante": { "name": "Feirante", "greeting": "…", "model": "…", "scale": 1, "height": 1.8, "animations": { "idle": "Idle" } } } }
 ```
-A chave é `<id do local>/<id da âncora npc>` de `locations.json`.
+A chave é `<id do local>/<id da âncora npc>` de `locations.json`. Campos de rotina (todos opcionais, regras em `src/game/villager.js`):
+
+| Campo | Significado |
+|---|---|
+| `animations` | `idle` (repetida), `look`, `hands`, `gesture` (variações de parado, uma vez), `walk`, `talk`, `greet`, `flee`, `hide`, `strike` (só quem ajuda na luta). Ausentes caem em `idle` |
+| `work` | clipes de trabalho, tocados no lugar das variações quando ninguém está perto |
+| `gait` | `{walk, flee}` em m/s: velocidade em que os pés do clipe não deslizam |
+| `role` | chave de `roles` |
+| `route` | outras paradas `[x, z]` em metros a partir da âncora (+z = para onde o NPC olha, +x = esquerda dele) |
+| `greeting`, `call`, `alarm` | fala da conversa, chamada ao herói que passa (sem ela usa `greeting`) e grito quando há luta |
+| `effect` | evento de `vfx.events` ao cumprimentar e conversar |
+
+`roles.<nome>`: `react` (`flee` foge, `hide` se esconde no posto, `help` vai ajudar, `watch` observa), `notice` (6 m, vira a cabeça e cumprimenta),
+`fight` (15 m), `tooClose` (5 m, quem se esconde passa a fugir), `leash` (14 m do posto), `calm` (4 s), `pause` (`[5, 20]` s por parada),
+`greetEvery` (45 s), `walk`/`run` (multiplicam o passo), `slow` (alonga as pausas), `turns` (vira o corpo para o herói),
+`strike` (`{every, time, hit, range, damage, poise}`, golpe de quem ajuda).
+Sons: eventos `npcGreet`, `npcTalk`, `npcScared`, `npcHelp`, `npcStrike`. Ossos esperados: `Rosto` e `Tronco` (ou `headBone`, `chestBone`).
+`hud.json → game.speechBackground / speechColor` pintam o balão de fala; `feel.json → camera.talkLift` (0,24 da tela) sobe a imagem durante a conversa.
 
 ### `hud.json → game`
 `mikiIcon` (caminho do logo dos mikis, .svg ou .png quadrado), e cores: `mikiColor`, `hpColor`, `hpBackground`,

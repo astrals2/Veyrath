@@ -66,7 +66,15 @@
     "gotasDAgua": {"count": 20, "maxParticles": 100, "lifetime": [0.35, 0.7], "speed": [2.5, 6], "direction": [0, 1, 0], "spread": 65, "emitRadius": 0.3, "gravity": -13, "drag": 0.5, "size": [0.05, 0.15], "sizeEnd": 0.4, "colorStart": "#d8f6ff", "colorEnd": "#3f8fe0", "opacity": [1, 0.4], "blending": "normal", "texture": "drop", "rotationSpeed": [0, 0], "stretch": 0.5},
     "fumacaEscura": {"count": 12, "maxParticles": 72, "lifetime": [0.9, 1.9], "speed": [0.6, 2.2], "direction": [0, 1, 0], "spread": 50, "emitRadius": 0.8, "gravity": 1.1, "drag": 1.4, "size": [0.5, 1.1], "sizeEnd": 2.4, "colorStart": "#4a3436", "colorEnd": "#1f1a1e", "opacity": [0.42, 0], "blending": "normal", "texture": "soft", "rotationSpeed": [-0.7, 0.7], "stretch": 0, "wind": 0.5},
     "brasaCadente": {"count": 46, "maxParticles": 190, "lifetime": [0.6, 1.6], "speed": [4, 12], "direction": [0, 1, 0], "spread": 80, "emitRadius": 0.2, "gravity": -9, "drag": 2.2, "size": [0.03, 0.08], "sizeEnd": 0.15, "colorStart": "#fff0b0", "colorEnd": "#ff4310", "opacity": [1, 0], "blending": "additive", "texture": "spark", "stretch": 0.8, "rotationSpeed": [0, 0], "wind": 0.3},
-    "poeiraDaCarga": {"count": 1, "rate": 26, "lifetime": [0.36, 0.62], "speed": [1.05, 3.12], "direction": [0, 1, 0], "spread": 88, "emitRadius": 0.32, "gravity": -4.6, "drag": 2.35, "size": [0.18, 0.39], "sizeEnd": 1.92, "colorStart": "#ffe6b7", "colorEnd": "#c69d72", "opacity": [0.54, 0], "blending": "normal", "texture": "soft", "rotationSpeed": [-2, 2], "maxParticles": 60}
+    "poeiraDaCarga": {"count": 1, "rate": 26, "lifetime": [0.36, 0.62], "speed": [1.05, 3.12], "direction": [0, 1, 0], "spread": 88, "emitRadius": 0.32, "gravity": -4.6, "drag": 2.35, "size": [0.18, 0.39], "sizeEnd": 1.92, "colorStart": "#ffe6b7", "colorEnd": "#c69d72", "opacity": [0.54, 0], "blending": "normal", "texture": "soft", "rotationSpeed": [-2, 2], "maxParticles": 60},
+    "sussurroFrio": {"count": 14, "maxParticles": 70, "lifetime": [1.1, 2.2], "speed": [0.25, 0.8], "direction": [0, 1, 0], "spread": 40, "emitRadius": 0.55, "gravity": 0.25, "drag": 0.8, "size": [0.035, 0.085], "sizeEnd": 0.2, "colorStart": "#e6ffff", "colorEnd": "#3fc6cf", "opacity": [0.95, 0], "blending": "additive", "texture": "star"},
+    "petalasDaCarta": {"count": 14, "maxParticles": 70, "lifetime": [1.1, 2.2], "speed": [0.5, 1.2], "direction": [0, 1, 0], "spread": 40, "emitRadius": 0.55, "gravity": -0.12, "drag": 0.8, "size": [0.05, 0.11], "sizeEnd": 0.2, "colorStart": "#ffe6f1", "colorEnd": "#f07fb0", "opacity": [0.95, 0], "blending": "normal", "texture": "star"},
+    "sementesDeLuz": {"count": 14, "maxParticles": 70, "lifetime": [1.1, 2.2], "speed": [0.25, 0.8], "direction": [0, 1, 0], "spread": 40, "emitRadius": 0.55, "gravity": 0.25, "drag": 0.8, "size": [0.035, 0.085], "sizeEnd": 0.2, "colorStart": "#f4ffc2", "colorEnd": "#7fc043", "opacity": [0.95, 0], "blending": "additive", "texture": "star"},
+    "fagulhaDaLua": {"count": 14, "maxParticles": 70, "lifetime": [1.1, 2.2], "speed": [0.25, 0.8], "direction": [0, 1, 0], "spread": 40, "emitRadius": 0.55, "gravity": 0.25, "drag": 0.8, "size": [0.035, 0.085], "sizeEnd": 0.2, "colorStart": "#ffd9de", "colorEnd": "#d8324f", "opacity": [0.95, 0], "blending": "additive", "texture": "star"},
+    "poDeSol": {"count": 14, "maxParticles": 70, "lifetime": [1.1, 2.2], "speed": [0.25, 0.8], "direction": [0, 1, 0], "spread": 40, "emitRadius": 0.55, "gravity": 0.25, "drag": 0.8, "size": [0.035, 0.085], "sizeEnd": 0.2, "colorStart": "#fff6cf", "colorEnd": "#ffb43a", "opacity": [0.95, 0], "blending": "additive", "texture": "star"},
+    "tintaQueSobe": {"count": 14, "maxParticles": 70, "lifetime": [1.1, 2.2], "speed": [0.25, 0.8], "direction": [0, 1, 0], "spread": 40, "emitRadius": 0.55, "gravity": 0.25, "drag": 0.8, "size": [0.03, 0.09], "sizeEnd": 0.2, "colorStart": "#5d5a86", "colorEnd": "#2a2647", "opacity": [0.85, 0], "blending": "normal", "texture": "star"},
+    "poeiraDoCativeiro": {"count": 14, "maxParticles": 70, "lifetime": [1.1, 2.2], "speed": [0.25, 0.8], "direction": [0, 1, 0], "spread": 40, "emitRadius": 0.55, "gravity": -0.2, "drag": 0.8, "size": [0.05, 0.12], "sizeEnd": 0.2, "colorStart": "#cbb79a", "colorEnd": "#7d6b58", "opacity": [0.6, 0], "blending": "normal", "texture": "star"},
+    "folhasDeVigia": {"count": 14, "maxParticles": 70, "lifetime": [1.1, 2.2], "speed": [0.6, 1.4], "direction": [0, 1, 0], "spread": 40, "emitRadius": 0.55, "gravity": 0.25, "drag": 0.8, "size": [0.05, 0.1], "sizeEnd": 0.2, "colorStart": "#f0b06a", "colorEnd": "#a5442f", "opacity": [0.95, 0], "blending": "normal", "texture": "star"}
   },
   "events": {
     "swordEmber": "brasaDaLamina",
@@ -158,7 +166,15 @@
     "cutCharged": ["luaCheia", "estilhacoAzul", "luzAzul"],
     "fireCut1": ["luaDeFogo", "miolo"],
     "fireCut2": ["luaDeFogoCheia", "chuvaDeBrasa"],
-    "cutAzul": ["luaAzulAlta", "estilhacoAzul"]
+    "cutAzul": ["luaAzulAlta", "estilhacoAzul"],
+    "npcEspectro": ["circuloDaVoz", "sussurroFrio"],
+    "npcCarta": ["circuloDaCarta", "petalasDaCarta"],
+    "npcRaiz": ["circuloDaRaiz", "sementesDeLuz"],
+    "npcLua": ["circuloDaLua", "fagulhaDaLua"],
+    "npcSol": ["circuloDoSol", "poDeSol"],
+    "npcTinta": "tintaQueSobe",
+    "npcCativo": "poeiraDoCativeiro",
+    "npcVigia": "folhasDeVigia"
   },
   "afterimages": {"dash": {"count": 4, "interval": 0.041, "life": 0.218, "color": "#69f9e6", "opacity": 0.345, "blending": "additive", "fresnel": 1.7}},
   "effects": {
@@ -218,6 +234,11 @@
     "forcaDeGuerra": {"type": "aura", "colors": ["#fff0d0", "#ff9a5c", "#d8432e", "#6b1420"], "glow": 1.3, "cover": 0.15, "life": 5, "radius": 0.7, "height": 1.6, "width": 0.07, "turns": 1, "speed": 1.1},
     "chamadoDosOssos": {"type": "aura", "colors": ["#f2fff0", "#a8f0c8", "#4aa88c", "#1b4a4a"], "glow": 1.4, "cover": 0.15, "life": 1, "radius": 0.8, "height": 1.7, "width": 0.08, "turns": 1.4, "speed": 1.4},
     "circuloDosOssos": {"type": "luz", "colors": ["#f2fff0", "#a8f0c8", "#4aa88c", "#1b4a4a"], "glow": 1.2, "cover": 0.05, "life": 1, "radius": 1.6},
+    "circuloDaVoz": {"type": "luz", "colors": ["#f4ffff", "#8ff2ec", "#36b7c0", "#134a5c"], "glow": 1.1, "cover": 0.05, "life": 1.8, "radius": 1.3},
+    "circuloDaCarta": {"type": "luz", "colors": ["#fff4fa", "#ffb3d4", "#e0669c", "#5c2148"], "glow": 1.1, "cover": 0.05, "life": 1.8, "radius": 1.3},
+    "circuloDaRaiz": {"type": "luz", "colors": ["#fbffe0", "#c4e86a", "#5fae3c", "#1c4a24"], "glow": 1.05, "cover": 0.05, "life": 1.8, "radius": 1.4},
+    "circuloDaLua": {"type": "luz", "colors": ["#ffeef0", "#ff8fa0", "#c02b46", "#4a0f22"], "glow": 1.1, "cover": 0.05, "life": 1.8, "radius": 1.3},
+    "circuloDoSol": {"type": "luz", "colors": ["#fffbe0", "#ffe07a", "#ffb52e", "#c9640c"], "glow": 1.1, "cover": 0.05, "life": 1.8, "radius": 1.4},
     "rastroDaFlecha": {"type": "tail", "colors": ["#ffffff", "#ffe3b8", "#ff9d5c", "#a8402a"], "glow": 1.2, "cover": 0.25, "width": 0.055},
     "rastroDaPedra": {"type": "tail", "colors": ["#efe0c2", "#c9ae86", "#8f7455", "#54412f"], "glow": 0.9, "cover": 0.7, "width": 0.3}
   }

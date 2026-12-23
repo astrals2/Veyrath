@@ -116,7 +116,8 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `quests.js` | Procedural quest board (pure) | `QuestBoard`, `MAX_ACTIVE` |
 | `catalog.js` | Enemy/player stats, spawn groups, camps, shop, merchants, greetings | `ENEMIES`, `GROUPS`, `PLAYER`, `SHOP`, ... |
 | `swordState.js` | Draw/combo/sheathe state machine (pure) | `SwordState` |
-| `npcs.js` | NPC bodies at `npc` anchors | `Npcs` |
+| `npcs.js` | NPCs: routine between stops, greeting, head look, talking, fleeing/helping in fights. `pos` is the anchor's own vector | `Npcs` |
+| `villager.js` | What an NPC decides (pure): roles, answer to a fight, idle beats | `VILLAGER`, `react`, `nextBeat` |
 | `boats.js` | Moored/sailable boats, licence from an NPC (`boats.json`) | `Boats` |
 | `economy.js` | Coins and potions (pure) | `Wallet` |
 | `rules.js` | Damage, arcs, tiers, weighted pick (pure) | functions |
@@ -274,6 +275,10 @@ anchor up to 90k), 700k total; enemy 25k tris; VFX emitter 200 particles; SFX 2 
 ## Asset Pipeline
 
 `blender --background --python design/blender/<script>`. The game never imports these.
+Characters: `cortejo.py -- bestiario povo` rebuilds enemies and NPCs and updates only the model fields of `design/game/*.json`.
+`vigilia.py` = mesh/export kit; `golpes.py` = key poses + IK of humanoids, wolf, slimes; `dragoes.py` = both dragons;
+`sentinelas.py` = humanoid bodies; `romaria.py` = NPC bodies; `oficios.py` = NPC clips (one trade gesture each); `espada.py` = sword.
+`scripts/keep-shots.mjs` copies approved captures to `design/notes/capturas-combate/`.
 
 | Script | Output (`design/assets/`) |
 |---|---|

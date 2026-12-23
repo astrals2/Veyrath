@@ -1,4 +1,41 @@
 {
+  "roles": {
+    "vendedor": {
+      "react": "hide",
+      "notice": 8,
+      "greetEvery": 40,
+      "turns": true,
+      "tooClose": 4
+    },
+    "guarda": {
+      "react": "help",
+      "turns": true,
+      "pause": [5, 9],
+      "leash": 20,
+      "walk": 1.1,
+      "strike": {
+        "every": 2.2,
+        "time": 1.1,
+        "hit": 0.55,
+        "range": 1.9,
+        "damage": 8,
+        "poise": 12
+      }
+    },
+    "civil": {
+      "react": "flee"
+    },
+    "mistico": {
+      "react": "watch",
+      "pause": [10, 20],
+      "slow": 1.7,
+      "walk": 0.85
+    },
+    "aprendiz": {
+      "react": "flee",
+      "pause": [8, 16]
+    }
+  },
   "npcs": {
     "avelume/mestra-ines": {
       "name": "Mestra Inês",
@@ -7,8 +44,23 @@
       "scale": 1,
       "height": 1.81,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.56,
+        "flee": 2.51
+      },
+      "role": "vendedor",
+      "call": "Você aí, venha ver a hora. A fonte adiantou de novo.",
+      "alarm": "Pra trás da banca, depressa!"
     },
     "avelume/feirante": {
       "name": "Dália, a feirante",
@@ -17,8 +69,23 @@
       "scale": 1,
       "height": 1.69,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.52,
+        "flee": 2.35
+      },
+      "role": "vendedor",
+      "call": "Frascos frescos! Chegue mais, este aqui guardei pra você.",
+      "alarm": "Pra trás da banca, depressa!"
     },
     "avelume/ferreira": {
       "name": "Brígida, a ferreira",
@@ -27,8 +94,25 @@
       "scale": 1,
       "height": 1.83,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.76,
+        "flee": 3.39
+      },
+      "work": [
+        "Gesto"
+      ],
+      "role": "civil",
+      "alarm": "Socorro! Eles vêm vindo!"
     },
     "avelume/tomas": {
       "name": "Tomás",
@@ -37,8 +121,28 @@
       "scale": 1,
       "height": 1.72,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.72,
+        "flee": 3.19
+      },
+      "work": [
+        "Esfregar"
+      ],
+      "role": "civil",
+      "alarm": "Socorro! Eles vêm vindo!",
+      "route": [
+        [5.5, 2.3]
+      ]
     },
     "avelume/lia": {
       "name": "Lia",
@@ -47,8 +151,25 @@
       "scale": 1,
       "height": 1.56,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.48,
+        "flee": 2.17
+      },
+      "role": "civil",
+      "alarm": "Socorro! Eles vêm vindo!",
+      "route": [
+        [0, -6]
+      ]
     },
     "avelume/nilo": {
       "name": "Nilo",
@@ -57,8 +178,25 @@
       "scale": 1,
       "height": 1.66,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.69,
+        "flee": 3.07
+      },
+      "role": "civil",
+      "alarm": "Socorro! Eles vêm vindo!",
+      "route": [
+        [-2.3, 5.5]
+      ]
     },
     "avelume/guardia": {
       "name": "Raquel, a guardiã",
@@ -67,8 +205,28 @@
       "scale": 1,
       "height": 1.94,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee",
+        "strike": "Estocada"
+      },
+      "gait": {
+        "walk": 0.81,
+        "flee": 3.59
+      },
+      "role": "guarda",
+      "alarm": "Aguente firme, estou chegando!",
+      "route": [
+        [4.2, -4.2],
+        [2.3, -5.5],
+        [0, -6]
+      ]
     },
     "avelume/arquivista": {
       "name": "Elias, o arquivista",
@@ -77,8 +235,25 @@
       "scale": 1,
       "height": 1.84,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.57,
+        "flee": 2.56
+      },
+      "role": "mistico",
+      "effect": "npcTinta",
+      "route": [
+        [0, 6]
+      ]
     },
     "coroa-partida/espectro": {
       "name": "O rei sem nome",
@@ -87,8 +262,25 @@
       "scale": 1,
       "height": 2.06,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.64,
+        "flee": 2.86
+      },
+      "role": "mistico",
+      "effect": "npcEspectro",
+      "route": [
+        [-2.3, -5.5]
+      ]
     },
     "coroa-partida/batedora": {
       "name": "Mara, a batedora",
@@ -97,8 +289,25 @@
       "scale": 1,
       "height": 1.77,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.74,
+        "flee": 3.28
+      },
+      "role": "mistico",
+      "effect": "npcVigia",
+      "route": [
+        [5.5, 2.3]
+      ]
     },
     "quatro-fontes/barqueira": {
       "name": "Célia, a barqueira",
@@ -107,8 +316,23 @@
       "scale": 1,
       "height": 1.79,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.55,
+        "flee": 2.49
+      },
+      "role": "vendedor",
+      "call": "Psiu. Chegue perto, e pise de leve.",
+      "alarm": "Pra trás da banca, depressa!"
     },
     "quatro-fontes/sacerdote": {
       "name": "Irmão Gaspar",
@@ -117,8 +341,25 @@
       "scale": 1,
       "height": 1.93,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.6,
+        "flee": 2.68
+      },
+      "role": "mistico",
+      "effect": "npcSol",
+      "route": [
+        [-2.3, 5.5]
+      ]
     },
     "primeira-neve/eremita": {
       "name": "Amaro, o eremita",
@@ -127,8 +368,25 @@
       "scale": 1,
       "height": 1.89,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.58,
+        "flee": 2.62
+      },
+      "role": "civil",
+      "alarm": "Socorro! Eles vêm vindo!",
+      "route": [
+        [-5.9, -1.2]
+      ]
     },
     "tecedeira/romeira": {
       "name": "Constança, a romeira",
@@ -137,8 +395,25 @@
       "scale": 1,
       "height": 1.75,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.54,
+        "flee": 2.43
+      },
+      "role": "civil",
+      "alarm": "Socorro! Eles vêm vindo!",
+      "route": [
+        [-2.3, 5.5]
+      ]
     },
     "tecedeira/oleiro": {
       "name": "Simão, o oleiro",
@@ -147,8 +422,28 @@
       "scale": 1,
       "height": 1.77,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.74,
+        "flee": 3.28
+      },
+      "work": [
+        "Mexer"
+      ],
+      "role": "civil",
+      "alarm": "Socorro! Eles vêm vindo!",
+      "route": [
+        [-2.3, -5.5]
+      ]
     },
     "pavio/faroleira": {
       "name": "Luzia, a faroleira",
@@ -157,8 +452,25 @@
       "scale": 1,
       "height": 1.81,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.56,
+        "flee": 2.51
+      },
+      "role": "civil",
+      "alarm": "Socorro! Eles vêm vindo!",
+      "route": [
+        [4.2, -4.2]
+      ]
     },
     "raposas/prisioneiro": {
       "name": "Bento, o prisioneiro",
@@ -167,8 +479,22 @@
       "scale": 1,
       "height": 1.74,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.72,
+        "flee": 3.22
+      },
+      "role": "mistico",
+      "effect": "npcCativo"
     },
     "agulhas/mestre": {
       "name": "Mestre Baltasar",
@@ -177,8 +503,23 @@
       "scale": 1,
       "height": 1.95,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.6,
+        "flee": 2.71
+      },
+      "role": "vendedor",
+      "call": "Procura barco? Encoste aqui, eu conheço todos pelo nome.",
+      "alarm": "Pra trás da banca, depressa!"
     },
     "agulhas/aprendiz": {
       "name": "Rui, o aprendiz",
@@ -187,8 +528,30 @@
       "scale": 1,
       "height": 1.67,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.69,
+        "flee": 3.09
+      },
+      "work": [
+        "Mexer",
+        "Esfregar",
+        "Carregar"
+      ],
+      "role": "aprendiz",
+      "alarm": "Mestre! Mestre, me ajude!",
+      "route": [
+        [-2.3, -5.5]
+      ]
     },
     "agulhas/peixeira": {
       "name": "Rosa, a peixeira",
@@ -197,8 +560,28 @@
       "scale": 1,
       "height": 1.74,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.72,
+        "flee": 3.22
+      },
+      "work": [
+        "Esfregar"
+      ],
+      "role": "civil",
+      "alarm": "Socorro! Eles vêm vindo!",
+      "route": [
+        [-4.2, 4.2]
+      ]
     },
     "agulhas/mercador": {
       "name": "Duarte, o mercador",
@@ -207,8 +590,23 @@
       "scale": 1,
       "height": 1.91,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.59,
+        "flee": 2.65
+      },
+      "role": "vendedor",
+      "call": "Aço e remédio, chegados de jangada! Venha dar uma olhada.",
+      "alarm": "Pra trás da banca, depressa!"
     },
     "mil-cartas/espirito": {
       "name": "A última carta",
@@ -217,8 +615,25 @@
       "scale": 1,
       "height": 1.89,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.58,
+        "flee": 2.62
+      },
+      "role": "mistico",
+      "effect": "npcCarta",
+      "route": [
+        [0, 6]
+      ]
     },
     "mil-cartas/druida": {
       "name": "Íria, a druida",
@@ -227,8 +642,25 @@
       "scale": 1,
       "height": 1.98,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.61,
+        "flee": 2.75
+      },
+      "role": "mistico",
+      "effect": "npcRaiz",
+      "route": [
+        [0, 6]
+      ]
     },
     "nona-lua/juiza": {
       "name": "Juíza Severina",
@@ -237,8 +669,25 @@
       "scale": 1,
       "height": 1.94,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.81,
+        "flee": 3.59
+      },
+      "role": "mistico",
+      "effect": "npcLua",
+      "route": [
+        [0, 6]
+      ]
     },
     "trigo/moleiro": {
       "name": "Dinis, o moleiro",
@@ -247,8 +696,28 @@
       "scale": 1,
       "height": 1.85,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.77,
+        "flee": 3.43
+      },
+      "work": [
+        "Carregar"
+      ],
+      "role": "civil",
+      "alarm": "Socorro! Eles vêm vindo!",
+      "route": [
+        [-6, 0]
+      ]
     },
     "trigo/lavradora": {
       "name": "Alda, a lavradora",
@@ -257,8 +726,28 @@
       "scale": 1,
       "height": 1.82,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.56,
+        "flee": 2.53
+      },
+      "work": [
+        "Gesto"
+      ],
+      "role": "civil",
+      "alarm": "Socorro! Eles vêm vindo!",
+      "route": [
+        [-2.3, 5.5]
+      ]
     },
     "trigo/caseiro": {
       "name": "Vicente, o caseiro",
@@ -267,8 +756,25 @@
       "scale": 1,
       "height": 1.79,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.55,
+        "flee": 2.49
+      },
+      "role": "civil",
+      "alarm": "Socorro! Eles vêm vindo!",
+      "route": [
+        [-2.3, 5.5]
+      ]
     },
     "agulhas/barqueiro": {
       "name": "Damião, o barqueiro",
@@ -277,8 +783,23 @@
       "scale": 1,
       "height": 1.88,
       "animations": {
-        "idle": "Idle"
-      }
+        "idle": "Idle",
+        "look": "Olhar",
+        "hands": "Maos",
+        "gesture": "Gesto",
+        "talk": "Talk",
+        "greet": "Greet",
+        "hide": "Hide",
+        "walk": "Walk",
+        "flee": "Flee"
+      },
+      "gait": {
+        "walk": 0.58,
+        "flee": 2.61
+      },
+      "role": "vendedor",
+      "call": "Ei, de terra firme! Já tem licença pra navegar?",
+      "alarm": "Pra trás da banca, depressa!"
     }
   }
 }

@@ -147,7 +147,7 @@ class Model:
                 return offset
         for name,dur in clips.items():
             a=dict(name=name,channels=[],samplers=[]);j['animations'].append(a)
-            ts=np.linspace(0,dur,max(12,round(dur*30))+1)
+            ts=np.linspace(0,dur,max(12,round(dur*(30 if folder=='enemies' else 18)))+1)
             time=add(ts,'SCALAR');j['accessors'][time].update(min=[0.0],max=[float(np.float32(dur))])
             frames=[pose(self,name,t/dur) for t in ts]
             if folder=='enemies' and name!='Fly' and name not in getattr(self,'free',()):

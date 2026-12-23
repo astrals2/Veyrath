@@ -35,7 +35,7 @@ export class Game {
       spawnPoint: this.spawnPoint, random: this.random, vfx: this.vfx, audio: this.audio, orbit: this.orbit,
       onDeath: (e) => this.onKill(e), onHurtPlayer: (...a) => this.hurt(...a), onCampCleared: (loc) => this.progress('camp', loc),
     });
-    this.npcs = new Npcs({ scene: this.scene, locations: this.locations, design: this.design });
+    this.npcs = new Npcs({ scene: this.scene, locations: this.locations, design: this.design, world: this.enemies, vfx: this.vfx, audio: this.audio, onStrike: (n, e, H) => this.helped(n, e, H) });
 
     const locs = this.locations.list.map((L) => ({ id: L.id, name: L.name }));
     this.puzzleAnchors = {};
@@ -400,9 +400,17 @@ export class Game {
   }
   closePanel() { if (this.modal) this.ui.close(); }
 
+  /** A guard lends a hand: small blow, no reward for the hero beyond the help. */
+  helped(n, e, H) {
+    const dx = e.pos.x - n.pos.x, dz = e.pos.z - n.pos.z, d = Math.hypot(dx, dz) || 1;
+    const r = this.enemies.hit(e, { damage: H.damage, poise: H.poise, dx: dx / d, dz: dz / d, knock: 2, kind: 'sword', reach: 2 });
+    if (r) this.ui.damage(e.pos.x, e.pos.y + e.alt + e.height, e.pos.z, r.damage, 'sword');
+  }
+
   talk(npc) {
     if (!npc) return;
     this.progress('talk', npc.id);
+    this.npcs.talk(npc);
     const Q = this.quests, bye = { label: 'Até logo', fn: () => this.closePanel() };
     const greet = this.design.npcs?.npcs?.[npc.id]?.greeting || NPC_GREETINGS[[...npc.id].reduce((s, c) => s + c.charCodeAt(0), 0) % NPC_GREETINGS.length];
     const options = [];

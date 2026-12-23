@@ -22,6 +22,7 @@ export class GameUI {
     const set = (v, val) => { if (val) root.style.setProperty(v, val); };
     set('--hp-color', G.hpColor); set('--hp-bg', G.hpBackground); set('--enemy-hp', G.enemyHpColor);
     set('--focus-color', G.focusColor); set('--boss-color', G.bossBarColor); set('--boss-bg', G.bossBarBackground);
+    set('--say-bg', G.speechBackground); set('--say-ink', G.speechColor);
     set('--miki-color', G.mikiColor); set('--panel-bg', G.panelBackground); set('--panel-accent', G.panelAccent);
     this.root = root;
     const icon = G.mikiIcon ? assetUrl(G.mikiIcon) : null;
@@ -148,7 +149,8 @@ export class GameUI {
   tag(i) {
     if (!this.tags[i]) {
       const e = el('div', 'g-tag', this.world);
-      this.tags[i] = { e, mark: el('em', '', e), name: el('span', '', e), bar: el('u', '', e), fill: null };
+      this.tags[i] = { e, mark: el('em', '', e), name: el('span', '', e), bar: el('u', '', e), fill: null, say: el('q', '', null) };
+      e.prepend(this.tags[i].say);
       this.tags[i].fill = el('i', '', this.tags[i].bar);
     }
     return this.tags[i];
@@ -180,7 +182,7 @@ export class GameUI {
     }
 
     let n = 0;
-    const place = (x, y, z, name, mark, ratio) => {
+    const place = (x, y, z, name, mark, ratio, say = '') => {
       const at = this.project(s.camera, x, y, z);
       if (!at) return;
       const t = this.tag(n++);
@@ -189,6 +191,7 @@ export class GameUI {
       if (t.name.textContent !== name) t.name.textContent = name;
       if (t.mark.textContent !== mark) t.mark.textContent = mark;
       t.bar.style.display = ratio === null ? 'none' : '';
+      if (t.said !== say) { t.said = say; t.say.textContent = say; t.say.classList.toggle('on', !!say); }
       if (ratio !== null) t.fill.style.width = `${Math.max(0, ratio) * 100}%`;
     };
     for (const e of s.enemies) {
@@ -196,7 +199,7 @@ export class GameUI {
       if (!e.dead && !e.downed && e !== s.boss && e.hp < e.maxHp && e.pos.distanceToSquared(s.playerPos) < 30 * 30) place(e.pos.x, e.pos.y + e.alt + e.height + 0.3, e.pos.z, '', '', e.hp / e.maxHp);
     }
     for (const c of s.npcs) {
-      if (c.pos.distanceToSquared(s.playerPos) < 25 * 25) place(c.pos.x, c.pos.y + c.height + 0.2, c.pos.z, c.name, c.mark || '', null);
+      if (c.pos.distanceToSquared(s.playerPos) < 25 * 25) place(c.pos.x, c.pos.y + c.height + 0.2, c.pos.z, c.name, c.mark || '', null, c.say?.text || '');
     }
     for (let i = n; i < this.tags.length; i++) this.tags[i].e.style.display = 'none';
 

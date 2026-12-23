@@ -4,6 +4,7 @@
   const DT = 1 / 60;
   window.requestAnimationFrame = () => 0; // the scenes drive the clock; no frame is rendered in between
   let cam = null;
+  G.onModal = () => {}; // no pointer lock in here
   const orbitUpdate = g.orbit.update;
   g.orbit.update = (...a) => { orbitUpdate(...a); if (cam) applyCam(); };
   function applyCam() {
@@ -116,6 +117,59 @@
       ], 5, 420, 320);
     };
   }
+  // ------------------------------------------------------------------ NPCs
+  const N = Object.fromEntries(G.npcs.list.map((n) => [n.id.split('/')[1], n]));
+  /** Hero at `ahead` metres in front of the NPC, both alone. */
+  const visit = (n, ahead = 3, side = 0) => {
+    const s = Math.sin(n.homeYaw), c = Math.cos(n.homeYaw), x = n.home.x + s * ahead + c * side, z = n.home.z + c * ahead - s * side;
+    G.closePanel(); stage(x, z, n.homeYaw + Math.PI); G.npcs.endTalk();
+    for (const o of G.npcs.list) Object.assign(o, { state: 'post', t: 99, beatT: 99, greetT: 99, say: null, stop: 0, foe: null, stuck: 0 });
+    n.pos.copy(n.home); n.yaw = n.homeYaw; G.npcs.hush = 0; G.npcs.play(n, 'idle', 0); step(0.4);
+  };
+  const pose = (n, role, u) => () => { // the clip alone, frozen
+    if (!n.actions[role]) throw new Error(`${n.id}: sem ${role}`);
+    n.mixer.stopAllAction(); const a = n.actions[role]; a.reset().play(); a.setEffectiveWeight(1); a.time = a.getClip().duration * u * 0.999; a.timeScale = 0;
+    n.lookX = n.lookY = 0; n.mixer.update(0); g.scene.updateMatrixWorld(true); view(n.height * 2, n.height * 0.45, clear(n.pos, n.yaw + (/walk|flee/.test(role) ? 1.3 : 0.55), n.height * 2, n.height * 0.45), n.height * 0.5, at(n), 40);
+  };
+  S.npcs_elenco = () => sheet(Object.values(N).map((n) => [n.name, () => { visit(n, 14); pose(n, 'gesture', 0.35)(); }]), 7, 340, 400);
+  for (const [k, n] of Object.entries(N)) S[`npc_${k}`] = () => {
+    visit(n, 14); const F = [];
+    for (const [r, us] of Object.entries({ idle: [0.1], look: [0.3], hands: [0.35], gesture: [0.26, 0.46, 0.66], talk: [0.3], greet: [0.42], walk: [0.05, 0.3], flee: [0.05, 0.3], hide: [0.4], strike: [0.4, 0.55], work0: [0.25], work1: [0.25], work2: [0.42] }))
+      if (n.actions[r]) for (const u of us) F.push([`${r} ${u}`, pose(n, r, u)]);
+    return sheet(F, 7, 340, 380);
+  };
+  /** First camera angle, from `yaw`, with nothing between it and the subject. */
+  const clear = (at, yaw, dist, h) => {
+    for (const a of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, 3.14]) {
+      const o = at.clone(); o.y += 1.2; const d = o.clone().set(Math.sin(yaw + a) * dist, h - 1.2, Math.cos(yaw + a) * dist), L = d.length();
+      if (g.collision.raycast(o, d.normalize(), L + 1) >= L) return yaw + a;
+    }
+    return yaw;
+  };
+  const facing = (n, a = 0.75) => view(4.6, 1.5, n.homeYaw + a, 1.05, () => [(p.pos.x + n.pos.x) / 2, n.pos.y, (p.pos.z + n.pos.z) / 2], 46);
+  for (const [k, n] of Object.entries(N)) { // with the HUD
+    S[`saudacao_${k}`] = async () => { visit(n, 3.2); n.greetT = 0; step(0.9); facing(n); step(DT); await new Promise((r) => setTimeout(r, 350)); };
+    S[`conversa_${k}`] = async () => { visit(n, 1.5); n.d.effect && step(0.1); G.talk(n); facing(n, 1); step(1.3); await new Promise((r) => setTimeout(r, 350)); };
+    S[`perigo_${k}`] = () => { // a fight starts close by
+      visit(n, 3); const e = puppet('goblin', -5); e.pos.set(n.home.x + Math.sin(n.homeYaw + 0.5) * 7, n.pos.y, n.home.z + Math.cos(n.homeYaw + 0.5) * 7); e.pos.y = G.enemies.ground(e.pos.x, e.pos.z, n.pos.y); e.brain.rest = 1e9; e.def = { ...e.def, speed: 0.001 };
+      view(11, 4.5, clear(n.pos, n.homeYaw + 1.7, 11, 4.5), 0.8, () => [(n.pos.x + e.pos.x) / 2, n.pos.y, (n.pos.z + e.pos.z) / 2], 46); const hp = e.hp, info = {};
+      return sheet([0.3, 0.7, 1, 1, 1.5, 2].map((d, i, a) => [`${a.slice(0, i + 1).reduce((x, y) => x + y).toFixed(1)}s`, () => { step(d); const m = n.pos.clone().lerp(e.pos, 0.5); view(7.5, 3.2, clear(m, n.homeYaw + 1.7, 7.5, 3.2), 0.8, () => [m.x, m.y, m.z], 52); Object.assign(info, { estado: n.state, casa: +n.pos.distanceTo(n.home).toFixed(1), dano: hp - e.hp }); }]), 3, 480, 360, info);
+    };
+  }
+  /** One simulated minute with the hero 20 m away: who walked, how far, any NaN or sinking. */
+  S.rotina_npcs = () => {
+    stage(); const out = {};
+    for (const loc of new Set(G.npcs.list.map((n) => n.loc))) {
+      const L = G.npcs.list.filter((n) => n.loc === loc); visit(L[0], 20); for (const n of L) { n.t = Math.random() * 6; n.beatT = 1; }
+      const seen = L.map(() => ({ far: 0, beats: new Set(), states: new Set(), steps: 0, slip: 0 }));
+      for (let i = 0; i < 60 / 0.05; i++) {
+        G.npcs.update(0.05, p.pos);
+        L.forEach((n, j) => { const o = seen[j]; o.far = Math.max(o.far, n.pos.distanceTo(n.home)); o.beats.add(n.role); o.states.add(n.state); if (n.state === 'walk') o.steps++; if (!Number.isFinite(n.pos.x + n.pos.y)) o.nan = true; o.sink = Math.max(o.sink || 0, Math.abs(n.pos.y - G.enemies.ground(n.pos.x, n.pos.z, n.pos.y))); });
+      }
+      L.forEach((n, j) => { const o = seen[j]; out[n.id.split('/')[1]] = `${o.far.toFixed(1)}m ${[...o.beats].join('+')}${o.nan ? ' NaN' : ''}${o.sink > 0.25 ? ` afunda ${o.sink.toFixed(2)}` : ''}`; });
+    }
+    stage(); return { out };
+  };
   /** Hero with the sword out in front of a puppet; the camera stays on the fight. */
   const duel = (type = 'goblin', ahead = 2.6, v = [4.6, 1.9, 1.15, 0.9]) => {
     stage(); G.sword.reset(); G.sword.state = 'ready'; G.focus.value = 100;

@@ -5,7 +5,7 @@ sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).parent))
 from costao import *
 from vigilia import Model
-from romaria import people,person,idle
+from romaria import people,person
 def pilot(model_only=False):
     key='agulhas/barqueiro'
     name='Damião, o barqueiro'
@@ -21,10 +21,10 @@ def pilot(model_only=False):
     for s in [-1,1]:
         m.path('Rosto','e8543a',[(s*.104,1.779,-.092),(s*.158,1.711,-.141),(s*.207,1.568,-.173),(s*.254,1.5,-.13)],[(.02,.009),(.023,.007),(.017,.004),(.001,.001)],7)
     m.path(b,'894333',[(.196,.841,.145),(.198,.856,.145),(.214,1.062,.145),(.215,1.081,.145),(.215,1.093,.145)],[.035,.04,.04,.044,.032],12,dye=['df9e45','623642','a84435','f5bf61','efe3b5'])
-    npcs=read('game/npcs.json')
-    npcs['npcs'][key]=dict(name=name,greeting=line,**m.export('npcs',1.88,dict(Idle=4.95),idle))
-    if model_only:return
-    dump('game/npcs.json',npcs)
+    from oficios import body
+    data={key:dict(name=name,greeting=line,**body(m,1.88))}
+    if model_only:return data
+    npcs=read('game/npcs.json');npcs['npcs'].setdefault(key,{}).update(data[key]);dump('game/npcs.json',npcs)
     loc=read('world/locations.json');props=read('world/props.json')
     props['cofre']=dict(model='assets/props/cofre.glb',scale=1,castShadow=True,lodDistance=68,sinkDepth=0,shading='toon')
     for place in loc['locations']:

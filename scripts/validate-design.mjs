@@ -539,9 +539,21 @@ const NPC = load('design/game/npcs.json', false);
 if (NPC) {
   const anchors = new Set((LOC?.locations || []).flatMap((L) => (L.anchors || []).filter((a) => a.kind === 'npc').map((a) => `${L.id}/${a.id}`)));
   if (NPC.default) body('npcs.default', NPC.default);
+  for (const [k, r] of Object.entries(NPC.roles || {})) {
+    if (r.react && !['flee', 'hide', 'help', 'watch'].includes(r.react)) err(`npcs.roles.${k}.react`, 'use flee, hide, help ou watch');
+    for (const f of ['notice', 'fight', 'tooClose', 'leash', 'calm', 'greetEvery', 'walk', 'run', 'slow']) num(`npcs.roles.${k}.${f}`, r[f], { min: 0, max: 200, required: false });
+    if (r.pause) vec(`npcs.roles.${k}.pause`, r.pause, 2, true);
+    for (const f of r.strike ? ['every', 'time', 'hit', 'range', 'damage', 'poise'] : []) num(`npcs.roles.${k}.strike.${f}`, r.strike[f], { min: 0, max: 100 });
+  }
   for (const [id, d] of Object.entries(NPC.npcs || {})) {
     if (!anchors.has(id)) err(`npcs.${id}`, 'não há âncora npc com esse "<local>/<id>"');
     body(`npcs.${id}`, d);
+    const p = `npcs.${id}`;
+    for (const r of ['idle', 'walk', 'talk', 'gesture', 'flee', 'greet']) if (!d.animations?.[r]) warn(`${p}.animations.${r}`, 'papel ausente');
+    if (d.role && !NPC.roles?.[d.role]) err(`${p}.role`, `"${d.role}" não existe em roles`);
+    (d.route || []).forEach((q, i) => vec(`${p}.route[${i}]`, q, 2));
+    for (const r of ['walk', 'flee']) num(`${p}.gait.${r}`, d.gait?.[r], { min: 0.1, max: 8, required: false });
+    if (d.effect) event(`${p}.effect`, d.effect);
   }
 }
 for (const [k, v] of Object.entries(hud?.game || {})) {

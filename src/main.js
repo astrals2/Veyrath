@@ -410,6 +410,7 @@ function interact() {
 // ---------- loop ----------
 const clock = new THREE.Clock();
 const windVec = new THREE.Vector3();
+let talkLift = 0;
 let idleRippleT = 0, slideT = 0;
 const NULL_INPUT = {
   axes: () => ({ x: 0, y: 0 }), jump: () => false, jumpHeld: () => false, sprintHeld: () => false, dash: () => false, walkToggle: () => false,
@@ -540,6 +541,12 @@ function update(dt) {
   const boatPrompt = boats.active ? 'Sair do barco' : boats.near() ? 'Navegar' : null;
   hud.prompt(active ? boatPrompt || focus?.label || null : null, input.label('interact'));
   game.update(mapOpen || menu.visible || game.modal ? 0 : dt, active);
+  if (game.modal) game.npcs.updateTalk(dt, player.pos);
+  // the dialog panel takes the lower half: the picture slides up so that who speaks stays in view
+  const lift = game.modal && game.npcs.speaker ? opt(feel.camera?.talkLift, 0.24) : 0;
+  talkLift += (lift - talkLift) * Math.min(1, dt * 6);
+  if (talkLift > 0.002) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * talkLift, innerWidth, innerHeight);
+  else if (camera.view?.enabled) camera.clearViewOffset();
 
   // keep the shadow frustum centred on the player
   sun.position.copy(player.pos).addScaledVector(sunDir, 120);
