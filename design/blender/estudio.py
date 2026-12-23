@@ -1,5 +1,5 @@
 """Estúdio de revisão: renderiza um VRM/GLB de vários ângulos (reutilizável para herói, NPCs e inimigos).
-blender -b --factory-startup -P design/blender/estudio.py -- entrada.vrm saida.png [--views front,q,side,back] [--part full|face|hands]
+blender -b --factory-startup -P design/blender/estudio.py -- entrada.vrm saida.png [--views front,q,side,back] [--part full|face|waist|hands]
 """
 import bpy, sys, math, shutil, tempfile, argparse
 from pathlib import Path
@@ -33,6 +33,8 @@ p = np.array(pts); lo, hi = p.min(0), p.max(0); H = hi[2] - lo[2]
 cz, scale, aspect = (lo[2] + hi[2]) / 2, H * 1.06, 0.55
 if A.part == 'face':
     cz, scale, aspect = lo[2] + H * 0.87, H * 0.27, 1.0
+if A.part == 'waist':
+    cz, scale, aspect = lo[2] + H * 0.57, H * 0.32, 1.0
 if A.part == 'hands':
     cz, scale, aspect = lo[2] + H * 0.75, (hi[0] - lo[0]) * 1.05, 2.0
 

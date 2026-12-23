@@ -297,8 +297,256 @@ for mat, M in ((m_roxo, roxo), (m_prata, prata)):
     print('cabelo', mats[mat]['name'], len(M.v), 'verts', len(M.f), 'tris')
 
 
+# ---------------------------------------------------------------- física: colisores e peças que eram rígidas
+sp = j['extensions']['VRMC_springBone']
+
+
+def node_id(name):
+    return next(i for i, n in enumerate(nodes) if n.get('name') == name)
+
+
+def collider(node, offset, radius, tail=None):
+    shape = dict(capsule=dict(offset=list(offset), radius=radius, tail=list(tail))) if tail is not None else dict(sphere=dict(offset=list(offset), radius=radius))
+    sp['colliders'].append(dict(node=node, shape=shape))
+    return len(sp['colliders']) - 1
+
+
+def group(name, ids):
+    sp['colliderGroups'].append(dict(name=name, colliders=ids))
+    return len(sp['colliderGroups']) - 1
+
+
+legs, arms = [], []
+for side in 'LR':
+    up, low = node_id('J_Bip_%s_UpperLeg' % side), node_id('J_Bip_%s_LowerLeg' % side)
+    legs.append(collider(up, [0, 0, 0], .074, (pos(low) - pos(up)).tolist()))
+    fore, hand = node_id('J_Bip_%s_LowerArm' % side), node_id('J_Bip_%s_Hand' % side)
+    arms.append(collider(fore, [0, 0, 0], .036, (pos(hand) - pos(fore)).tolist()))
+    arms.append(collider(hand, ((pos(hand) - pos(fore)) * .3).tolist(), .038))
+hip = node_id('J_Bip_C_Hips')
+pelvis = collider(hip, [-.052, -.035, -.008], .108, [.052, -.035, -.008])
+g_legs = group('Pernas', legs + [pelvis])
+g_arms = group('Bracos', arms)
+for sg in sp['springs']:
+    name = sg.get('name', '')
+    add = []
+    if 'Skirt' in name:
+        add = [g_legs, g_arms]
+        for jt in sg['joints']:
+            jt.update(hitRadius=.028, gravityPower=.06, gravityDir=[0, -1, 0], dragForce=.5, stiffness=1.9)
+    elif name.startswith(('Anil', 'Rabo', 'Len')):
+        add = [g_legs, g_arms]
+    elif name == 'Lanterna':
+        add = [g_legs, g_arms]
+    if add:
+        sg['colliderGroups'] = sg.get('colliderGroups', []) + add
+
+
+def new_bone(name, par, at):
+    k = len(nodes)
+    nodes[par].setdefault('children', []).append(k)
+    nodes.append(dict(name=name, translation=(np.asarray(at) - pos(par)).tolist()))
+    parent[k] = par
+    return k
+
+
+def spring_chain(name, anchor, points, stiffness, drag, gravity, radius, groups):
+    ids, par = [], anchor
+    for i, pt in enumerate(points):
+        par = new_bone('%s_%d' % (name, i), par, pt)
+        ids.append(par)
+    sp['springs'].append(dict(name=name, colliderGroups=groups, joints=[
+        dict(node=k, hitRadius=radius, stiffness=stiffness, gravityPower=gravity, gravityDir=[0, -1, 0], dragForce=drag) for k in ids]))
+    return ids
+
+
+def reweight(prim, select, chain, ys):
+    """Vértices selecionados (índices) passam a seguir a corrente conforme a altura (ys decrescente)."""
+    at = prim['attributes']
+    P, J, W = A(at['POSITION']), A(at['JOINTS_0']).astype(np.uint16), A(at['WEIGHTS_0']).astype(np.float32)
+    for k in chain:
+        if k not in joints:
+            joints.append(k)
+    for v in select:
+        u = float(np.interp(-P[v, 1], -np.asarray(ys), np.arange(len(ys))))
+        k = int(min(len(chain) - 2, u)); t = min(1.0, u - k)
+        J[v] = [joints.index(chain[k]), joints.index(chain[k + 1]), 0, 0]
+        W[v] = [1 - t, t, 0, 0]
+    at['JOINTS_0'] = acc(j, d, J, 'VEC4', 5123)
+    at['WEIGHTS_0'] = acc(j, d, W, 'VEC4')
+
+
+# fita de seda atrás do rabo: uma corrente por ponta
+ribbon = next(p for p in traje if mats[p['material']]['name'] == 'Seda cobalto')
+P = A(ribbon['attributes']['POSITION']); used_v = np.unique(A(ribbon['indices']))
+g_head = 0
+for sign in (-1, 1):
+    ids_v = [v for v in used_v if P[v, 0] * sign > 0]
+    if not ids_v:
+        continue
+    q = P[ids_v]
+    top, bot = q[:, 1].max(), q[:, 1].min()
+    ys = np.linspace(top, bot, 4)
+    pts = [q[np.abs(q[:, 1] - y) < (top - bot) / 5].mean(0) for y in ys]
+    pts = [np.array([c[0], y, c[2]]) for c, y in zip(pts, ys)]
+    ch = spring_chain('FitaAmarra%d' % (sign + 1), HEAD, pts, 1.2, .42, .12, .012, [0, 2])
+    reweight(ribbon, ids_v, ch, ys)
+    print('fita', len(ids_v), round(top, 3), round(bot, 3))
+
+# brincos: tudo o que é da cabeça, baixo e junto das orelhas
+ears = {-1: [], 1: []}
+for prim in traje:
+    at = prim['attributes']
+    if mats[prim['material']]['name'].startswith('Cabelo'):
+        continue
+    P = A(at['POSITION']); J = A(at['JOINTS_0']); W = A(at['WEIGHTS_0'])
+    for v in np.unique(A(prim['indices'])):
+        head_w = sum(W[v, k] for k in range(4) if joints[J[v, k]] == HEAD)
+        if head_w > .9 and 1.44 < P[v, 1] < 1.565 and abs(P[v, 0]) > .07:
+            ears[1 if P[v, 0] > 0 else -1].append((prim, v, P[v]))
+for sign, items in ears.items():
+    if not items:
+        continue
+    q = np.array([x[2] for x in items])
+    top, bot = q[:, 1].max(), q[:, 1].min()
+    pivot = q[q[:, 1] > top - .006].mean(0)
+    ys = [top, (top + bot) / 2 - .004, bot - .006]
+    ch = spring_chain('Brinco%d' % (sign + 1), HEAD, [np.array([pivot[0], y, pivot[2]]) for y in ys], 1.6, .35, .25, .006, [1])
+    for prim in {id(x[0]): x[0] for x in items}.values():
+        # o gancho no lóbulo fica firme: o primeiro osso cobre o topo
+        reweight(prim, [v for pr, v, _ in items if pr is prim], ch, ys)
+    print('brinco', sign, len(items), round(top, 3), round(bot, 3))
+
+
+# ---------------------------------------------------------------- vestido repintado e cintura
+pic = T / 'tops.png'
+assert pic.exists(), 'rode antes: design/blender/pintar_roupa.py'
+tops = next(m for m in mats if 'Tops' in m['name'])
+ti = tops['pbrMetallicRoughness']['baseColorTexture']['index']
+j['images'][j['textures'][ti]['source']] = dict(name='Vestido', mimeType='image/png', bufferView=block(j, d, pic.read_bytes()))
+
+
+def components(prim):
+    P = A(prim['attributes']['POSITION']); Fc = A(prim['indices']).reshape(-1, 3)
+    key = {}
+    wid = np.array([key.setdefault(tuple(np.round(v, 4)), len(key)) for v in P])
+    up = list(range(len(key)))
+
+    def root(x):
+        while up[x] != x:
+            up[x] = up[up[x]]; x = up[x]
+        return x
+    for a, b, c in wid[Fc]:
+        up[root(b)] = root(a); up[root(c)] = root(a)
+    g = {}
+    for i, tri in enumerate(Fc):
+        g.setdefault(root(wid[tri[0]]), []).append(i)
+    return P, Fc, list(g.values())
+
+
+def prune(prim, drop):
+    """Remove as peças soltas para as quais drop(nome, n, lo, hi) é verdadeiro."""
+    name = mats[prim['material']]['name']
+    P, Fc, comps = components(prim)
+    keep = []
+    for tris in comps:
+        v = P[np.unique(Fc[tris])]
+        if not drop(name, len(tris), v.min(0), v.max(0)):
+            keep += tris
+    if len(keep) < len(Fc):
+        print('tirado', name, len(Fc) - len(keep), 'tris')
+        prim['indices'] = acc(j, d, Fc[sorted(keep)].ravel(), 'SCALAR', 5125 if len(P) > 65535 else 5123)
+
+
+rings = []
+
+
+def loose(name, n, lo, hi):
+    size, c = hi - lo, (lo + hi) / 2
+    if n == 248 and lo[2] < -.14 and .9 < c[1] < 1.1 and c[0] > .03:
+        return True  # bolsa antiga (bola sem forma, em cima da lanterna)
+    if name == 'Pesponto' and n == 284 and size[0] > .25:
+        return True  # filetes dourados soltos em volta do cinto
+    if n == 296 and c[0] > .15 and 1.05 < c[1] < 1.15:
+        if name.startswith('Lat'):
+            rings.append(1)
+            return len(rings) > 1  # fica um aro, o da lanterna
+        return True  # alça de couro que flutuava sobre o aro
+    return False
+
+
+for prim in list(traje):
+    if not mats[prim['material']]['name'].startswith('Cabelo'):
+        prune(prim, loose)
+traje[:] = [p for p in traje if j['accessors'][p['indices']]['count']]
+
+
+# bolsa de couro nova, no quadril direito (a lanterna fica no esquerdo)
+def superbox(center, half, yaw, e=.35, nu=28, nv=18):
+    sg = lambda x: np.sign(x) * np.abs(x) ** e
+    R = np.array([[np.cos(yaw), 0, np.sin(yaw)], [0, 1, 0], [-np.sin(yaw), 0, np.cos(yaw)]])
+    V, N, UV, F = [], [], [], []
+    for i in range(nv + 1):
+        a = -np.pi / 2 + np.pi * i / nv
+        for k in range(nu + 1):
+            b = 2 * np.pi * k / nu
+            q = np.array([sg(np.cos(a)) * sg(np.cos(b)), sg(np.sin(a)), sg(np.cos(a)) * sg(np.sin(b))])
+            taper = 1 - .10 * (q[1] + 1) / 2
+            p = q * half * [taper, 1, taper]
+            nrm = unit(np.sign(q) * np.abs(q) ** (2 / e - 1) / half)
+            V.append(center + R @ p); N.append(R @ nrm); UV.append([k / nu, i / nv])
+    for i in range(nv):
+        for k in range(nu):
+            x = i * (nu + 1) + k
+            F += [(x, x + nu + 1, x + nu + 2), (x, x + nu + 2, x + 1)]
+    return V, N, UV, F
+
+
+def add_part(mat, pieces, bone):
+    V, N, UV, F = [], [], [], []
+    for v, n, uv, f in pieces:
+        m = len(V); V += v; N += n; UV += uv; F += [tuple(m + i for i in t) for t in f]
+    if bone not in joints:
+        joints.append(bone)
+    ji = [[joints.index(bone), 0, 0, 0]] * len(V)
+    wt = [[1, 0, 0, 0]] * len(V)
+    traje.append(dict(material=mat, indices=acc(j, d, np.ravel(F), 'SCALAR', 5123), attributes=dict(
+        POSITION=acc(j, d, np.array(V)), NORMAL=acc(j, d, np.array(N)), TEXCOORD_0=acc(j, d, UV, 'VEC2'),
+        JOINTS_0=acc(j, d, ji, 'VEC4', 5123), WEIGHTS_0=acc(j, d, wt, 'VEC4'))))
+
+
+def flat_mat(name, color, shade, outline=.0011):
+    mats.append(dict(name=name, doubleSided=True, pbrMetallicRoughness=dict(baseColorFactor=[*lin(color), 1], metallicFactor=0, roughnessFactor=.8),
+                     extensions={'VRMC_materials_mtoon': dict(specVersion='1.0', shadeColorFactor=lin(shade), shadingShiftFactor=-.05, shadingToonyFactor=.9,
+                                 parametricRimColorFactor=lin('3a2a30'), parametricRimFresnelPowerFactor=4.0, rimLightingMixFactor=1.0,
+                                 outlineWidthMode='worldCoordinates', outlineWidthFactor=outline, outlineColorFactor=lin('1c0f10'))}))
+    return len(mats) - 1
+
+
+def lin(c):
+    return [float(x) for x in rgb(c)]
+
+
+HIPS = node_id_ = next(i for i, n in enumerate(nodes) if n.get('name') == 'J_Bip_C_Hips')
+ang = np.radians(-128)  # atrás, à direita
+radial_o = np.array([np.sin(ang), 0, np.cos(ang)])
+bag = np.array([0, 1.015, .012]) + radial_o * .168
+tang = np.array([radial_o[2], 0, -radial_o[0]])
+m_leather = flat_mat('Bolsa couro', '7a4632', '43222a')
+m_flap = flat_mat('Bolsa aba', '94583a', '52282c')
+m_gold = flat_mat('Bolsa latao', 'e0aa4c', '8a5522', .0006)
+add_part(m_leather, [superbox(bag, np.array([.050, .052, .027]), ang)], HIPS)
+add_part(m_flap, [superbox(bag + [0, .027, 0] + radial_o * .004, np.array([.055, .028, .031]), ang)]
+         + [superbox(bag + [0, .066, 0] + tang * s * .030 - radial_o * .010, np.array([.009, .030, .006]), ang, .25, 12, 8) for s in (-1, 1)], HIPS)
+add_part(m_gold, [superbox(bag + [0, .006, 0] + radial_o * .034, np.array([.012, .014, .005]), ang, .5, 16, 10)]
+         + [superbox(bag + [0, .078, 0] + tang * s * .030 - radial_o * .006, np.array([.011, .006, .007]), ang, .4, 12, 8) for s in (-1, 1)], HIPS)
+
+
 # ---------------------------------------------------------------- limpeza e gravação
 def finish():
+    ib = np.tile(np.eye(4).reshape(1, 16), (len(joints), 1))
+    ib[:, 12:15] = [-pos(k) for k in joints]
+    skin['inverseBindMatrices'] = acc(j, d, ib, 'MAT4')
     used = set()
     for m in meshes:
         for p in m['primitives']:
