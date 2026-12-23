@@ -1,5 +1,6 @@
 /**
- * NPCs at the `npc` anchors of the locations: model and clips from design/game/npcs.json (SCHEMA §24) or a debug placeholder.
+ * NPCs at the `npc` anchors of the locations: model from design/game/npcs.json (SCHEMA §24) or a debug placeholder. A .vrm brings its own
+ * spring bones (hair, veils) and blinking; its clips come from the shared `library` files, which have the same bone names.
  * Routine between stops, greeting, looking at the player, talking, and what each role does when a fight is close.
  * `pos` is the anchor's own vector, so the interaction prompt and the quest markers walk with the NPC.
  */
@@ -15,11 +16,12 @@ import { VILLAGER, react, nextBeat, pauseOf } from './villager.js';
 const BODY = new THREE.CapsuleGeometry(0.28, 1.05, 6, 14);
 const HEAD = new THREE.SphereGeometry(0.2, 14, 10);
 const SKIN = new THREE.MeshToonMaterial({ color: '#888888' });
-const ONCE = new Set(['look', 'hands', 'gesture', 'greet', 'strike']);
+const BEATS = ['look', 'hands', 'stretch', 'gesture'], ONCE = new Set([...BEATS, 'greet', 'strike']);
 const LIVE = 60, SHOWN = 120; // m: beyond LIVE nobody thinks; beyond SHOWN nobody is drawn
 
 const titleCase = (s) => s.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
-const CLOTH_RANGE = 45; // m: beyond it the skirts keep their last fold
+const CLOTH_RANGE = 45; // m: beyond it skirts, hair and veils keep their last fold
+const LINE_RANGE = 16, FACE_RANGE = 30, SMALL = 500; // m up to which the outline and the small pieces of the face are drawn; triangles under which a mesh is one of those
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
@@ -46,29 +48,40 @@ export class Npcs {
   }
 
   async load() {
+    const library = (await Promise.all([this.design.library || []].flat().map((f) => loadModel(f).catch((e) => console.error(`[design] npcs.library: ${e.message}`))))).flatMap((g) => g?.animations || []);
+    const taken = new Set(); // a .vrm drives one body: the first NPC takes the original, others get a plain copy
     await Promise.all(this.list.map(async (n) => {
       const d = n.d;
       let gltf = null;
       if (d.model) try { gltf = await loadModel(d.model); } catch (e) { console.error(`[design] npc ${n.id}: ${e.message}`); }
       const object = new THREE.Group();
-      n.actions = {};
+      n.actions = {}; n.rate = {}; n.blink = 2 + Math.random() * 3;
       if (gltf) {
-        const m = cloneSkinned(gltf.scene);
-        m.scale.setScalar(opt(d.scale, 1));
-        m.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+        const vrm = !taken.has(d.model) && gltf.userData.vrm, scale = opt(d.scale, 1);
+        taken.add(d.model);
+        const m = vrm ? gltf.scene : cloneSkinned(gltf.scene);
+        m.scale.setScalar(scale);
+        const around = new THREE.Sphere(new THREE.Vector3(0, n.height / scale / 2, 0), (n.height / scale) * 0.85); // covers every pose, so whoever is off screen is not drawn
+        const meshes = []; m.traverse((o) => { if (o.isMesh) meshes.push(o); });
+        for (const o of meshes) { o.castShadow = true; if (o.isSkinnedMesh) o.boundingSphere = around.clone(); }
+        if (gltf.userData.vrm) this.thin(n, meshes);
         object.add(m);
         n.mixer = new THREE.AnimationMixer(m);
+        const clips = [...(gltf.animations || []), ...library], used = new Set(), steps = this.design.steps || {};
         const clip = (role, name) => {
-          const c = THREE.AnimationClip.findByName(gltf.animations || [], name);
-          if (!c) return;
+          let c = THREE.AnimationClip.findByName(clips, name);
+          if (!c) { console.warn(`[design] npc ${n.id}: clipe "${name}" não existe`); return; }
+          if (used.has(name)) c = c.clone(); // two roles on one clip must not share the loop mode
+          used.add(name);
           const a = (n.actions[role] = n.mixer.clipAction(c));
+          if (d.gait?.[role] && steps[name]) n.rate[role] = d.gait[role] / (steps[name] * scale); // feet and ground at the same speed
           if (ONCE.has(role)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
         };
         for (const [role, name] of Object.entries(d.animations || {})) clip(role, name);
         (d.work || []).forEach((name, i) => clip(`work${i}`, name));
         const bone = (name) => { const b = m.getObjectByName(name); return b && { b, q: b.quaternion.clone() }; };
-        n.skirt = Skirt.of(m, this.design.cloth);
-        n.neck = bone(d.headBone || 'Rosto'); n.chest = bone(d.chestBone || 'Tronco');
+        if (vrm) n.vrm = vrm; else n.skirt = Skirt.of(m, this.design.cloth); // one cloth simulation, never both
+        n.neck = bone(d.headBone || (gltf.userData.vrm ? 'head' : 'Rosto')); n.chest = bone(d.chestBone || (gltf.userData.vrm ? 'chest' : 'Tronco'));
         this.play(n, 'idle', 0);
         n.mixer.update(Math.random() * 4);
       } else {
@@ -84,11 +97,30 @@ export class Npcs {
     }));
   }
 
+  /** A .vrm has 14 meshes, 5 of them with an outline: the outline becomes a mesh of its own, drawn only up close and never in the shadow
+   *  map, and the small pieces of the face cast no shadow and disappear far away. */
+  thin(n, meshes) {
+    n.lines = []; n.small = [];
+    for (const o of meshes) {
+      if (o.geometry.index?.count < SMALL * 3) { o.castShadow = false; n.small.push(o); }
+      if (!Array.isArray(o.material)) continue;
+      const [face, line] = o.material, g = o.geometry.clone();
+      g.clearGroups(); o.geometry = g; o.material = face;
+      if (!line) continue;
+      const e = o.isSkinnedMesh ? new THREE.SkinnedMesh(g, line) : new THREE.Mesh(g, line);
+      e.name = `${o.name}_contorno`; e.renderOrder = o.renderOrder; e.boundingSphere = o.boundingSphere;
+      if (o.isSkinnedMesh) e.bind(o.skeleton, o.bindMatrix);
+      if (o.morphTargetInfluences) { e.morphTargetInfluences = o.morphTargetInfluences; e.morphTargetDictionary = o.morphTargetDictionary; }
+      e.position.copy(o.position); e.quaternion.copy(o.quaternion); e.scale.copy(o.scale);
+      o.parent.add(e); n.lines.push(e);
+    }
+  }
+
   // ------------------------------------------------------------------ body
   play(n, role, fade = 0.28, speed = 1) {
     const a = n.actions?.[role] || n.actions?.idle;
     if (!a) return 0;
-    a.timeScale = speed;
+    a.timeScale = speed *= n.rate[role] || 1;
     if (n.action !== a || ONCE.has(role)) {
       a.reset(); a.enabled = true; a.setEffectiveWeight(1); a.play();
       if (n.action && n.action !== a) { n.action.crossFadeTo(a, fade, false); }
@@ -162,6 +194,11 @@ export class Npcs {
       if (!n.object) continue;
       const d = Math.hypot(playerPos.x - n.pos.x, playerPos.z - n.pos.z);
       n.object.visible = d < SHOWN && !(eye && d < 12 && Math.hypot(eye.x - n.pos.x, eye.z - n.pos.z) < 0.9 && eye.y - n.pos.y < 2.4); // never a back across the whole screen
+      if (n.lines && n.object.visible) {
+        const close = d < LINE_RANGE, whole = d < FACE_RANGE;
+        if (n.close !== close) { n.close = close; for (const e of n.lines) e.visible = close; }
+        if (n.whole !== whole) { n.whole = whole; for (const e of n.small) e.visible = whole; }
+      }
       if (n.say && (n.say.t -= dt) <= 0) n.say = null;
       if (d > LIVE) continue;
       this.think(n, dt, playerPos, d);
@@ -239,7 +276,7 @@ export class Npcs {
     if ((n.beatT -= dt) <= 0) {
       const works = Object.keys(n.actions || {}).filter((r) => r.startsWith('work'));
       if (n.last === 'idle' || !n.actions?.idle) {
-        n.last = nextBeat(works.length && !seen ? works : ['look', 'hands', 'gesture'], n.beat); n.beat = n.last;
+        n.last = nextBeat(works.length && !seen ? works : BEATS.filter((r) => n.actions?.[r]), n.beat); n.beat = n.last;
         n.beatT = this.play(n, n.last) * (n.last.startsWith('work') ? 3 : 1) - 0.25;
       } else { n.last = 'idle'; this.play(n, 'idle', 0.4); n.beatT = (3 + Math.random() * 4) * opt(cfg.slow, 1); }
     }
@@ -263,6 +300,26 @@ export class Npcs {
       n.skirt.update(full, n.pos.y, _w.set(GU.uWindDir2.value.x * g, 0, GU.uWindDir2.value.y * g));
     }
     for (const p of [n.neck, n.chest]) p?.q.copy(p.b.quaternion);
+    this.lookAt(n, dt, player, d);
+    if (n.vrm && d < CLOTH_RANGE) this.live(n, full);
+  }
+
+  /** Blinking, hair and veils of a .vrm. */
+  live(n, dt) {
+    const e = n.vrm.expressionManager, S = n.vrm.springBoneManager;
+    if (e) { n.blink -= dt; e.setValue('blink', n.blink < 0.12 ? Math.max(0, Math.sin((n.blink / 0.12) * Math.PI)) : 0); e.update(); if (n.blink <= 0) n.blink = 2.5 + Math.random() * 4; }
+    if (!S) return;
+    n.object.updateMatrixWorld(true);
+    n.springAt ||= n.pos.clone().setY(1e6);
+    if (n.springAt.distanceToSquared(n.pos) > 1) S.reset(); // moved house: the hair does not fly there
+    n.springAt.copy(n.pos);
+    const g = GU.uWindBase.value * 0.05, gx = GU.uWindDir2.value.x * g, gz = GU.uWindDir2.value.y * g, k = 1 + 0.6 * Math.sin(GU.uTime.value * 2.1 + n.pos.x);
+    for (const j of S.joints) { const s = j.settings, b = (j.wind0 ||= { p: s.gravityPower, d: s.gravityDir.clone() }); s.gravityDir.copy(b.d).multiplyScalar(b.p); s.gravityDir.x += gx * k; s.gravityDir.z += gz * k; s.gravityPower = s.gravityDir.length(); s.gravityDir.normalize(); }
+    S.update(Math.min(dt, 0.05));
+  }
+
+  /** The head, and a little of the chest, on top of the clip. */
+  lookAt(n, dt, player, d) {
     let x = 0, y = 0;
     if (d < n.cfg.notice && d > 0.4 && !['flee', 'hide', 'help'].includes(n.state)) {
       y = clamp(turnTo(n.yaw, Math.atan2(player.x - n.pos.x, player.z - n.pos.z)), 1.25);

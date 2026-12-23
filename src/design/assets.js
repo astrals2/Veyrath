@@ -66,7 +66,7 @@ export function loadModel(rel) {
     }
     const gltf = await withTimeout(gltfLoader.loadAsync(url), 20000, rel);
     const vrm = gltf.userData.vrm;
-    if (!vrm) soltar(gltf.scene);
+    soltar(gltf.scene);
     if (vrm) {
       VRMUtils.removeUnnecessaryVertices(gltf.scene);
       VRMUtils.combineSkeletons?.(gltf.scene);

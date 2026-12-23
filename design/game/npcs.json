@@ -1,4 +1,12 @@
 {
+  "library": [
+    "assets/anims/povo.glb",
+    "assets/anims/povo-rotina.glb"
+  ],
+  "steps": {
+    "andar": 0.948,
+    "correr": 2.857
+  },
   "cloth": {
     "stiffness": 26,
     "damping": 3.2,
@@ -50,19 +58,19 @@
     "avelume/mestra-ines": {
       "name": "Mestra Inês",
       "greeting": "Há quarenta anos acerto o relógio pela fonte. Hoje a sombra parou na direção da Coroa.",
-      "model": "assets/npcs/mestra-ines.glb",
-      "scale": 1,
+      "model": "assets/npcs/mestra-ines.vrm",
+      "scale": 1.01946,
       "height": 1.81,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "firme",
+        "look": "horizonte",
+        "hands": "franja",
+        "gesture": "explica",
+        "talk": "ordem",
+        "greet": "mesura",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.56,
@@ -75,19 +83,19 @@
     "avelume/feirante": {
       "name": "Dália, a feirante",
       "greeting": "Guardei alguns frascos debaixo da banca. Depois do anoitecer, até os guardas vêm me pedir um.",
-      "model": "assets/npcs/feirante.glb",
-      "scale": 1,
+      "model": "assets/npcs/feirante.vrm",
+      "scale": 0.96012,
       "height": 1.69,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "cintura",
+        "look": "horizonte",
+        "hands": "franja",
+        "gesture": "ordem",
+        "talk": "explica",
+        "greet": "aceno",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.52,
@@ -100,26 +108,26 @@
     "avelume/ferreira": {
       "name": "Brígida, a ferreira",
       "greeting": "Deixe a lâmina na bigorna. Quero ver se o fio aguenta o ferro que veio da torre.",
-      "model": "assets/npcs/ferreira.glb",
-      "scale": 1,
+      "model": "assets/npcs/ferreira.vrm",
+      "scale": 1.03098,
       "height": 1.83,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "cruzado",
+        "look": "horizonte",
+        "hands": "franja",
+        "gesture": "explica",
+        "talk": "ordem",
+        "greet": "saudar",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.76,
         "flee": 3.39
       },
       "work": [
-        "Gesto"
+        "examinar"
       ],
       "role": "civil",
       "alarm": "Socorro! Eles vêm vindo!"
@@ -127,26 +135,26 @@
     "avelume/tomas": {
       "name": "Tomás",
       "greeting": "Fui buscar água pra oficina. O balde voltou cheio de cinza.",
-      "model": "assets/npcs/tomas.glb",
-      "scale": 1,
+      "model": "assets/npcs/tomas.vrm",
+      "scale": 0.96586,
       "height": 1.72,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "examinar",
+        "look": "horizonte_mao",
+        "hands": "franja_mao",
+        "gesture": "mesura_mao",
+        "talk": "segredo_mao",
+        "greet": "saudar_mao",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.72,
         "flee": 3.19
       },
       "work": [
-        "Esfregar"
+        "esfregar"
       ],
       "role": "civil",
       "alarm": "Socorro! Eles vêm vindo!",
@@ -157,19 +165,20 @@
     "avelume/lia": {
       "name": "Lia",
       "greeting": "Este fio era branco. Bastou mergulhar a ponta na fonte pra ficar cor de sangue.",
-      "model": "assets/npcs/lia.glb",
-      "scale": 1,
+      "model": "assets/npcs/lia.vrm",
+      "scale": 0.88677,
       "height": 1.56,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "curioso",
+        "look": "nuca",
+        "hands": "alongar",
+        "stretch": "horizonte",
+        "gesture": "ordem",
+        "talk": "explica",
+        "greet": "mesura",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.48,
@@ -184,19 +193,20 @@
     "avelume/nilo": {
       "name": "Nilo",
       "greeting": "Se vir uma luz no caminho da torre, conte os passos. Ontem dei cem e voltei à praça.",
-      "model": "assets/npcs/nilo.glb",
-      "scale": 1,
+      "model": "assets/npcs/nilo.vrm",
+      "scale": 0.93941,
       "height": 1.66,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "curioso",
+        "look": "nuca",
+        "hands": "alongar",
+        "stretch": "horizonte",
+        "gesture": "ordem",
+        "talk": "explica",
+        "greet": "aceno",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.69,
@@ -211,20 +221,20 @@
     "avelume/guardia": {
       "name": "Raquel, a guardiã",
       "greeting": "Passe pelo portão antes do sino. Depois do terceiro toque, eu abaixo a grade.",
-      "model": "assets/npcs/guardia.glb",
-      "scale": 1,
+      "model": "assets/npcs/guardia.vrm",
+      "scale": 1.12213,
       "height": 1.94,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee",
-        "strike": "Estocada"
+        "idle": "firme",
+        "look": "horizonte",
+        "hands": "franja",
+        "gesture": "explica",
+        "talk": "ordem",
+        "greet": "saudar",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder",
+        "strike": "estocada"
       },
       "gait": {
         "walk": 0.81,
@@ -241,19 +251,19 @@
     "avelume/arquivista": {
       "name": "Elias, o arquivista",
       "greeting": "A tinta sumiu de todos os decretos do rei. Só restaram as sentenças de morte.",
-      "model": "assets/npcs/arquivista.glb",
-      "scale": 1,
+      "model": "assets/npcs/arquivista.vrm",
+      "scale": 1.03027,
       "height": 1.84,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "livro",
+        "look": "horizonte_mao",
+        "hands": "franja_mao",
+        "gesture": "mesura_mao",
+        "talk": "segredo_mao",
+        "greet": "mesura_mao",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.57,
@@ -268,19 +278,19 @@
     "coroa-partida/espectro": {
       "name": "O rei sem nome",
       "greeting": "Ouço alguém bater debaixo do trono. Conheço esse anel contra a pedra. É o meu.",
-      "model": "assets/npcs/espectro.glb",
-      "scale": 1,
+      "model": "assets/npcs/espectro.vrm",
+      "scale": 1.16706,
       "height": 2.06,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "firme",
+        "look": "horizonte",
+        "hands": "nuca",
+        "gesture": "explica",
+        "talk": "ordem",
+        "greet": "saudar",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.64,
@@ -295,19 +305,19 @@
     "coroa-partida/batedora": {
       "name": "Mara, a batedora",
       "greeting": "Entre pela torre leste. Na escada, pise junto à parede. O meio dos degraus cede.",
-      "model": "assets/npcs/batedora.glb",
-      "scale": 1,
+      "model": "assets/npcs/batedora.vrm",
+      "scale": 1.00494,
       "height": 1.77,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "cintura",
+        "look": "horizonte",
+        "hands": "franja",
+        "gesture": "ordem",
+        "talk": "explica",
+        "greet": "aceno",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.74,
@@ -322,19 +332,20 @@
     "quatro-fontes/barqueira": {
       "name": "Célia, a barqueira",
       "greeting": "Fale baixo. Desde a queda da estrela, o lago devolve as vozes de quem se afogou.",
-      "model": "assets/npcs/barqueira.glb",
-      "scale": 1,
+      "model": "assets/npcs/barqueira.vrm",
+      "scale": 1.0321,
       "height": 1.79,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "curioso",
+        "look": "nuca",
+        "hands": "alongar",
+        "stretch": "horizonte",
+        "gesture": "explica",
+        "talk": "segredo",
+        "greet": "saudar",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.55,
@@ -347,19 +358,19 @@
     "quatro-fontes/sacerdote": {
       "name": "Irmão Gaspar",
       "greeting": "Deixei as quatro taças vazias ao entardecer. Ao nascer da lua, uma delas transbordou.",
-      "model": "assets/npcs/sacerdote.glb",
-      "scale": 1,
+      "model": "assets/npcs/sacerdote.vrm",
+      "scale": 1.10421,
       "height": 1.93,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "livro",
+        "look": "horizonte_mao",
+        "hands": "franja_mao",
+        "gesture": "mesura_mao",
+        "talk": "segredo_mao",
+        "greet": "mesura_mao",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.6,
@@ -374,19 +385,19 @@
     "primeira-neve/eremita": {
       "name": "Amaro, o eremita",
       "greeting": "Amarrei sinos aos arcos pra ouvir o degelo. Se tocarem sem vento, procure abrigo.",
-      "model": "assets/npcs/eremita.glb",
-      "scale": 1,
+      "model": "assets/npcs/eremita.vrm",
+      "scale": 1.05859,
       "height": 1.89,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "ceu",
+        "look": "horizonte",
+        "hands": "nuca",
+        "gesture": "explica",
+        "talk": "segredo",
+        "greet": "saudar",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.58,
@@ -401,19 +412,19 @@
     "tecedeira/romeira": {
       "name": "Constança, a romeira",
       "greeting": "Vim seguindo um fio de cobre desde o rio. Aqui ele se enfia debaixo da pedra.",
-      "model": "assets/npcs/romeira.glb",
-      "scale": 1,
+      "model": "assets/npcs/romeira.vrm",
+      "scale": 0.98018,
       "height": 1.75,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "livro",
+        "look": "horizonte_mao",
+        "hands": "franja_mao",
+        "gesture": "mesura_mao",
+        "talk": "segredo_mao",
+        "greet": "mesura_mao",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.54,
@@ -428,26 +439,26 @@
     "tecedeira/oleiro": {
       "name": "Simão, o oleiro",
       "greeting": "Encoste o ouvido neste jarro. Toda peça que queimo aqui guarda o barulho do rio.",
-      "model": "assets/npcs/oleiro.glb",
-      "scale": 1,
+      "model": "assets/npcs/oleiro.vrm",
+      "scale": 0.99157,
       "height": 1.77,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "examinar",
+        "look": "horizonte_mao",
+        "hands": "franja_mao",
+        "gesture": "mesura_mao",
+        "talk": "segredo_mao",
+        "greet": "saudar_mao",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.74,
         "flee": 3.28
       },
       "work": [
-        "Mexer"
+        "mexer"
       ],
       "role": "civil",
       "alarm": "Socorro! Eles vêm vindo!",
@@ -458,19 +469,19 @@
     "pavio/faroleira": {
       "name": "Luzia, a faroleira",
       "greeting": "Já troquei o pavio três vezes. Assim que a chama fica azul, vem um sopro da escada.",
-      "model": "assets/npcs/faroleira.glb",
-      "scale": 1,
+      "model": "assets/npcs/faroleira.vrm",
+      "scale": 1.02743,
       "height": 1.81,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "cintura",
+        "look": "horizonte",
+        "hands": "franja",
+        "gesture": "ordem",
+        "talk": "explica",
+        "greet": "aceno",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.56,
@@ -485,19 +496,19 @@
     "raposas/prisioneiro": {
       "name": "Bento, o prisioneiro",
       "greeting": "Não olhe pra cá. A capitã traz a chave presa ao cinto, do lado da faca.",
-      "model": "assets/npcs/prisioneiro.glb",
-      "scale": 1,
+      "model": "assets/npcs/prisioneiro.vrm",
+      "scale": 0.98004,
       "height": 1.74,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "cruzado",
+        "look": "horizonte",
+        "hands": "alongar",
+        "gesture": "explica",
+        "talk": "ordem",
+        "greet": "saudar",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.72,
@@ -509,19 +520,19 @@
     "agulhas/mestre": {
       "name": "Mestre Baltasar",
       "greeting": "Reconheço cada casco deste cais pelo rangido. Hoje de madrugada ouvi um a mais.",
-      "model": "assets/npcs/mestre.glb",
-      "scale": 1,
+      "model": "assets/npcs/mestre.vrm",
+      "scale": 1.09186,
       "height": 1.95,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "cruzado",
+        "look": "horizonte",
+        "hands": "nuca",
+        "gesture": "explica",
+        "talk": "ordem",
+        "greet": "saudar",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.6,
@@ -534,28 +545,29 @@
     "agulhas/aprendiz": {
       "name": "Rui, o aprendiz",
       "greeting": "O mestre mandou conferir as amarras. Alguém cortou as cordas por baixo da água.",
-      "model": "assets/npcs/aprendiz.glb",
-      "scale": 1,
+      "model": "assets/npcs/aprendiz.vrm",
+      "scale": 0.94023,
       "height": 1.67,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "curioso",
+        "look": "nuca",
+        "hands": "alongar",
+        "stretch": "horizonte",
+        "gesture": "ordem",
+        "talk": "explica",
+        "greet": "aceno",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.69,
         "flee": 3.09
       },
       "work": [
-        "Mexer",
-        "Esfregar",
-        "Carregar"
+        "mexer",
+        "esfregar",
+        "carregar"
       ],
       "role": "aprendiz",
       "alarm": "Mestre! Mestre, me ajude!",
@@ -566,26 +578,26 @@
     "agulhas/peixeira": {
       "name": "Rosa, a peixeira",
       "greeting": "Abra a barriga de qualquer peixe da banca. Vai achar uma agulha preta lá dentro.",
-      "model": "assets/npcs/peixeira.glb",
-      "scale": 1,
+      "model": "assets/npcs/peixeira.vrm",
+      "scale": 0.97428,
       "height": 1.74,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "cintura",
+        "look": "horizonte",
+        "hands": "franja",
+        "gesture": "ordem",
+        "talk": "explica",
+        "greet": "saudar",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.72,
         "flee": 3.22
       },
       "work": [
-        "Esfregar"
+        "esfregar"
       ],
       "role": "civil",
       "alarm": "Socorro! Eles vêm vindo!",
@@ -596,19 +608,19 @@
     "agulhas/mercador": {
       "name": "Duarte, o mercador",
       "greeting": "A última jangada trouxe aço e remédios. O barqueiro deixou a carga e se recusou a pisar no cais.",
-      "model": "assets/npcs/mercador.glb",
-      "scale": 1,
+      "model": "assets/npcs/mercador.vrm",
+      "scale": 1.09214,
       "height": 1.91,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "examinar",
+        "look": "horizonte_mao",
+        "hands": "franja_mao",
+        "gesture": "mesura_mao",
+        "talk": "segredo_mao",
+        "greet": "mesura_mao",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.59,
@@ -621,19 +633,19 @@
     "mil-cartas/espirito": {
       "name": "A última carta",
       "greeting": "Ainda lembro a primeira palavra. Se eu lembrar o nome no envelope, talvez consiga partir.",
-      "model": "assets/npcs/espirito.glb",
-      "scale": 1,
+      "model": "assets/npcs/espirito.vrm",
+      "scale": 1.06972,
       "height": 1.89,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "ceu",
+        "look": "horizonte",
+        "hands": "franja",
+        "gesture": "explica",
+        "talk": "segredo",
+        "greet": "mesura",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.58,
@@ -648,19 +660,19 @@
     "mil-cartas/druida": {
       "name": "Íria, a druida",
       "greeting": "Ande entre as raízes. Se uma flor chamar pelo seu nome, espere que ela termine de ler.",
-      "model": "assets/npcs/druida.glb",
-      "scale": 1,
+      "model": "assets/npcs/druida.vrm",
+      "scale": 1.12174,
       "height": 1.98,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "ceu",
+        "look": "horizonte",
+        "hands": "franja",
+        "gesture": "explica",
+        "talk": "segredo",
+        "greet": "mesura",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.61,
@@ -675,19 +687,19 @@
     "nona-lua/juiza": {
       "name": "Juíza Severina",
       "greeting": "Guarde a lâmina até o gongo soar. Na última disputa precisei enterrar os dois.",
-      "model": "assets/npcs/juiza.glb",
-      "scale": 1,
+      "model": "assets/npcs/juiza.vrm",
+      "scale": 1.09131,
       "height": 1.94,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "cruzado",
+        "look": "horizonte",
+        "hands": "franja",
+        "gesture": "explica",
+        "talk": "ordem",
+        "greet": "mesura",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.81,
@@ -702,26 +714,26 @@
     "trigo/moleiro": {
       "name": "Dinis, o moleiro",
       "greeting": "Tranquei a mó antes de dormir. De manhã havia farinha vermelha até na soleira.",
-      "model": "assets/npcs/moleiro.glb",
-      "scale": 1,
+      "model": "assets/npcs/moleiro.vrm",
+      "scale": 1.04152,
       "height": 1.85,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "cintura",
+        "look": "horizonte",
+        "hands": "nuca",
+        "gesture": "ordem",
+        "talk": "explica",
+        "greet": "saudar",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.77,
         "flee": 3.43
       },
       "work": [
-        "Carregar"
+        "carregar"
       ],
       "role": "civil",
       "alarm": "Socorro! Eles vêm vindo!",
@@ -732,26 +744,26 @@
     "trigo/lavradora": {
       "name": "Alda, a lavradora",
       "greeting": "Olhe a fileira vermelha. Plantei o trigo em linha reta, e agora ele faz uma curva até o poço.",
-      "model": "assets/npcs/lavradora.glb",
-      "scale": 1,
+      "model": "assets/npcs/lavradora.vrm",
+      "scale": 1.01907,
       "height": 1.82,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "examinar",
+        "look": "horizonte_mao",
+        "hands": "franja_mao",
+        "gesture": "mesura_mao",
+        "talk": "segredo_mao",
+        "greet": "saudar_mao",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.56,
         "flee": 2.53
       },
       "work": [
-        "Gesto"
+        "examinar"
       ],
       "role": "civil",
       "alarm": "Socorro! Eles vêm vindo!",
@@ -762,19 +774,19 @@
     "trigo/caseiro": {
       "name": "Vicente, o caseiro",
       "greeting": "Deixei a porteira aberta pra você. Feche quando passar. O gado anda fugindo do moinho.",
-      "model": "assets/npcs/caseiro.glb",
-      "scale": 1,
+      "model": "assets/npcs/caseiro.vrm",
+      "scale": 1.00227,
       "height": 1.79,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "firme",
+        "look": "horizonte",
+        "hands": "nuca",
+        "gesture": "explica",
+        "talk": "ordem",
+        "greet": "saudar",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.55,
@@ -789,19 +801,19 @@
     "agulhas/barqueiro": {
       "name": "Damião, o barqueiro",
       "greeting": "Vê as duas andorinhas no fim do cais? Leve a que quiser. Só preciso carimbar sua licença antes de você soltar as amarras.",
-      "model": "assets/npcs/barqueiro.glb",
-      "scale": 1,
+      "model": "assets/npcs/barqueiro.vrm",
+      "scale": 1.05267,
       "height": 1.88,
       "animations": {
-        "idle": "Idle",
-        "look": "Olhar",
-        "hands": "Maos",
-        "gesture": "Gesto",
-        "talk": "Talk",
-        "greet": "Greet",
-        "hide": "Hide",
-        "walk": "Walk",
-        "flee": "Flee"
+        "idle": "firme",
+        "look": "horizonte",
+        "hands": "alongar",
+        "gesture": "explica",
+        "talk": "ordem",
+        "greet": "saudar",
+        "walk": "andar",
+        "flee": "correr",
+        "hide": "esconder"
       },
       "gait": {
         "walk": 0.58,

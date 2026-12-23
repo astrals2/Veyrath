@@ -120,7 +120,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `escrita.js`, `traco.js` | Writing mode (camera, blade as a pen, phases) and the gesture (pure) | `Escrita`, `Traco` |
 | `catalog.js` | Enemy/player stats, spawn groups, camps, shop, merchants, greetings | `ENEMIES`, `GROUPS`, `PLAYER`, `SHOP`, ... |
 | `swordState.js` | Draw/combo/sheathe state machine (pure) | `SwordState` |
-| `npcs.js` | NPCs: routine between stops, greeting, head look, talking, fleeing/helping in fights. `pos` is the anchor's own vector | `Npcs` |
+| `npcs.js` | NPCs: routine between stops, greeting, head look, talking, fleeing/helping in fights. `pos` is the anchor's own vector. Models are `.vrm` with clips from `npcs.json → library`; springs and blinking in `live()` | `Npcs` |
 | `villager.js` | What an NPC decides (pure): roles, answer to a fight, idle beats | `VILLAGER`, `react`, `nextBeat` |
 | `boats.js` | Moored/sailable boats, licence from an NPC (`boats.json`) | `Boats` |
 | `economy.js` | Coins and potions (pure) | `Wallet` |
@@ -178,7 +178,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `terrain.js` | Heightfield, surface/region/path fields, data textures, chunked LOD, map image |
 | `locations.js` | Points of interest: structures, anchors, waypoints, discovery, lights, ambient VFX |
 | `props.js` | Placed and scattered instanced props; registers their cylinders in `Colliders` |
-| `../character/skirt.js` | `Skirt`: villagers' skirts and aprons, 8 strips of two joints pushed by the legs, floor and wind (`npcs.json → cloth`) |
+| `../character/skirt.js` | `Skirt`: villagers' skirts and aprons, 8 strips of two joints pushed by the legs, floor and wind (`npcs.json → cloth`). Only for `.glb` villagers with `Pano` bones; the current `.vrm` ones use their own springs |
 | `nav.js` | `Nav`: short A* on a remembered 0.6 m grid, for enemies and NPCs to walk around fences, houses, rocks, water (pure, tested; one search per frame) |
 | `lod.js` | Light copies of instanced geometry (meshoptimizer) and the near/far split of each batch, used by `props.js` and `cliffs.js` |
 | `colliders.js` | `Colliders`: rocks and trunks as cylinders (pure, tested). Hero, enemies, NPCs and projectiles ask here; buildings are in `collision.js` |
@@ -292,9 +292,9 @@ anchor up to 90k), 700k total; enemy 25k tris; VFX emitter 200 particles; SFX 2 
 ## Asset Pipeline
 
 `blender --background --python design/blender/<script>`. The game never imports these.
-Characters: `cortejo.py -- bestiario povo` rebuilds enemies and NPCs and updates only the model fields of `design/game/*.json`.
+Characters: `cortejo.py -- bestiario` rebuilds the enemies (`povo` would bring back the wooden villagers of before 2026-12: do not run it) and updates only the model fields of `design/game/*.json`.
 `vigilia.py` = mesh/export kit; `golpes.py` = key poses + IK of humanoids, wolf, slimes; `dragoes.py` = both dragons;
-`sentinelas.py` = humanoid bodies; `romaria.py` = NPC bodies; `oficios.py` = NPC clips (one trade gesture each); `espada.py` = sword.
+`sentinelas.py` = humanoid bodies; `romaria.py`, `oficios.py` = the previous villagers (kept as source); the current ones are `npcs/*.vrm` (from `personagem-v2`), routine clips by `node scripts/povo-rotina.mjs`, contact sheet by `scripts/npc-sheet.js`; `espada.py` = sword.
 `scripts/keep-shots.mjs` copies approved captures to `design/notes/capturas-combate/`.
 
 | Script | Output (`design/assets/`) |
@@ -400,7 +400,7 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 
 ## Gotchas
 
-- `npm run build` packs every `.glb` (`scripts/compactar-glb.mjs`, SCHEMA §45); dev serves the raw files. `assets.js → soltar` makes both look the same to the game. Check a build with `npx vite preview`.
+- `npm run build` packs every `.glb` and `npcs/*.vrm` (`scripts/compactar-glb.mjs`, SCHEMA §45); dev serves the raw files. `assets.js → soltar` makes both look the same to the game. Check a build with `npx vite preview`.
 - `cantigas.py` writes the music as `.wav`; the game uses the `.ogg` (`ffmpeg -c:a libvorbis -q:a 5`).
 - The light is owned by `tempo.js` after boot: `map.json → lighting/sky/fog/wind` only sets the base. A new shader without scene lights must multiply by `globalUniforms.uLuz`, or it glows at night.
 - `?autotest` stops the clock at 10:00, clear sky (`&hora=`, `&clima=`).

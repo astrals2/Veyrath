@@ -1,5 +1,5 @@
 /**
- * Packs the .glb files of the build (EXT_meshopt_compression, SCHEMA §45). The sources in design/assets stay as they are, readable by
+ * Packs the .glb files and the villagers (npcs/*.vrm) of the build (EXT_meshopt_compression, SCHEMA §45). The sources in design/assets stay as they are, readable by
  * the Blender scripts; `src/design/assets.js` turns every attribute back into plain floats, so the game sees the same data.
  *
  *   node scripts/compactar-glb.mjs in.glb out.glb     try one file
@@ -102,16 +102,19 @@ export async function compactar(input) {
   return done.length < file.length ? done : input;
 }
 
-/** Vite plugin: packs every .glb of the build. */
+/** What the build packs: every .glb and the villagers' .vrm (the hero's own .vrm is left as it is). */
+export const empacota = (fileName, sources = []) => fileName.endsWith('.glb') || (fileName.endsWith('.vrm') && sources.some((s) => s.replaceAll('\\', '/').includes('assets/npcs/')));
+
+/** Vite plugin: packs the models of the build. */
 export const compactarGlb = () => ({
   name: 'compactar-glb', apply: 'build',
   async generateBundle(_, bundle) {
     let before = 0, after = 0;
     for (const f of Object.values(bundle)) {
-      if (f.type !== 'asset' || !f.fileName.endsWith('.glb')) continue;
+      if (f.type !== 'asset' || !empacota(f.fileName, f.originalFileNames)) continue;
       before += f.source.length; f.source = await compactar(f.source); after += f.source.length;
     }
-    this.info(`glb: ${(before / 1e6).toFixed(1)} -> ${(after / 1e6).toFixed(1)} MB`);
+    this.info(`modelos: ${(before / 1e6).toFixed(1)} -> ${(after / 1e6).toFixed(1)} MB`);
   },
 });
 

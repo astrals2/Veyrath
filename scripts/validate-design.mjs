@@ -490,7 +490,7 @@ if (LOC) {
 function body(p, d, limit = 25000) {
   file(`${p}.model`, d.model, false);
   if (d.model && existsSync(resolve(root, 'design', d.model))) {
-    if (!/\.(glb|gltf)$/i.test(d.model)) err(`${p}.model`, 'use .glb ou .gltf');
+    if (!/\.(glb|gltf|vrm)$/i.test(d.model)) err(`${p}.model`, 'use .glb, .gltf ou .vrm');
     const tr = triangles(d.model);
     if (tr > limit) err(`${p}.model`, `${tr} triângulos > ${limit / 1000}k`);
   }
@@ -549,6 +549,10 @@ const NPC = load('design/game/npcs.json', false);
 if (NPC) {
   const anchors = new Set((LOC?.locations || []).flatMap((L) => (L.anchors || []).filter((a) => a.kind === 'npc').map((a) => `${L.id}/${a.id}`)));
   if (NPC.default) body('npcs.default', NPC.default);
+  const clipNames = (f) => { const at = f && resolve(root, 'design', f); if (!at || !existsSync(at)) return []; const b = readFileSync(at); return (JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')).animations || []).map((a) => a.name); };
+  const shared = new Set();
+  [NPC.library || []].flat().forEach((f, i) => { file(`npcs.library[${i}]`, f); for (const c of clipNames(f)) shared.add(c); });
+  for (const [c, v] of Object.entries(NPC.steps || {})) { num(`npcs.steps.${c}`, v, { min: 0.1, max: 8 }); if (!shared.has(c)) err(`npcs.steps.${c}`, 'clipe não existe em library'); }
   for (const [k, v] of Object.entries(NPC.cloth || {})) {
     const lim = { stiffness: [0, 200], damping: [0, 30], gravity: [0, 30], thigh: [0, 0.4], shin: [0, 0.4], spread: [0.01, 0.5], stretch: [1, 3], wind: [0, 10] }[k];
     if (!lim) err(`npcs.cloth.${k}`, 'campo desconhecido'); else num(`npcs.cloth.${k}`, v, { min: lim[0], max: lim[1] });
@@ -561,8 +565,9 @@ if (NPC) {
   }
   for (const [id, d] of Object.entries(NPC.npcs || {})) {
     if (!anchors.has(id)) err(`npcs.${id}`, 'não há âncora npc com esse "<local>/<id>"');
-    body(`npcs.${id}`, d);
-    const p = `npcs.${id}`;
+    body(`npcs.${id}`, d, 40000); // .vrm with face, hair and clothes
+    const p = `npcs.${id}`, clips = new Set([...shared, ...clipNames(d.model)]);
+    for (const [r, c] of [...Object.entries(d.animations || {}), ...(d.work || []).map((c, i) => [`work[${i}]`, c])]) if (clips.size && !clips.has(c)) err(`${p}.${r}`, `clipe "${c}" não existe no modelo nem em library`);
     for (const r of ['idle', 'walk', 'talk', 'gesture', 'flee', 'greet']) if (!d.animations?.[r]) warn(`${p}.animations.${r}`, 'papel ausente');
     if (d.role && !NPC.roles?.[d.role]) err(`${p}.role`, `"${d.role}" não existe em roles`);
     (d.route || []).forEach((q, i) => vec(`${p}.route[${i}]`, q, 2));

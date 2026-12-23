@@ -857,13 +857,19 @@ A chave é `<id do local>/<id da âncora npc>` de `locations.json`. Campos de ro
 
 | Campo | Significado |
 |---|---|
-| `animations` | `idle` (repetida), `look`, `hands`, `gesture` (variações de parado, uma vez), `walk`, `talk`, `greet`, `flee`, `hide`, `strike` (só quem ajuda na luta). Ausentes caem em `idle` |
+| `animations` | `idle` (repetida), `look`, `hands`, `stretch`, `gesture` (variações de parado, uma vez), `walk`, `talk`, `greet`, `flee`, `hide`, `strike` (só quem ajuda na luta). Ausentes caem em `idle` |
 | `work` | clipes de trabalho, tocados no lugar das variações quando ninguém está perto |
-| `gait` | `{walk, flee}` em m/s: velocidade em que os pés do clipe não deslizam |
+| `gait` | `{walk, flee}` em m/s. Com `steps`, o clipe toca na velocidade certa para os pés não deslizarem |
 | `role` | chave de `roles` |
 | `route` | outras paradas `[x, z]` em metros a partir da âncora (+z = para onde o NPC olha, +x = esquerda dele) |
 | `greeting`, `call`, `alarm` | fala da conversa, chamada ao herói que passa (sem ela usa `greeting`) e grito quando há luta |
 | `effect` | evento de `vfx.events` ao cumprimentar e conversar |
+
+`library` (na raiz; caminho ou lista): .glb com clipes comuns a todos, para modelos com os mesmos nomes de osso. `povo.glb` traz as poses
+paradas e a conversa; `povo-rotina.glb` (feito por `node scripts/povo-rotina.mjs`) traz andar, correr, esconder, estocada e os ofícios.
+`steps` (na raiz): `{clipe: m/s}`, velocidade do chão em que o clipe foi feito, com `scale` 1.
+Um `.vrm` usa as molas do próprio arquivo (cabelo e véus, com o vento do jogo) e pisca pela expressão `blink`; a saia física (`cloth`)
+só vale para `.glb`, nunca as duas juntas. Limite: 40 mil triângulos.
 
 `roles.<nome>`: `react` (`flee` foge, `hide` se esconde no posto, `help` vai ajudar, `watch` observa), `notice` (6 m, vira a cabeça e cumprimenta),
 `fight` (15 m), `tooClose` (5 m, quem se esconde passa a fugir), `leash` (14 m do posto), `calm` (4 s), `pause` (`[5, 20]` s por parada),
@@ -873,7 +879,7 @@ A chave é `<id do local>/<id da âncora npc>` de `locations.json`. Campos de ro
 `gravity` (5), `thigh`/`shin` (raio da coxa e da canela em m, que empurram o pano), `spread` (0,11 m: até onde a perna empurra as tiras
 vizinhas), `stretch` (1,3: quanto o pano cede entre duas tiras) e `wind` (1). O modelo precisa dos ossos `Pano0..7` → `Barra0..7` → `Fim0..7`,
 filhos de `Quadril` (feitos por `romaria.py`), e de `Perna±1`, `Canela±1`, `Sola±1`; sem eles a roupa segue só o clipe. A capa (`Manto`) repousa sobre a saia.
-Sons: eventos `npcGreet`, `npcTalk`, `npcScared`, `npcHelp`, `npcStrike`. Ossos esperados: `Rosto` e `Tronco` (ou `headBone`, `chestBone`).
+Sons: eventos `npcGreet`, `npcTalk`, `npcScared`, `npcHelp`, `npcStrike`. Ossos esperados: `Rosto` e `Tronco` no `.glb`, `head` e `chest` no `.vrm` (ou `headBone`, `chestBone`).
 `hud.json → game.speechBackground / speechColor` pintam o balão de fala; `feel.json → camera.talkLift` (0,24 da tela) sobe a imagem durante a conversa.
 
 ### `hud.json → game`
@@ -1382,3 +1388,5 @@ câmera, 6), `pitch` (graus, 12), `flick` (px de mouse para trocar de alvo, 130)
 - Texturas do `iara.vrm` em WebP (`EXT_texture_webp`): qualidade 94 nas cores, sem perda nos mapas de relevo.
 - As malhas `.glb` continuam sem compressão em `design/assets`. O `npm run build` as compacta (`scripts/compactar-glb.mjs`, plugin do Vite,
   `EXT_meshopt_compression`) e `src/design/assets.js → soltar` devolve normais e cores a `float`. Desvio máximo medido: 0,5 mm e 0,06°.
+- NPCs (`assets/npcs/*.vrm`): texturas em WebP qualidade 92 (`python3 scripts/npcs_webp.py design/assets/npcs/*.vrm`) e malhas compactadas
+  no build como os `.glb`, com as extensões do VRM intactas. O `iara.vrm` não é compactado.

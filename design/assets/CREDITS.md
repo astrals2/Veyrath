@@ -64,34 +64,36 @@ Arquivo | URL de origem ou fonte local | Autor | Licença | Bytes
 `anims/passos.glb` | https://quaternius.com/packs/universalanimationlibrary.html | Quaternius, adaptação ao rig de Iara e ajuste de braços em [passos.py](../blender/passos.py) | CC0 1.0 | 241088
 `anims/espada.glb` | [Fonte local](../blender/espada.py) | Codex · GameNew, rig de Iara (base pixiv CC0) | Clipes próprios (§10) | 455416
 `anims/mare.glb` | [Fonte local](../blender/mare.py) | GameNew, rig de Iara (base pixiv CC0) | Clipes próprios (§10) | 163084
-`npcs/barqueiro.glb` | [barqueiro.py](../blender/barqueiro.py) | Codex · GameNew | Criação própria (§10) | 639304
-`npcs/aprendiz.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 520236
-`npcs/arquivista.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 591976
-`npcs/barqueira.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 727952
-`npcs/batedora.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 564868
-`npcs/caseiro.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 547536
-`npcs/druida.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 873432
-`npcs/eremita.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 643184
-`npcs/espectro.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 587904
-`npcs/espirito.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 699280
-`npcs/faroleira.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 688328
-`npcs/feirante.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 725648
-`npcs/ferreira.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 570940
-`npcs/guardia.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 715388
-`npcs/juiza.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 715240
-`npcs/lavradora.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 664596
-`npcs/lia.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 641780
-`npcs/mercador.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 630880
-`npcs/mestra-ines.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 685820
-`npcs/mestre.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 593548
-`npcs/moleiro.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 543876
-`npcs/nilo.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 550864
-`npcs/oleiro.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 498540
-`npcs/peixeira.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 593496
-`npcs/prisioneiro.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 499020
-`npcs/romeira.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 594184
-`npcs/sacerdote.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 680332
-`npcs/tomas.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 514016
+`npcs/aprendiz.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1553496
+`npcs/arquivista.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1713156
+`npcs/barqueira.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1718648
+`npcs/barqueiro.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1747928
+`npcs/batedora.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1605292
+`npcs/caseiro.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1618372
+`npcs/druida.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1838108
+`npcs/eremita.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1831364
+`npcs/espectro.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1827540
+`npcs/espirito.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1811412
+`npcs/faroleira.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1758876
+`npcs/feirante.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1688804
+`npcs/ferreira.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1668344
+`npcs/guardia.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1834896
+`npcs/juiza.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1804676
+`npcs/lavradora.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1691516
+`npcs/lia.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1768560
+`npcs/mercador.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1732060
+`npcs/mestra-ines.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1730436
+`npcs/mestre.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1667164
+`npcs/moleiro.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1465444
+`npcs/nilo.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1607104
+`npcs/oleiro.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1494928
+`npcs/peixeira.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1486532
+`npcs/prisioneiro.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1386476
+`npcs/romeira.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1824584
+`npcs/sacerdote.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1661548
+`npcs/tomas.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio · base Iara, adaptação e figurino original GameNew ([Povo](../blender/povo_v7.py)) | CC0 1.0 | 1539120
+`anims/povo.glb` | [Povo](../blender/povo_v7.py) | GameNew | Criação própria (§10) | 1509624
+`anims/povo-rotina.glb` | https://quaternius.com/packs/universalanimationlibrary.html | Quaternius (andar), poses e corrida GameNew ([povo-rotina.mjs](../../scripts/povo-rotina.mjs)) | CC0 1.0 | 203624
 `anims/gestos.glb` | [Fonte local](../blender/protagonista_gestos.py) | GameNew, rig de Iara (base pixiv CC0) | Clipes próprios (§10) | 412908
 `characters/iara.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio, modelagem, pintura e adaptação GameNew | CC0 1.0 | 30520116
 `characters/iara.vrm` (cabelo v9) | [Fonte local](../blender/iara_v9.py) | GameNew | CC0 1.0 | gerado

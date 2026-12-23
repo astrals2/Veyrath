@@ -517,6 +517,19 @@ test('28 NPCs with the required clips, a role and their own words', () => {
   }
 });
 
+test('villagers: every clip exists in the shared library, feet match the ground, springs come from the model', () => {
+  const glb = (f) => { const b = readFileSync(new URL(`../design/${f}`, import.meta.url)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')); };
+  const files = NPCS.library.map(glb), clips = new Set(files.flatMap((J) => J.animations.map((a) => a.name)));
+  for (const [id, d] of Object.entries(NPCS.npcs)) {
+    for (const c of [...Object.values(d.animations), ...(d.work || [])]) assert.ok(clips.has(c), `${id}: ${c}`);
+    for (const r of ['walk', 'flee']) assert.ok(NPCS.steps[d.animations[r]] > 0, `${id}.${r}`);
+    const J = glb(d.model), names = new Set(J.nodes.map((n) => n.name));
+    assert.ok(J.extensions.VRMC_vrm && J.extensions.VRMC_springBone, id);
+    for (const F of files) for (const n of F.animations.flatMap((a) => a.channels.map((c) => F.nodes[c.target.node].name))) assert.ok(names.has(n), `${id} without the bone ${n}`);
+    if (d.role === 'guarda') assert.ok(d.animations.strike, id);
+  }
+});
+
 test('fight camera: neutral alone, back for big ones, 30% wider for a breath, closer on a hit', () => {
   const C = { ...FIGHT, distance: 1.1, perMetre: 0.15, maxDistance: 1.6, lift: 0.2, hit: 0.9 }, small = { height: 1.3, alt: 0 }, big = { height: 5.3, alt: 0, boss: true };
   assert.equal(frameFight(C, null).distance, 1);
