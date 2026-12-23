@@ -275,7 +275,7 @@ export class Fighter {
     for (const name of p.hide || []) if (this.bones?.[name]) { (this.hidden ||= []).push(this.bones[name]); this.M.vfx?.emit(p.burst || 'shieldBreak', this.bones[name].getWorldPosition(_v)); }
     this.M.say(p.sound || 'roar', this);
     if (p.shake) this.M.shake(p.shake, this.pos);
-    if (p.aura) { this.M.fx.stop(this.auraFx); this.auraFx = this.M.fx.play(p.aura, { pos: this.pos, hold: true, radius: this.radius * 1.3, height: this.height * 1.1 }); }
+    if (p.aura) { this.M.fx.stop(this.auraFx); this.auraFx = this.M.fx.play(p.aura, { pos: this.pos, track: this.pos, hold: true, radius: this.radius * 1.3, height: this.height * 1.1 }); }
     this.M.onPhase?.(this, i);
     this.roar = !!p.roar;
   }
@@ -535,7 +535,6 @@ export class Fighter {
     if (this.hidden) for (const b of this.hidden) b.scale.setScalar(0.001);
     const flash = A.flash > 0 ? 1 : 0;
     this.skin?.set(flash, this.gone, this.hot * opt(this.D.hot, 1), 1 + this.hot * opt(this.D.brasa, 1.5));
-    if (this.auraFx?.busy) this.auraFx.pos.copy(this.pos);
     if (this.body) this.M.paintPlaceholder(this, flash);
   }
 }

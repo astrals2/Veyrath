@@ -1,7 +1,7 @@
 # Diário do combate AAA
 
 Estado: EM ANDAMENTO
-Próximo passo: nenhum obrigatório. M1 a M9 prontos; ver "Limites conhecidos" para o que pode melhorar
+Próximo passo: medir fps em placa real com `?bench` e ouvir os sons; o resto está em "Limites conhecidos"
 
 ## Marcos
 - [x] M1. Diagnóstico e plano
@@ -13,6 +13,7 @@ Próximo passo: nenhum obrigatório. M1 a M9 prontos; ver "Limites conhecidos" p
 - [x] M7. Câmera, feel, sons e HUD
 - [x] M8. Polimento
 - [x] M9. Crítica final
+- [x] M10. Pontas soltas: contornar, desempenho, tecido, som
 
 ## M1. Diagnóstico (2026-12-23)
 
@@ -110,11 +111,19 @@ Rodada 3, sem problema grave: lutas completas contra os 12 tipos vencidas, todas
 Rodada 4, sem problema grave: golpes refeitos com o código final, reações, volta para casa e pedras em 0.
 
 ### Limites conhecidos (leves)
-- Não há busca de caminho: inimigo e guarda param na cerca em vez de contornar.
-- Avental dobra seco na corrida; espiral da aura atrasa um quadro no avanço.
-- A captura `npc-guarda-em-luta` termina com a câmera dentro de uma parede (só na cena de teste).
-- Auditoria de pisos: fight 0, poke 0, grassInside 2 em `orbe.glb` (-118, -408), terreno que esta branch não alterou.
-- fps em placa de vídeo real não foi medido. Medido: 0,11 ms de simulação por quadro com 6 inimigos (pior quadro 6,4 ms), 458 chamadas de desenho.
+- fps em placa de vídeo real não foi medido (o ambiente de teste não tem GPU). Para medir: abrir o jogo com `?bench` e ler o quadro na tela.
+- Sons conferidos por análise do sinal, não por ouvido humano. A timbragem final merece uma escuta.
+- `contornar`: 56 de 57 pares de pontos chegam ao herói; falha um perto de quatro-fontes (-343,7, 234,7).
+- Auditoria de pisos: noCol 1,5 m² (0,3 em cada um de 5 marcos), anterior a esta branch.
+
+## M10. Pontas soltas (decisões)
+- **Contornar**: `src/world/nav.js`, A* em grade de 0,6 m lembrada, uma busca por quadro. Fuga de NPC não usa (precisa ser reta e rápida).
+- **Desempenho**: cópias leves de longe (`far`, meshoptimizer, licença MIT), sombra em quadros alternados, nitidez que se ajusta sozinha para 60 fps
+  (`map.json → performance`). Triângulos com sombra: avelume 6,10 → 2,90 mi; trigo 8,73 → 3,52 mi.
+- **Tecido**: `src/character/skirt.js`, oito tiras de dois ossos por saia, empurradas por coxa, canela e piso; a capa descansa por cima. Números em `npcs.json → cloth`.
+- **Som**: `scripts/audit-sounds.js` mede os 127 sons com o sintetizador do jogo. Corrigido: 25 receitas ganharam camada média (impactos sumiam em
+  caixa de notebook), sinais fracos subiram (preparo −35 → −27, giro da clava −45 → −25), volume por função (alvos no SCHEMA). Pares confundíveis (> 0,95): 10 → 1.
+- **Aura**: efeitos presos ao corpo leem a posição na hora do desenho (`track`); antes atrasavam um quadro no avanço.
 
 ## Progresso (uma linha por iteração: data | mudou | passou | falhou)
 - 2026-12-23 | M1: diagnóstico, decisões, skill de apoio, captura em lote no Linux | validate, testes 27/27, captura | nada
@@ -126,3 +135,4 @@ Rodada 4, sem problema grave: golpes refeitos com o código final, reações, vo
 - 2026-12-23 | M7: câmera de luta, 18 sons, vozes de reação, HUD conferido | validate, testes 38/38, build, medidas 12 inimigos sem NaN | nada
 - 2026-12-23 | M8: brilho da lâmina, meias-luas, fogo, sopro do Ancião, bloom | validate, testes 38/38, build, medidas dos 12 inimigos | nada
 - 2026-12-23 | M9: dragão pousa ao voltar, corpos e projéteis respeitam pedras e troncos, HUD estreito | validate, testes 39/39, build, 12 lutas completas, rotina dos NPCs, 2 rodadas limpas | grassInside 2 em orbe.glb, fora do escopo
+- 2026-12-23 | M10: contornar cercas, LOD e nitidez automática, saias com física, 127 sons medidos | validate, testes 42/42, build, 12 lutas completas, rotina dos NPCs, auditoria de pisos | fps em GPU real sem medida

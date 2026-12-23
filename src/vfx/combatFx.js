@@ -440,6 +440,7 @@ export class CombatFx {
     h.fx = this;
     if (def.speed && def.type !== 'breath' && !o.still) h.vel = h.vel0 = (h.vel0 || new THREE.Vector3()).copy(h.dir).multiplyScalar(def.speed);
     h.o = { ...o, pos: h.pos };
+    h.track = o.track || null; // live position to stay on (held effects), read when the frame is drawn
     TYPES[def.type].place?.(this, h.o, h);
     h.mesh.visible = true;
     if (def.heat) h.heat = { pos: h.pos, radius: def.heat.radius * (o.scale || 1), k: def.heat.strength };
@@ -470,6 +471,7 @@ export class CombatFx {
       const breath = h.def.type === 'breath' ? opt(h.def.card, 0.8) : 0;
       if ((!h.hold && h.age >= h.life) || (h.fading && h.fadeT <= -breath)) { h.busy = false; h.mesh.visible = false; this.live.splice(i, 1); continue; }
       if (h.vel) h.pos.addScaledVector(h.vel, dt);
+      if (h.track && !h.world && !h.fading) { h.pos.copy(h.track); h.pos.y += opt(h.def.lift, 0); }
       U.uTime.value = this.time; U.uAge.value = h.age;
       if (!h.world) h.mesh.position.copy(h.pos);
       TYPES[h.def.type].move?.(h, dt, this.time);

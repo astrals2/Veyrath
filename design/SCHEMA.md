@@ -1215,6 +1215,10 @@ Comuns: `type`, `colors` (4, do mais quente ao mais frio), `glow` (acima de 1 en
 O "depth fade" é pela altura do piso sob o efeito, não por textura de profundidade: evita um passe extra em GPU integrada.
 Nada é alocado por quadro: cada tipo tem um conjunto de até 10 malhas, compiladas ao entrar no jogo.
 
+**Conferir sons sem ouvir** (`scripts/audit-sounds.js`, uso no topo do arquivo): renderiza cada receita com o sintetizador do jogo e mede volume
+percebido (LUFS, também em caixa pequena sem graves), pico, estalo, duração e pares parecidos. Alvos usados: música de luta −24; sinais de
+golpe e cortes de inimigo −28 a −25; impactos pesados −20 a −17, com camada média (500–2500 Hz) para existir em notebook; pico abaixo de −3 dB.
+
 ## 37. Desempenho — `map.json → performance`, `far` em `props.json` e `cliffs.json`
 
 ```jsonc

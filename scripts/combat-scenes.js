@@ -87,8 +87,9 @@
       const frames = [], moves = Object.values(G.enemies.moves[t]).filter((m) => !(m.range[1] === 0 && !m.shout));
       stage(); let e;
       for (const m of moves) {
+        const back = Math.max(0, -(m.lunge?.distance || 0)); // jumps away: the camera steps back
         const far = Math.min(m.air ? 7 : m.range[1] > 5 ? 6.5 * Math.min(k, 1.6) : 2.2 * k, Math.max(1, m.range[1])) + ({ golem: 1, dragon: 2.4, dragon_young: 1.3 }[t] || 0.4);
-        const set = () => { stage(); heal(); if (m.air) p.grounded = true; e = puppet(t, far); if (m.phase > 1) { e.actor.phase = m.phase - 1; } if (m.air && e.flight) { e.flight.up = true; e.alt = e.ai.flight.height; } step(0.05); e.yaw = Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z); view(3 * k + far * 0.6 + 0.4, 1.3 * k + 0.5, 1.25, 0.6 * k, mid(e, 0.55), 46); e.begin(m); };
+        const set = () => { stage(); heal(); if (m.air) p.grounded = true; e = puppet(t, far); if (m.phase > 1) { e.actor.phase = m.phase - 1; } if (m.air && e.flight) { e.flight.up = true; e.alt = e.ai.flight.height; } step(0.05); e.yaw = Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z); view(3 * k + far * 0.6 + 0.4 + back * 0.9, 1.3 * k + 0.5, 1.25, 0.6 * k, back ? at(e) : mid(e, 0.55), 46); e.begin(m); };
         const A = () => e.actor;
         frames.push([`${m.name} preparo`, () => { set(); until(() => A().state === 'windup' && A().t > A().end * 0.8, 4); }]);
         frames.push([`${m.name} golpe`, () => { until(() => A().state !== 'windup', 3); until(() => A().state !== 'active' || A().t > A().end * 0.55, 3); }]);
@@ -143,7 +144,8 @@
   const clear = (at, yaw, dist, h) => {
     for (const a of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, 3.14]) {
       const o = at.clone(); o.y += 1.2; const d = o.clone().set(Math.sin(yaw + a) * dist, h - 1.2, Math.cos(yaw + a) * dist), L = d.length();
-      if (g.collision.raycast(o, d.normalize(), L + 1) >= L) return yaw + a;
+      d.normalize(); const side = d.clone().set(d.z, 0, -d.x).multiplyScalar(0.5), eye = o.clone().addScaledVector(d, L);
+      if ([-1, 0, 1].every((k) => g.collision.raycast(o.clone().addScaledVector(side, k), d, L + 1) >= L) && !g.collision.touches(eye.x, eye.y - 0.9, eye.z, 0.5, 1.4)) return yaw + a;
     }
     return yaw;
   };
@@ -154,7 +156,8 @@
     S[`perigo_${k}`] = () => { // a fight starts close by
       visit(n, 3); const e = puppet('goblin', -5); e.pos.set(n.home.x + Math.sin(n.homeYaw + 0.5) * 7, n.pos.y, n.home.z + Math.cos(n.homeYaw + 0.5) * 7); e.pos.y = G.enemies.ground(e.pos.x, e.pos.z, n.pos.y); e.brain.rest = 1e9; e.def = { ...e.def, speed: 0.001 };
       view(11, 4.5, clear(n.pos, n.homeYaw + 1.7, 11, 4.5), 0.8, () => [(n.pos.x + e.pos.x) / 2, n.pos.y, (n.pos.z + e.pos.z) / 2], 46); const hp = e.hp, info = {};
-      return sheet([0.3, 0.7, 1, 1, 1.5, 2].map((d, i, a) => [`${a.slice(0, i + 1).reduce((x, y) => x + y).toFixed(1)}s`, () => { step(d); const m = n.pos.clone().lerp(e.pos, 0.5); view(7.5, 3.2, clear(m, n.homeYaw + 1.7, 7.5, 3.2), 0.8, () => [m.x, m.y, m.z], 52); Object.assign(info, { estado: n.state, casa: +n.pos.distanceTo(n.home).toFixed(1), dano: hp - e.hp }); }]), 3, 480, 360, info);
+      info.golpes = []; let last = hp;
+      return sheet([0.3, 0.7, 1, 1, 1.5, 2].map((d, i, a) => [`${a.slice(0, i + 1).reduce((x, y) => x + y).toFixed(1)}s`, () => { step(d, (t) => { if (e.hp < last) info.golpes.push(+(a.slice(0, i).reduce((x, y) => x + y, 0) + t).toFixed(1)); last = e.hp; }); const m = n.pos.clone().lerp(e.pos, 0.5); view(5.5, 3.2, clear(m, n.homeYaw + 1.7, 5.5, 3.2), 0.8, () => [m.x, m.y, m.z], 52); Object.assign(info, { estado: n.state, casa: +n.pos.distanceTo(n.home).toFixed(1), dano: hp - e.hp }); }]), 3, 480, 360, info);
     };
   }
   /** Skirts and aprons: idle, walk, flight and hiding of one villager of each cut, with the cloth simulated. */

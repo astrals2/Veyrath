@@ -182,13 +182,12 @@ export class Game {
     const m = this.design.weapon.moves[name], C = m.cast;
     if (name !== 'charge') { this.aimAssist(5); this.audio.event(name); }
     if (!C) return;
-    this.casting = { until: C.until ?? m.duration, list: (C.effects || []).map((n) => { const h = this.vfx.fx.play(n, { pos: this.player.pos, hold: true, line: this.bladeLine }); return { h, id: h?.id }; }) };
+    this.casting = { until: C.until ?? m.duration, list: (C.effects || []).map((n) => { const h = this.vfx.fx.play(n, { pos: this.player.pos, track: this.player.pos, hold: true, line: this.bladeLine }); return { h, id: h?.id }; }) };
   }
   updateCast() {
     const C = this.casting;
     if (!C) return;
-    if (this.sword.t >= C.until) return this.endCast();
-    for (const e of C.list) if (e.h?.id === e.id) { e.h.pos.copy(this.player.pos); }
+    if (this.sword.t >= C.until) this.endCast();
   }
   endCast() { for (const e of this.casting?.list || []) if (e.h?.id === e.id) this.vfx.fx.stop(e.h, 0.18); this.casting = null; }
 
@@ -198,7 +197,7 @@ export class Game {
     if (!P) return;
     this.player.vel.y = Math.max(this.player.vel.y, P.hop);
     this.plunge = { t: 0, P };
-    const h = this.vfx.fx.play(P.effect, { pos: this.player.pos, hold: true });
+    const h = this.vfx.fx.play(P.effect, { pos: this.player.pos, track: this.player.pos, hold: true });
     this.casting = { until: 9, list: [{ h, id: h?.id }] };
   }
   updatePlunge(dt) {

@@ -399,13 +399,14 @@ if (sfx) {
     const p = `sfx.sounds.${k}`;
     if (s.files) { if (!Array.isArray(s.files) || !s.files.length) err(`${p}.files`, 'lista vazia'); else s.files.forEach((f, i) => file(`${p}.files[${i}]`, f)); continue; }
     if (!Array.isArray(s.layers) || !s.layers.length) { err(`${p}.layers`, 'sem camadas nem files'); continue; }
-    let gain = 0;
+    const heard = []; // [start, end, gain]: filtered noise peaks at about a third of its gain (scripts/audit-sounds.js measures the real peak)
     s.layers.forEach((l, i) => {
       if (!SRC.includes(l.source)) err(`${p}.layers[${i}].source`, `inválido "${l.source}"`);
       const dur = (l.delay || 0) + (l.attack || 0) + (l.hold || 0) + (l.decay || 0) + (l.release || 0);
       if (dur > 2) err(`${p}.layers[${i}]`, `duração ${dur.toFixed(2)}s > 2s`);
-      gain += l.gain ?? 1;
+      heard.push([l.delay || 0, (l.delay || 0) + (l.attack || 0) + (l.hold || 0) + (l.decay || 0) * 0.5, (l.gain ?? 1) * (/oise/.test(l.source) && l.filter ? 0.3 : 1)]);
     });
+    const gain = Math.max(...heard.map(([t]) => heard.reduce((g, [a, b, v]) => g + (a <= t && b > t ? v : 0), 0)));
     if (gain * (s.volume ?? 1) > 1.001) warn(p, `ganho somado ${(gain * (s.volume ?? 1)).toFixed(2)} > 1 (risco de clipping)`);
   }
   for (const [ev, ref] of Object.entries(sfx.events || {})) if (ref !== null && !snd[ref]) err(`sfx.events.${ev}`, `som "${ref}" não existe`);

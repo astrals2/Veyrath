@@ -369,6 +369,8 @@ HP, position, stamina and camp respawn timers are not saved.
 ```bash
 node scripts/shot.mjs "http://localhost:5179/?autotest=2.3&mode=run&cam=90" out.png
 SHOT_EVAL="$(cat scripts/audit-floors.js)" node scripts/shot.mjs "http://localhost:5179/?autotest=0.1" out.png
+# loudness, peak, clicks, length and look-alikes of every sound of design/sfx/sounds.json (about 20 s)
+SHOT_EVAL="$(cat scripts/audit-sounds.js)" node scripts/shot.mjs "http://localhost:5179/?autotest=0.1" out.png
 ```
 
 `scripts/sword-sheet.js` (SHOT_EVAL) renders a contact sheet of sword moves in the real game (`window.__moves=[...]` first).
