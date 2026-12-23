@@ -1,5 +1,5 @@
 /**
- * The sword on the hero: model and sheath at the waist, keyframed draw / slashes / sheathe from
+ * The sword on the hero: model and sheath (at the waist, or on any bone such as the back: `sheath.bone`), keyframed draw / slashes / sheathe from
  * design/character/weapon.json, arms and legs solved by IK on top of the locomotion, blade trail.
  *
  * Every pose is in the character's frame (+Z forward, +X the character's left), positions relative to the hips at rest.
@@ -81,7 +81,7 @@ class Weapon extends Rig {
         const toon = (s) => new THREE.MeshToonMaterial({ color: s.color?.clone(), map: s.map || null, emissive: s.color?.clone().multiplyScalar(0.12) });
         const list = [m.material].flat().map((s) => {
           const t = toon(s);
-          if (name === 'Katana' && cfg.fire?.emissive?.materials?.includes(s.name)) {
+          if (name === this.bladeNode && cfg.fire?.emissive?.materials?.includes(s.name)) {
             t.emissiveMap = t.map;
             this.hot.push({ m: t, cold: t.emissive.clone() });
           }
@@ -89,14 +89,17 @@ class Weapon extends Rig {
         });
         m.material = Array.isArray(m.material) ? list : list[0];
         m.castShadow = true;
-        if (name === 'Katana' && m.morphTargetInfluences) this.morphs.push(m.morphTargetInfluences);
+        if (name === this.bladeNode && m.morphTargetInfluences) this.morphs.push(m.morphTargetInfluences);
         m.frustumCulled = false;
       });
       this.holder.add(o);
       return o;
     };
-    this.sword = part('Katana');
-    this.saya = part('Saya');
+    // node names in the .glb (SCHEMA §35); the sheath rides `sheath.bone` (hips by default)
+    this.bladeNode = cfg.nodes?.blade || 'Katana';
+    this.sword = part(this.bladeNode);
+    this.saya = part(cfg.nodes?.sheath || 'Saya');
+    this.anchor = this.T[cfg.sheath?.bone || 'hips'] || this.T.hips;
 
     this.holder.updateMatrixWorld(true);
     this.hipsRest = this.holder.worldToLocal(this.T.hips.getWorldPosition(new THREE.Vector3()));
@@ -326,17 +329,17 @@ class Weapon extends Rig {
       });
     }
 
-    // saya on the hip
-    const hipsPos = this.pos(T.hips), hipsQ = this.quat(T.hips);
+    // saya on its bone (the hips, or the back)
+    const hipsPos = this.pos(this.anchor), hipsQ = this.quat(this.anchor);
+    const bob = _bob.copy(this.pos(T.hips)).sub(this.hipsRest).setX(0).setZ(0); // free targets ride the hips up and down
     const sh = this.sheathPose(out.biki, _sheath);
-    const atHip = (v) => v.applyQuaternion(hipsQ).add(hipsPos);
-    this.saya.position.copy(atHip(sh.origin));
+    this.saya.position.copy(sh.origin.applyQuaternion(hipsQ).add(hipsPos));
     this.saya.quaternion.copy(hipsQ).multiply(sh.quat);
 
     // hands and blade
     if (out.lw > 0.01) {
       const onSaya = out.hilt < 0.5;
-      const grip = onSaya ? out.lgrip.clone().applyQuaternion(hipsQ).add(hipsPos) : out.lgrip.clone().add(this.hipsRest).add(_v.copy(hipsPos).sub(this.hipsRest).setX(0).setZ(0));
+      const grip = onSaya ? out.lgrip.clone().applyQuaternion(hipsQ).add(hipsPos) : out.lgrip.clone().add(this.hipsRest).add(bob);
       this.hand('left', grip, onSaya ? hipsQ.clone().multiply(out.lquat) : out.lquat, out.lw);
     } else this.curl('L', this.state === 'sheathed' ? 0 : this.free);
     this.leftHold = out.lw * out.hilt;
@@ -348,7 +351,7 @@ class Weapon extends Rig {
     } else {
       const inSaya = this.state === 'sheathed' || this.state === 'draw' || (this.state === 'sheathe' && this.t > (this.cfg.moves.sheathe.extend?.[1] ?? 0.7) - 0.15);
       // near the sheath the targets ride the hips, so the blade stays aligned with the saya
-      const grip = inSaya ? out.grip.clone().applyQuaternion(hipsQ).add(hipsPos) : out.grip.clone().add(this.hipsRest).add(_v.copy(hipsPos).sub(this.hipsRest).setX(0).setZ(0));
+      const grip = inSaya ? out.grip.clone().applyQuaternion(hipsQ).add(hipsPos) : out.grip.clone().add(this.hipsRest).add(bob);
       const quat = inSaya ? hipsQ.clone().multiply(out.quat) : out.quat;
       const real = this.hand('right', grip, quat, out.arm); // while sheathed this is only the hand leaving the hilt
       // the blade follows the fist, so it never floats out of the hand
@@ -368,7 +371,7 @@ class Weapon extends Rig {
   applyClip(dt) {
     const T = this.T, m = this.cfg.moves[this.state], t = this.t;
     this.holder.updateMatrixWorld(true);
-    const hipsPos = this.pos(T.hips), hipsQ = this.quat(T.hips);
+    const hipsPos = this.pos(this.anchor), hipsQ = this.quat(this.anchor);
     const sh = this.sheathPose(0, _sheath);
     this.saya.position.copy(sh.origin.applyQuaternion(hipsQ).add(hipsPos));
     this.saya.quaternion.copy(hipsQ).multiply(sh.quat);
@@ -497,4 +500,5 @@ class Weapon extends Rig {
 }
 const _tw = new THREE.Quaternion(), _tv = new THREE.Vector3();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+const _bob = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _back = new THREE.Vector3(0, 0, -1), _sheath = {};

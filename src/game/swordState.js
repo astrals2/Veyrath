@@ -1,7 +1,11 @@
 /**
  * When the sword is drawn, swung, charged, used to guard and put away. Pure (tested in Node): which moves exist
  * and their timings come from design/character/weapon.json (SCHEMA §25-26); a missing move is simply not offered.
- * states: sheathed -> iai|draw -> slashN / charge / charged / air / dashcut / block / deflect -> ready -> sheathe
+ * states: sheathed -> iai|draw -> slashN / charge / charged / air / dashcut / block / deflect / tackle -> ready -> sheathe
+ *
+ * Greatsword charge (SCHEMA §35): `moves.charge.levels` = seconds of holding to reach each level. The defend button
+ * during a charge throws a `tackle` (shoulder charge); still holding attack after it, the charge resumes at the level
+ * it had. `chargeLevel` is the level the last `charged` was released at (1 without levels).
  */
 const CHAIN = /^(slash\d+|iai|dashcut|air|charged|draw)$/; // moves a buffered press may follow
 
@@ -21,9 +25,14 @@ export class SwordState {
     this.guarding = false;
     this.guardAge = Infinity;
     this.pending = [];
+    this.charged = 0;    // s of charge held, kept through a tackle
+    this.chargeLevel = 0;
   }
   get drawn() { return this.state !== 'sheathed'; }
-  get attacking() { return CHAIN.test(this.state) || this.state === 'charge'; }
+  get attacking() { return CHAIN.test(this.state) || this.state === 'charge' || this.state === 'tackle'; }
+  get levels() { return this.cfg.moves.charge?.levels || []; }
+  /** Charge level reached after `s` seconds of holding (0 before the first). */
+  levelAt(s) { return this.levels.filter((x) => s >= x).length; }
   has(name) { return !!this.cfg.moves[name]; }
 
   start(state) {
@@ -60,7 +69,8 @@ export class SwordState {
     if (on) {
       this.guardAge = 0;
       this.queued = false;
-      if (this.has('block')) this.start('block');
+      if (this.state === 'charge' && this.has('tackle')) this.start('tackle'); // keeps this.charged
+      else if (this.state !== 'tackle' && this.has('block')) this.start('block');
     } else if (this.state === 'block') this.ready();
   }
 
@@ -84,6 +94,7 @@ export class SwordState {
     // holding the attack button turns the swing into a charge
     if (held && this.held >= (this.cfg.chargeTime ?? 0.45) && this.has('charge') && this.has('charged') && /^(slash\d+|iai|ready)$/.test(this.state)) {
       this.queued = false;
+      this.charged = 0;
       this.start('charge');
     }
     if (this.state === 'ready') {
@@ -96,7 +107,15 @@ export class SwordState {
       for (const at of [m.hit].flat()) if (crossed(at)) this.pending.push({ type: 'hit', move: this.state, combo: this.combo });
       if (crossed(m.lunge?.t)) this.pending.push({ ...m.lunge, type: 'lunge' });
       if (this.state === 'charge') {
-        if (!held) { this.combo = -1; this.start('charged'); }
+        const before = this.levelAt(this.charged);
+        this.charged += dt;
+        const now = this.levelAt(this.charged);
+        if (now > before) this.pending.push({ type: 'chargeLevel', level: now });
+        if (!held) { this.combo = -1; this.chargeLevel = this.levels.length ? Math.max(1, now) : 1; this.start('charged'); }
+      } else if (this.state === 'tackle' && this.t >= m.duration) {
+        if (held && this.has('charge')) this.start('charge'); // resumes at the level it had
+        else if (this.guarding && this.has('block')) this.start('block');
+        else this.ready();
       } else if (this.state !== 'block') { // block holds its last pose while the button is down
         if (this.queued && CHAIN.test(this.state) && this.state !== 'draw' && this.t >= (m.cancel ?? m.duration)) this.slash();
         else if (moving && !held && m.hit !== undefined && this.t >= (m.cancel ?? m.duration)) this.ready();

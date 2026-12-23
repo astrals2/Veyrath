@@ -24,7 +24,9 @@ const GEO = {
   shot: new THREE.SphereGeometry(1, 10, 8),
 };
 const RING_MAT = new THREE.MeshBasicMaterial({ color: '#ff4040', transparent: true, opacity: 0.7, depthWrite: false });
-const SHOT_MAT = new THREE.MeshBasicMaterial({ color: '#ff00ff' });
+const SHOT_MAT = new THREE.MeshBasicMaterial({ color: '#ff00ff' }); // debug: the designer has not given this enemy a `shot`
+const STAGGER = 1.4, BOSS_STAGGER = 2.4; // s off balance when the poise breaks
+const TRAIL_EVERY = 0.05; // s between two trail particles of a shot
 
 export class EnemyManager {
   constructor({ scene, terrain, collision, locations, design, spawnPoint, random = true, onDeath, onHurtPlayer, onCampCleared, vfx, audio }) {
@@ -36,6 +38,7 @@ export class EnemyManager {
     this.list = [];
     this.shots = [];
     this.models = {};
+    this.shotLooks = {};
     this.materials = {};
     this.spawnTimer = 1;
     this.roaming = new Set();
@@ -48,6 +51,15 @@ export class EnemyManager {
     await Promise.all(Object.entries(this.design.enemies || {}).map(async ([id, d]) => {
       if (!d.model || !ENEMIES[id]) return;
       try { this.models[id] = await loadModel(d.model); } catch (e) { console.error(`[design] inimigo ${id}: ${e.message}`); }
+    }));
+    // projectile looks (SCHEMA §35): a .glb or a glowing sphere
+    await Promise.all(Object.entries(this.design.enemies || {}).map(async ([id, d]) => {
+      const S = d.shot;
+      if (!S) return;
+      let model = null;
+      if (S.model) try { model = (await loadModel(S.model))?.scene || null; } catch (e) { console.error(`[design] tiro de ${id}: ${e.message}`); }
+      const color = new THREE.Color(S.color || '#ff00ff').multiplyScalar(opt(S.glow, 1));
+      this.shotLooks[id] = { model, size: opt(S.size, 0.2), material: new THREE.MeshBasicMaterial({ color, toneMapped: opt(S.glow, 1) <= 1 }), trail: S.trail || null, spin: opt(S.spin, 0) };
     }));
   }
 
@@ -87,6 +99,7 @@ export class EnemyManager {
     const e = {
       def, camp, height, radius, hp: def.hp, pos: new THREE.Vector3(x, y, z), home: new THREE.Vector3(x, y, z), yaw: Math.random() * 6.28,
       state: 'idle', t: Math.random() * 2, alt: def.behavior === 'flyer' ? HOVER : 0, shotsFired: 0, grounded: 0, flash: 0, anim: null,
+      poise: def.poise, rush: null,
       knock: new THREE.Vector3(), object: new THREE.Group(),
     };
     const gltf = this.models[type];
@@ -154,9 +167,12 @@ export class EnemyManager {
     for (const c of this.camps) { c.alive.length = 0; c.active = false; }
   }
 
-  /** Damage from the player. Returns the damage dealt (0 = could not be hit). */
-  /** knock: speed (m/s) given to a common enemy; it slides about knock / 8 metres. */
-  hit(e, raw, dirX, dirZ, knock = 4) {
+  /**
+   * Damage from the player. Returns the damage dealt (0 = could not be hit).
+   * knock: speed (m/s) given to a common enemy; it slides about knock / 8 metres. poise: stance damage; when the
+   * enemy's poise runs out it staggers, even in the middle of a wind-up or a rush, bosses included.
+   */
+  hit(e, raw, dirX, dirZ, knock = 4, poise = 10) {
     if (e.state === 'dead' || e.alt > 2.2) return 0;
     const dmg = damageTaken(raw, e.def.armor);
     e.hp -= dmg;
@@ -165,14 +181,20 @@ export class EnemyManager {
     e.knock.set(dirX * push, 0, dirZ * push);
     this.vfx?.emit('enemyHit', _v.copy(e.pos).setY(e.pos.y + e.height * 0.6));
     this.audio?.event('enemyHit');
+    e.poise -= poise;
     if (e.hp <= 0) {
-      e.state = 'dead'; e.t = 0.9; e.ring.visible = false;
+      e.state = 'dead'; e.t = 0.9; e.ring.visible = false; e.rush = null;
       this.play(e, 'death', true);
       this.vfx?.emit('enemyDeath', _v);
       this.audio?.event('enemyDeath');
       this.onDeath?.(e);
+    } else if (e.poise <= 0) {
+      e.poise = e.def.poise;
+      this.stagger(e, e.def.boss ? BOSS_STAGGER : STAGGER);
+      this.vfx?.emit('stagger', _v.copy(e.pos).setY(e.pos.y + e.height * 0.8));
+      this.audio?.event('stagger');
     } else {
-      if (!e.def.boss && e.state !== 'windup') { e.state = 'hurt'; e.t = 0.25; this.play(e, 'hit', true); }
+      if (!e.def.boss && e.state !== 'windup' && e.state !== 'rush') { e.state = 'hurt'; e.t = 0.25; this.play(e, 'hit', true); }
       else if (e.state === 'idle' || e.state === 'wander') e.state = 'chase';
     }
     return dmg;
@@ -180,24 +202,26 @@ export class EnemyManager {
 
   shoot(e, player) {
     const from = _v.copy(e.pos).setY(e.pos.y + e.alt + e.height * 0.7);
-    const big = e.def.behavior === 'flyer';
+    const big = e.def.behavior === 'flyer' && e.def.boss;
     const n = big && e.def.hp > 1000 ? 3 : 1;
+    const look = this.shotLooks[e.def.id];
     for (let i = 0; i < n; i++) {
-      const mesh = new THREE.Mesh(GEO.shot, SHOT_MAT);
-      mesh.scale.setScalar(big ? 0.45 : 0.14);
+      let mesh;
+      if (look?.model) { mesh = look.model.clone(true); mesh.scale.setScalar(look.size); }
+      else { mesh = new THREE.Mesh(GEO.shot, look?.material || SHOT_MAT); mesh.scale.setScalar(look ? look.size : big ? 0.45 : 0.14); }
       mesh.position.copy(from);
-      const vel = _w.copy(player.pos).setY(player.pos.y + 1).sub(from).normalize().multiplyScalar(big ? 16 : 20).clone();
+      const vel = _w.copy(player.pos).setY(player.pos.y + 1).sub(from).normalize().multiplyScalar(e.def.shotSpeed * (big ? 0.8 : 1)).clone();
       vel.applyAxisAngle(_up, (i - (n - 1) / 2) * 0.22);
       this.group.add(mesh);
-      this.shots.push({ mesh, vel, life: 2.5, damage: e.def.damage, radius: big ? 0.9 : 0.5 });
+      this.shots.push({ mesh, vel, life: 2.5 * Math.max(1, 20 / e.def.shotSpeed), damage: e.def.damage, radius: big ? 0.9 : 0.5, homing: e.def.homing, look, puff: 0 });
     }
   }
 
-  /** Deflected attack: the enemy loses its balance for a moment. */
+  /** Off balance for a moment (deflected attack, broken poise): drops a wind-up or a rush. */
   stagger(e, seconds) {
     if (!e || e.state === 'dead') return;
-    e.state = 'hurt'; e.t = seconds;
-    this.play(e, 'hit', true);
+    e.state = 'hurt'; e.t = seconds; e.rush = null;
+    this.play(e, e.actions?.stagger ? 'stagger' : 'hit', true);
   }
 
   update(dt, player) {
@@ -206,12 +230,25 @@ export class EnemyManager {
     for (let i = this.list.length - 1; i >= 0; i--) this.updateEnemy(this.list[i], dt, player);
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const s = this.shots[i];
-      s.mesh.position.addScaledVector(s.vel, dt);
-      s.life -= dt;
       const p = s.mesh.position;
+      if (s.homing) { // turns towards the player at `homing` rad/s, same speed
+        const speed = s.vel.length();
+        _w.copy(player.pos).setY(player.pos.y + 1).sub(p).normalize().multiplyScalar(speed);
+        s.vel.lerp(_w, Math.min(1, s.homing * dt)).setLength(speed);
+      }
+      p.addScaledVector(s.vel, dt);
+      s.life -= dt;
+      if (s.look) {
+        if (s.look.spin) s.mesh.rotation.z += s.look.spin * dt;
+        s.mesh.lookAt(_v.copy(p).add(s.vel));
+        if (s.look.trail && (s.puff -= dt) <= 0) { s.puff = TRAIL_EVERY; this.vfx?.emit(s.look.trail, p, [-s.vel.x, -s.vel.y, -s.vel.z]); }
+      }
       const hit = Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < s.radius && Math.abs(p.y - player.pos.y - 0.9) < 1.2;
       if (hit) this.onHurtPlayer?.(s.damage, p);
-      if (hit || s.life <= 0 || p.y < this.terrain.heightAt(p.x, p.z)) { this.group.remove(s.mesh); this.shots.splice(i, 1); }
+      if (hit || s.life <= 0 || p.y < this.terrain.heightAt(p.x, p.z)) {
+        if (hit || s.life > 0) this.vfx?.emit('shotHit', p);
+        this.group.remove(s.mesh); this.shots.splice(i, 1);
+      }
     }
   }
 
@@ -238,7 +275,7 @@ export class EnemyManager {
       const target = e.grounded > 0 ? 0 : HOVER;
       e.alt += Math.max(-5 * dt, Math.min(5 * dt, target - e.alt));
     }
-    const ranged = def.behavior === 'ranged' || (flyer && e.alt > 2.2);
+    const ranged = def.behavior === 'ranged' || def.behavior === 'caster' || (flyer && e.alt > 2.2);
     const reach = ranged ? def.range : Math.min(def.range, 3) + e.radius;
     let move = 0, speed = def.speed, face = null;
 
@@ -256,10 +293,20 @@ export class EnemyManager {
       case 'chase':
         face = toPlayer;
         if (dist > def.aggro * 1.8 || fromHome > LEASH) { e.state = 'return'; break; }
-        if (dist <= reach && (ranged || dy < 2.5)) {
-          e.state = 'windup'; e.t = def.windup;
+        if (def.behavior === 'charger' && dist > reach + 1.5 && dist <= def.rushRange && dy < 2.5 && e.t <= 0) {
+          e.state = 'windup'; e.t = def.windup; e.rush = { hit: false };
+          this.play(e, 'attack', true);
+        } else if (def.behavior === 'caster' && dist < def.range * 0.45) {
+          face = toPlayer + Math.PI; move = 1; // backs away to keep the distance
+        } else if (dist <= reach && (ranged || dy < 2.5)) {
+          e.state = 'windup'; e.t = def.windup; e.rush = null;
           this.play(e, 'attack', true);
         } else move = 1;
+        break;
+      case 'rush': // straight line at rushSpeed, locked direction; hits once on contact
+        face = e.yaw; move = 1; speed = def.rushSpeed;
+        if (!e.rush.hit && dist < e.radius + 0.9 && dy < 2.5) { e.rush.hit = true; this.onHurtPlayer?.(def.damage, e.pos, e); }
+        if (e.t <= 0) { e.state = 'recover'; e.t = def.cooldown; e.rush = null; }
         break;
       case 'return':
         face = Math.atan2(e.home.x - e.pos.x, e.home.z - e.pos.z);
@@ -269,6 +316,12 @@ export class EnemyManager {
         break;
       case 'windup':
         face = toPlayer;
+        if (e.t <= 0 && e.rush) {
+          // runs a bit past where the player stood
+          e.state = 'rush'; e.t = Math.min(1.6, (dist + 3) / def.rushSpeed); e.yaw = toPlayer;
+          this.play(e, e.actions?.rush ? 'rush' : 'run');
+          break;
+        }
         if (e.t <= 0) {
           if (ranged) { this.shoot(e, player); if (flyer) e.shotsFired++; }
           else if (dist <= reach + 0.5 && dy < 2.5) this.onHurtPlayer?.(def.damage, e.pos, e);
@@ -282,8 +335,10 @@ export class EnemyManager {
         break;
     }
 
-    if (face !== null) {
-      const d = Math.atan2(Math.sin(face - e.yaw), Math.cos(face - e.yaw));
+    if (face !== null && e.state !== 'rush') {
+      const back = def.behavior === 'caster' && move && e.state === 'chase' && dist < def.range * 0.45;
+      const want = back ? toPlayer : face; // backing away still looks at the player
+      const d = Math.atan2(Math.sin(want - e.yaw), Math.cos(want - e.yaw));
       e.yaw += d * Math.min(1, dt * 8);
     }
     // movement: own locomotion + knockback, never into water, pushed out of walls
@@ -308,9 +363,9 @@ export class EnemyManager {
     const floor = this.ground(e.pos.x, e.pos.z, e.pos.y);
     e.pos.y += Math.max(-12 * dt, floor - e.pos.y);
 
-    if (e.state !== 'windup' && e.state !== 'hurt' && !(e.state === 'recover' && e.anim?.isRunning())) this.play(e, e.alt > 1 ? 'fly' : move ? (speed > 3 ? 'run' : 'move') : 'idle');
+    if (e.state !== 'windup' && e.state !== 'hurt' && e.state !== 'rush' && !(e.state === 'recover' && e.anim?.isRunning())) this.play(e, e.alt > 1 ? 'fly' : move ? (speed > 3 ? 'run' : 'move') : 'idle');
     e.moving = move;
-    e.ring.visible = e.state === 'windup' && !ranged;
+    e.ring.visible = e.state === 'windup' && !ranged && !e.rush;
     if (e.ring.visible) { e.ring.position.set(e.pos.x, e.pos.y + 0.06, e.pos.z); e.ring.scale.setScalar((reach + 0.2) * (1 - Math.max(0, e.t) / def.windup * 0.6)); }
     this.place(e, dt);
   }

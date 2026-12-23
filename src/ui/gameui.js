@@ -40,6 +40,11 @@ export class GameUI {
     this.hpFill = el('i', '', hp);
     this.hpText = el('span', '', hp);
     this.potions = el('div', 'g-potions', root);
+    const spirit = el('div', 'g-spirit', root);
+    this.spiritEl = spirit;
+    this.spiritFill = el('i', '', spirit);
+    this.spiritText = el('span', '', spirit);
+    set('--spirit-color', G.spiritColor); set('--spirit-ready', G.spiritReadyColor);
     this.drops = el('div', 'g-drops', root);
     this.world = el('div', 'g-world', root);
     this.flash = el('div', 'g-hurt', root);
@@ -121,6 +126,14 @@ export class GameUI {
     this.hpFill.style.width = `${(100 * s.hp) / s.maxHp}%`;
     this.hpText.textContent = `${Math.ceil(s.hp)} / ${s.maxHp}`;
     this.potions.textContent = `${s.potionKey} · poções: ${s.potions}`;
+    const S = s.spirit;
+    if (S) {
+      this.spiritFill.style.width = `${100 * (S.awake > 0 ? S.awake : S.energy)}%`;
+      this.spiritEl.classList.toggle('ready', S.ready || S.awake > 0);
+      const text = S.awake > 0 ? 'desperta' : S.ready ? `${S.ultKey} · despertar` : S.cool > 0 ? `${S.skillKey} · ${S.cool.toFixed(1)} s` : `${S.skillKey} · chama`;
+      if (this.spiritText.textContent !== text) this.spiritText.textContent = text;
+    }
+
     const key = JSON.stringify(s.tracker);
     if (key !== this.trackerKey) {
       this.trackerKey = key;

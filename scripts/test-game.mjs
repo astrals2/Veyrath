@@ -9,6 +9,7 @@ import { ENEMIES, GROUPS } from '../src/game/catalog.js';
 import { rollCoins, damageTaken, inArc, tierAt, pickWeighted } from '../src/game/rules.js';
 import { Wallet } from '../src/game/economy.js';
 import { QuestBoard } from '../src/game/quests.js';
+import { Spirit, SPIRIT } from '../src/game/spirit.js';
 import { SequencePuzzle } from '../src/game/puzzles.js';
 import { cliffSpots, crestHeight } from '../src/world/cliffSpots.js';
 import { inWindows, keyAt, paceCurve, MANTLE_PATH } from '../src/player/climbPath.js';
@@ -320,4 +321,84 @@ test('glider folds into a narrow bundle, keeps the cloth length and ends exactly
     assert.ok(Math.abs(len - 3.36) < 0.06, `cloth stretched at ${p}: ${len}`);
   }
   assert.equal(snap(1, [0.2, 0.9], 0.1), 1);
+});
+
+// ---------- greatsword (SCHEMA §35) ----------
+const GS = {
+  sheatheAfter: 10, comboReset: 0.8, chargeTime: 0.3,
+  moves: {
+    draw: { duration: 0.5 }, sheathe: { duration: 0.5 }, slash1: { duration: 0.8, hit: 0.3, cancel: 0.6 },
+    charge: { duration: 0.6, levels: [0.5, 1.0, 1.5] }, charged: { duration: 0.9, hit: 0.35 },
+    tackle: { duration: 0.5, hit: 0.2, armor: [0, 0.5] }, block: { duration: 0.3 },
+  },
+};
+const hold = (s, seconds, held, guard = false, step = 1 / 60) => {
+  const evs = [];
+  for (let t = 0; t < seconds; t += step) { s.block(guard); evs.push(...s.update(step, held)); }
+  return evs;
+};
+
+test('greatsword charge climbs levels while held and releases at the level reached', () => {
+  const s = new SwordState(GS);
+  s.ready();
+  s.press();
+  const evs = hold(s, 0.3 + 1.1, true);
+  assert.equal(s.state, 'charge');
+  assert.deepEqual(evs.filter((e) => e.type === 'chargeLevel').map((e) => e.level), [1, 2]);
+  hold(s, 0.02, false);
+  assert.equal(s.state, 'charged');
+  assert.equal(s.chargeLevel, 2);
+});
+
+test('releasing before the first level still gives a level 1 charged slash', () => {
+  const s = new SwordState(GS);
+  s.ready(); s.press();
+  hold(s, 0.4, true);
+  hold(s, 0.02, false);
+  assert.equal(s.state, 'charged');
+  assert.equal(s.chargeLevel, 1);
+});
+
+test('a tackle during the charge keeps the level, and holding resumes the charge', () => {
+  const s = new SwordState(GS);
+  s.ready(); s.press();
+  hold(s, 0.3 + 0.6, true);          // level 1 reached
+  hold(s, 0.02, true, true);          // defend button: tackle
+  assert.equal(s.state, 'tackle');
+  const evs = hold(s, 0.6, true, true);
+  assert.ok(evs.some((e) => e.type === 'hit' && e.move === 'tackle'));
+  assert.equal(s.state, 'charge');
+  const more = hold(s, 0.6, true);
+  assert.deepEqual(more.filter((e) => e.type === 'chargeLevel').map((e) => e.level), [2]);
+});
+
+test('a slam (arc 360) hits all around', () => {
+  assert.ok(inArc(0, 0, 0, 0, -2, 3, 360));
+  assert.ok(inArc(0, 0, 0, 2, 0, 3, 360));
+  assert.ok(!inArc(0, 0, 0, 0, -2, 3, 130));
+});
+
+test('new enemies have the stats their behaviour needs', () => {
+  for (const e of Object.values(ENEMIES)) {
+    assert.ok(e.poise > 0, e.id);
+    if (e.behavior === 'charger') assert.ok(e.rushRange > e.range && e.rushSpeed > e.speed, e.id);
+    if (e.behavior === 'caster') assert.ok(e.homing > 0 && e.range > 4, e.id);
+  }
+});
+
+test('blue fire: skill costs energy and cools down, ultimate needs a full bar and awakens', () => {
+  const s = new Spirit();
+  assert.equal(s.ultimate(), false);
+  assert.equal(s.skill(), true);
+  assert.equal(s.energy, SPIRIT.max / 2 - SPIRIT.skillCost);
+  assert.equal(s.skill(), false); // cooling down
+  s.hit(100);
+  assert.equal(s.ready, true);
+  assert.equal(s.ultimate(), true);
+  assert.equal(s.power, SPIRIT.awakenPower);
+  assert.equal(s.skill(), true); // free while awakened
+  s.hit(100);
+  assert.equal(s.energy, 0);
+  s.update(SPIRIT.awakenTime + 1);
+  assert.equal(s.power, 1);
 });

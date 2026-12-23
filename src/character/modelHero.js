@@ -5,6 +5,7 @@ import { opt, deg, pick } from '../design/loader.js';
 import { damp, clamp } from '../util/noise.js';
 import { paceCurve } from '../player/climbPath.js';
 import { ClimbLimbs } from './climbLimbs.js';
+import { Life } from './life.js';
 
 // Humanoid bones in parent-first order, with the child used to measure the bone direction.
 const HUMANOID = [
@@ -238,7 +239,10 @@ class LocomotionAnimator {
     for (const [r, alt] of Object.entries(fb)) if (!this.roles[r] && this.roles[alt]) this.roles[r] = { ...this.roles[alt], alias: true };
     for (const r of Object.keys(this.roles)) this.weights[r] = r === 'idle' ? 1 : 0;
     this.prepareRetarget();
-    if (!this.direct) this.climbLimbs = new ClimbLimbs(this.holder, this.target);
+    if (!this.direct) {
+      this.climbLimbs = new ClimbLimbs(this.holder, this.target);
+      this.life = new Life(this, this.AN);
+    }
     this.measureStrides();
     for (const info of Object.values(this.roles)) if (info && info.stride === null) info.stride = 2;
   }
@@ -550,6 +554,7 @@ class LocomotionAnimator {
 
     this.climbLimbs?.apply(dt, this.climbClip(s), s.climbHold);
     this.overlay?.(dt, s); // equipped weapon poses arms, torso and legs on top
+    this.life?.update(dt, s);
     this.updateBlink(dt);
     if (this.vrm) {
       this.applyWind(s.wind);

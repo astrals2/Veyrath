@@ -1,6 +1,6 @@
 # design/SCHEMA.md — Contrato Programador ⇄ Designer
 
-Mantido pelo **programador** (Claude). O **designer** (Astra / Codex) preenche os arquivos abaixo.
+Mantido pelo **programador** (Claude). Os arquivos abaixo guardam o visual e o som.
 A engine lê tudo em `design/**/*.json`. Salvar um JSON com `npm run dev` rodando recarrega o jogo.
 
 ## Convenções globais
@@ -390,8 +390,9 @@ design/assets/
 ```
 - Caminhos nos JSON são **relativos a `design/`**: `"assets/props/pine_01.glb"`.
 - Licenças aceitas: CC0, CC-BY (com crédito), ou criado por você (Blender/VRoid). Nada com "no redistribution".
-- Orçamentos: personagem ≤ 70k triângulos e texturas ≤ 2048²; prop ≤ 6k tris (árvore grande ≤ 12k);
-  textura de terreno ≤ 2048²; pasta `assets/` inteira ≤ 200 MB. Prefira `.glb` com texturas embutidas.
+- Orçamentos: protagonista ≤ 120k triângulos e texturas ≤ 4096² (rosto, pele e cabelo; o resto ≤ 2048²);
+  NPC ≤ 40k triângulos, texturas ≤ 2048², arquivo ≤ 8 MB; inimigo ≤ 25k (chefe ≤ 40k); prop ≤ 6k tris (árvore grande ≤ 12k);
+  textura de terreno ≤ 2048²; pasta `assets/` inteira ≤ 400 MB. Prefira `.glb` com texturas embutidas.
 - Modelos: **Y para cima, frente +Z, 1 unidade = 1 metro**, origem no chão (pé/base). Se vier diferente,
   corrija com `scale`/`rotation` no JSON ou reexporte no Blender.
 
@@ -841,7 +842,8 @@ Todos os arquivos e campos abaixo são *opcionais*: sem eles a engine desenha c�
 } }
 ```
 Ids: `slime_green`, `slime_blue`, `slime_red`, `wolf`, `goblin`, `goblin_archer`, `goblin_armored`, `skeleton`, `golem`,
-`goblin_chief`, `dragon_young`, `dragon`. `fly` só para os dragões. Papéis ausentes caem em `idle`.
+`goblin_chief`, `dragon_young`, `dragon` e, desde o §35, `ember_fox`, `ghost_owl`, `antler_stag`, `antler_shaman`,
+`bone_lion`, `spine_drake`. `fly` só para os voadores (`dragon*`, `ghost_owl`). Papéis ausentes caem em `idle`.
 Duração ideal: `attack` ≈ o tempo de preparo (0,6–1,3 s), `hit` ≤ 0,3 s, `death` ≤ 0,9 s.
 
 ### `design/game/npcs.json`
@@ -1114,3 +1116,81 @@ e outro. Os eventos contínuos (`swordEmber`, `slashEmber`) também aceitam uma 
 `moves.*.twirl` (opcional): `{ "t": [de, até], "turns": 2, "lift": 0.02 }`. Entre `de` e `até` s a espada dá `turns` voltas
 inteiras em torno do punho, no plano da palma (negativo inverte), enquanto a mão se abre; `lift` é o quanto ela se afasta da
 palma, em m. Com `trail` na mesma janela o giro deixa o rastro de fogo. Em `sheathe` o fogo apaga em `extend[1]`.
+
+## 35. Montante, bainha nas costas, inimigos e NPCs v2
+
+Tudo opcional; sem os campos, vale o comportamento anterior.
+
+### `weapon.json` — montante (espada de duas mãos)
+
+| Campo | Significado |
+|---|---|
+| `nodes` | `{ "blade": "Lamina", "sheath": "Bainha" }`: nomes dos nós no `.glb` (padrão `Katana` e `Saya`). Mesmo contrato do §25: lâmina em +X, fio para −Y |
+| `sheath.bone` | osso que carrega a bainha: `hips` (padrão), `spine`, `chest` ou `upperChest`. `sheath.position`, `direction`, `up` (e `biki`) passam a ser relativos a esse osso em repouso, nos eixos da personagem. Para as costas use `upperChest` ou `chest` |
+| `carrySpeed` | 0,4–1: velocidade de andar com a espada fora da bainha, em guarda (padrão 1) |
+| `moves.*.range` | m de alcance do golpe à frente (padrão 2,5; `charged` 3,3) |
+| `moves.*.arc` | graus do cone atingido (10–360; padrão 130, `charged` 240). 360 = em volta |
+| `moves.*.armor` | `[início, fim]` s: superarmadura. Golpe recebido nessa janela perde 40% do dano e não empurra a personagem. Em `charge` o tempo conta desde o início da carga |
+| `moves.air.slam` | `{ "fall": 22 }`: ao começar o ataque aéreo a personagem despenca a `fall` m/s; o impacto (`hit`) espera o chão (até 1 s) e atinge com `range`/`arc` (use `arc: 360`) |
+| `moves.charge.levels` | 1 a 3 tempos crescentes (s) segurando o ataque, até 6: cada nível alcançado dispara o evento `chargeLevelN`. `charged` sai com o nível alcançado (dano, postura, efeitos e tremor crescem com ele) |
+| `moves.tackle` | investida de ombro: apertar defender durante `charge`. Golpe comum (`hit`, `lunge`, `armor`, `knock`...). Segurando o ataque depois dela, a carga continua do nível que tinha |
+
+O dano e a postura (poise) de cada golpe são código (`src/game/catalog.js`, `PLAYER`). `charged` escala com o nível;
+`burst` de `charged` recebe escala 1,0 / 1,2 / 1,4.
+
+Eventos novos em `presets.json → events`: `chargeLevel1`, `chargeLevel2`, `chargeLevel3` (na personagem, ao alcançar o
+nível), `tackle` (início da investida), `armorHit` (golpe absorvido pela superarmadura), `stagger` (postura do inimigo
+quebrou, no inimigo), `shotHit` (projétil inimigo bateu).
+Eventos novos em `sounds.json → events`: `chargeLevel` (tocado mais agudo a cada nível), `tackle`, `armorHit`, `stagger`.
+
+### `enemies.json` — inimigos novos e projéteis
+
+Inimigos novos (estatísticas no código): `ember_fox` (raposa rápida, corpo a corpo, 0,8 m), `ghost_owl` (voadora pequena
+que atira de cima, 0,9 m), `antler_stag` (cervo que investe em linha reta, 2,2 m), `antler_shaman` (xamã de cajado que
+mantém distância e lança projéteis teleguiados, 2,3 m), `bone_lion` (fera pesada, 1,9 m), `spine_drake` (chefe, réptil
+espinhoso que investe, 2,4 m de altura, 1,6 m de raio).
+
+Papéis de animação opcionais novos: `rush` (corrida da investida dos `charger`; sem ele usa `run`) e `stagger` (postura
+quebrada, 1,4 s, chefes 2,4 s; sem ele usa `hit`). No `charger`, `attack` é a preparação da investida (dura `windup`).
+
+`shot` (opcional, quem atira: `goblin_archer`, `antler_shaman`, `ghost_owl`, `dragon_young`, `dragon`):
+```jsonc
+"shot": { "model": "assets/enemies/flecha.glb",  // opcional; frente +Z (vira para onde voa). Sem ele, esfera
+          "size": 0.2,      // m (escala do modelo ou raio da esfera), 0,02–3
+          "color": "#rrggbb", "glow": 2,          // cor da esfera; glow > 1 entra no bloom (0–8)
+          "spin": 0,        // rad/s em volta do eixo do voo (−60 a 60)
+          "trail": "evento" }                      // evento de presets.json emitido a cada 0,05 s atrás do tiro
+```
+
+### `npcs.json` — NPCs v2
+
+| Campo | Significado |
+|---|---|
+| `library` | `.glb` só com clipes, compartilhado por todos os NPCs (mesmos nomes de ossos dos modelos) |
+| `npcs.<id>.model` | `.glb`, `.gltf` ou **`.vrm`**. Num `.vrm`, cabelo e roupa com spring bones balançam e o NPC pisca (expressão `blink`); só no primeiro NPC que usa o arquivo |
+| `npcs.<id>.rotation` | graus em Y para o modelo olhar +Z |
+| `npcs.<id>.animations` | `idle` (loop), `talk` (loop enquanto o diálogo com ele está aberto), `greet` (uma vez quando o jogador chega a 4 m), `idleVariants` (lista; uma toca de vez em quando). Nomes de clipes do próprio modelo ou da `library` |
+| `npcs.<id>.headBone` | nome do osso da cabeça (padrão: o primeiro que termina em "head"; no `.vrm`, o osso humanoide). A cabeça acompanha o jogador a menos de 8 m, até 60° |
+
+Orçamento por NPC: 40k triângulos, texturas ≤ 2048², arquivo ≤ 8 MB (§10).
+
+## 36. Fogo azul da protagonista
+
+`design/vfx/presets.json → spirit` (opcional; sem ele o fogo sai em cinza de depuração):
+
+| campo | tipo | default | sentido |
+|---|---|---|---|
+| `colors` | 5 cores | cinzas | franja violeta, azul profundo, azul, ciano, branco incandescente |
+| `opacity`, `coreOpacity` | 0..1 | 0.72, 0.8 | casca (mistura normal, dá silhueta) e núcleo (aditivo) |
+| `maxFlames` | 8..60 | 28 | chamas soltas no pool (rastro, impactos, pilar) |
+| `light` | `{color, intensity, flash, distance}` | cinza, 6, 40, 7 | luz única compartilhada; `flash` é o pico da erupção |
+
+Eventos: `vfx` `spiritEmber` (contínuo, desperta), `spiritHit`, `spiritBurst`; `sfx` `spiritCast`, `spiritWave`,
+`spiritBurst`, `spiritAwaken`. Interface: `hud.json → game.spiritColor`, `spiritReadyColor`.
+Ações: `skill` (V) e `ultimate` (X). Números de jogo (energia, custo, dano) ficam em `src/game/spirit.js → SPIRIT`.
+Arte e sons: `design/blender/fogo_azul.py`.
+
+**Vida do personagem** (`feel.json → animation`, opcionais): `breathe` (graus, default 1.3), `sway` (graus do balanço
+parado, default 1.4), `footIk` (bool, default true: pés no relevo, quadril desce até o pé mais baixo).
+**Marcas no modelo:** nós `ChamaBroche` e `ChamaLanterna` no `.vrm` (`design/blender/iara_v8.py`) recebem chamas
+permanentes.

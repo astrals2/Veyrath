@@ -11,6 +11,8 @@ import { Npcs } from './npcs.js';
 import { GameUI } from '../ui/gameui.js';
 import { SwordState } from './swordState.js';
 import { createWeapon } from '../character/weapon.js';
+import { Spirit, SPIRIT } from './spirit.js';
+import { SpiritFire } from '../vfx/spiritFire.js';
 
 const STORE = 'gn.game.v1';
 
@@ -24,7 +26,7 @@ export class Game {
     const persist = () => this.persist();
     this.wallet = new Wallet(this.save.wallet, persist);
     this.ui = new GameUI(this.hudRoot, this.design);
-    this.ui.onClose = () => { this.modal = false; this.onModal(false); };
+    this.ui.onClose = () => { this.modal = false; this.onModal(false); if (this.npcs) this.npcs.talking = null; };
     this.modal = false;
 
     this.enemies = new EnemyManager({
@@ -48,6 +50,12 @@ export class Game {
     this.sinceDash = 9; this.combatT = 0;
     this.baseStamina = this.player.staminaMax;
     this.applyUpgrades();
+    this.spirit = new Spirit();
+    this.fire = new SpiritFire(this.design.vfx.spirit, this.scene);
+    this.waves = [];
+    this.pendingCast = null;
+    this.dashPuff = 0;
+    this.hurtT = 0;
 
     const chain = this.locations.onInteract;
     this.locations.onInteract = (ev) => { chain?.(ev); this.interact(ev); };
@@ -58,7 +66,7 @@ export class Game {
     try { this.weapon = await createWeapon(this.design.weapon, this.hero); } catch (e) { console.error(`[design] arma: ${e.message}`); }
     if (this.weapon) {
       this.sword = new SwordState(this.design.weapon);
-      this.weapon.onStow = () => this.sword.reset();
+      this.weapon.onStow = () => { this.sword.reset(); this.pendingCast = null; };
       this.weapon.onFire = (kind, pos, dt, level) => {
         if (kind === 'ignite') { this.vfx.emit('swordIgnite', pos); this.audio.event('swordIgnite'); }
         else this.vfx.stream(kind === 'cut' ? 'slashEmber' : 'swordEmber', pos, dt * level, true);
@@ -97,6 +105,12 @@ export class Game {
     this.swing();
   }
 
+  /** Combo damage multiplier: the last slash of the combo (the finisher) always gets the last value, however long the combo is. */
+  comboMult() {
+    const D = PLAYER.comboDamage, n = this.sword?.combos.length ?? D.length, c = Math.max(0, this.combo);
+    return c >= n - 1 ? D[D.length - 1] : D[Math.min(c, D.length - 2)];
+  }
+
   /** Start of a swing: aim assist, sound and effects. */
   swing(move) {
     const p = this.player;
@@ -109,8 +123,9 @@ export class Game {
     }
     if (best) p.yaw = Math.atan2(best.pos.x - p.pos.x, best.pos.z - p.pos.z);
     this.animator.attack?.(this.combo);
-    this.audio.event(move === 'charged' ? 'chargedAttack' : 'attack');
-    this.vfx.emit({ iai: 'iai', charged: 'charged', air: 'airSlash' }[move] || `attack${this.combo + 1}`, _at(p, 1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
+    this.audio.event({ charged: 'chargedAttack', tackle: 'tackle' }[move] || 'attack');
+    const big = move === 'charged' ? 0.8 + 0.2 * Math.max(1, this.sword?.chargeLevel || 1) : 1; // bigger arc per charge level
+    this.vfx.emit({ iai: 'iai', charged: 'charged', air: 'airSlash', tackle: 'tackle' }[move] || `attack${this.combo + 1}`, _at(p, 1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)], big);
   }
 
   updateSword(dt, active) {
@@ -126,21 +141,32 @@ export class Game {
     for (const ev of this.sword.update(this.hitStop > 0 ? dt * 0.05 : dt, canFight && this.input.held('attack'), away)) {
       if (ev.type === 'move') {
         W.play(ev.name);
+        const M = this.design.weapon.moves[ev.name];
+        if (ev.name === 'air' && M.slam && !p.grounded) p.vel.y = Math.min(p.vel.y, -opt(M.slam.fall, 18)); // plunging slam
         if (/^slash/.test(ev.name)) { this.combo = this.sword.combo; this.swing(ev.name); }
-        else if (/^(iai|charged|air|dashcut)$/.test(ev.name)) { this.combo = 0; this.swing(ev.name); }
+        else if (/^(iai|charged|air|dashcut|tackle)$/.test(ev.name)) { this.combo = 0; this.swing(ev.name); }
         else if (ev.name === 'draw' || ev.name === 'sheathe') this.audio.event(ev.name === 'draw' ? 'swordDraw' : 'swordSheathe');
         else if (ev.name === 'charge') this.audio.event('charge');
-      } else if (ev.type === 'hit') this.strike(ev.move);
-      else if (ev.type === 'lunge' && p.grounded && ev.distance !== undefined) this.step(ev);
+      } else if (ev.type === 'chargeLevel') {
+        this.audio.event('chargeLevel', { pitch: 1 + 0.12 * (ev.level - 1) }); // each level a little higher
+        this.vfx.emit(`chargeLevel${ev.level}`, _at(p, 1.1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
+      } else if (ev.type === 'hit') {
+        this.release(ev.move);
+        // a slam waits for the ground (up to 1 s), then hits all around
+        if (this.design.weapon.moves[ev.move]?.slam && !p.grounded) this.slam = { move: ev.move, t: 1 };
+        else this.strike(ev.move);
+      } else if (ev.type === 'lunge' && p.grounded && ev.distance !== undefined) this.step(ev);
       else if (ev.type === 'lunge' && p.grounded) {
         p.vel.x += Math.sin(p.yaw) * ev.speed;
         p.vel.z += Math.cos(p.yaw) * ev.speed;
       }
     }
+    if (this.slam && (p.grounded || (this.slam.t -= dt) <= 0 || p.swimming)) { const m = this.slam.move; this.slam = null; if (!p.swimming) this.strike(m); }
     W.sync(this.sword.state, this.sword.t);
-    // attacks and guard root the hero; a full-body clip would otherwise slide
+    // attacks and guard root the hero; a full-body clip would otherwise slide; a drawn greatsword slows the walk
     const st = this.sword.state;
-    p.moveScale = st === 'block' || st === 'charge' || st === 'deflect' ? 0 : W.an.move && st !== 'draw' && st !== 'sheathe' ? 0.12 : 1;
+    p.moveScale = st === 'block' || st === 'charge' || st === 'deflect' ? 0 : W.an.move && st !== 'draw' && st !== 'sheathe' ? 0.12
+      : st === 'ready' ? opt(this.design.weapon.carrySpeed, 1) : 1;
   }
 
   /** Attack step of a fixed distance, cut short in front of the enemy so the blade, not the body, reaches it. */
@@ -157,22 +183,167 @@ export class Game {
 
   strike(move) {
     const p = this.player, wide = move === 'charged', M = this.design.weapon?.moves[move];
+    // charge level (1-3) of a released charge; 1 without levels
+    const level = wide ? Math.max(1, this.sword?.chargeLevel || 1) : 1, levels = !!this.sword?.levels.length;
+    const power = 0.8 + 0.2 * level; // effects, shake and hit-stop grow with the level
     const ahead = opt(M?.burstAt, 1.2);
-    if (M?.burst) this.vfx.emit(M.burst, _at(p, 0.6).add(_v.set(Math.sin(p.yaw) * ahead, 0, Math.cos(p.yaw) * ahead)), [Math.sin(p.yaw), 0.6, Math.cos(p.yaw)]);
+    if (M?.burst) this.vfx.emit(M.burst, _at(p, 0.6).add(_v.set(Math.sin(p.yaw) * ahead, 0, Math.cos(p.yaw) * ahead)), [Math.sin(p.yaw), 0.6, Math.cos(p.yaw)], wide ? power : 1);
     let landed = false;
-    const raw = this.attackPower * (PLAYER.moveDamage[move] ?? PLAYER.comboDamage[Math.min(this.combo, PLAYER.comboDamage.length - 1)]);
+    const mult = wide && levels ? PLAYER.chargeDamage[level - 1] : PLAYER.moveDamage[move] ?? this.comboMult();
+    const raw = this.attackPower * mult * this.spirit.power;
+    const poise = wide ? (levels ? PLAYER.chargePoise[level - 1] : PLAYER.chargePoise[1]) : PLAYER.movePoise[/^slash/.test(move) ? 'slash' : move] ?? 10;
+    const range = opt(M?.range, PLAYER.range + (wide ? 0.8 : 0)), arc = opt(M?.arc, wide ? 240 : PLAYER.arc);
     for (const e of [...this.enemies.list]) {
       if (Math.abs(e.pos.y - p.pos.y) > 3) continue;
-      if (!inArc(p.pos.x, p.pos.z, p.yaw, e.pos.x, e.pos.z, PLAYER.range + e.radius + (wide ? 0.8 : 0), wide ? 240 : PLAYER.arc)) continue;
+      if (!inArc(p.pos.x, p.pos.z, p.yaw, e.pos.x, e.pos.z, range + e.radius, arc)) continue;
       const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) || 1;
-      const dmg = this.enemies.hit(e, raw, (e.pos.x - p.pos.x) / d, (e.pos.z - p.pos.z) / d, M?.knock);
+      const dmg = this.enemies.hit(e, raw, (e.pos.x - p.pos.x) / d, (e.pos.z - p.pos.z) / d, M?.knock, poise);
       if (!dmg) continue;
       landed = true;
+      this.spirit.hit();
+      this.fire.puff(_v.copy(e.pos).setY(e.pos.y + e.height * 0.3), 0.3 * power, 1.1 * power, 0.35);
       this.ui.damage(e.pos.x, e.pos.y + e.height, e.pos.z, dmg);
       if (this.weapon?.fire) this.vfx.emit('fireHit', _v.copy(e.pos).setY(e.pos.y + e.height * 0.55), [(e.pos.x - p.pos.x) / d, 0.5, (e.pos.z - p.pos.z) / d]);
     }
-    if (landed) this.hitStop = opt(M?.hitStop, opt(this.design.weapon?.hitStop, 0));
-    if (this.orbit && M?.shake && (landed || M.burst)) this.orbit.shake = Math.max(this.orbit.shake, M.shake);
+    if (landed) this.hitStop = opt(M?.hitStop, opt(this.design.weapon?.hitStop, 0)) * (wide ? power : 1);
+    if (this.orbit && M?.shake && (landed || M.burst)) this.orbit.shake = Math.max(this.orbit.shake, Math.min(1, M.shake * (wide ? power : 1)));
+  }
+
+  // ------------------------------------------------------------------ blue fire (SCHEMA §36)
+  /** Skill and ultimate are delivered by a sword move: the fire leaves the blade on its `hit` frame. */
+  cast(kind) {
+    const p = this.player, S = this.sword;
+    if (!S || this.dead > 0 || p.swimming || p.climbing || p.gliding || p.boating || S.attacking || this.pendingCast) return false;
+    if (kind === 'eruption' ? !this.spirit.ultimate() : !this.spirit.skill()) return false;
+    const move = !S.drawn && S.has('iai') ? 'iai' : kind === 'eruption' ? 'charged' : S.combos[Math.min(2, S.combos.length - 1)];
+    this.pendingCast = kind;
+    S.combo = -1; S.queued = false; S.idle = 0;
+    if (kind === 'eruption') { S.chargeLevel = S.levels.length; this.ui.banner('Despertar', 'a chama azul responde'); }
+    S.start(move);
+    this.fire.ring(p.pos, kind === 'eruption' ? 2.4 : 1.2, 0.4); // anticipation
+    this.audio.event(kind === 'eruption' ? 'spiritAwaken' : 'spiritCast');
+    return true;
+  }
+
+  release(move) {
+    const p = this.player, cast = this.pendingCast, awake = this.spirit.awakened > 0;
+    this.pendingCast = null;
+    if (cast === 'eruption') return this.erupt();
+    if (cast === 'wave') this.launch(SPIRIT.skillDamage, 1.5);
+    else if (awake && /^(slash|iai|charged)/.test(move)) this.launch(SPIRIT.awakenWaveDamage, 0.95);
+    else if (move === 'charged' && (this.sword?.chargeLevel || 0) >= 3) this.launch(SPIRIT.skillDamage * 0.6, 1.2);
+  }
+
+  launch(damage, size) {
+    const p = this.player;
+    const from = _at(p, 0.95).add(_v.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)));
+    this.fire.crescent(from, p.yaw, size, SPIRIT.waveSpeed, SPIRIT.waveLife, (Math.random() - 0.5) * 0.7);
+    this.waves.push({ x: from.x, z: from.z, y: p.pos.y, sx: Math.sin(p.yaw), sz: Math.cos(p.yaw), t: 0, damage, width: SPIRIT.waveWidth * size / 1.5, hit: new Set() });
+    this.audio.event('spiritWave');
+  }
+
+  erupt() {
+    const p = this.player;
+    this.fire.pillar(p.pos, SPIRIT.eruptionRadius * 0.6, 4.6);
+    this.vfx.emit('spiritBurst', _at(p, 0.5));
+    this.audio.event('spiritBurst');
+    this.orbit.shake = 1;
+    this.hitStop = 0.14;
+    for (const e of [...this.enemies.list]) {
+      const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
+      if (d > SPIRIT.eruptionRadius + e.radius || Math.abs(e.pos.y - p.pos.y) > 4) continue;
+      this.strikeWith(e, SPIRIT.eruptionDamage, (e.pos.x - p.pos.x) / (d || 1), (e.pos.z - p.pos.z) / (d || 1), 11, 100);
+    }
+  }
+
+  /** Elemental damage on one enemy, with number and impact fire. */
+  strikeWith(e, mult, dx, dz, knock, poise) {
+    const dmg = this.enemies.hit(e, this.attackPower * mult * this.spirit.power, dx, dz, knock, poise);
+    if (!dmg) return;
+    this.ui.damage(e.pos.x, e.pos.y + e.height, e.pos.z, dmg);
+    _v.copy(e.pos).setY(e.pos.y + e.height * 0.3);
+    this.fire.puff(_v, 0.45, 1.6, 0.45);
+    this.vfx.emit('spiritHit', _v.setY(e.pos.y + e.height * 0.55), [dx, 0.5, dz]);
+  }
+
+  /** Waves in flight, body flames, dash fire, embers, light and heat haze. */
+  updateSpirit(dt) {
+    if (dt <= 0) return;
+    const p = this.player, S = this.spirit, F = this.fire, sword = this.sword;
+    S.update(dt);
+    for (let i = this.waves.length - 1; i >= 0; i--) {
+      const w = this.waves[i];
+      w.t += dt;
+      const step = SPIRIT.waveSpeed * dt;
+      w.x += w.sx * step; w.z += w.sz * step;
+      for (const e of [...this.enemies.list]) {
+        if (w.hit.has(e) || e.state === 'dead' || Math.abs(e.pos.y - w.y) > 3) continue;
+        const ex = e.pos.x - w.x, ez = e.pos.z - w.z;
+        if (Math.abs(ex * w.sx + ez * w.sz) > e.radius + step || Math.abs(ex * w.sz - ez * w.sx) > e.radius + w.width / 2) continue;
+        w.hit.add(e);
+        this.strikeWith(e, w.damage, w.sx, w.sz, 6, 30);
+      }
+      if (w.t > SPIRIT.waveLife) this.waves.splice(i, 1);
+    }
+    const awake = S.awakened > 0, st = sword?.state || 'sheathed';
+    let want = awake ? 0.9 : 0;
+    if (this.pendingCast) want = 1;
+    else if (st === 'charge' || st === 'tackle') want = Math.max(want, 0.45 + 0.18 * (sword.levelAt?.(sword.charged) || 0));
+    else if (sword?.attacking) want = Math.max(want, 0.5);
+    else if (sword?.drawn) want = Math.max(want, 0.24);
+    const hidden = p.swimming || p.boating || this.dead > 0;
+    if (hidden) want = 0;
+    const lean = _lean.set(-p.vel.x * 0.05, 0, -p.vel.z * 0.05);
+    const bone = (n) => this.hero.vrm?.humanoid.getRawBoneNode(n);
+    for (const side of ['left', 'right']) {
+      const hand = bone(`${side}Hand`), fore = bone(`${side}LowerArm`);
+      if (!hand || !fore) continue;
+      hand.getWorldPosition(_h); fore.getWorldPosition(_f);
+      F.attach(`${side}Hand`, _h, 0.1, 0.42, want, dt, lean);
+      F.attach(`${side}Arm`, _f.lerp(_h, 0.55), 0.075, 0.3, want * 0.6, dt, lean);
+    }
+    F.attach('aura', p.pos, 0.62, 2.45, awake && !hidden ? 0.55 : st === 'charge' ? 0.25 * want : 0, dt, lean, true);
+    if (awake) {
+      this.vfx.stream('spiritEmber', _at(p, 0.3), dt, true);
+      for (const side of ['left', 'right']) { const foot = bone(`${side}Foot`); if (foot && p.speed > 3 && p.grounded && Math.random() < dt * 9) F.puff(foot.getWorldPosition(_h), 0.13, 0.5, 0.4); }
+    }
+    // the dodge leaves a trail of fire
+    if (p.dashing && !hidden) {
+      if ((this.dashPuff -= dt) <= 0) {
+        this.dashPuff = 0.028;
+        F.puff(_at(p, 0.15 + Math.random() * 0.3), 0.3, 1.15, 0.38);
+        this.vfx.emit('spiritHit', _at(p, 0.7));
+      }
+    } else this.dashPuff = 0;
+    // the two keepsakes burn all the time: the heroine reads as hers even standing still
+    this.marks ||= [['ChamaBroche', 0.042, 0.17], ['ChamaLanterna', 0.024, 0.075]].map(([name, r, h]) => ({ name, r, h, node: this.hero.root.getObjectByName(name) })).filter((m) => m.node);
+    for (const m of this.marks) F.attach(m.name, m.node.getWorldPosition(_h), m.r * (awake ? 1.5 : 1), m.h * (awake ? 1.6 : 1), p.swimming ? 0 : 0.85, dt, lean);
+    const life = this.animator.life;
+    if (life) {
+      this.hurtT -= dt;
+      const talking = this.npcs.talking;
+      life.mood = this.hurtT > 0 || this.dead > 0 ? 'hurt' : awake ? 'awake' : sword?.attacking || this.combatT > 4 ? 'fight' : talking ? 'smile' : 'calm';
+    }
+    F.glow(_at(p, 0.15).addScaledVector(_lean.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)), -0.9), awake ? 0.7 : want > 0.45 ? want * 0.5 : 0);
+    F.update(dt);
+    this.updateHaze(awake ? 1 : want > 0.45 ? want : 0);
+  }
+
+  updateHaze(power) {
+    const H = this.haze;
+    if (!H) return;
+    const put = (i, pos, radius, strength) => {
+      const h = H.uHaze.value[i];
+      _h.copy(pos).project(this.camera);
+      const d = this.camera.position.distanceTo(pos);
+      if (strength <= 0 || _h.z > 1) return h.set(0, 0, 0, 0);
+      h.set(_h.x * 0.5 + 0.5, _h.y * 0.5 + 0.5, radius / (d * Math.tan((this.camera.fov * Math.PI) / 360) * 2), strength);
+    };
+    this.camera.updateMatrixWorld();
+    put(0, _at(this.player, 1.9), 0.55, power * 0.0014);
+    put(1, this.fire.light.position, 2.6, this.fire.flash * 0.009);
+    H.uAspect.value = this.camera.aspect;
+    H.uTime.value = this.fire.time;
   }
 
   hurt(dmg, from, attacker) {
@@ -193,11 +364,20 @@ export class Game {
       this.audio.event('block');
       this.vfx.emit('block', _at(p, 1.1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
     }
+    // hyper armor (SCHEMA §35): inside the move's `armor` window the hit is softened and does not push the hero
+    const A = this.sword && this.design.weapon.moves[this.sword.state]?.armor;
+    const armored = !guard && A && this.sword.t >= A[0] && this.sword.t <= A[1];
+    if (armored) {
+      dmg = Math.max(1, Math.round(dmg * (1 - PLAYER.armorReduction)));
+      this.audio.event('armorHit');
+      this.vfx.emit('armorHit', _at(p, 1.1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
+    }
     this.hp -= dmg;
-    this.invuln = 0.6;
+    this.hurtT = 0.7;
+    this.invuln = armored ? 0.3 : 0.6;
     this.calm = 0;
     const dx = p.pos.x - from.x, dz = p.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
-    p.vel.x += (dx / d) * 5; p.vel.z += (dz / d) * 5;
+    if (!armored) { p.vel.x += (dx / d) * 5; p.vel.z += (dz / d) * 5; }
     this.ui.hurt();
     this.audio.event('playerHurt');
     this.vfx.emit('playerHurt', _at(p, 1));
@@ -214,6 +394,9 @@ export class Game {
       .sort((a, b) => a.pos.distanceToSquared(p) - b.pos.distanceToSquared(p))[0];
     this.enemies.clearAll();
     this.weapon?.stow();
+    this.spirit.reset();
+    this.pendingCast = null;
+    this.waves.length = 0;
     this.hp = this.maxHp;
     this.onRespawn(wp);
   }
@@ -283,6 +466,7 @@ export class Game {
 
   talk(npc) {
     if (!npc) return;
+    this.npcs.talking = npc; // plays its `talk` clip while the dialog is open
     this.progress('talk', npc.id);
     const Q = this.quests, bye = { label: 'Até logo', fn: () => this.closePanel() };
     const greet = this.design.npcs?.npcs?.[npc.id]?.greeting || NPC_GREETINGS[[...npc.id].reduce((s, c) => s + c.charCodeAt(0), 0) % NPC_GREETINGS.length];
@@ -409,9 +593,12 @@ export class Game {
       this.sinceDash = p.dashing ? 0 : this.sinceDash + dt;
       if (active && this.input.tapped('attack')) this.attack();
       if (active && this.input.tapped('potion')) this.potion();
+      if (active && this.input.tapped('skill')) this.cast('wave');
+      if (active && this.input.tapped('ultimate')) this.cast('eruption');
       if (this.hitIn > 0 && (this.hitIn -= dt) <= 0) this.strike();
       this.updateSword(dt, active);
       this.updateMusic(dt);
+      this.updateSpirit(dt);
       if (this.dead > 0) {
         p.vel.set(0, p.vel.y, 0);
         if ((this.dead -= dt) <= 0) this.respawn();
@@ -428,7 +615,8 @@ export class Game {
     }
     this.ui.update(dt, {
       camera: this.camera, hp: this.hp, maxHp: this.maxHp, mikis: this.wallet.mikis, potions: this.save.wallet.potions,
-      potionKey: this.input.label('potion'), enemies: this.enemies.list, npcs: this.npcs.list, playerPos: p.pos,
+      potionKey: this.input.label('potion'),
+      spirit: { energy: this.spirit.energy / SPIRIT.max, ready: this.spirit.ready, awake: this.spirit.awakened / SPIRIT.awakenTime, cool: this.spirit.cooldown, skillKey: this.input.label('skill'), ultKey: this.input.label('ultimate') }, enemies: this.enemies.list, npcs: this.npcs.list, playerPos: p.pos,
       tracker: this.save.quests.active.map((q) => {
         const t = this.targetOf(q), d = this.quests.describe(q);
         const status = q.status === 'ready' ? 'entregar' : q.status === 'failed' ? 'falhou' : q.type === 'race' ? `${Math.max(0, Math.ceil(q.deadline - this.save.quests.time))} s`
@@ -439,5 +627,5 @@ export class Game {
   }
 }
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _h = new THREE.Vector3(), _f = new THREE.Vector3(), _lean = new THREE.Vector3();
 const _at = (player, h) => player.pos.clone().setY(player.pos.y + h);

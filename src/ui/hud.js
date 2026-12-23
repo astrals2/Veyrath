@@ -78,6 +78,7 @@ export class HUD {
       [k('interact'), 'interagir'],
       [k('attack'), 'atacar · segurar: carregado'],
       [k('block'), 'defender · no tempo: desviar'],
+      [k('skill') + k('ultimate'), 'lança de chama · despertar'],
       [k('potion') + k('quests'), 'poção · missões'],
       [k('map'), 'mapa'],
       [k('cursor'), 'liberar cursor · Esc: menu'],

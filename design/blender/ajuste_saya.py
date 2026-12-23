@@ -1,3 +1,4 @@
+# Substituído por montante.py. Arquivo histórico.
 """Ajuste de comprimento e talabarte. Executar depois de espada.py.
 Preserva o rig e o restante do arquivo VRM, inclusive as texturas autorais.
 """

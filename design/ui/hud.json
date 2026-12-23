@@ -79,6 +79,8 @@
     "hpBackground": "#182a45",
     "enemyHpColor": "#f25b59",
     "panelBackground": "#1a304f",
-    "panelAccent": "#ffdb94"
+    "panelAccent": "#ffdb94",
+    "spiritColor": "#3d7dff",
+    "spiritReadyColor": "#7ee6ff"
   }
 }

@@ -13,13 +13,25 @@ const GradeShader = {
     uContrast: { value: 1 },
     uVignette: { value: 0 },
     uTint: { value: new THREE.Color(1, 1, 1) },
+    uHaze: { value: [new THREE.Vector4(), new THREE.Vector4()] }, // screen x, y, radius (of height), strength
+    uAspect: { value: 1 },
+    uTime: { value: 0 },
   },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform float uSaturation, uContrast, uVignette; uniform vec3 uTint;
+    uniform vec4 uHaze[2]; uniform float uAspect, uTime;
     varying vec2 vUv;
     void main() {
-      vec4 c = texture2D(tDiffuse, vUv);
+      vec2 uv = vUv;
+      for (int i = 0; i < 2; i++) { // heat haze above the spirit fire
+        vec4 h = uHaze[i];
+        if (h.w <= 0.0) continue;
+        vec2 q = (vUv - h.xy) * vec2(uAspect, 1.0) / max(h.z, 1e-4);
+        float k = h.w * smoothstep(1.0, 0.2, length(q));
+        uv += k * vec2(sin(vUv.y * 90.0 - uTime * 17.0 + sin(vUv.x * 40.0)), sin(vUv.x * 70.0 + uTime * 11.0) * 0.5);
+      }
+      vec4 c = texture2D(tDiffuse, uv);
       float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
       c.rgb = mix(vec3(l), c.rgb, uSaturation);
       c.rgb = (c.rgb - 0.18) * uContrast + 0.18;
@@ -44,6 +56,7 @@ export function createPost(renderer, scene, camera, post = {}) {
   grade.uniforms.uVignette.value = opt(post.vignette, 0);
   grade.uniforms.uTint.value.set(post.tint || '#ffffff');
   composer.addPass(grade);
+  composer.userData = { haze: grade.uniforms };
   composer.addPass(new OutputPass());
   return composer;
 }

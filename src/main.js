@@ -371,6 +371,7 @@ addEventListener('resize', () => {
 
 // ---------- enemies, combat, quests, economy ----------
 const game = new Game({
+  haze: composer.userData.haze,
   design, scene, camera, orbit, hud, hudRoot, hero, animator, player, terrain, collision, locations, vfx, audio, input,
   spawnPoint: map.spawn?.position || [0, 0], random: !AUTOTEST || params.has('spawn'),
   onModal: (open) => { if (open) input.unlock(); else input.lock(); },
@@ -452,6 +453,7 @@ function update(dt) {
 
   const fwd = orbit.basis().forward;
   animator.update(dt, {
+    ground: heroGround,
     speed: player.speed,
     runSpeed: opt(feel.movement?.runSpeed, 5.5),
     grounded: player.grounded,
@@ -539,6 +541,8 @@ function update(dt) {
   const boatPrompt = boats.active ? 'Sair do barco' : boats.near() ? 'Navegar' : null;
   hud.prompt(active ? boatPrompt || focus?.label || null : null, input.label('interact'));
   game.update(mapOpen || menu.visible || game.modal ? 0 : dt, active);
+  // the world is paused during a dialogue, but the NPC being talked to keeps animating (talk, look-at, blink)
+  if (game.modal && !mapOpen && !menu.visible) game.npcs.update(dt, player.pos);
 
   // keep the shadow frustum centred on the player
   sun.position.copy(player.pos).addScaledVector(sunDir, 120);
@@ -555,6 +559,8 @@ function update(dt) {
   input.endFrame();
 }
 const _cw = new THREE.Vector3();
+/** Ground under one foot, never a roof above the hero. */
+function heroGround(x, z) { return Math.max(terrain.heightAt(x, z), collision.floorAt(x, z, player.pos.y + 0.5, 1.2) ?? -Infinity); }
 
 function frame() {
   requestAnimationFrame(frame);

@@ -1,5 +1,177 @@
 {
   "enemies": {
+    "antler_stag": {
+      "model": "assets/enemies/antler_stag.glb",
+      "scale": 1,
+      "height": 2.2,
+      "animations": {
+        "idle": "Idle",
+        "move": "Move",
+        "run": "Run",
+        "attack": "Attack",
+        "hit": "Hit",
+        "death": "Death",
+        "stagger": "Stagger",
+        "rush": "Rush"
+      },
+      "radius": 0.8
+    },
+    "bone_lion": {
+      "model": "assets/enemies/bone_lion.glb",
+      "scale": 1,
+      "height": 1.9,
+      "animations": {
+        "idle": "Idle",
+        "move": "Move",
+        "run": "Run",
+        "attack": "Attack",
+        "hit": "Hit",
+        "death": "Death",
+        "stagger": "Stagger"
+      },
+      "radius": 1
+    },
+    "antler_shaman": {
+      "model": "assets/enemies/antler_shaman.glb",
+      "scale": 1,
+      "height": 2.3,
+      "animations": {
+        "idle": "Idle",
+        "move": "Move",
+        "run": "Run",
+        "attack": "Attack",
+        "hit": "Hit",
+        "death": "Death",
+        "stagger": "Stagger"
+      },
+      "radius": 0.55,
+      "shot": {
+        "model": "assets/enemies/oraculo.glb",
+        "size": 0.31,
+        "spin": 5.6,
+        "glow": 2.7,
+        "color": "#44faff",
+        "trail": "fioOracular"
+      }
+    },
+    "spine_drake": {
+      "model": "assets/enemies/spine_drake.glb",
+      "scale": 1,
+      "height": 2.4,
+      "animations": {
+        "idle": "Idle",
+        "move": "Move",
+        "run": "Run",
+        "attack": "Attack",
+        "hit": "Hit",
+        "death": "Death",
+        "stagger": "Stagger",
+        "rush": "Rush"
+      },
+      "radius": 1.6
+    },
+    "wolf": {
+      "model": "assets/enemies/wolf.glb",
+      "scale": 1,
+      "height": 1.18,
+      "animations": {
+        "idle": "Idle",
+        "move": "Move",
+        "run": "Run",
+        "attack": "Attack",
+        "hit": "Hit",
+        "death": "Death",
+        "stagger": "Stagger"
+      },
+      "radius": 0.5
+    },
+    "ember_fox": {
+      "model": "assets/enemies/ember_fox.glb",
+      "scale": 1,
+      "height": 0.8,
+      "animations": {
+        "idle": "Idle",
+        "move": "Move",
+        "run": "Run",
+        "attack": "Attack",
+        "hit": "Hit",
+        "death": "Death",
+        "stagger": "Stagger"
+      },
+      "radius": 0.4
+    },
+    "ghost_owl": {
+      "model": "assets/enemies/ghost_owl.glb",
+      "scale": 1,
+      "height": 0.9,
+      "animations": {
+        "idle": "Idle",
+        "move": "Move",
+        "run": "Run",
+        "attack": "Attack",
+        "hit": "Hit",
+        "death": "Death",
+        "stagger": "Stagger",
+        "fly": "Fly"
+      },
+      "radius": 0.5,
+      "shot": {
+        "model": "assets/enemies/remige.glb",
+        "size": 0.246,
+        "spin": -8,
+        "glow": 2.7,
+        "color": "#8bffde",
+        "trail": "nevoaDaCoruja"
+      }
+    },
+    "dragon_young": {
+      "model": "assets/enemies/dragon_young.glb",
+      "scale": 1,
+      "height": 2.25,
+      "animations": {
+        "idle": "Idle",
+        "move": "Move",
+        "run": "Run",
+        "attack": "Attack",
+        "hit": "Hit",
+        "death": "Death",
+        "stagger": "Stagger",
+        "fly": "Fly"
+      },
+      "radius": 1.3,
+      "shot": {
+        "model": "assets/enemies/granizo.glb",
+        "size": 0.395,
+        "spin": 7.7,
+        "glow": 2.7,
+        "color": "#5bfffc",
+        "trail": "salGelado"
+      }
+    },
+    "dragon": {
+      "model": "assets/enemies/dragon.glb",
+      "scale": 1,
+      "height": 4.12,
+      "animations": {
+        "idle": "Idle",
+        "move": "Move",
+        "run": "Run",
+        "attack": "Attack",
+        "hit": "Hit",
+        "death": "Death",
+        "stagger": "Stagger",
+        "fly": "Fly"
+      },
+      "radius": 2.4,
+      "shot": {
+        "model": "assets/enemies/eclipse.glb",
+        "size": 0.462,
+        "spin": 4.6,
+        "glow": 2.7,
+        "color": "#ff721a",
+        "trail": "cinzaSolar"
+      }
+    },
     "slime_green": {
       "model": "assets/enemies/slime_green.glb",
       "scale": 1,
@@ -10,7 +182,8 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "death": "Death",
+        "stagger": "Stagger"
       },
       "radius": 0.45
     },
@@ -24,7 +197,8 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "death": "Death",
+        "stagger": "Stagger"
       },
       "radius": 0.49
     },
@@ -38,23 +212,10 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "death": "Death",
+        "stagger": "Stagger"
       },
       "radius": 0.55
-    },
-    "wolf": {
-      "model": "assets/enemies/wolf.glb",
-      "scale": 1,
-      "height": 1.18,
-      "animations": {
-        "idle": "Idle",
-        "move": "Move",
-        "run": "Run",
-        "attack": "Attack",
-        "hit": "Hit",
-        "death": "Death"
-      },
-      "radius": 0.5
     },
     "goblin": {
       "model": "assets/enemies/goblin.glb",
@@ -66,7 +227,8 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "death": "Death",
+        "stagger": "Stagger"
       },
       "radius": 0.45
     },
@@ -80,9 +242,18 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "death": "Death",
+        "stagger": "Stagger"
       },
-      "radius": 0.45
+      "radius": 0.45,
+      "shot": {
+        "model": "assets/enemies/flecha_canico.glb",
+        "size": 1,
+        "spin": 5,
+        "glow": 2.7,
+        "color": "#ffd175",
+        "trail": "penaDeCobre"
+      }
     },
     "goblin_armored": {
       "model": "assets/enemies/goblin_armored.glb",
@@ -94,9 +265,25 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "death": "Death",
+        "stagger": "Stagger"
       },
       "radius": 0.55
+    },
+    "goblin_chief": {
+      "model": "assets/enemies/goblin_chief.glb",
+      "scale": 1,
+      "height": 2.21,
+      "animations": {
+        "idle": "Idle",
+        "move": "Move",
+        "run": "Run",
+        "attack": "Attack",
+        "hit": "Hit",
+        "death": "Death",
+        "stagger": "Stagger"
+      },
+      "radius": 0.8
     },
     "skeleton": {
       "model": "assets/enemies/skeleton.glb",
@@ -108,7 +295,8 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "death": "Death",
+        "stagger": "Stagger"
       },
       "radius": 0.45
     },
@@ -122,53 +310,10 @@
         "run": "Run",
         "attack": "Attack",
         "hit": "Hit",
-        "death": "Death"
+        "death": "Death",
+        "stagger": "Stagger"
       },
       "radius": 1.1
-    },
-    "goblin_chief": {
-      "model": "assets/enemies/goblin_chief.glb",
-      "scale": 1,
-      "height": 2.21,
-      "animations": {
-        "idle": "Idle",
-        "move": "Move",
-        "run": "Run",
-        "attack": "Attack",
-        "hit": "Hit",
-        "death": "Death"
-      },
-      "radius": 0.8
-    },
-    "dragon_young": {
-      "model": "assets/enemies/dragon_young.glb",
-      "scale": 1,
-      "height": 2.25,
-      "animations": {
-        "idle": "Idle",
-        "move": "Move",
-        "run": "Run",
-        "attack": "Attack",
-        "hit": "Hit",
-        "death": "Death",
-        "fly": "Fly"
-      },
-      "radius": 1.3
-    },
-    "dragon": {
-      "model": "assets/enemies/dragon.glb",
-      "scale": 1,
-      "height": 4.12,
-      "animations": {
-        "idle": "Idle",
-        "move": "Move",
-        "run": "Run",
-        "attack": "Attack",
-        "hit": "Hit",
-        "death": "Death",
-        "fly": "Fly"
-      },
-      "radius": 2.4
     }
   }
 }

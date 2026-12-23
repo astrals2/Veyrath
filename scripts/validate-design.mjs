@@ -339,6 +339,8 @@ if (feel) {
   num('feel.animation.headLook', feel.animation?.headLook, { min: 0, max: 1, required: false });
   num('feel.animation.headLookMax', feel.animation?.headLookMax, { min: 0, max: 90, required: false });
   num('feel.animation.leanDash', feel.animation?.leanDash, { min: -45, max: 45, required: false });
+  num('feel.animation.breathe', feel.animation?.breathe, { min: 0, max: 6, required: false });
+  num('feel.animation.sway', feel.animation?.sway, { min: 0, max: 6, required: false });
 }
 
 // ---------- vfx ----------
@@ -367,6 +369,16 @@ if (vfx) {
     const refs = Array.isArray(ref) ? ref : [ref];
     refs.forEach((r) => { if (r !== null && !pres[r]) err(`vfx.events.${ev}`, `preset "${r}" não existe`); });
   }
+}
+
+if (vfx?.spirit) { // SCHEMA §36
+  const S = vfx.spirit;
+  if (!Array.isArray(S.colors) || S.colors.length !== 5) err('vfx.spirit.colors', 'precisa de 5 cores');
+  else S.colors.forEach((c, i) => color(`vfx.spirit.colors[${i}]`, c));
+  num('vfx.spirit.opacity', S.opacity, { min: 0, max: 1, required: false });
+  num('vfx.spirit.coreOpacity', S.coreOpacity, { min: 0, max: 1, required: false });
+  num('vfx.spirit.maxFlames', S.maxFlames, { min: 8, max: 60, required: false });
+  color('vfx.spirit.light.color', S.light?.color, false);
 }
 
 // ---------- sfx ----------
@@ -464,30 +476,47 @@ if (LOC) {
 }
 
 // ---------- gameplay visuals (SCHEMA §24) ----------
-function body(p, d) {
+// budget: triangles of the model; vrm: .vrm allowed (NPCs, SCHEMA §35)
+function body(p, d, { budget = 25000, vrm = false } = {}) {
   file(`${p}.model`, d.model, false);
   if (d.model && existsSync(resolve(root, 'design', d.model))) {
-    if (!/\.(glb|gltf)$/i.test(d.model)) err(`${p}.model`, 'use .glb ou .gltf');
+    if (!(vrm ? /\.(glb|gltf|vrm)$/i : /\.(glb|gltf)$/i).test(d.model)) err(`${p}.model`, vrm ? 'use .glb, .gltf ou .vrm' : 'use .glb ou .gltf');
     const tr = triangles(d.model);
-    if (tr > 25000) err(`${p}.model`, `${tr} triângulos > 25k`);
+    if (tr > budget) err(`${p}.model`, `${tr} triângulos > ${budget / 1000}k`);
+    const mb = statSync(resolve(root, 'design', d.model)).size / 1048576;
+    if (vrm && mb > 8) warn(`${p}.model`, `${mb.toFixed(1)} MB (> 8 MB por NPC)`);
   }
   num(`${p}.scale`, d.scale, { min: 0.01, max: 100, required: false });
+  num(`${p}.rotation`, d.rotation, { min: -360, max: 360, required: false });
   num(`${p}.height`, d.height, { min: 0.3, max: 8, required: false });
   num(`${p}.radius`, d.radius, { min: 0.2, max: 4, required: false });
-  for (const [k, v] of Object.entries(d.animations || {})) if (typeof v !== 'string') err(`${p}.animations.${k}`, 'nome do clipe (string)');
+  for (const [k, v] of Object.entries(d.animations || {})) {
+    if (k === 'idleVariants') { if (!Array.isArray(v) || !v.every((x) => typeof x === 'string')) err(`${p}.animations.${k}`, 'lista de nomes de clipes'); }
+    else if (typeof v !== 'string') err(`${p}.animations.${k}`, 'nome do clipe (string)');
+  }
 }
 const EN = load('design/game/enemies.json', false);
 for (const [id, d] of Object.entries(EN?.enemies || {})) {
   if (!ENEMIES[id]) err(`enemies.${id}`, `inimigo desconhecido; válidos: ${Object.keys(ENEMIES).join(', ')}`);
-  body(`enemies.${id}`, d);
+  body(`enemies.${id}`, d, { budget: ENEMIES[id]?.boss ? 40000 : 25000 });
+  const S = d.shot; // SCHEMA §35
+  if (S) {
+    if (S.color !== undefined) color(`enemies.${id}.shot.color`, S.color);
+    num(`enemies.${id}.shot.size`, S.size, { min: 0.02, max: 3, required: false });
+    num(`enemies.${id}.shot.glow`, S.glow, { min: 0, max: 8, required: false });
+    num(`enemies.${id}.shot.spin`, S.spin, { min: -60, max: 60, required: false });
+    file(`enemies.${id}.shot.model`, S.model, false);
+    if (S.trail !== undefined && !vfx?.events?.[S.trail]) err(`enemies.${id}.shot.trail`, `evento "${S.trail}" não existe em presets.json`);
+  }
 }
 const NPC = load('design/game/npcs.json', false);
 if (NPC) {
   const anchors = new Set((LOC?.locations || []).flatMap((L) => (L.anchors || []).filter((a) => a.kind === 'npc').map((a) => `${L.id}/${a.id}`)));
-  if (NPC.default) body('npcs.default', NPC.default);
+  file('npcs.library', NPC.library, false);
+  if (NPC.default) body('npcs.default', NPC.default, { budget: 40000, vrm: true });
   for (const [id, d] of Object.entries(NPC.npcs || {})) {
     if (!anchors.has(id)) err(`npcs.${id}`, 'não há âncora npc com esse "<local>/<id>"');
-    body(`npcs.${id}`, d);
+    body(`npcs.${id}`, d, { budget: 40000, vrm: true });
   }
 }
 for (const [k, v] of Object.entries(hud?.game || {})) {
@@ -512,7 +541,7 @@ if (WP) {
   };
   key('weapon.guard', WP.guard || {});
   key('weapon.carry', WP.carry || {});
-  const MOVES = /^(iai|draw|slash\d+|charge|charged|air|dashcut|block|deflect|sheathe)$/;
+  const MOVES = /^(iai|draw|slash\d+|charge|charged|air|dashcut|block|deflect|sheathe|tackle)$/;
   for (const name of ['draw', 'slash1', 'sheathe']) if (!WP.moves?.[name]) err(`weapon.moves.${name}`, 'movimento obrigatório');
   let clips = false;
   const sources = load('design/character/hero.json', false)?.animations?.sources || [];
@@ -521,7 +550,7 @@ if (WP) {
     if (!MOVES.test(name)) err(p, 'movimento desconhecido (SCHEMA §26)');
     num(`${p}.duration`, m.duration, { min: 0.1, max: 4 });
     for (const h of [m.hit].flat()) if (h !== undefined) num(`${p}.hit`, h, { min: 0, max: m.duration });
-    if (/^(slash|iai|charged|air|dashcut)/.test(name) && m.hit === undefined) err(`${p}.hit`, 'golpe sem momento de impacto');
+    if (/^(slash|iai|charged|air|dashcut|tackle)/.test(name) && m.hit === undefined) err(`${p}.hit`, 'golpe sem momento de impacto');
     num(`${p}.attach`, m.attach, { min: 0, max: m.duration, required: false });
     vec(`${p}.twoHanded`, m.twoHanded, 2);
     vec(`${p}.extend`, m.extend, 2);
@@ -564,6 +593,18 @@ if (WP) {
     }
   }
   vec('weapon.grip.palm', WP.grip?.palm, 2); n('weapon.grip.tilt', WP.grip?.tilt, -45, 45); n('weapon.grip.free', WP.grip?.free, 0, 1);
+  // SCHEMA §35: greatsword
+  for (const k of ['blade', 'sheath']) if (WP.nodes?.[k] !== undefined && typeof WP.nodes[k] !== 'string') err(`weapon.nodes.${k}`, 'nome do nó (string)');
+  if (WP.sheath?.bone !== undefined && !['hips', 'spine', 'chest', 'upperChest'].includes(WP.sheath.bone)) err('weapon.sheath.bone', 'hips, spine, chest ou upperChest');
+  n('weapon.carrySpeed', WP.carrySpeed, 0.4, 1);
+  for (const [name, m] of Object.entries(WP.moves || {})) {
+    const p = `weapon.moves.${name}`;
+    n(`${p}.range`, m.range, 0.5, 12); n(`${p}.arc`, m.arc, 10, 360);
+    if (m.armor !== undefined && !(isVec(m.armor, 2) && m.armor[0] <= m.armor[1])) err(`${p}.armor`, 'esperado [início, fim] em s');
+    if (m.slam !== undefined) { if (name !== 'air') err(`${p}.slam`, 'só em "air"'); n(`${p}.slam.fall`, m.slam.fall, 2, 60); }
+  }
+  const LV = WP.moves?.charge?.levels;
+  if (LV !== undefined && !(Array.isArray(LV) && LV.length >= 1 && LV.length <= 3 && LV.every((x, i) => isNum(x) && x > 0 && x <= 6 && (!i || x > LV[i - 1])))) err('weapon.moves.charge.levels', '1 a 3 tempos crescentes (s), até 6');
   const F = WP.fire;
   if (F) {
     n('weapon.fire.drift', F.drift, 0, 1); vec('weapon.fire.stretch', F.stretch, 2);
@@ -635,7 +676,7 @@ if (MU) for (const k of ['explore', 'combat', 'boss']) {
 // ---------- assets folder size ----------
 function dirSize(d) { let n = 0; if (!existsSync(d)) return 0; for (const e of readdirSync(d, { withFileTypes: true })) n += e.isDirectory() ? dirSize(resolve(d, e.name)) : statSync(resolve(d, e.name)).size; return n; }
 const assetMB = dirSize(resolve(root, 'design/assets')) / 1048576;
-if (assetMB > 300) err('design/assets', `${assetMB.toFixed(0)} MB > orçamento 300 MB`);
+if (assetMB > 400) err('design/assets', `${assetMB.toFixed(0)} MB > orçamento 400 MB`);
 
 if (usesAssets && !existsSync(resolve(root, 'design/assets/CREDITS.md'))) err('design/assets/CREDITS.md', 'obrigatório quando há assets externos');
 

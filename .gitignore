@@ -10,3 +10,6 @@ __pycache__/
 
 # perfis de navegador gerados por scripts de prova
 design/blender/provas_*/shot-*/
+design/blender/.v7-cache/
+design/blender/provas_v7_feras/
+design/blender/provas_penhascos/
