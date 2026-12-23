@@ -90,6 +90,20 @@ Nenhum.
 
 Som medido no navegador, na versão de produção: explorar, combate e chefe tocam (RMS 0,032, 0,059 e 0,061) e o especial soa por cima (0,079).
 
+### Críticas finais
+
+1. **Partida completa, de Dinis ao rei, só com ações de jogador** (lutas dadas como vencidas). O rei continuava “sem nome” depois de receber um
+   nome, Bento seguia “o prisioneiro” depois de solto, o dragão não mostrava o nome escrito. Corrigido (`missoes.json → moradas.nome`,
+   `enemies.js → titulo`). Nada impedia o progresso.
+2. **Teclado e mouse reais, sem modo de teste; save antigo.** **Grave:** um painel de resposta única só fechava com 1, Esc, J ou clique. Quem
+   aperta F ou joga no controle ficava preso no prólogo. Agora F, espaço, Enter e o botão do controle confirmam, e as setas escolhem
+   (`game.js → handleKeys`). Se o navegador recusa prender o mouse, aparece o aviso para clicar (`main.js`). O save antigo entra com mikis e poções.
+3. **Versão de produção:** a história inteira outra vez, com o final “Ninguém”, mais oito inimigos em luta. Sem problema grave.
+4. **Ângulos novos:** caderno no meio da missão, baú, árvore à noite, chuva no moinho, escrita do último nome, trono à noite. Sem problema grave.
+
+Desempenho medido sem desenhar (não é GPU): 2,4 ms por quadro, igual ao `master`. Os dois alocam cerca de 140 KB por quadro, nas matrizes do
+Three.js e na física de cabelo do three-vrm; os sistemas novos não aparecem na lista. Os 60 fps em placa integrada precisam ser vistos numa máquina real.
+
 ## Progresso
 
 | Data | O que mudou | O que passou | O que falhou |
@@ -101,3 +115,4 @@ Som medido no navegador, na versão de produção: explorar, combate e chefe toc
 | 2026-12-23 | M5: 3 golpes, 6 tintas, 3 panos de planador, loja; dia, noite, vento e chuva; chefes não voltam | queda 2,8 → 2,1 m, vigor 7,8 → 4,3, puxão de 4,4 m, corrente +2,9 m; chefe ausente após recarregar | o pano não mudava de cor |
 | 2026-12-23 | M6: dicas em etapas, trava de mira, espada e especial próprios | trava em inimigo e chefe, recusa através do moinho, solta em 1,45 s; busca de nomes limpa | dica de andar atrapalhava a luta; um script importava arquivo removido |
 | 2026-12-23 | M7: músicas, texturas e malhas menores | 149 → 62 MB; produção testada com imagem e som | o áudio só liga com o clique inicial; o roteiro precisou chamar `start()` |
+| 2026-12-23 | Revisão final: nomes que mudam nas pessoas e no chefe, painéis por teclado e controle | 52 testes, validador, build, 4 críticas (as 2 últimas limpas) | painel de resposta única não fechava com F nem no controle |

@@ -99,7 +99,7 @@ export function validateHistoria({ load, err, num, color, file, vec }) {
     efeitos(`${p}.efeitos`, m.efeitos);
   }
   (M.falas || []).forEach((f, i) => { const p = `missoes.falas[${i}]`; ref(`${p}.npc`, anchors, f.npc, 'personagem'); quando(`${p}.quando`, f.quando); text(`${p}.texto`, f.texto); if (f.pista) ref(`${p}.pista`, pistas, f.pista, 'pista'); });
-  (M.moradas || []).forEach((f, i) => { const p = `missoes.moradas[${i}]`; ref(`${p}.npc`, anchors, f.npc, 'personagem'); quando(`${p}.quando`, f.quando); ref(`${p}.local`, L, f.local, 'local'); vec(`${p}.posicao`, f.posicao, 2, true); });
+  (M.moradas || []).forEach((f, i) => { const p = `missoes.moradas[${i}]`; ref(`${p}.npc`, anchors, f.npc, 'personagem'); quando(`${p}.quando`, f.quando); if (f.local) { ref(`${p}.local`, L, f.local, 'local'); vec(`${p}.posicao`, f.posicao, 2, true); } else if (!f.nome) err(p, 'local ou nome'); });
 
   // puzzles: one fixed order, one visible clue
   const mech = new Map();

@@ -363,6 +363,8 @@ document.addEventListener('pointerlockchange', () => {
   if (cursorFree) hud.cursorHint(true);
   else menu.show(true);
 });
+// a refused capture (no recent key or click) would leave the game running without mouse and without a word
+document.addEventListener('pointerlockerror', () => { if (started && !input.locked && !mapOpen && !menu.visible && !game.modal) { cursorFree = true; hud.cursorHint(true); } });
 // the menu closes in pointerlockchange; if the browser refuses the lock (cooldown right after Esc) it stays open
 menu.onResume = () => { cursorFree = false; input.lock(); };
 menu.onChange = () => { applySettings(); hud.setHints(input); };

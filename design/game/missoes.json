@@ -68,7 +68,10 @@
     }
   ],
   "moradas": [
-    { "npc": "raposas/prisioneiro", "quando": { "marca": "bento" }, "local": "avelume", "posicao": [-7.5, 11], "rotacao": 120 }
+    { "npc": "raposas/prisioneiro", "quando": { "marca": "bento" }, "local": "avelume", "posicao": [-7.5, 11], "rotacao": 120, "nome": "Bento, o mineiro" },
+    { "npc": "coroa-partida/espectro", "quando": { "marca": "fim-teodoro" }, "nome": "Teodoro" },
+    { "npc": "coroa-partida/espectro", "quando": { "marca": "fim-ninguem" }, "nome": "Ninguém" },
+    { "npc": "coroa-partida/espectro", "quando": { "marca": "fim-avelume" }, "nome": "O que restou do rei" }
   ],
   "falas": [
     { "npc": "trigo/moleiro", "quando": { "marca": "moinho" }, "texto": "Ouça a pedra. Agora ela canta em vez de gemer. Amália batia o pé nesse compasso." },

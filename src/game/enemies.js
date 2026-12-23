@@ -164,6 +164,7 @@ export class EnemyManager {
     const cut = camp?.boss && D.phases ? this.phaseCut?.(camp.id) || 0 : 0; // its name was written: the last phases are gone
     if (cut) D = { ...D, phases: D.phases.slice(0, Math.max(1, D.phases.length - cut)) };
     const e = new Fighter(this, ENEMIES[type], D, this.models[type], this.moves[type], x, y, z, camp, small);
+    e.titulo = (camp?.boss && this.trueName?.(camp.id)) || e.def.name;
     this.group.add(e.object);
     this.list.push(e);
     return e;

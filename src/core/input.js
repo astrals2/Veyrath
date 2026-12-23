@@ -123,6 +123,9 @@ export class Input {
   padHeld(action) { const gp = this.gamepad(); return !!gp && (PAD[action] || []).some((b) => gp.buttons[b]?.pressed); }
   padTapped(action) { const gp = this.gamepad(); return !!gp && (PAD[action] || []).some((b) => gp.buttons[b]?.pressed && !this.padPrev[b]); }
 
+  /** A raw gamepad button, pressed now (12 and 13: the cross, up and down). */
+  padHit(b) { const gp = this.gamepad(); return !!gp?.buttons[b]?.pressed && !this.padPrev[b]; }
+
   /** Movement axes in [-1,1] (x = right, y = forward). */
   axes() {
     let x = 0, y = 0;

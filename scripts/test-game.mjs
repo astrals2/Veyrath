@@ -585,6 +585,14 @@ test('skirt: legs push the cloth out, the floor holds it, and it calms down', ()
   root.position.x = 50; run(0.2); assert.ok(S.strips[0].p[2].x > 49, 'follows a teleport');
 });
 
+test('the name of a boss: shown once written, and the last phase goes with it', () => {
+  const h = newStory(), n = STORY.nomes.nomes.find((q) => q.chefe);
+  assert.equal(h.nomeDoChefe(n.chefe), null); assert.equal(h.semFases(n.chefe), 0);
+  for (const p of n.pistas) h.aplicar({ pista: p });
+  h.escrever(n.id, n.nome);
+  assert.equal(h.nomeDoChefe(n.chefe), n.nome); assert.ok(h.semFases(n.chefe) > 0);
+});
+
 test('lock-on takes what is seen and close to the centre, never through a wall', () => {
   const L = [{ ang: 0, dist: 8, seen: false }, { ang: 0.4, dist: 9, seen: true }, { ang: -1.4, dist: 5, seen: true }, { ang: 0.1, dist: 60, seen: true }];
   assert.equal(melhorAlvo(L, 26), 1);

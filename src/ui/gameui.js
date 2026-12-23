@@ -133,7 +133,7 @@ export class GameUI {
     const k = b.hp / b.maxHp;
     if (this.bossOf !== b) {
       this.bossOf = b; this.lag = k;
-      this.bossName.textContent = b.def.name;
+      this.bossName.textContent = b.titulo || b.def.name;
       this.bossMarks.textContent = '';
       for (const p of (b.D.phases || []).slice(1)) el('u', '', this.bossMarks).style.left = `${p.below * 100}%`;
     }
@@ -144,7 +144,7 @@ export class GameUI {
 
   /** kind: extra class of the box ('loja' puts an icon on each ware). */
   panel(title, text, options, kind = '') {
-    this.options = options;
+    this.options = options; this.sel = options.length === 1 ? 0 : -1; // a list waits for a choice; a single answer is one key away
     this.panelEl.textContent = '';
     const box = el('div', `box ${kind}`, this.panelEl);
     el('h2', title.length > 30 ? 'longo' : '', box, title);
@@ -152,9 +152,18 @@ export class GameUI {
     options.forEach((o, i) => {
       const b = el('button', '', box, `${i + 1}. ${o.label}`);
       b.onclick = (ev) => { ev.stopPropagation(); this.choose(i); };
+      b.classList.toggle('sel', i === this.sel);
     });
     this.panelEl.classList.add('on');
   }
+  /** Keyboard and gamepad: moves the highlighted answer. */
+  move(d) {
+    const n = this.options.length;
+    if (!n) return;
+    this.sel = this.sel < 0 ? (d > 0 ? 0 : n - 1) : (this.sel + d + n) % n;
+    this.panelEl.querySelectorAll('button').forEach((b, i) => b.classList.toggle('sel', i === this.sel));
+  }
+  confirm() { if (this.sel >= 0) this.choose(this.sel); }
   choose(i) { this.options[i]?.fn(); }
   close() {
     this.panelEl.classList.remove('on');
@@ -186,14 +195,14 @@ export class GameUI {
     this.hpFill.style.width = `${(100 * s.hp) / s.maxHp}%`;
     this.hpText.textContent = `${Math.ceil(s.hp)} / ${s.maxHp}`;
     this.potions.textContent = `${s.potionKey} · poções: ${s.potions}`;
-    const key = JSON.stringify(s.tracker);
+    const key = s.tracker === this.trackerOf ? this.trackerKey : JSON.stringify((this.trackerOf = s.tracker));
     if (key !== this.trackerKey) {
       this.trackerKey = key;
       this.tracker.textContent = '';
       for (const q of s.tracker) {
         const row = el('div', '', this.tracker);
         el('b', '', row, q.title);
-        el('span', '', row, q.distance === null ? q.status : `${q.status} · ${q.distance} m`);
+        el('span', '', row, q.distance === null ? q.status : `${q.status} · ${q.distance}\u00a0m`);
       }
     }
 

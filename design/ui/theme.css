@@ -343,7 +343,7 @@
 .g-panel .box.loja button:nth-of-type(2)::before { background-image: url('../assets/ui/lamina.svg') }
 .g-panel .box.loja button:nth-of-type(3)::before { background-image: var(--heart) }
 .g-panel .box.loja button:nth-of-type(4)::before { background-image: var(--quill) }
-.g-panel .box button:is(:hover,:focus-visible),.hud-btn:is(:hover,:focus-visible,.primary) {
+.g-panel .box button:is(:hover,:focus-visible,.sel),.hud-btn:is(:hover,:focus-visible,.primary) {
   color: var(--paper);
   border-color: #ae8c50;
   background: var(--ink);

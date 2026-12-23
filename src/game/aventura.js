@@ -41,6 +41,8 @@ export class Aventura {
     for (const m of this.moradas) {
       if (m.feita || !m.n || !this.h.vale(m.quando)) continue;
       m.feita = true;
+      if (m.nome) m.n.name = m.nome;
+      if (!m.local) continue;
       const L = this.g.locations.list.find((l) => l.id === m.local), f = makeFrame(L.position, L.rotation), [x, z] = f.point(...m.posicao);
       m.n.pos.set(x, this.g.locations.ground(x, z), z); m.n.home.copy(m.n.pos); m.n.stops = [m.n.home]; m.n.stop = 0; m.n.yaw = m.n.homeYaw = f.yaw + (opt(m.rotacao, 0) * Math.PI) / 180;
       m.n.loc = m.local;

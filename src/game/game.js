@@ -43,6 +43,7 @@ export class Game {
     this.aventura = new Aventura(this);
     this.npcs.passing = (n) => this.aventura.dePassagem(n);
     this.enemies.gone = (id) => this.aventura.h.s.chefes.includes(id);
+    this.enemies.trueName = (id) => this.aventura.h.nomeDoChefe(id); // once written, the bar shows who it was
     this.enemies.phaseCut = (id) => this.aventura.h.semFases(id);
 
     this.mira = new Mira(this);
@@ -417,7 +418,7 @@ export class Game {
   }
 
   onKill(e) {
-    if (e.boss) this.ui.banner(e.def.name, 'derrotado');
+    if (e.boss) this.ui.banner(e.titulo || e.def.name, 'derrotado');
     if (e.noloot) return;
     this.earn(rollCoins(e.def), e.def.name);
     this.vfx.emit('coinDrop', e.pos.clone().setY(e.pos.y + 0.6));
@@ -522,7 +523,10 @@ export class Game {
   handleKeys() {
     if (this.aventura.ocupada) return true; // writing a name
     if (this.modal) {
-      if (this.input.tapped('quests') || this.input.hit('Escape')) this.closePanel();
+      const I = this.input, d = (I.tapped('back') || I.hit('ArrowDown') || I.padHit(13) ? 1 : 0) - (I.tapped('forward') || I.hit('ArrowUp') || I.padHit(12) ? 1 : 0);
+      if (I.tapped('quests') || I.hit('Escape')) { this.closePanel(); return true; }
+      if (d) this.ui.move(d);
+      if (I.tapped('interact') || I.tapped('jump') || I.hit('Enter')) { this.ui.confirm(); return true; }
       for (let i = 0; i < 9; i++) if (this.input.hit(`Digit${i + 1}`)) { this.ui.choose(i); break; }
       return true;
     }
@@ -613,13 +617,17 @@ export class Game {
       this.goalT = 1; this.goalV = this.aventura.h.versao; this._goals = null;
       this.marks = new Map(this.npcs.list.map((n) => [n.id, this.aventura.sinal(n)]));
     }
+    if ((this.trackT = (this.trackT || 0) - dt) <= 0 || !this._goals) { // the distances, four times a second
+      this.trackT = 0.25;
+      this.tracker = this.goals().map((o) => ({ title: o.titulo, status: o.texto, distance: o.pos ? Math.round(Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z)) : null }));
+    }
     for (const n of this.npcs.list) {
       n.mark = this.marks.get(n.id) || null;
     }
     this.ui.update(dt, {
       camera: this.camera, hp: this.hp, maxHp: this.maxHp, mikis: this.wallet.mikis, potions: this.save.wallet.potions,
       potionKey: this.input.label('potion'), focus: this.focus.value, focusMax: this.focus.max, costs: PLAYER.focus.cost, specialKeys: this.specialKeys(), boss: this.boss(), enemies: this.enemies.list, npcs: this.npcs.list, playerPos: p.pos,
-      tracker: this.goals().map((o) => ({ title: o.titulo, status: o.texto, distance: o.pos ? Math.round(Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z)) : null })),
+      tracker: this.tracker,
     });
   }
 }

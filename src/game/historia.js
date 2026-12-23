@@ -144,6 +144,7 @@ export class Historia {
     return r;
   }
   /** Phases a named boss no longer has. */
+  nomeDoChefe(chefe) { const n = this.nomes.list.find((q) => q.chefe === chefe); return n ? this.nomes.escrito(n.id) || null : null; }
   semFases(chefe) { const n = this.nomes.list.find((q) => q.chefe === chefe); return n && this.nomes.escrito(n.id) ? n.tiraFase || 0 : 0; }
   venceu(chefe) {
     if (this.s.chefes.includes(chefe)) return null;

@@ -1303,7 +1303,7 @@ As mesmas **condições** (`quando`) e **efeitos** valem em todos os arquivos, n
 - `interacoes.json`: `itens` (nome e uso), `interacoes["<local>/<âncora>"].casos` (o primeiro caso cujo `quando` vale responde; o último não
   tem condição), `baus`, `chefes`, `trocas` (opções extras na conversa), `travessias` (portos do barqueiro). Todo ponto `interact`, `item` ou `door` precisa estar aqui.
 - `missoes.json`: `missoes[] { id, nome, de, local, depois, titulo, inicio, passos: [{ texto, conta: [pistas] | quando, local? }], fim, efeitos }`,
-  `prologo`, `falas[] { npc, quando, texto, pista? }` (a última que vale substitui a fala de costume), `moradas` (personagens que mudam de lugar).
+  `prologo`, `falas[] { npc, quando, texto, pista? }` (a última que vale substitui a fala de costume), `moradas[] { npc, quando, local?, posicao?, rotacao?, nome? }` (personagens que mudam de lugar ou de nome).
 - `enigmas.json`: por local, `ordem` fixa dos mecanismos, `pista`, `certo[]`, `errado`, `resolvido`, `efeitos` e, opcional, `pistaQuando` +
   `pistaOculta`. O desenho da pista é uma peça do cenário com `acao.enigma`; tocar nela também recomeça o enigma.
 
