@@ -127,4 +127,14 @@ img += (o_[..., :3] - img) * o_[..., 3:]
 
 out = HERE / '.v6-cache' / 'iara9'; out.mkdir(parents=True, exist_ok=True)
 Image.fromarray((np.clip(np.dstack([img, alpha]), 0, 1) * 255).astype(np.uint8), 'RGBA').save(out / 'tops.png', optimize=True)
+# mapa de normal (dobras, pregas, trama e pespontos como relevo)
+def blur(x, r):
+    return np.asarray(Image.fromarray((np.clip(x, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)), np.float32) / 255
+
+
+height = blur(L, 3) * 5.0 + weave * 9 + blur(o_[..., 3], 1) * 1.6 + blur(gold * 1.0, 1) * 1.2 - skirt * (1 - hem) * blur((fold ** 3).astype(np.float32), 4) * 1.5 + belt * grain * .8
+gy, gx = np.gradient(height.astype(np.float32))
+nm = np.dstack([-gx * 1.6, gy * 1.6, np.ones_like(gx)])
+nm /= np.linalg.norm(nm, axis=2, keepdims=True)
+Image.fromarray(((nm * .5 + .5) * 255).astype(np.uint8), 'RGB').resize((1024, 1024), Image.LANCZOS).save(out / 'tops_n.png', optimize=True)
 print('ok', out / 'tops.png')

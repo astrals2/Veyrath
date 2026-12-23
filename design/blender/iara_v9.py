@@ -425,6 +425,30 @@ tops = next(m for m in mats if 'Tops' in m['name'])
 ti = tops['pbrMetallicRoughness']['baseColorTexture']['index']
 j['images'][j['textures'][ti]['source']] = dict(name='Vestido', mimeType='image/png', bufferView=block(j, d, pic.read_bytes()))
 
+j['images'].append(dict(name='VestidoNormal', mimeType='image/png', bufferView=block(j, d, (T / 'tops_n.png').read_bytes())))
+j['textures'].append(dict(source=len(j['images']) - 1, sampler=0))
+tops['normalTexture'] = dict(index=len(j['textures']) - 1, scale=.55)
+
+
+def shrink_clasp():
+    """O cristal do broche era grande demais: 62% do tamanho, em torno da amarra."""
+    for prim in traje:
+        at = prim['attributes']
+        name = mats[prim['material']]['name']
+        if name.startswith('Cabelo'):
+            continue
+        P = A(at['POSITION']); J = A(at['JOINTS_0']); W = A(at['WEIGHTS_0'])
+        head = np.array([sum(W[v, k] for k in range(4) if joints[J[v, k]] == HEAD) > .9 for v in range(len(P))])
+        sel = head & (P[:, 1] > 1.69) & (P[:, 2] < -.03)
+        if not sel.any():
+            continue
+        pivot = tie + [0, .012, 0]
+        P[sel] = pivot + (P[sel] - pivot) * .62
+        print('broche menor', name, int(sel.sum()))
+        at['POSITION'] = acc(j, d, P)
+
+
+shrink_clasp()
 
 def components(prim):
     P = A(prim['attributes']['POSITION']); Fc = A(prim['indices']).reshape(-1, 3)
