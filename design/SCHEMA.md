@@ -1375,3 +1375,10 @@ Nas capturas (`?autotest`), o relógio fica parado às 10 h com céu limpo; `&ho
 
 `camera.lock`: `range` (m para travar, padrão 26), `loseRange` (m para soltar, 38), `blind` (s atrás de uma parede até soltar, 1,4), `rate` (giro da
 câmera, 6), `pitch` (graus, 12), `flick` (px de mouse para trocar de alvo, 130), `marker` (cor da mira).
+
+## 45. Tamanho da pasta final
+
+- Música em `.ogg` (Vorbis, qualidade 5): o laço fecha sem falha, porque o Vorbis guarda o número exato de amostras. Não use MP3 em laço.
+- Texturas do `iara.vrm` em WebP (`EXT_texture_webp`): qualidade 94 nas cores, sem perda nos mapas de relevo.
+- As malhas `.glb` continuam sem compressão em `design/assets`. O `npm run build` as compacta (`scripts/compactar-glb.mjs`, plugin do Vite,
+  `EXT_meshopt_compression`) e `src/design/assets.js → soltar` devolve normais e cores a `float`. Desvio máximo medido: 0,5 mm e 0,06°.

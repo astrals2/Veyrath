@@ -298,6 +298,6 @@
     "enemyStagger": "perdeOEquilibrio",
     "enemyKnockdown": "caiNoChao"
   },
-  "music": {"crossfade": 1.8, "explore": {"file": "assets/music/explorar.wav", "volume": 0.34}, "combat": {"file": "assets/music/combate.wav", "volume": 0.39}, "boss": {"file": "assets/music/coroa.wav", "volume": 0.42}},
+  "music": {"crossfade": 1.8, "explore": {"file": "assets/music/explorar.ogg", "volume": 0.34}, "combat": {"file": "assets/music/combate.ogg", "volume": 0.39}, "boss": {"file": "assets/music/coroa.ogg", "volume": 0.42}},
   "ambience": {"wind": {"file": "assets/sfx/wind_loop.ogg", "volume": 0.145}, "water": {"file": "assets/sfx/water_loop.ogg", "radius": 17, "volume": 0.142}, "birds": {"sound": "meadowBird", "interval": [6.2, 14.8], "volume": 0.43}}
 }

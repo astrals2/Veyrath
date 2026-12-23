@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { VRMAnimationLoaderPlugin } from '@pixiv/three-vrm-animation';
@@ -27,10 +28,26 @@ class ImgGLTFLoader extends GLTFLoader {
   }
 }
 const gltfLoader = new ImgGLTFLoader();
+gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
 gltfLoader.register((parser) => new VRMAnimationLoaderPlugin(parser));
 const fbxLoader = new FBXLoader();
 const texLoader = new THREE.TextureLoader();
+
+/** The build packs normals and colours as integers (scripts/compactar-glb.mjs): back to plain floats, as in the source files. */
+export function soltar(scene) {
+  const done = new Map();
+  const loose = (a) => {
+    if (!a || !a.normalized) return a;
+    if (!done.has(a)) {
+      const n = a.itemSize, out = new Float32Array(a.count * n);
+      for (let i = 0, j = 0; i < a.count; i++) for (let k = 0; k < n; k++) out[j++] = a.getComponent(i, k);
+      done.set(a, new THREE.BufferAttribute(out, n));
+    }
+    return done.get(a);
+  };
+  scene.traverse((o) => { const g = o.geometry; if (g) for (const k of ['normal', 'color']) if (g.attributes[k]) g.setAttribute(k, loose(g.attributes[k])); });
+}
 
 const cache = new Map();
 function withTimeout(promise, ms, what) {
@@ -49,6 +66,7 @@ export function loadModel(rel) {
     }
     const gltf = await withTimeout(gltfLoader.loadAsync(url), 20000, rel);
     const vrm = gltf.userData.vrm;
+    if (!vrm) soltar(gltf.scene);
     if (vrm) {
       VRMUtils.removeUnnecessaryVertices(gltf.scene);
       VRMUtils.combineSkeletons?.(gltf.scene);

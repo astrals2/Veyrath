@@ -79,6 +79,17 @@ Nenhum.
   Lâmina de Brasa é malha própria: bico de pena, olhal, canal por onde corre a tinta, guarda de cinco pétalas (cinco nomes) e pomo de tinteiro.
 - **Exceção na busca de nomes:** o próprio texto do critério T9, que o pedido manda copiar sem mudar em `docs/GOAL-mundo-proposito.md`.
 
+### T10, tamanho
+
+| Parte | Antes | Depois | Como |
+|---|---|---|---|
+| Pasta final | 149 MB | **62 MB** | meta: 90 MB |
+| Músicas | 29,6 MB | 3,5 MB | WAV → Vorbis q5; mesma duração em amostras, mesmo volume médio (-14,1 dB) |
+| `iara.vrm` | 30,1 MB | 11,5 MB | PNG → WebP |
+| Malhas `.glb` | 86,0 MB | 39,6 MB | meshopt só na build; 86 arquivos comparados vértice a vértice, 0,5 mm no pior caso |
+
+Som medido no navegador, na versão de produção: explorar, combate e chefe tocam (RMS 0,032, 0,059 e 0,061) e o especial soa por cima (0,079).
+
 ## Progresso
 
 | Data | O que mudou | O que passou | O que falhou |
@@ -89,3 +100,4 @@ Nenhum.
 | 2026-12-23 | M4: 6 missões em cadeia, 6 nomes, 3 finais | cadeia inteira em teste e no navegador; “Ninguém” deixa a Coroa em noite ao meio-dia | o entardecer do final “Avelume” escondia os estandartes |
 | 2026-12-23 | M5: 3 golpes, 6 tintas, 3 panos de planador, loja; dia, noite, vento e chuva; chefes não voltam | queda 2,8 → 2,1 m, vigor 7,8 → 4,3, puxão de 4,4 m, corrente +2,9 m; chefe ausente após recarregar | o pano não mudava de cor |
 | 2026-12-23 | M6: dicas em etapas, trava de mira, espada e especial próprios | trava em inimigo e chefe, recusa através do moinho, solta em 1,45 s; busca de nomes limpa | dica de andar atrapalhava a luta; um script importava arquivo removido |
+| 2026-12-23 | M7: músicas, texturas e malhas menores | 149 → 62 MB; produção testada com imagem e som | o áudio só liga com o clique inicial; o roteiro precisou chamar `start()` |

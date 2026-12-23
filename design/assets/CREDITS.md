@@ -19,9 +19,9 @@ Arquivo | URL de origem ou fonte local | Autor | Licença | Bytes
 `ui/miki.svg` | [Ilustração vetorial](ui/miki.svg) | GameNew | Criação própria (§10) | 1279
 `ui/pena.svg` | [Ilustração vetorial](ui/pena.svg) | GameNew | Criação própria (§10) | 392
 `ui/rumo.svg` | [Ilustração vetorial](ui/rumo.svg) | GameNew | Criação própria (§10) | 301
-`music/combate.wav` | [Composição](../blender/cantigas.py) | GameNew | Criação própria (§10) | 7680044
-`music/coroa.wav` | [Composição](../blender/cantigas.py) | GameNew | Criação própria (§10) | 6553644
-`music/explorar.wav` | [Composição](../blender/cantigas.py) | GameNew | Criação própria (§10) | 15360044
+`music/combate.ogg` | [Composição](../blender/cantigas.py) | GameNew | Criação própria (§10) | 952674
+`music/coroa.ogg` | [Composição](../blender/cantigas.py) | GameNew | Criação própria (§10) | 802473
+`music/explorar.ogg` | [Composição](../blender/cantigas.py) | GameNew | Criação própria (§10) | 1767351
 `sfx/bainha.wav` | [Síntese](../blender/cantigas.py) | GameNew | Criação própria (§10) | 55084
 `sfx/compra.wav` | [Síntese](../blender/cantigas.py) | GameNew | Criação própria (§10) | 56108
 `sfx/contrato.wav` | [Síntese](../blender/cantigas.py) | GameNew | Criação própria (§10) | 66732

@@ -117,7 +117,7 @@ export function validateHistoria({ load, err, num, color, file, vec }) {
   }
 
   // rewards
-  for (const k of ['golpes', 'laminas', 'planador']) for (const [id, r] of Object.entries(R[k] || {})) { text(`recompensas.${k}.${id}.nome`, r.nome); text(`recompensas.${k}.${id}.descricao`, r.descricao); color(`recompensas.${k}.${id}.cor`, r.cor); }
+  for (const k of ['golpes', 'laminas', 'planador']) for (const [id, r] of Object.entries(R[k] || {})) { text(`recompensas.${k}.${id}.nome`, r.nome); text(`recompensas.${k}.${id}.descricao`, r.descricao); color(`recompensas.${k}.${id}.cor`, r.cor, false); }
   for (const [id, r] of Object.entries(R.laminas || {})) { if (r.paleta?.colors?.length !== 4) err(`recompensas.laminas.${id}.paleta.colors`, 'são 4 cores'); else r.paleta.colors.forEach((c, i) => color(`recompensas.laminas.${id}.paleta.colors[${i}]`, c)); color(`recompensas.laminas.${id}.paleta.light`, r.paleta?.light); }
   (R.loja || []).forEach((x, i) => { ref(`recompensas.loja[${i}].id`, premios, x.id, 'recompensa'); num(`recompensas.loja[${i}].preco`, x.preco, { min: 1, max: 5000 }); quando(`recompensas.loja[${i}].quando`, x.quando); arr(x.em).forEach((n) => ref(`recompensas.loja[${i}].em`, anchors, n, 'personagem')); });
   const ganhas = new Set([...Object.values(I.baus || {}), ...Object.values(I.chefes || {}), ...Object.values(E).map((q) => q.efeitos), ...(I.trocas || []).map((t) => t.efeitos), ...Object.values(I.interacoes).flatMap((x) => x.casos.map((c) => c.efeitos))].map((e) => e?.recompensa).concat((R.loja || []).map((x) => x.id)));

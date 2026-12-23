@@ -17,7 +17,7 @@ Branch: `feature/mundo-proposito`. Diário: [design/notes/mundo-proposito.md](..
 - [x] T7: dia, noite e clima alteram pelo menos uma pista e uma interação; chefes derrotados não renascem após recarregar.
 - [x] T8: dicas de controle aparecem em etapas; trava de mira funciona contra inimigos e bosses, sem atravessar paredes.
 - [x] T9: nenhum texto, nome ou arquivo do projeto cita "nichirin" ou Demon Slayer (busca no projeto inteiro confirma); a lâmina e o especial têm nomes e visual originais.
-- [ ] T10: músicas comprimidas, pasta final de até 90 MB, tamanho antes e depois registrado no diário, som testado no navegador.
+- [x] T10: músicas comprimidas, pasta final de até 90 MB, tamanho antes e depois registrado no diário, som testado no navegador.
 - [x] Testes: test-game.mjs com novos testes para nomes (descoberta, escrita, persistência), interações (cada uma com efeito), enigmas (solução única) e cadeia de missões até o rei.
 - [ ] validate:design sem erros novos; npm run build sem erros.
 - [ ] Capturas em design/notes/capturas-mundo/ cobrindo: pista, escrita do nome, efeito no mundo, missão, trava de mira, dica em etapas, recompensa na loja.

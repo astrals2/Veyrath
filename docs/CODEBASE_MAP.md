@@ -400,6 +400,8 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 
 ## Gotchas
 
+- `npm run build` packs every `.glb` (`scripts/compactar-glb.mjs`, SCHEMA §45); dev serves the raw files. `assets.js → soltar` makes both look the same to the game. Check a build with `npx vite preview`.
+- `cantigas.py` writes the music as `.wav`; the game uses the `.ogg` (`ffmpeg -c:a libvorbis -q:a 5`).
 - The light is owned by `tempo.js` after boot: `map.json → lighting/sky/fog/wind` only sets the base. A new shader without scene lights must multiply by `globalUniforms.uLuz`, or it glows at night.
 - `?autotest` stops the clock at 10:00, clear sky (`&hora=`, `&clima=`).
 
