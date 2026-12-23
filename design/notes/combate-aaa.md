@@ -122,7 +122,7 @@ Rodada 4, sem problema grave: golpes refeitos com o código final, reações, vo
   (`map.json → performance`). Triângulos com sombra: avelume 6,10 → 2,90 mi; trigo 8,73 → 3,52 mi.
 - **Tecido**: `src/character/skirt.js`, oito tiras de dois ossos por saia, empurradas por coxa, canela e piso; a capa descansa por cima. Números em `npcs.json → cloth`.
 - **Som**: `scripts/audit-sounds.js` mede os 127 sons com o sintetizador do jogo. Corrigido: 25 receitas ganharam camada média (impactos sumiam em
-  caixa de notebook), sinais fracos subiram (preparo −35 → −27, giro da clava −45 → −25), volume por função (alvos no SCHEMA). Pares confundíveis (> 0,95): 10 → 1.
+  caixa de notebook), sinais fracos subiram (preparo −35 → −28, giro da clava −45 → −25), volume por função (alvos no SCHEMA). Pares parecidos (> 0,95): 10 → 1 a 4 (varia com o ruído sorteado).
 - **Aura**: efeitos presos ao corpo leem a posição na hora do desenho (`track`); antes atrasavam um quadro no avanço.
 
 ## Progresso (uma linha por iteração: data | mudou | passou | falhou)
