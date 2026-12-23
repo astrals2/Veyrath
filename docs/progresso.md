@@ -1,0 +1,26 @@
+# Progresso: reconstrução da protagonista (branch `personagem-v2`)
+
+## Feito
+- Fase 0: ficha ([personagem.md](personagem.md)), backup no commit `4f61a6a`.
+- Fase 1 (parcial): [referencias.md](referencias.md).
+- Fase 2, cabelo: refeito do zero (`design/blender/cabelo.py` + `iara_v9.py`), 3 rodadas de crítica.
+  Mechas em camadas com sulcos e pontas, gradiente roxo, anel de brilho, ligado às molas existentes.
+  Custo medido em jogo: +3% de tempo de quadro.
+
+## Falta
+- Modelo: roupa e acessórios novos, mãos.
+- Materiais: pele, olhos, tecido/couro/metal, mapas de normal e rugosidade.
+- Animações: as antigas continuam em uso; só serão removidas quando houver substituta (o jogo depende delas).
+- VFX da espada.
+- Cena de demonstração.
+
+## Decisões
+- Base: modelo anterior só para rosto, corpo, esqueleto e molas (CC0). Geometria nova é gerada por script.
+- Sem add-on VRM: o pipeline injeta geometria e pesos direto no arquivo (`atelier.py`).
+
+## Como reproduzir
+    blender -b --factory-startup -P design/blender/iara_v9.py
+    blender -b --factory-startup -P design/blender/estudio.py -- design/assets/characters/iara.vrm folha.png
+`iara_v9.py` parte de `design/blender/.v6-cache/iara9/base.vrm` (fora do git). Para recriar:
+    git show 4f61a6a:design/assets/characters/iara.vrm > design/blender/.v6-cache/iara9/base.vrm
+`estudio.py` serve também para NPCs e inimigos (`--part full|face|hands`).

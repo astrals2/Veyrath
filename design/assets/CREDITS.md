@@ -69,6 +69,7 @@ Arquivo | URL de origem ou fonte local | Autor | Licença | Bytes
 `anims/espada.glb` | [Fonte local](../blender/montante_golpes.py) | GameNew, rig de Iara (base pixiv CC0) | Clipes próprios do montante (§10) | 913712
 `anims/mare.glb` | [Fonte local](../blender/mare.py) | GameNew, rig de Iara (base pixiv CC0) | Clipes próprios (§10) | 163084
 `characters/iara.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio, modelagem, pintura e adaptação GameNew | CC0 1.0 | 30520116
+`characters/iara.vrm` (cabelo v9) | [Fonte local](../blender/iara_v9.py) | GameNew | CC0 1.0 | gerado
 `props/bell.glb` | https://quaternius.com/packs/stylizednaturemegakit.html | Quaternius | CC0 1.0 | 369036
 `props/berryBush.glb` | https://quaternius.com/packs/stylizednaturemegakit.html | Quaternius | CC0 1.0 | 284596
 `props/buttercup.glb` | https://quaternius.com/packs/stylizednaturemegakit.html | Quaternius | CC0 1.0 | 289144
