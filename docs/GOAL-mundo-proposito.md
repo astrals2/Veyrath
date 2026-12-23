@@ -11,8 +11,8 @@ Branch: `feature/mundo-proposito`. Diário: [design/notes/mundo-proposito.md](..
 - [x] T1: trecho do Moinho do Trigo Rubro jogável do início ao fim (critérios em T1).
 - [x] T2: nenhum dos 22 pontos de interação executa só som; cada um tem efeito registrado em design/game/interacoes.json.
 - [x] T3: enigmas com solução única e pista visível no mundo; ordem fixa, sem sorteio.
-- [ ] T4: missões escritas em design/game/missoes.json, no mínimo 6, cada uma ligada a um nome da história.
-- [ ] T5: história com 6 nomes, o último é o rei, com 3 opções de nome e finais que mudam.
+- [x] T4: missões escritas em design/game/missoes.json, no mínimo 6, cada uma ligada a um nome da história.
+- [x] T5: história com 6 nomes, o último é o rei, com 3 opções de nome e finais que mudam.
 - [ ] T6: pelo menos 6 recompensas não monetárias com efeito visível ou jogável, e a loja vende pelo menos 3 delas.
 - [ ] T7: dia, noite e clima alteram pelo menos uma pista e uma interação; chefes derrotados não renascem após recarregar.
 - [ ] T8: dicas de controle aparecem em etapas; trava de mira funciona contra inimigos e bosses, sem atravessar paredes.
