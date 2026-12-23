@@ -8,7 +8,11 @@ from vigilia import *
 from feras import *
 from sentinelas import *
 def publish(section,data):
-    (OUT.parent/'game'/(section+'.json')).write_text(json.dumps({section:data},ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+    # only the fields that come from the model change: moves, ai, phases and routines are written by hand
+    path=OUT.parent/'game'/(section+'.json');doc=json.loads(path.read_text(encoding='utf8')) if path.exists() else {}
+    old=doc.setdefault(section,{})
+    for key,fields in data.items():old.setdefault(key,{}).update(fields)
+    path.write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 if 'bestiario' in sys.argv:
     enemies={}
     for name,height,radius,windup,step in [

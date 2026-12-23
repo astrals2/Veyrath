@@ -38,3 +38,25 @@
 .g-panel button { font: inherit; font-size: 14px; text-align: left; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: inherit; cursor: pointer; }
 .g-panel button:hover { border-color: var(--panel-accent, #fff); }
 @media (prefers-reduced-motion: reduce) { .g-drop, .g-hurt.on { animation: none; } }
+/* focus (under the life bar), specials and boss bar */
+.g-focus { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(280px, 34vw); height: 7px; border-radius: 5px; background: var(--hp-bg, rgba(0,0,0,0.5)); overflow: hidden; }
+.g-focus i { position: absolute; inset: 0 auto 0 0; background: var(--focus-color, #888); transition: width 0.18s; }
+.g-focus.empty { animation: g-empty 0.3s; }
+@keyframes g-empty { 25% { translate: -5px 0; } 75% { translate: 5px 0; } }
+.g-specials { position: absolute; left: calc(50% + min(20vw, 230px)); bottom: 16px; display: flex; gap: 8px; font-size: 11px; white-space: nowrap; }
+.g-specials span { display: flex; align-items: center; gap: 5px; opacity: 0.45; }
+.g-specials span.on { opacity: 1; }
+.g-specials em { font-style: normal; }
+.g-boss { position: absolute; left: 50%; top: 22px; transform: translateX(-50%) translateY(-14px); width: min(620px, 52vw); text-align: center; opacity: 0; transition: opacity 0.4s, transform 0.4s; }
+.g-boss.on { opacity: 1; transform: translateX(-50%); }
+.g-boss strong { display: block; font-size: 18px; margin-bottom: 4px; }
+.g-boss .bar { position: relative; height: 14px; background: var(--boss-bg, rgba(0,0,0,0.6)); border-radius: 4px; }
+.g-boss .bar > i, .g-boss .bar > b { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+.g-boss .bar > i { background: var(--boss-color, #888); }
+.g-boss .bar > b { background: #fff; opacity: 0.55; }
+.g-boss .marks { position: absolute; inset: 0; }
+.g-boss .marks u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #fff; }
+.g-boss .marks u.past { opacity: 0.35; }
+.g-dmg.blocked { font-size: 13px; }
+.g-dmg.heavy, .g-dmg.weak { font-size: 1.3em; }
+@media (max-width: 760px) { .g-specials em { display: none; } }

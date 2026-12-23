@@ -189,6 +189,7 @@ orbit.snap(player.pos, player.yaw);
 const vfx = new VFX(design.vfx, scene, {
   ground: (x, z) => terrain.heightAt(x, z),
   water: (x, z) => waves.height(x, z, simTime),
+  floor: (x, z, y) => Math.max(terrain.heightAt(x, z), collision.bvh ? collision.floorAt(x, z, y + 0.8, 40) : -Infinity),
   onDrop: (x, z, size) => { if (Math.random() < 0.35) waterField?.impact(x, z, 0.3, 0.12 + size); },
 });
 const crown = new SplashCrown(map.water?.splash, scene);
@@ -552,6 +553,7 @@ function update(dt) {
   worldMap.draw(player, orbit.yaw);
 
   hud.update(dt, player, camera);
+  composer.setHeat(vfx.fx.heat, simTime);
   input.endFrame();
 }
 const _cw = new THREE.Vector3();

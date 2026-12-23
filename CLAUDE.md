@@ -59,7 +59,8 @@ Para referências visuais, use `design/reference/`.
   animação procedural, cadeias com física de mola (cabelo, capa, fitas).
 - `src/world/` — terreno por ruído, scatter de prefabs, colisores.
 - `src/player/` — controle de terceira pessoa, câmera orbital, estados (idle/andar/correr/pular/dash/nadar).
-- `src/vfx/` — sistema de partículas por presets. `src/sfx/` — síntese procedural WebAudio por receitas.
+- `src/combat/` — combate comum a herói, inimigos e chefes (SCHEMA §35): ator, golpes por dados, IA, projéteis, áreas.
+- `src/vfx/` — partículas por presets e efeitos de combate com shader (`combatFx.js`, SCHEMA §36). `src/sfx/` — síntese procedural WebAudio por receitas.
 - `src/ui/` — HUD mínimo.
 
 v2 (assets reais, SCHEMA §10–16):
@@ -97,6 +98,9 @@ Captura (espera o jogo carregar via DevTools Protocol; o `--screenshot` do Chrom
 node scripts/shot.mjs "http://localhost:5179/?autotest=2.3&mode=run&cam=90" "<scratchpad>/shot.png"
 ```
 Sem `?autotest`, o jogo começa na tela "Clique para jogar".
+
+Cenas de combate (carrega o jogo uma vez, várias capturas): `node scripts/combat-shots.mjs <pasta> [cena,cena*]`; cenas em
+`scripts/combat-scenes.js`, e `medidas` luta 25 s com cada inimigo e conta golpes e acertos.
 
 Mais parâmetros: `&at=<id-do-local>|x,z`, `&view=dist,altura`, `&map=1`, `&debug=anchors` (SCHEMA §21).
 No Chrome headless não há requestAnimationFrame: a captura mostra **o único quadro** desenhado após o autotest.

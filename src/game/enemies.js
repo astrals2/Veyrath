@@ -1,49 +1,56 @@
 /**
- * Enemies: bodies (designer model or debug placeholder), AI, projectiles and spawning (roaming groups around the
- * player plus fixed camps/bosses at the location anchors). Stats come from catalog.js.
+ * Enemies in the world: loads the bodies, spawns roaming groups and the fixed camps / bosses, and gives the fighters
+ * (src/combat/fighter.js) what they need: ground, walls, allies, turns to attack, projectiles, areas and effects.
+ * Life and damage come from catalog.js; moves, behaviour and looks from design/game/enemies.json.
  */
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { loadModel } from '../design/assets.js';
 import { opt } from '../design/loader.js';
-import { ENEMIES, GROUPS, CAMP_BY_TYPE, BOSS_BY_ANCHOR } from './catalog.js';
-import { tierAt, pickWeighted, damageTaken } from './rules.js';
+import { ENEMIES, ENEMY_DAMAGE, GROUPS, CAMP_BY_TYPE, BOSS_BY_ANCHOR } from './catalog.js';
+import { tierAt, pickWeighted } from './rules.js';
+import { Fighter } from '../combat/fighter.js';
+import { Turns } from '../combat/brain.js';
+import { prepareMoves } from '../combat/moves.js';
+import { ringSlots } from '../combat/steer.js';
+import { Projectiles } from '../combat/projectiles.js';
+import { Areas } from '../combat/areas.js';
 
 const MAX_ROAMING = 6;          // groups alive around the player
 const SPAWN_RING = [40, 80];    // m from the player
 const DESPAWN = 130;
 const CAMP_RANGE = 75;
 const CAMP_RESPAWN = 180, BOSS_RESPAWN = 600; // s
-const HOVER = 4.5;              // flyer height (m)
-const LEASH = 40;
+const FAR = 70;                 // beyond this an idle enemy thinks 4 times slower
 
-const GEO = {
-  capsule: new THREE.CapsuleGeometry(0.5, 1, 6, 14),
-  blob: new THREE.SphereGeometry(0.5, 18, 14),
-  ring: new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2),
-  shot: new THREE.SphereGeometry(1, 10, 8),
-};
-const RING_MAT = new THREE.MeshBasicMaterial({ color: '#ff4040', transparent: true, opacity: 0.7, depthWrite: false });
-const SHOT_MAT = new THREE.MeshBasicMaterial({ color: '#ff00ff' });
+const GEO = { capsule: new THREE.CapsuleGeometry(0.5, 1, 6, 14), blob: new THREE.SphereGeometry(0.5, 18, 14) };
+const HIT_FX = { sword: 'enemyHit', energy: 'energyHit', fire: 'fireHit' };
 
 export class EnemyManager {
-  constructor({ scene, terrain, collision, locations, design, spawnPoint, random = true, onDeath, onHurtPlayer, onCampCleared, vfx, audio }) {
-    Object.assign(this, { scene, terrain, collision, locations, spawnPoint, random, onDeath, onHurtPlayer, onCampCleared, vfx, audio });
+  constructor({ scene, terrain, collision, locations, design, spawnPoint, random = true, onDeath, onHurtPlayer, onCampCleared, vfx, audio, orbit }) {
+    Object.assign(this, { scene, terrain, collision, locations, spawnPoint, random, onDeath, onHurtPlayer, onCampCleared, vfx, audio, orbit });
+    this.fx = vfx.fx;
     this.design = design.enemies || {};
+    this.look = this.design.look || {};
     this.group = new THREE.Group();
     this.group.name = 'enemies';
     scene.add(this.group);
     this.list = [];
-    this.shots = [];
     this.models = {};
     this.materials = {};
+    this.moves = Object.fromEntries(Object.keys(ENEMIES).map((id) => [id, prepareMoves(this.design.enemies?.[id]?.moves || FALLBACK, ENEMY_DAMAGE[id] || { golpe: ENEMIES[id].damage })]));
+    this.turns = new Turns(opt(this.design.turns, 2));
+    this.projectiles = new Projectiles(this, this.design.projectiles);
+    this.areas = new Areas(this);
+    this.hero = { pos: new THREE.Vector3(), alive: true };
+    this.heroMove = { name: null, age: 99 }; // the brains remember what the hero did last
+    this.slotT = 0;
     this.spawnTimer = 1;
     this.roaming = new Set();
     this.camps = [];
     this.buildCamps();
   }
 
-  /** Loads every model the designer declared, so spawning stays synchronous. */
+  /** Loads every model the design declares, so spawning stays synchronous. */
   async load() {
     await Promise.all(Object.entries(this.design.enemies || {}).map(async ([id, d]) => {
       if (!d.model || !ENEMIES[id]) return;
@@ -71,264 +78,147 @@ export class EnemyManager {
   /** Locations that have a clearable camp. */
   get campLocations() { return this.camps.filter((c) => !c.boss).map((c) => c.loc); }
 
+  // ------------------------------------------------------------------ what the fighters ask
   ground(x, z, y) {
     const t = this.terrain.heightAt(x, z);
     return this.collision.bvh ? Math.max(t, this.collision.floorAt(x, z, y + 0.8, 30)) : t;
   }
 
-  material(color) {
-    return (this.materials[color] ||= new THREE.MeshToonMaterial({ color }));
+  /** Is the way open in this direction? (walls, water, cliffs) */
+  open(e, yaw, d) {
+    const x = e.pos.x + Math.sin(yaw) * d, z = e.pos.z + Math.cos(yaw) * d;
+    if (e.alt > 1) return true;
+    const h = this.terrain.heightAt(x, z);
+    if (h < this.terrain.waterLevel - 0.1 || h - e.pos.y > d * 1.1) return false;
+    return this.collision.raycast(_v.copy(e.pos).setY(e.pos.y + Math.min(1, e.height * 0.6)), _w.set(Math.sin(yaw), 0, Math.cos(yaw)), d) >= d;
   }
 
-  spawn(type, x, y, z, camp = null) {
-    const def = ENEMIES[type];
-    const d = this.design.enemies?.[type] || {};
-    const height = opt(d.height, def.height), radius = opt(d.radius, def.radius);
-    const e = {
-      def, camp, height, radius, hp: def.hp, pos: new THREE.Vector3(x, y, z), home: new THREE.Vector3(x, y, z), yaw: Math.random() * 6.28,
-      state: 'idle', t: Math.random() * 2, alt: def.behavior === 'flyer' ? HOVER : 0, shotsFired: 0, grounded: 0, flash: 0, anim: null,
-      knock: new THREE.Vector3(), object: new THREE.Group(),
-    };
-    const gltf = this.models[type];
-    if (gltf) {
-      const m = cloneSkinned(gltf.scene);
-      m.scale.setScalar(opt(d.scale, 1));
-      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = !o.isSkinnedMesh; } });
-      e.object.add(m);
-      if (gltf.animations?.length) {
-        e.mixer = new THREE.AnimationMixer(m);
-        e.actions = {};
-        for (const [role, name] of Object.entries(d.animations || {})) {
-          const clip = THREE.AnimationClip.findByName(gltf.animations, name);
-          if (clip) e.actions[role] = e.mixer.clipAction(clip);
-          else console.warn(`[design] inimigo ${type}: clipe "${name}" não existe`);
-        }
-      }
-    } else {
-      const blob = def.debug.shape === 'blob';
-      const m = new THREE.Mesh(GEO[def.debug.shape] || GEO.capsule, this.material(def.debug.color));
-      if (blob) m.scale.set(radius * 2.2, height, radius * 2.2); else m.scale.set(radius * 2, height / 2, radius * 2);
-      m.position.y = height / 2;
-      m.castShadow = true;
-      // a nose, so the facing is readable
-      const nose = new THREE.Mesh(GEO.blob, this.material('#222222'));
-      nose.scale.set(0.16, 0.16 * (m.scale.x / m.scale.y), 0.16);
-      nose.position.set(0, 0.2, 0.5);
-      m.add(nose);
-      e.object.add(m);
-      e.body = m;
+  /** Moves a body, never into water nor through walls. */
+  moveBody(e, nx, nz) {
+    const h = this.ground(nx, nz, e.pos.y);
+    if (e.alt <= 1 && !(h > this.terrain.waterLevel - 0.2 && h - e.pos.y < 1)) return false;
+    _v.set(nx, e.pos.y, nz);
+    if (e.alt < 1) this.collision.pushOut(_v, e.radius, e.height);
+    e.pos.x = _v.x; e.pos.z = _v.z;
+    return true;
+  }
+
+  slowOf(e) { return this.areas.slowAt(e.pos, 'enemy'); }
+  /** Living friends of the same kin (ai.kin) within r metres. */
+  allies(e, r) { return this.list.filter((o) => o !== e && !o.dead && opt(o.ai.kin, o.def.id) === opt(e.ai.kin, e.def.id) && o.pos.distanceToSquared(e.pos) < r * r); }
+  say(ev, e, volume = 1) { const d = e.pos.distanceTo(this.hero.pos); if (d < 45) this.audio?.event(ev, { volume: volume * Math.min(1, 1.2 - d / 45) }); }
+  shake(k, pos) { if (this.orbit) this.orbit.shake = Math.max(this.orbit.shake, k * Math.max(0, 1 - pos.distanceTo(this.hero.pos) / 28)); }
+
+  shoot(e, m) { this.projectiles.fire(e, m, this.hero.pos); }
+  addZone(z, pos, e) { this.areas.puddle({ ...z, pos, team: 'enemy', damage: this.moves[e.def.id][z.move]?.damage }); }
+  strikeAt(o) { this.areas.strike(o); }
+  /** Blasts that fall around the hero, each with its own warning on the ground. */
+  rain(e, m) {
+    const R = m.rain;
+    for (let i = 0; i < R.count; i++) {
+      const a = Math.random() * 6.28, d = i ? Math.sqrt(Math.random()) * R.spread : 0;
+      const x = this.hero.pos.x + Math.cos(a) * d, z = this.hero.pos.z + Math.sin(a) * d;
+      this.areas.strike({ pos: _v.set(x, this.ground(x, z, this.hero.pos.y), z).clone(), wait: i * R.every, delay: R.delay, radius: R.radius, damage: m.damage, burst: R.burst, sound: R.sound, warn: R.warn, source: e, move: m });
     }
-    e.ring = new THREE.Mesh(GEO.ring, RING_MAT);
-    e.ring.visible = false;
-    this.group.add(e.object, e.ring);
+  }
+  /** War cry: wakes the kin, strengthens it, or both. */
+  shout(e, m) {
+    for (const o of this.allies(e, m.shout.radius)) {
+      if (!o.engaged) { o.actor.set('aggro'); o.brain.rest = 0.6; }
+      if (m.shout.buff) { o.buff = m.shout.buff; this.vfx.emit(m.shout.effect || 'warCry', _v.copy(o.pos), null, 1, { radius: o.radius * 1.5, life: m.shout.buff }); }
+    }
+    if (m.shout.self) { e.buff = m.shout.buff; }
+    this.vfx.emit(m.shout.burst || 'shoutWave', _v.copy(e.pos).setY(e.pos.y + 0.1), null, 1, { radius: Math.min(9, m.shout.radius) });
+  }
+
+  // ------------------------------------------------------------------ bodies
+  material(color) { return (this.materials[color] ||= new THREE.MeshToonMaterial({ color })); }
+  placeholder(e) {
+    const D = e.def.debug, blob = D.shape === 'blob', m = new THREE.Mesh(GEO[D.shape] || GEO.capsule, this.material(D.color));
+    if (blob) m.scale.set(e.radius * 2.2, e.height, e.radius * 2.2); else m.scale.set(e.radius * 2, e.height / 2, e.radius * 2);
+    m.position.y = e.height / 2;
+    m.castShadow = true;
+    const nose = new THREE.Mesh(GEO.blob, this.material('#222222')); // so the facing is readable
+    nose.scale.set(0.16, 0.16 * (m.scale.x / m.scale.y), 0.16); nose.position.set(0, 0.2, 0.5);
+    m.add(nose);
+    return m;
+  }
+  paintPlaceholder(e, flash) { e.body.material = this.material(flash ? '#ffffff' : e.def.debug.color); e.body.visible = e.gone < 0.9; }
+
+  /** small: { scale, hp, damage } for the pieces of a split slime. */
+  spawn(type, x, y, z, camp = null, small = null) {
+    const e = new Fighter(this, ENEMIES[type], this.design.enemies?.[type] || {}, this.models[type], this.moves[type], x, y, z, camp, small);
+    this.group.add(e.object);
     this.list.push(e);
-    this.play(e, 'idle');
-    this.place(e, 0);
     return e;
   }
 
-  play(e, role, once = false) {
-    if (!e.actions) return;
-    const a = e.actions[role] || e.actions[role === 'fly' ? 'move' : 'idle'];
-    if (!a || (a === e.anim && !once)) return;
-    e.anim?.fadeOut(0.15);
-    a.reset();
-    a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
-    a.clampWhenFinished = once;
-    a.fadeIn(0.15).play();
-    e.anim = a;
-  }
-
   remove(e) {
-    this.group.remove(e.object, e.ring);
-    e.mixer?.stopAllAction();
+    this.group.remove(e.object);
+    e.dispose();
+    this.turns.release(e);
     const i = this.list.indexOf(e);
     if (i >= 0) this.list.splice(i, 1);
   }
 
   clearAll() {
     for (const e of [...this.list]) this.remove(e);
-    for (const s of this.shots) this.group.remove(s.mesh);
-    this.shots.length = 0;
+    this.projectiles.clear(); this.areas.clear();
     this.roaming.clear();
     for (const c of this.camps) { c.alive.length = 0; c.active = false; }
   }
 
-  /** Damage from the player. Returns the damage dealt (0 = could not be hit). */
-  /** knock: speed (m/s) given to a common enemy; it slides about knock / 8 metres. */
-  hit(e, raw, dirX, dirZ, knock = 4) {
-    if (e.state === 'dead' || e.alt > 2.2) return 0;
-    const dmg = damageTaken(raw, e.def.armor);
-    e.hp -= dmg;
-    e.flash = 0.12;
-    const push = e.def.boss ? 0.6 : knock;
-    e.knock.set(dirX * push, 0, dirZ * push);
-    this.vfx?.emit('enemyHit', _v.copy(e.pos).setY(e.pos.y + e.height * 0.6));
-    this.audio?.event('enemyHit');
-    if (e.hp <= 0) {
-      e.state = 'dead'; e.t = 0.9; e.ring.visible = false;
-      this.play(e, 'death', true);
-      this.vfx?.emit('enemyDeath', _v);
-      this.audio?.event('enemyDeath');
-      this.onDeath?.(e);
-    } else {
-      if (!e.def.boss && e.state !== 'windup') { e.state = 'hurt'; e.t = 0.25; this.play(e, 'hit', true); }
-      else if (e.state === 'idle' || e.state === 'wander') e.state = 'chase';
+  /**
+   * Damage from the hero. hit: { damage, poise, heavy, dx, dz, knock, kind: 'sword'|'energy'|'fire', reach }
+   * Returns the Actor's answer ({damage, blocked, ...}) or null when it could not be hit.
+   */
+  hit(e, hit) {
+    if (e.dead || e.alt > opt(hit.reach, 2.2) + (e.flight ? 0 : 3)) return null;
+    const r = e.hurt(hit);
+    if (!r) return null;
+    const at = _v.copy(e.pos).setY(e.pos.y + e.alt + e.height * (e.height > 3 ? 0.35 : 0.6)); at.x -= hit.dx * e.radius * 0.6; at.z -= hit.dz * e.radius * 0.6;
+    _d[0] = hit.dx; _d[1] = 0.5; _d[2] = hit.dz;
+    this.vfx.emit(r.blocked ? 'block' : HIT_FX[hit.kind] || 'enemyHit', at, _d, hit.heavy ? 1.5 : 1);
+    this.audio?.event(r.blocked ? 'block' : e.ai.hitSound || 'enemyHit');
+    if (r.weak) this.vfx.emit('weakHit', at, _d);
+    if (r.killed && e.ai.split && !e.small) {
+      const S = e.ai.split;
+      for (let i = 0; i < S.count; i++) {
+        const a = Math.atan2(hit.dx, hit.dz) + (i / (S.count - 1 || 1) - 0.5) * 2.2, m = this.spawn(e.def.id, e.pos.x + Math.sin(a) * 0.5, e.pos.y, e.pos.z + Math.cos(a) * 0.5, e.camp, S);
+        m.knock.set(Math.sin(a) * 6, 0, Math.cos(a) * 6); m.rise = 5; m.alt = 0.1; m.noloot = true; m.actor.set('aggro'); m.brain.rest = 1.1;
+        e.camp?.alive.push(m);
+      }
     }
-    return dmg;
-  }
-
-  shoot(e, player) {
-    const from = _v.copy(e.pos).setY(e.pos.y + e.alt + e.height * 0.7);
-    const big = e.def.behavior === 'flyer';
-    const n = big && e.def.hp > 1000 ? 3 : 1;
-    for (let i = 0; i < n; i++) {
-      const mesh = new THREE.Mesh(GEO.shot, SHOT_MAT);
-      mesh.scale.setScalar(big ? 0.45 : 0.14);
-      mesh.position.copy(from);
-      const vel = _w.copy(player.pos).setY(player.pos.y + 1).sub(from).normalize().multiplyScalar(big ? 16 : 20).clone();
-      vel.applyAxisAngle(_up, (i - (n - 1) / 2) * 0.22);
-      this.group.add(mesh);
-      this.shots.push({ mesh, vel, life: 2.5, damage: e.def.damage, radius: big ? 0.9 : 0.5 });
-    }
+    return r;
   }
 
   /** Deflected attack: the enemy loses its balance for a moment. */
   stagger(e, seconds) {
-    if (!e || e.state === 'dead') return;
-    e.state = 'hurt'; e.t = seconds;
-    this.play(e, 'hit', true);
+    if (!e || e.dead) return;
+    e.drop(); e.actor.set('stagger', e.def.boss ? seconds * 0.6 : seconds);
+    e.shot('stagger', e.actor.end);
   }
 
-  update(dt, player) {
+  // ------------------------------------------------------------------ frame
+  update(dt, player, alive = true) {
     if (dt <= 0) return;
+    this.hero.pos.copy(player.pos); this.hero.alive = alive;
+    this.heroMove.age += dt;
     this.updateSpawning(dt, player);
-    for (let i = this.list.length - 1; i >= 0; i--) this.updateEnemy(this.list[i], dt, player);
-    for (let i = this.shots.length - 1; i >= 0; i--) {
-      const s = this.shots[i];
-      s.mesh.position.addScaledVector(s.vel, dt);
-      s.life -= dt;
-      const p = s.mesh.position;
-      const hit = Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < s.radius && Math.abs(p.y - player.pos.y - 0.9) < 1.2;
-      if (hit) this.onHurtPlayer?.(s.damage, p);
-      if (hit || s.life <= 0 || p.y < this.terrain.heightAt(p.x, p.z)) { this.group.remove(s.mesh); this.shots.splice(i, 1); }
+    if ((this.slotT -= dt) <= 0) { // who stands where around the hero
+      this.slotT = 0.5;
+      const ring = this.list.filter((e) => e.state === 'aggro' && !e.tough && !e.ai.keep && !this.turns.holders.has(e));
+      const slots = ring.length > 1 ? ringSlots(ring, player.pos.x, player.pos.z) : null;
+      for (const e of this.list) e.slotYaw = slots?.get(e) ?? null;
     }
-  }
-
-  updateEnemy(e, dt, player) {
-    const def = e.def;
-    e.t -= dt;
-    e.mixer?.update(dt);
-    if (e.state === 'dead') {
-      e.alt = Math.max(0, e.alt - 8 * dt);
-      if (e.t < 0.5) e.object.scale.setScalar(Math.max(0.01, e.t / 0.5));
-      this.place(e, dt);
-      if (e.t <= 0) this.remove(e);
-      return;
+    this.tick = (this.tick || 0) + 1;
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const e = this.list[i], far = !e.engaged && !e.dead && e.pos.distanceToSquared(player.pos) > FAR * FAR;
+      if (far && (this.tick + i) % 4) continue;
+      if (!e.update(far ? dt * 4 : dt, this.hero)) this.remove(e);
     }
-    const dx = player.pos.x - e.pos.x, dz = player.pos.z - e.pos.z;
-    const dist = Math.hypot(dx, dz), dy = Math.abs(player.pos.y - e.pos.y);
-    const toPlayer = Math.atan2(dx, dz);
-    const fromHome = Math.hypot(e.pos.x - e.home.x, e.pos.z - e.home.z);
-    const flyer = def.behavior === 'flyer';
-    // flyers alternate: three volleys in the air, then a while on the ground (the melee window)
-    if (flyer) {
-      e.grounded -= dt;
-      if (e.shotsFired >= 3 && e.state !== 'windup') { e.shotsFired = 0; e.grounded = 7; }
-      const target = e.grounded > 0 ? 0 : HOVER;
-      e.alt += Math.max(-5 * dt, Math.min(5 * dt, target - e.alt));
-    }
-    const ranged = def.behavior === 'ranged' || (flyer && e.alt > 2.2);
-    const reach = ranged ? def.range : Math.min(def.range, 3) + e.radius;
-    let move = 0, speed = def.speed, face = null;
-
-    switch (e.state) {
-      case 'idle':
-      case 'wander':
-        if (dist < def.aggro && dy < 8) { e.state = 'chase'; break; }
-        if (e.t <= 0) {
-          e.state = e.state === 'idle' ? 'wander' : 'idle';
-          e.t = 1.5 + Math.random() * 3;
-          e.yaw = fromHome > 6 ? Math.atan2(e.home.x - e.pos.x, e.home.z - e.pos.z) : Math.random() * 6.28;
-        }
-        if (e.state === 'wander') { move = 1; speed *= 0.35; face = e.yaw; }
-        break;
-      case 'chase':
-        face = toPlayer;
-        if (dist > def.aggro * 1.8 || fromHome > LEASH) { e.state = 'return'; break; }
-        if (dist <= reach && (ranged || dy < 2.5)) {
-          e.state = 'windup'; e.t = def.windup;
-          this.play(e, 'attack', true);
-        } else move = 1;
-        break;
-      case 'return':
-        face = Math.atan2(e.home.x - e.pos.x, e.home.z - e.pos.z);
-        move = 1;
-        e.hp = Math.min(def.hp, e.hp + def.hp * 0.3 * dt);
-        if (fromHome < 2) { e.state = 'idle'; e.t = 2; }
-        break;
-      case 'windup':
-        face = toPlayer;
-        if (e.t <= 0) {
-          if (ranged) { this.shoot(e, player); if (flyer) e.shotsFired++; }
-          else if (dist <= reach + 0.5 && dy < 2.5) this.onHurtPlayer?.(def.damage, e.pos, e);
-          e.state = 'recover'; e.t = def.cooldown;
-        }
-        break;
-      case 'recover':
-      case 'hurt':
-        face = e.state === 'recover' ? toPlayer : null;
-        if (e.t <= 0) e.state = 'chase';
-        break;
-    }
-
-    if (face !== null) {
-      const d = Math.atan2(Math.sin(face - e.yaw), Math.cos(face - e.yaw));
-      e.yaw += d * Math.min(1, dt * 8);
-    }
-    // movement: own locomotion + knockback, never into water, pushed out of walls
-    let vx = e.knock.x, vz = e.knock.z;
-    e.knock.multiplyScalar(Math.max(0, 1 - 8 * dt));
-    if (move) { vx += Math.sin(face) * speed; vz += Math.cos(face) * speed; }
-    // keep a little personal space between enemies
-    for (const o of this.list) {
-      if (o === e || o.state === 'dead') continue;
-      const ox = e.pos.x - o.pos.x, oz = e.pos.z - o.pos.z, d = Math.hypot(ox, oz), min = e.radius + o.radius;
-      if (d < min && d > 0.001) { vx += (ox / d) * (min - d) * 6; vz += (oz / d) * (min - d) * 6; }
-    }
-    if (vx || vz) {
-      const nx = e.pos.x + vx * dt, nz = e.pos.z + vz * dt;
-      const h = this.ground(nx, nz, e.pos.y);
-      if (e.alt > 1 || (h > this.terrain.waterLevel - 0.2 && h - e.pos.y < 1)) {
-        _v.set(nx, e.pos.y, nz);
-        if (e.alt < 1) this.collision.pushOut(_v, e.radius, e.height);
-        e.pos.x = _v.x; e.pos.z = _v.z;
-      }
-    }
-    const floor = this.ground(e.pos.x, e.pos.z, e.pos.y);
-    e.pos.y += Math.max(-12 * dt, floor - e.pos.y);
-
-    if (e.state !== 'windup' && e.state !== 'hurt' && !(e.state === 'recover' && e.anim?.isRunning())) this.play(e, e.alt > 1 ? 'fly' : move ? (speed > 3 ? 'run' : 'move') : 'idle');
-    e.moving = move;
-    e.ring.visible = e.state === 'windup' && !ranged;
-    if (e.ring.visible) { e.ring.position.set(e.pos.x, e.pos.y + 0.06, e.pos.z); e.ring.scale.setScalar((reach + 0.2) * (1 - Math.max(0, e.t) / def.windup * 0.6)); }
-    this.place(e, dt);
-  }
-
-  place(e, dt) {
-    e.object.position.copy(e.pos);
-    e.object.position.y += e.alt;
-    e.object.rotation.y = e.yaw;
-    if (!e.body) return;
-    // placeholder motion: slimes hop, hits blink
-    if (e.def.behavior === 'hop') {
-      e.hop = (e.hop || 0) + (e.moving ? dt * 7 : dt * 2.5);
-      const s = Math.abs(Math.sin(e.hop));
-      e.body.position.y = e.height / 2 + (e.moving ? s * 0.45 : 0);
-      e.body.scale.y = e.height * (0.85 + s * 0.3);
-    }
-    e.flash = Math.max(0, e.flash - dt);
-    e.body.material = this.material(e.flash > 0 ? '#ffffff' : e.def.debug.color);
+    this.projectiles.update(dt);
+    this.areas.update(dt);
   }
 
   safe(x, z) {
@@ -365,7 +255,7 @@ export class EnemyManager {
         if (!left.length) {
           c.active = false; c.alive.length = 0; c.wait = c.boss ? BOSS_RESPAWN : CAMP_RESPAWN;
           if (!c.boss) this.onCampCleared?.(c.loc);
-        } else if (!near && left.every((e) => e.state === 'idle' || e.state === 'wander')) {
+        } else if (!near && left.every((e) => !e.engaged)) {
           for (const e of left) this.remove(e);
           c.active = false; c.alive.length = 0;
         }
@@ -390,4 +280,6 @@ export class EnemyManager {
     this.roaming.add(this.spawnGroup(pickWeighted(table).members, p.x, p.z));
   }
 }
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+/** An enemy without `moves` in the JSON still has one plain blow. */
+const FALLBACK = { golpe: { telegraph: 0.6, active: 0.15, recover: 0.9, range: [0, 2], hit: { shape: 'cone', range: 2, angle: 90 } } };
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _d = [0, 0, 0];

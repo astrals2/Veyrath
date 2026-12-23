@@ -52,9 +52,54 @@
   };
   const applyCamIf = () => { if (cam) { g.step(0.0001); } };
 
-  const ALL = Object.keys(g.design.enemies.enemies);
+  const ALL = Object.keys(g.design.enemies.enemies), BIG = { golem: 2, goblin_chief: 1.5, dragon_young: 2.2, dragon: 3.4 };
   S.linha = () => { // every enemy side by side
-    stage(); let x = -13; const list = ALL.map((t) => { const e = spawn(t, 9, x); x += t === 'golem' || t === 'dragon_young' ? 3.6 : t === 'goblin_chief' ? 3 : 2; return e; });
-    G.enemies.updateEnemy0 = G.enemies.updateEnemy; step(0.1); view(17, 5, 0.0, 1, null, 60);
+    stage(); let x = -13; ALL.map((t) => { const e = spawn(t, 9, x); x += t === 'golem' || t === 'dragon_young' ? 3.6 : t === 'goblin_chief' ? 3 : 2; return e; });
+    step(0.1); view(17, 5, 0.0, 1, null, 60);
+  };
+  /** An enemy that only does what the scene asks. */
+  const puppet = (type, ahead) => { const e = spawn(type, ahead); e.actor.set('aggro'); e.brain.rest = 1e9; e.camp = null; return e; };
+  const heal = () => { G.hp = G.maxHp; G.actor.set('idle'); G.dead = 0; };
+  for (const t of ALL) {
+    const k = BIG[t] || 1;
+    S[`golpes_${t}`] = () => { // each move: telegraph, blow, recovery
+      const frames = [], moves = Object.values(G.enemies.moves[t]).filter((m) => !(m.range[1] === 0 && !m.shout));
+      stage(); let e;
+      for (const m of moves) {
+        const far = Math.min(m.air ? 7 : m.range[1] > 5 ? 6.5 * Math.min(k, 1.6) : 2.2 * k, Math.max(1, m.range[1])) + ({ golem: 1, dragon: 2.4, dragon_young: 1.3 }[t] || 0.4);
+        const set = () => { stage(); heal(); if (m.air) p.grounded = true; e = puppet(t, far); if (m.phase > 1) { e.actor.phase = m.phase - 1; } if (m.air && e.flight) { e.flight.up = true; e.alt = e.ai.flight.height; } step(0.05); e.yaw = Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z); view(4.6 * k + far * 0.7, 2.2 * k + 0.6, 1.25, 0.6 * k, mid(e, 0.55), 46); e.begin(m); };
+        const A = () => e.actor;
+        frames.push([`${m.name} preparo`, () => { set(); until(() => A().state === 'windup' && A().t > A().end * 0.8, 4); }]);
+        frames.push([`${m.name} golpe`, () => { until(() => A().state !== 'windup', 3); until(() => A().state !== 'active' || A().t > A().end * 0.55, 3); }]);
+        frames.push([`${m.name} depois`, () => { until(() => A().state !== 'active', 3); step(m.projectile || m.rain ? 0.5 : 0.1); }]);
+      }
+      return sheet(frames, 6, 400, 300);
+    };
+    S[`reacao_${t}`] = () => { // light hit, stagger, thrown or broken, death
+      stage(); const e = puppet(t, 2.4 * k); e.def = { ...e.def }; step(0.1); view(4.4 * k + 1, 2 * k, 1.2, 0.6 * k, at(e), 46);
+      const hit = (o) => G.enemies.hit(e, { damage: 5, poise: 5, dx: 0, dz: 1, knock: 5, kind: 'sword', reach: 9, ...o });
+      return sheet([
+        ['parado', () => step(0.1)], ['golpe leve', () => { hit({}); step(0.05); }], ['recuo', () => step(0.1)],
+        ['desequilíbrio', () => { step(0.4); hit({ poise: 999, heavy: true }); step(0.3); }], ['arremesso', () => { step(1.5); hit({ knock: 14, heavy: true }); step(0.25); }],
+        ['no chão', () => step(0.5)], ['morte', () => { step(1.6); hit({ damage: 1e5, final: true, knock: 9, heavy: true }); step(0.3); }], ['morte 2', () => step(0.5)], ['morte 3', () => step(e.deathT * 0.4)], ['sumindo', () => step(e.deathT * 0.25)],
+      ], 5, 420, 320);
+    };
+  }
+  S.grupo = () => { // a pack against a hero that stands still, from above
+    stage(); for (const [t, a, b] of [['wolf', 8, -2], ['wolf', 8, 2], ['wolf', 10, 0], ['wolf', 9, 4]]) spawn(t, a, b);
+    view(9, 9, Math.PI, 0.5, null, 55);
+    return sheet(Array.from({ length: 12 }, (_, i) => [`${(i * 0.8).toFixed(1)}s`, () => { step(0.8); heal(); }]), 4, 480, 360);
+  };
+  /** Free fights with a hero that only stands: how often each enemy attacks and hits, any NaN or body stuck. */
+  S.medidas = () => { // only the fight is simulated, not the world: 25 s per enemy in a blink
+    const out = {};
+    for (const t of ALL) {
+      stage(); const e = spawn(t, 6), n = {}; let taken = 0, hits = 0, bad = 0;
+      const h0 = G.hurt; G.hurt = function (d, ...a) { const r = h0.call(this, d, ...a); if (r === 'hit') { taken += d; hits++; } return r; };
+      const b0 = e.begin; e.begin = function (m) { n[m.name] = (n[m.name] || 0) + 1; b0.call(this, m); };
+      for (let i = 0; i < 1500; i++) { heal(); G.actor.update(DT); G.enemies.update(DT, p); g.vfx.fx.update(DT); if (!Number.isFinite(e.pos.x + e.pos.y + e.alt + e.yaw)) bad++; }
+      G.hurt = h0; out[t] = { golpes: n, acertos: hits, dano: Math.round(taken), estado: e.state, fase: e.actor.phase, alt: +e.alt.toFixed(1), nan: bad };
+    }
+    stage(); console.info(JSON.stringify(out)); return { out };
   };
 })();

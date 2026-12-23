@@ -445,15 +445,22 @@ class Weapon extends Rig {
     if (level > 0 && !this.burning) this.onFire?.('ignite', _p);
     this.burning = level > 0;
     f.tip = this.tip;
+    f.tint(m?.palette, dt);
     f.update(dt, _p, _q, level, cutting ? opt(m.fire, 1) : null, this.holder.getWorldPosition(_v), m?.hit !== undefined);
-    for (const h of this.hot) h.m.emissive.copy(h.cold).lerp(_c.set(F.emissive.color || '#ffffff').multiplyScalar(opt(F.emissive.strength, 1)), f.level);
+    // the blade itself: brighter with the focus and while energy gathers
+    const pal = F.palettes?.[m?.palette], charging = this.state === 'charge' ? 1 : m?.cast && this.t < (m.cast.until ?? 0) ? this.t / m.cast.until : 0;
+    const strength = opt(F.emissive.strength, 1) * (1 + opt(F.emissive.focus, 0) * (this.power || 0) + opt(F.emissive.charge, 0) * charging);
+    for (const h of this.hot) h.m.emissive.copy(h.cold).lerp(_c.set(pal?.emissive || F.emissive.color || '#ffffff').multiplyScalar(strength), f.level);
     if (f.level > 0.05) {
       // sparks come off a random point of the blade, thrown by its own motion
       const x = this.P.bladeBase + (this.tip - this.P.bladeBase) * Math.random();
       _v.set(x, 0, 0).applyMatrix4(this.sword.matrixWorld);
-      this.onFire?.(cutting ? 'cut' : 'burn', _v, dt, f.level);
+      this.onFire?.(cutting ? 'cut' : 'burn', _v, dt, f.level, m?.palette);
     }
   }
+
+  /** World position of a point of the blade, k = 0 at the guard, 1 at the tip. */
+  bladePoint(k, out) { return out.set(this.P.bladeBase + (this.tip - this.P.bladeBase) * k, 0, 0).applyMatrix4(this.sword.matrixWorld); }
 
   updateTrail(dt) {
     if (this.fire) return this.updateFire(dt);

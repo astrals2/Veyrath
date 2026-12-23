@@ -10,7 +10,7 @@ const COLS = 36, ROWS = 14, HISTORY = 64;       // flame sheets
 const ARC = 160, RINGS = 8, STEP = 0.07;        // arc ribbon: samples, rows across, max angle (rad) between samples
 const SHEETS = [[0.42, 1, 0], [-0.42, 0.86, 7.3]]; // turn around the blade (rad), height factor, noise seed
 
-const NOISE = /* glsl */ `
+export const NOISE = /* glsl */ `
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vnoise(vec2 p) {
     vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -46,6 +46,8 @@ function grid(cols, rows, sheets, attributes) {
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _dir = new THREE.Vector3(), _side = new THREE.Vector3(), _axis = new THREE.Vector3(), _o = new THREE.Vector3(), _q = new THREE.Quaternion();
+
+const _col = new THREE.Color();
 
 export class BladeFire {
   /** P: weapon.points. `scale` turns the design's metres into world metres. */
@@ -127,6 +129,13 @@ export class BladeFire {
       this.light = new THREE.PointLight(F.light.color || '#ffffff', 0, opt(F.light.distance, 5), 2);
       this.group.add(this.light);
     }
+  }
+
+  /** Colours of `palette` (weapon.fire.palettes), or the default ones: the flame changes in about a tenth of a second. */
+  tint(palette, dt) {
+    const colors = this.F.palettes?.[palette]?.colors || this.F.colors || [], light = this.F.palettes?.[palette]?.light || this.F.light?.color, k = 1 - Math.exp(-18 * dt);
+    for (const m of [this.flames, this.arcMesh]) for (let i = 0; i < 4; i++) m.material.uniforms[`uC${i}`].value.lerp(_col.set(colors[i] || '#888888'), k);
+    if (this.light && light) this.light.color.lerp(_col.set(light), k);
   }
 
   clear() { this.histN = 0; this.arcN = 0; this.prev = null; this.level = 0; this.flames.visible = this.arcMesh.visible = false; if (this.light) this.light.intensity = 0; }

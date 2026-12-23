@@ -1,11 +1,11 @@
 # Diário do combate AAA
 
 Estado: EM ANDAMENTO
-Próximo passo: M2 (src/combat/)
+Próximo passo: M3 (espada, especiais, foco)
 
 ## Marcos
 - [x] M1. Diagnóstico e plano
-- [ ] M2. Arquitetura comum de combate (src/combat/)
+- [x] M2. Arquitetura comum de combate (src/combat/)
 - [ ] M3. Espada, especiais, medidor de foco, shaders e presets de energia e fogo
 - [ ] M4. Dragões (dragon e dragon_young)
 - [ ] M5. 12 tipos de inimigos
@@ -61,3 +61,4 @@ Capturas: `node scripts/combat-shots.mjs <pasta> [cena,cena*]` carrega o jogo um
 
 ## Progresso (uma linha por iteração: data | mudou | passou | falhou)
 - 2026-12-23 | M1: diagnóstico, decisões, skill de apoio, captura em lote no Linux | validate, testes 27/27, captura | nada
+- 2026-12-23 | M2: `src/combat/`, golpes por dados dos 12 inimigos, efeitos com shader, HUD de foco e chefe | validate, testes 34/34, cenas sem erro de console | clipes próprios de cada golpe ainda não existem (usam `Attack`) até o M5

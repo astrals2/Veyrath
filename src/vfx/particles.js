@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { opt, pick } from '../design/loader.js';
+import { CombatFx } from './combatFx.js';
 
 /** Generic sprite shapes the designer can pick by name ("texture" field). */
 function spriteTexture(kind) {
@@ -260,7 +261,8 @@ class Emitter {
 }
 
 export class VFX {
-  constructor(cfg, scene, { ground = null, water = null, onDrop = null } = {}) {
+  constructor(cfg, scene, { ground = null, water = null, onDrop = null, floor = null } = {}) {
+    this.fx = new CombatFx(cfg?.effects, scene, ground || (() => 0), floor || ground || (() => 0));
     this.ground = ground; this.water = water; this.onDrop = onDrop;
     this.floorY = null; // structure floor under the player, so droplets land on decks too
     this.cfg = cfg || {};
@@ -273,11 +275,15 @@ export class VFX {
     this.ambient = (Array.isArray(amb) ? amb : amb ? [amb] : []).map((n) => this.emitters[n]).filter(Boolean);
   }
 
-  /** Fire a burst for a gameplay event (name from vfx.events). */
-  emit(event, pos, dir, scale = 1) {
+  /**
+   * Fire a burst for a gameplay event: particle presets and mesh effects (vfx.events mixes both).
+   * area: { radius, yaw, angle, length, width } sizes the mesh effects like the blow they belong to.
+   */
+  emit(event, pos, dir, scale = 1, area = null) {
     const names = this.events[event];
     for (const name of Array.isArray(names) ? names : [names]) {
       const e = name && this.emitters[name];
+      if (name && !e) this.fx.play(name, { pos, scale, yaw: dir ? Math.atan2(dir[0], dir[2]) : 0, ...area });
       if (e) e.spawn(pos, dir, Math.max(1, Math.round(opt(e.def.count, 10) * scale)), null);
     }
   }
@@ -305,6 +311,7 @@ export class VFX {
   }
 
   update(dt, playerPos, wind) {
+    this.fx.update(dt);
     for (const e of this.ambient) {
       e.rateAcc += opt(e.def.rate, 5) * dt;
       const n = Math.floor(e.rateAcc);

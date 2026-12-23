@@ -77,7 +77,10 @@ src/
   core/input.js       keyboard, mouse, gamepad, rebinding
   player/             movement controller, orbit camera
   character/          VRM hero, sword, fallback primitive hero
-  game/               combat, enemies, NPCs, quests, economy, puzzles
+  combat/             shared combat of hero, enemies and bosses (SCHEMA §35): `actor.js` life/poise/states, `moves.js` hit shapes,
+                      `brain.js` move choice and turns, `steer.js`, `focus.js` (pure, tested); `fighter.js` enemy in the world,
+                      `skin.js` flash/rim/dissolve shader, `projectiles.js`, `areas.js` (delayed strikes, puddles)
+  game/               hero combat glue, enemies, NPCs, quests, economy, puzzles
   world/              terrain, locations, props, collision, waves, water/sand fields, wind
   render/             materials, terrain/water shaders, grass, sky, post
   vfx/  sfx/          particles, splash, afterimages; WebAudio
@@ -109,7 +112,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | File | Purpose | Key exports |
 |---|---|---|
 | `game.js` | Gameplay glue: combat, economy, dialogs, quests, puzzles, chests, save | `Game` |
-| `enemies.js` | Spawning, AI, projectiles | `EnemyManager` |
+| `enemies.js` | Spawning, camps, bosses, world queries for the fighters (AI is in `src/combat/`) | `EnemyManager` |
 | `quests.js` | Procedural quest board (pure) | `QuestBoard`, `MAX_ACTIVE` |
 | `catalog.js` | Enemy/player stats, spawn groups, camps, shop, merchants, greetings | `ENEMIES`, `GROUPS`, `PLAYER`, `SHOP`, ... |
 | `swordState.js` | Draw/combo/sheathe state machine (pure) | `SwordState` |
@@ -203,6 +206,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 
 | File | Purpose |
 |---|---|
+| `vfx/combatFx.js` | Combat meshes with shaders (`effects` of presets.json, §36): telegraphs, waves, blasts, breath, bolts, auras; pooled |
 | `vfx/particles.js` | CPU instanced billboards, one emitter per preset, max 200 |
 | `vfx/bladeFire.js` | Sword fire (SCHEMA §32): flame sheets from the blade's recent positions and the burning arc of a cut; world space, driven by `weapon.updateFire` |
 | `vfx/splashCrown.js` | Pool of 3 water sheets for big impacts |
@@ -235,7 +239,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `world/props.json` | Prefabs | `world/props.js` |
 | `world/locations.json` | 15 locations, 135 anchors (optional) | `world/{locations,terrain}.js`, `game/*` |
 | `game/feel.json` | Camera, movement, animation | `player/*`, `character/*` |
-| `game/enemies.json`, `game/npcs.json` | Visuals (optional). **Not created yet** | `game/enemies.js`, `npcs.js` |
+| `game/enemies.json`, `game/npcs.json` | Bodies, moves, AI, phases (§24, §35) | `game/enemies.js`, `npcs.js` |
 | `vfx/presets.json` | Particle presets and events | `vfx/*`, `main.js`, `game.js` |
 | `sfx/sounds.json` | Sounds, events, ambience | `sfx/audio.js`, `main.js`, `game.js` |
 | `ui/hud.json` | HUD, map, menu, `game` colours/logo | `ui/*` |
@@ -369,7 +373,7 @@ The floor audit must report 0 for `fight`, `poke` and `grassInside`.
 URL params: `autotest`, `mode`, `cam`, `view`, `at`, `map=1`, `debug=anchors`, `spawn=type,type` (not in SCHEMA §21).
 Headless captures show only one rendered frame.
 
-Not covered by tests: `main.js`, `game.js`, `enemies.js`, `controller.js`, `modelHero.js`, `weapon.js`, world, render, UI.
+Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (use `scripts/combat-shots.mjs`), `controller.js`, `modelHero.js`, `weapon.js`, world, render, UI.
 
 ## Gotchas
 
@@ -410,7 +414,6 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `controller.js`, `mode
 
 ### Missing content and gameplay
 
-- No `enemies.json`, `npcs.json` or `hud.game`: placeholders render.
 - Combat/economy events have no sounds or VFX mapped; unknown names are ignored silently and the validator passes.
   The request is in `docs/pedidos/`.
 - `item`, `door`, `interact` and `viewpoint` anchors have no gameplay, though some show prompts.
@@ -429,7 +432,7 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `controller.js`, `mode
 
 | To add or change | Touch |
 |---|---|
-| Enemy type | `catalog.ENEMIES` + `GROUPS`/`CAMP_BY_TYPE`/`BOSS_BY_ANCHOR`; visuals in `enemies.json` (Astra); AI in `enemies.updateEnemy` |
+| Enemy type | `catalog.ENEMIES` + `GROUPS`/`CAMP_BY_TYPE`/`BOSS_BY_ANCHOR`; moves, AI and look in `enemies.json` (§35), damage in `catalog.ENEMY_DAMAGE`; behaviour code in `src/combat/fighter.js` |
 | Quest type | `quests.candidates`, `build`, `event`, `describe`; `Game.targetOf`; `progress()` calls |
 | Shop item / merchant | `catalog.SHOP` / `MERCHANTS`; apply in `Game`, `Wallet.buy` |
 | Anchor interaction | `Game.interact`; `PROMPT` and `DEBUG_COLOR` in `world/locations.js` |

@@ -2,7 +2,10 @@
 import * as THREE from 'three';
 import { opt } from '../design/loader.js';
 import { ENEMIES, PLAYER, SHOP, MERCHANTS, NPC_GREETINGS } from './catalog.js';
-import { rollCoins, inArc } from './rules.js';
+import { rollCoins } from './rules.js';
+import { Actor } from '../combat/actor.js';
+import { Focus } from '../combat/focus.js';
+import { inShape } from '../combat/moves.js';
 import { Wallet } from './economy.js';
 import { QuestBoard } from './quests.js';
 import { SequencePuzzle } from './puzzles.js';
@@ -29,8 +32,8 @@ export class Game {
 
     this.enemies = new EnemyManager({
       scene: this.scene, terrain: this.terrain, collision: this.collision, locations: this.locations, design: this.design,
-      spawnPoint: this.spawnPoint, random: this.random, vfx: this.vfx, audio: this.audio,
-      onDeath: (e) => this.onKill(e), onHurtPlayer: (dmg, from, attacker) => this.hurt(dmg, from, attacker), onCampCleared: (loc) => this.progress('camp', loc),
+      spawnPoint: this.spawnPoint, random: this.random, vfx: this.vfx, audio: this.audio, orbit: this.orbit,
+      onDeath: (e) => this.onKill(e), onHurtPlayer: (...a) => this.hurt(...a), onCampCleared: (loc) => this.progress('camp', loc),
     });
     this.npcs = new Npcs({ scene: this.scene, locations: this.locations, design: this.design });
 
@@ -43,8 +46,12 @@ export class Game {
       camps: this.enemies.campLocations, npcs: this.npcs.list,
     }, Math.random, persist);
 
-    this.hp = this.maxHp;
-    this.combo = 0; this.attackT = 0; this.sinceAttack = 9; this.hitIn = -1; this.invuln = 0; this.calm = 99; this.dead = 0; this.saveT = 10;
+    // the hero fights with the same Actor as the enemies: life, poise, invulnerability
+    this.actor = new Actor({ hp: this.maxHp, poise: PLAYER.poise, invuln: 0.6, staggerTime: 0.45 });
+    this.focus = new Focus(PLAYER.focus);
+    this.hitStop = 0; this.guardT = 0; this.plunge = null;
+    this.enemies.onDeflected = (e, dmg, dx, dz) => this.damage(e, { damage: dmg, dx, dz, knock: 6, poise: 30, kind: 'sword', reach: 9 });
+    this.combo = 0; this.attackT = 0; this.sinceAttack = 9; this.hitIn = -1; this.calm = 99; this.dead = 0; this.saveT = 10;
     this.sinceDash = 9; this.combatT = 0;
     this.baseStamina = this.player.staminaMax;
     this.applyUpgrades();
@@ -59,9 +66,10 @@ export class Game {
     if (this.weapon) {
       this.sword = new SwordState(this.design.weapon);
       this.weapon.onStow = () => this.sword.reset();
-      this.weapon.onFire = (kind, pos, dt, level) => {
+      this.weapon.onFire = (kind, pos, dt, level, palette) => {
+        const warm = palette === 'fogo';
         if (kind === 'ignite') { this.vfx.emit('swordIgnite', pos); this.audio.event('swordIgnite'); }
-        else this.vfx.stream(kind === 'cut' ? 'slashEmber' : 'swordEmber', pos, dt * level, true);
+        else this.vfx.stream(`${kind === 'cut' ? 'slash' : 'sword'}${warm ? 'Ember' : 'Frost'}`, pos, dt * level, true);
       };
     }
     // &spawn=slime_red,goblin : group in front of the player (testing)
@@ -72,6 +80,8 @@ export class Game {
   persist() { try { localStorage.setItem(STORE, JSON.stringify(this.save)); } catch { /* private mode */ } }
 
   get maxHp() { return PLAYER.hp + this.wallet.count('hp') * 20; }
+  get hp() { return this.actor.hp; }
+  set hp(v) { this.actor.maxHp = this.maxHp; this.actor.hp = Math.max(0, Math.min(this.maxHp, v)); }
   get attackPower() { return PLAYER.attack + this.wallet.count('attack') * 5; }
   applyUpgrades() {
     this.player.staminaMax = this.baseStamina + this.wallet.count('stamina') * 15;
@@ -86,7 +96,7 @@ export class Game {
   // ------------------------------------------------------------------ combat
   attack() {
     const p = this.player;
-    if (this.dead > 0 || p.swimming || p.climbing || p.gliding || p.boating) return;
+    if (this.dead > 0 || this.actor.state === 'stagger' || p.swimming || p.climbing || p.gliding || p.boating) return;
     // draw / next slash / special, timed by the animation
     if (this.sword) return this.sword.press({ air: !p.grounded && p.airTime > 0.15, dash: this.sinceDash < 0.35 });
     if (this.attackT > 0 || p.dashing) return;
@@ -97,50 +107,104 @@ export class Game {
     this.swing();
   }
 
-  /** Start of a swing: aim assist, sound and effects. */
-  swing(move) {
+  /** Faces the closest enemy within `reach`. */
+  aimAssist(reach) {
     const p = this.player;
-    // aim assist: face the closest enemy within reach
-    let best = null, bd = PLAYER.range + 1.5;
+    let best = null, bd = reach;
     for (const e of this.enemies.list) {
-      if (e.state === 'dead' || e.alt > 2.2) continue;
+      if (e.dead || e.alt > 4) continue;
       const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - e.radius;
       if (d < bd && Math.abs(e.pos.y - p.pos.y) < 3) { bd = d; best = e; }
     }
     if (best) p.yaw = Math.atan2(best.pos.x - p.pos.x, best.pos.z - p.pos.z);
+  }
+
+  /** Start of a swing: aim assist, sound and effects. */
+  swing(move) {
+    const p = this.player;
+    this.aimAssist(PLAYER.range + 1.5);
     this.animator.attack?.(this.combo);
     this.audio.event(move === 'charged' ? 'chargedAttack' : 'attack');
     this.vfx.emit({ iai: 'iai', charged: 'charged', air: 'airSlash' }[move] || `attack${this.combo + 1}`, _at(p, 1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
   }
 
+  /** One of the three specials: costs focus. */
+  special(name) {
+    const p = this.player;
+    if (!this.sword || this.dead > 0 || !p.grounded || p.swimming || p.climbing || p.gliding || p.boating || p.dashing) return;
+    if (!this.focus.can(name)) { this.audio.event('noFocus'); this.ui.focusShake?.(); return; }
+    if (this.sword.special(name)) { this.focus.spend(name); this.enemies.heroMove = { name: 'special', age: 0 }; }
+  }
+
   updateSword(dt, active) {
     if (!this.sword) return;
-    const p = this.player, W = this.weapon, moving = p.speed > 0.6;
-    const canFight = active && this.dead <= 0 && !p.swimming && !p.climbing && !p.gliding && !p.boating;
-    this.sword.block(canFight && this.input.held('block'));
+    const p = this.player, W = this.weapon, moving = p.speed > 0.6, S = this.sword;
+    const canFight = active && this.dead <= 0 && this.actor.state !== 'stagger' && !p.swimming && !p.climbing && !p.gliding && !p.boating;
+    if (p.justDashed) { S.cancel(); this.endCast(); this.enemies.heroMove = { name: 'dash', age: 0 }; }
+    if (canFight && this.input.held('block') && !S.guarding) this.enemies.heroMove = { name: 'block', age: 0 };
+    S.block(canFight && this.input.held('block'));
     // a sheathe that only exists as a full-body clip waits for the hero to stand still
-    if (moving && this.sword.state === 'ready' && W.clips.has('sheathe') && !this.design.weapon.moves.sheathe.keys) this.sword.idle = Math.min(this.sword.idle, this.design.weapon.sheatheAfter - 0.1);
-    // hit-stop: the blade bites for a moment when it lands
-    this.hitStop = Math.max(0, (this.hitStop || 0) - dt);
+    if (moving && S.state === 'ready' && W.clips.has('sheathe') && !this.design.weapon.moves.sheathe.keys) S.idle = Math.min(S.idle, this.design.weapon.sheatheAfter - 0.1);
     const ax = this.input.axes(), away = active && Math.hypot(ax.x, ax.y) > 0.3;
-    for (const ev of this.sword.update(this.hitStop > 0 ? dt * 0.05 : dt, canFight && this.input.held('attack'), away)) {
+    for (const ev of S.update(this.hitStop > 0 ? dt * 0.05 : dt, canFight && this.input.held('attack'), away)) {
       if (ev.type === 'move') {
         W.play(ev.name);
-        if (/^slash/.test(ev.name)) { this.combo = this.sword.combo; this.swing(ev.name); }
-        else if (/^(iai|charged|air|dashcut)$/.test(ev.name)) { this.combo = 0; this.swing(ev.name); }
+        this.endCast();
+        this.enemies.heroMove = { name: ev.name, age: 0 };
+        if (/^slash/.test(ev.name)) { this.combo = S.combo; this.swing(ev.name); }
+        else if (/^(iai|charged|dashcut)$/.test(ev.name)) { this.combo = 0; this.swing(ev.name); }
+        else if (ev.name === 'air') { this.combo = 0; this.swing(ev.name); this.startPlunge(); }
+        else if (S.inSpecial) this.cast(ev.name);
         else if (ev.name === 'draw' || ev.name === 'sheathe') this.audio.event(ev.name === 'draw' ? 'swordDraw' : 'swordSheathe');
-        else if (ev.name === 'charge') this.audio.event('charge');
-      } else if (ev.type === 'hit') this.strike(ev.move);
+        else if (ev.name === 'charge') { this.audio.event('charge'); this.cast('charge'); }
+      } else if (ev.type === 'hit') this.strike(ev.move, ev.index, ev.last);
       else if (ev.type === 'lunge' && p.grounded && ev.distance !== undefined) this.step(ev);
       else if (ev.type === 'lunge' && p.grounded) {
         p.vel.x += Math.sin(p.yaw) * ev.speed;
         p.vel.z += Math.cos(p.yaw) * ev.speed;
       }
     }
-    W.sync(this.sword.state, this.sword.t);
+    W.sync(S.state, S.t);
+    W.power = this.focus.value / this.focus.max;
+    this.updateCast();
+    this.updatePlunge(dt);
     // attacks and guard root the hero; a full-body clip would otherwise slide
-    const st = this.sword.state;
-    p.moveScale = st === 'block' || st === 'charge' || st === 'deflect' ? 0 : W.an.move && st !== 'draw' && st !== 'sheathe' ? 0.12 : 1;
+    const st = S.state;
+    p.moveScale = this.actor.state === 'stagger' || st === 'block' || st === 'charge' || st === 'deflect' || S.inSpecial ? 0 : W.an.move && st !== 'draw' && st !== 'sheathe' ? 0.12 : 1;
+    p.dashCancel = this.actor.state !== 'stagger' && !(S.inSpecial && S.t > (this.design.weapon.moves[st].safe ?? 0.2) && S.t < this.design.weapon.moves[st].cancel);
+  }
+
+  /** Energy gathering on the body and the blade while a special (or the charged cut) prepares. */
+  cast(name) {
+    const m = this.design.weapon.moves[name], C = m.cast;
+    if (name !== 'charge') { this.aimAssist(5); this.audio.event(name); }
+    if (!C) return;
+    this.casting = { until: C.until ?? m.duration, list: (C.effects || []).map((n) => { const h = this.vfx.fx.play(n, { pos: this.player.pos, hold: true }); return { h, id: h?.id, blade: !!this.vfx.fx.presets[n]?.blade }; }) };
+  }
+  updateCast() {
+    const C = this.casting;
+    if (!C) return;
+    if (this.sword.t >= C.until) return this.endCast();
+    for (const e of C.list) if (e.h?.id === e.id) { if (e.blade) this.weapon.bladePoint(0.7, e.h.pos); else e.h.pos.copy(this.player.pos); }
+  }
+  endCast() { for (const e of this.casting?.list || []) if (e.h?.id === e.id) this.vfx.fx.stop(e.h, 0.18); this.casting = null; }
+
+  /** Air attack: the hero hangs for an instant, then falls spinning and lands in embers. */
+  startPlunge() {
+    const m = this.design.weapon.moves.air, P = m.plunge;
+    if (!P) return;
+    this.player.vel.y = Math.max(this.player.vel.y, P.hop);
+    this.plunge = { t: 0, P };
+    const h = this.vfx.fx.play(P.effect, { pos: this.player.pos, hold: true });
+    this.casting = { until: 9, list: [{ h, id: h?.id }] };
+  }
+  updatePlunge(dt) {
+    const L = this.plunge, p = this.player;
+    if (!L) return;
+    L.t += dt;
+    if (this.sword.state !== 'air' || p.swimming || L.t > 3) { this.plunge = null; return this.endCast(); }
+    if (L.t > L.P.hang && !p.grounded) { p.vel.y = Math.min(p.vel.y, -L.P.speed); if (this.sword.t > L.P.hold) this.sword.t = L.P.hold; } // the pose waits for the ground
+    if (p.grounded && L.t > 0.05) { this.plunge = null; this.endCast(); if (L.t > L.P.hang) this.strike('impacto', 0, true); }
   }
 
   /** Attack step of a fixed distance, cut short in front of the enemy so the blade, not the body, reaches it. */
@@ -148,64 +212,114 @@ export class Game {
     const p = this.player, sx = Math.sin(p.yaw), sz = Math.cos(p.yaw);
     let d = distance;
     for (const e of this.enemies.list) {
-      if (e.state === 'dead') continue;
+      if (e.dead) continue;
       const ex = e.pos.x - p.pos.x, ez = e.pos.z - p.pos.z, ahead = ex * sx + ez * sz;
       if (ahead > 0 && Math.abs(ex * sz - ez * sx) < e.radius + 0.4) d = Math.min(d, Math.max(0, ahead - e.radius - 0.9));
     }
     p.drive = { x: sx, z: sz, t: 0, T: duration, d };
   }
 
-  strike(move) {
-    const p = this.player, wide = move === 'charged', M = this.design.weapon?.moves[move];
-    const ahead = opt(M?.burstAt, 1.2);
-    if (M?.burst) this.vfx.emit(M.burst, _at(p, 0.6).add(_v.set(Math.sin(p.yaw) * ahead, 0, Math.cos(p.yaw) * ahead)), [Math.sin(p.yaw), 0.6, Math.cos(p.yaw)]);
+  /** One blow of the hero: hit shape, power and effects of the move (`moves` of weapon.json). */
+  strike(move, index = 0, last = true) {
+    const p = this.player, M = move === 'impacto' ? this.design.weapon.moves.air?.plunge : this.design.weapon?.moves[move];
+    const pick = (v, d) => opt(Array.isArray(v) && typeof v[0] !== 'number' ? v[Math.min(index, v.length - 1)] : v, d);
+    const num = (v, d) => opt(Array.isArray(v) ? v[Math.min(index, v.length - 1)] : v, d);
+    const box = pick(M?.box) || { shape: 'cone', range: PLAYER.range, angle: PLAYER.arc };
+    const sx = Math.sin(p.yaw), sz = Math.cos(p.yaw), dir = [sx, 0.6, sz], ahead = num(M?.burstAt, 1.2), burst = pick(M?.burst);
+    if (burst) this.vfx.emit(burst, _at(p, 0.6).add(_v.set(sx * ahead, 0, sz * ahead)), dir, 1, box.radius ? { radius: box.radius } : null);
+    if (M?.swing && num(M.swing)) this.vfx.emit(num(M.swing), _at(p, 1), [sx, 0, sz]);
+    if (move !== 'impacto' && this.sword?.inSpecial) this.audio.event(`${move}Hit`);
+    if (move === 'impacto') this.audio.event('airImpact');
+    const raw = this.attackPower * num(PLAYER.moveDamage[move], PLAYER.comboDamage[Math.min(this.combo, PLAYER.comboDamage.length - 1)]);
+    const hit = { damage: raw, poise: num(M?.poise, 14), heavy: !!M?.heavy, knock: num(M?.knock, 6), kind: M?.kind || 'sword', reach: M?.reach };
+    this.gained = false;
     let landed = false;
-    const raw = this.attackPower * (PLAYER.moveDamage[move] ?? PLAYER.comboDamage[Math.min(this.combo, PLAYER.comboDamage.length - 1)]);
+    const struck = [];
     for (const e of [...this.enemies.list]) {
       if (Math.abs(e.pos.y - p.pos.y) > 3) continue;
-      if (!inArc(p.pos.x, p.pos.z, p.yaw, e.pos.x, e.pos.z, PLAYER.range + e.radius + (wide ? 0.8 : 0), wide ? 240 : PLAYER.arc)) continue;
-      const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) || 1;
-      const dmg = this.enemies.hit(e, raw, (e.pos.x - p.pos.x) / d, (e.pos.z - p.pos.z) / d, M?.knock);
-      if (!dmg) continue;
-      landed = true;
-      this.ui.damage(e.pos.x, e.pos.y + e.height, e.pos.z, dmg);
-      if (this.weapon?.fire) this.vfx.emit('fireHit', _v.copy(e.pos).setY(e.pos.y + e.height * 0.55), [(e.pos.x - p.pos.x) / d, 0.5, (e.pos.z - p.pos.z) / d]);
+      if (!inShape(box, p.pos.x, p.pos.z, p.yaw, e.pos.x, e.pos.z, e.radius)) continue;
+      const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1;
+      if (this.damage(e, { ...hit, dx: dx / d, dz: dz / d })) { landed = true; struck.push(e); }
     }
-    if (landed) this.hitStop = opt(M?.hitStop, opt(this.design.weapon?.hitStop, 0));
-    if (this.orbit && M?.shake && (landed || M.burst)) this.orbit.shake = Math.max(this.orbit.shake, M.shake);
+    if (M?.wave) this.releaseWave(M, hit, struck);
+    if (landed) this.landed(num(M?.hitStop, opt(this.design.weapon?.hitStop, 0)));
+    const shake = num(M?.shake, 0);
+    if (this.orbit && shake && (landed || burst)) this.orbit.shake = Math.max(this.orbit.shake, shake);
   }
 
-  hurt(dmg, from, attacker) {
-    const p = this.player;
-    if (this.dead > 0 || this.invuln > 0 || p.dashing) return; // dashing dodges
+  /** Damage on one enemy: number, focus. True when it connected (a shield counts: the blade bites). */
+  damage(e, hit) {
+    const r = this.enemies.hit(e, hit);
+    if (!r) return false;
+    if (!r.blocked) {
+      this.ui.damage(e.pos.x, e.pos.y + e.alt + e.height, e.pos.z, r.damage, r.weak ? 'weak' : hit.heavy ? 'heavy' : hit.kind);
+      if (!this.sword?.inSpecial && !this.gained) { this.focus.hit(e.boss); this.gained = true; } // once per blow, however many it reaches
+    } else { this.ui.damage(e.pos.x, e.pos.y + e.height, e.pos.z, 'bloqueado', 'blocked'); if (!hit.heavy) this.audio.event('block'); }
+    return true;
+  }
+  landed(stop) { this.hitStop = Math.max(this.hitStop, stop); }
+
+  /** Energy half moon that leaves the blade and travels (Lâmina Azul, last cut of the combo). */
+  releaseWave(M, hit, struck) {
+    const W = M.wave, p = this.player, dir = new THREE.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw)), pos = _at(p, opt(W.lift, 0.9)).addScaledVector(dir, 0.8);
+    const h = this.vfx.fx.play(W.effect, { pos, yaw: p.yaw, still: true, life: W.distance / W.speed + 0.12, radius: W.radius });
+    const id = h?.id, ground = h?.pos && pos.y - p.pos.y;
+    const wave = this.enemies.projectiles.add({
+      kind: 'onda', team: 'hero', pos, vel: dir.multiplyScalar(W.speed), gravity: 0, radius: W.radius * 0.8, life: W.distance / W.speed, pierce: true, ghost: true,
+      onMove: (q, dt) => {
+        q.pos.y = this.enemies.ground(q.pos.x, q.pos.z, q.pos.y) + ground;
+        if (h?.id === id) h.pos.copy(q.pos);
+        if (W.stream) this.vfx.stream(W.stream, q.pos, dt, true);
+      },
+      onHit: (e, q) => { const d = q.vel.length(); if (this.damage(e, { ...hit, damage: hit.damage * opt(W.power, 1), kind: 'energy', reach: 5, dx: q.vel.x / d, dz: q.vel.z / d })) this.landed(opt(M.hitStop, 0.08)); },
+    });
+    for (const e of struck) wave.hits.add(e); // the blade already cut them
+  }
+
+  /** A blow reaches the hero. Returns 'dodge', 'deflect', 'block', 'hit' or null. */
+  hurt(dmg, from, attacker, move, projectile) {
+    const p = this.player, A = this.actor;
+    if (this.dead > 0) return null;
+    if (p.dashing) return 'dodge'; // dashing dodges everything
+    const tick = !!move?.tick;
+    if (A.invuln > 0 && !tick) return null;
     // the guard only covers the front
     const facing = Math.cos(Math.atan2(from.x - p.pos.x, from.z - p.pos.z) - p.yaw) > 0.1;
-    const guard = facing ? this.sword?.guard() : null;
+    const guard = facing ? this.sword?.guard(tick) : null, front = [Math.sin(p.yaw), 0, Math.cos(p.yaw)];
     if (guard === 'deflect') {
-      this.invuln = 0.25;
+      A.invuln = 0.25;
+      this.guardT = 1;
+      this.hitStop = Math.max(this.hitStop, 0.06);
       this.audio.event('deflect');
-      this.vfx.emit('deflect', _at(p, 1.1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
-      this.enemies.stagger(attacker, 1.4);
-      return;
+      this.vfx.emit('deflect', _at(p, 1.1).add(_v.set(front[0] * 0.5, 0, front[2] * 0.5)), front);
+      if (attacker && !projectile) this.enemies.stagger(attacker, 1.4);
+      return 'deflect';
     }
     if (guard === 'block') {
-      dmg = Math.max(1, Math.round(dmg * (1 - PLAYER.blockReduction)));
-      this.audio.event('block');
-      this.vfx.emit('block', _at(p, 1.1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
+      dmg *= 1 - PLAYER.blockReduction;
+      this.guardT = 1;
+      if (!tick || this.blockT <= 0) { this.blockT = 0.3; this.audio.event('block'); this.vfx.emit('block', _at(p, 1.1), front); }
     }
-    this.hp -= dmg;
-    this.invuln = 0.6;
+    A.maxHp = this.maxHp;
+    const r = A.hurt({ damage: dmg, poise: guard ? 0 : opt(move?.poise, 20), tick });
+    if (!r) return null;
     this.calm = 0;
-    const dx = p.pos.x - from.x, dz = p.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
-    p.vel.x += (dx / d) * 5; p.vel.z += (dz / d) * 5;
-    this.ui.hurt();
-    this.audio.event('playerHurt');
-    this.vfx.emit('playerHurt', _at(p, 1));
-    if (this.hp <= 0) {
-      this.hp = 0; this.dead = 3;
+    const dx = p.pos.x - from.x, dz = p.pos.z - from.z, d = Math.hypot(dx, dz) || 1, push = tick ? 0.6 : (guard ? 0.4 : 1) * opt(move?.knock, 5);
+    p.vel.x += (dx / d) * push; p.vel.z += (dz / d) * push;
+    if (r.staggered) { this.sword?.cancel(); this.endCast(); }
+    if (!tick || (this.hurtT = (this.hurtT || 0) - 1) <= 0) {
+      this.hurtT = 2;
+      this.ui.hurt();
+      if (guard !== 'block') { this.audio.event('playerHurt'); this.vfx.emit(move?.element === 'fire' ? 'playerBurn' : 'playerHurt', _at(p, 1)); }
+      if (this.orbit) this.orbit.shake = Math.max(this.orbit.shake, guard ? 0.25 : 0.5);
+    }
+    if (r.killed) {
+      this.dead = 3;
+      this.sword?.cancel(); this.endCast();
       this.ui.banner('Você caiu', 'voltando ao último ponto seguro…');
       this.audio.event('playerDeath');
     }
+    return guard || 'hit';
   }
 
   respawn() {
@@ -213,6 +327,7 @@ export class Game {
     const wp = this.locations.waypoints.filter((w) => w.active)
       .sort((a, b) => a.pos.distanceToSquared(p) - b.pos.distanceToSquared(p))[0];
     this.enemies.clearAll();
+    this.actor.set('idle'); this.actor.poise = PLAYER.poise;
     this.weapon?.stow();
     this.hp = this.maxHp;
     this.onRespawn(wp);
@@ -228,6 +343,8 @@ export class Game {
   }
 
   onKill(e) {
+    if (e.boss) this.ui.banner(e.def.name, 'derrotado');
+    if (e.noloot) return;
     this.earn(rollCoins(e.def), e.def.name);
     this.vfx.emit('coinDrop', e.pos.clone().setY(e.pos.y + 0.6));
     this.progress('kill', e.def.id);
@@ -381,7 +498,7 @@ export class Game {
     let best = null, bd = Infinity;
     for (const e of this.enemies.list) {
       const d = e.pos.distanceToSquared(this.player.pos);
-      if (e.def.id === q.target && e.state !== 'dead' && d < bd) { best = e; bd = d; }
+      if (e.def.id === q.target && !e.dead && d < bd) { best = e; bd = d; }
     }
     return best && at(best.pos.x, best.pos.z, '!');
   }
@@ -392,12 +509,23 @@ export class Game {
   updateMusic(dt) {
     let fight = false, boss = false;
     for (const e of this.enemies.list) {
-      if (!['chase', 'windup', 'recover', 'hurt'].includes(e.state) || e.pos.distanceToSquared(this.player.pos) > 1600) continue;
+      if (!e.engaged || e.pos.distanceToSquared(this.player.pos) > 1600) continue;
       fight = true;
-      if (e.camp?.boss) boss = true;
+      if (e.boss) boss = true;
     }
     if (fight) { this.combatT = 5; this.bossFight = boss; } else this.combatT -= dt;
     this.audio.music(this.combatT > 0 ? (this.bossFight ? 'boss' : 'combat') : 'explore');
+  }
+
+  specialKeys() { return (this.keyLabels ||= {}, ['azul', 'danca', 'solar'].map((n) => [n, this.input.label(n)])); }
+
+  /** The boss in the fight: stays on the bar until it dies or the hero is 60 m away. */
+  boss() {
+    const p = this.player.pos;
+    let b = this.bossNow;
+    if (b && (b.dead || !this.enemies.list.includes(b) || b.pos.distanceTo(p) > 60)) b = null;
+    if (!b) for (const e of this.enemies.list) if (e.boss && e.engaged && !e.dead && e.pos.distanceTo(p) < 60 && (!b || e.pos.distanceToSquared(p) < b.pos.distanceToSquared(p))) b = e;
+    return (this.bossNow = b);
   }
 
   // ------------------------------------------------------------------ frame
@@ -405,9 +533,15 @@ export class Game {
     const p = this.player;
     if (dt > 0) {
       this.quests.tick(dt);
-      this.attackT -= dt; this.sinceAttack += dt; this.invuln -= dt; this.calm += dt;
+      this.attackT -= dt; this.sinceAttack += dt; this.calm += dt;
+      this.hitStop = Math.max(0, this.hitStop - dt); // the blade bites for a moment when it lands; enemies freeze with it
+      const gdt = this.hitStop > 0 ? dt * 0.05 : dt;
+      if (this.dead <= 0) { if (this.actor.update(dt)?.type === 'end') this.actor.set('idle'); }
+      this.blockT = (this.blockT || 0) - dt; this.guardT -= dt;
+      if (this.guardT > 0 && this.sword?.guarding) this.focus.guard(dt);
       this.sinceDash = p.dashing ? 0 : this.sinceDash + dt;
       if (active && this.input.tapped('attack')) this.attack();
+      if (active) for (const n of ['azul', 'danca', 'solar']) if (this.input.tapped(n)) this.special(n);
       if (active && this.input.tapped('potion')) this.potion();
       if (this.hitIn > 0 && (this.hitIn -= dt) <= 0) this.strike();
       this.updateSword(dt, active);
@@ -416,7 +550,8 @@ export class Game {
         p.vel.set(0, p.vel.y, 0);
         if ((this.dead -= dt) <= 0) this.respawn();
       } else if (this.calm > PLAYER.regenDelay) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * PLAYER.regen * dt);
-      this.enemies.update(dt, p);
+      p.slow = this.enemies.areas.slowAt(p.pos, 'hero');
+      this.enemies.update(gdt, p, this.dead <= 0);
       this.npcs.update(dt, p.pos);
       const here = this.locations.current?.id;
       if (here) this.progress('visit', here);
@@ -428,7 +563,7 @@ export class Game {
     }
     this.ui.update(dt, {
       camera: this.camera, hp: this.hp, maxHp: this.maxHp, mikis: this.wallet.mikis, potions: this.save.wallet.potions,
-      potionKey: this.input.label('potion'), enemies: this.enemies.list, npcs: this.npcs.list, playerPos: p.pos,
+      potionKey: this.input.label('potion'), focus: this.focus.value, focusMax: this.focus.max, costs: PLAYER.focus.cost, specialKeys: this.specialKeys(), boss: this.boss(), enemies: this.enemies.list, npcs: this.npcs.list, playerPos: p.pos,
       tracker: this.save.quests.active.map((q) => {
         const t = this.targetOf(q), d = this.quests.describe(q);
         const status = q.status === 'ready' ? 'entregar' : q.status === 'failed' ? 'falhou' : q.type === 'race' ? `${Math.max(0, Math.ceil(q.deadline - this.save.quests.time))} s`

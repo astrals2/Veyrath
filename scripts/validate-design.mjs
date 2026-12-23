@@ -2,7 +2,9 @@
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ENEMIES } from '../src/game/catalog.js';
+import { ENEMIES, ENEMY_DAMAGE} from '../src/game/catalog.js';
+import { SHAPES as HITS } from '../src/combat/moves.js';
+import { EFFECT_TYPES } from '../src/vfx/effectTypes.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -363,9 +365,20 @@ if (vfx) {
     color(`${p}.color`, a.color); num(`${p}.opacity`, a.opacity, { min: 0, max: 1, required: false });
     if (a.blending && !['additive', 'normal'].includes(a.blending)) err(`${p}.blending`, `inválido "${a.blending}"`);
   }
+  // SCHEMA §36
+  for (const [k, e] of Object.entries(vfx.effects || {})) {
+    const p = `vfx.effects.${k}`, n = (f, min, max) => num(`${p}.${f}`, e[f], { min, max, required: false });
+    if (pres[k]) err(p, 'já existe um preset de partículas com esse nome');
+    if (!EFFECT_TYPES.includes(e.type)) { err(`${p}.type`, `inválido "${e.type}"; válidos: ${EFFECT_TYPES.join(', ')}`); continue; }
+    if (e.type === 'light') color(`${p}.color`, e.color);
+    else if (!Array.isArray(e.colors) || e.colors.length !== 4) err(`${p}.colors`, 'quatro cores, da mais quente à mais fria');
+    else e.colors.forEach((c, i) => color(`${p}.colors[${i}]`, c));
+    n('glow', 0, 4); n('opacity', 0, 1); n('cover', 0, 1); n('life', 0.05, 12); n('radius', 0.1, 20); n('width', 0.01, 6); n('height', 0.1, 8); n('speed', 0, 40); n('rate', 1, 200); n('intensity', 0, 200); n('distance', 1, 40); n('turns', 0, 4); n('angle', 5, 360);
+    if (e.heat) { num(`${p}.heat.radius`, e.heat.radius, { min: 0.2, max: 12 }); num(`${p}.heat.strength`, e.heat.strength, { min: 0, max: 2 }); }
+  }
   for (const [ev, ref] of Object.entries(vfx.events || {})) {
     const refs = Array.isArray(ref) ? ref : [ref];
-    refs.forEach((r) => { if (r !== null && !pres[r]) err(`vfx.events.${ev}`, `preset "${r}" não existe`); });
+    refs.forEach((r) => { if (r !== null && !pres[r] && !vfx.effects?.[r]) err(`vfx.events.${ev}`, `preset "${r}" não existe`); });
   }
 }
 
@@ -464,23 +477,64 @@ if (LOC) {
 }
 
 // ---------- gameplay visuals (SCHEMA §24) ----------
-function body(p, d) {
+function body(p, d, limit = 25000) {
   file(`${p}.model`, d.model, false);
   if (d.model && existsSync(resolve(root, 'design', d.model))) {
     if (!/\.(glb|gltf)$/i.test(d.model)) err(`${p}.model`, 'use .glb ou .gltf');
     const tr = triangles(d.model);
-    if (tr > 25000) err(`${p}.model`, `${tr} triângulos > 25k`);
+    if (tr > limit) err(`${p}.model`, `${tr} triângulos > ${limit / 1000}k`);
   }
   num(`${p}.scale`, d.scale, { min: 0.01, max: 100, required: false });
   num(`${p}.height`, d.height, { min: 0.3, max: 8, required: false });
   num(`${p}.radius`, d.radius, { min: 0.2, max: 4, required: false });
   for (const [k, v] of Object.entries(d.animations || {})) if (typeof v !== 'string') err(`${p}.animations.${k}`, 'nome do clipe (string)');
 }
+// ---------- combat (SCHEMA §35) ----------
+function effect(p, name) { if (name !== undefined && name !== false && !vfx?.effects?.[name]) err(p, `efeito "${name}" não existe em presets.json (effects)`); }
+function event(p, name) { if (name !== undefined && !vfx?.events?.[name]) err(p, `evento "${name}" não existe em presets.json`); }
+function sound(p, name) { if (name !== undefined && !sfx?.events?.[name]) err(p, `evento de som "${name}" não existe em sounds.json`); }
+function shape(p, s) {
+  if (!HITS.includes(s.shape)) return err(`${p}.shape`, `inválido "${s.shape}"; válidos: ${HITS.join(', ')}`);
+  const f = { cone: ['range', 'angle'], sphere: ['radius'], line: ['length', 'width'], wave: ['radius', 'width'] }[s.shape];
+  for (const k of f) num(`${p}.${k}`, s[k], k === 'angle' ? { min: 5, max: 360 } : { min: 0.1, max: 30 });
+}
+function fights(p, id, d) {
+  const names = Object.keys(d.moves || {}), dmg = ENEMY_DAMAGE[id] || {};
+  if (names.length < 3) warn(`${p}.moves`, `${names.length} golpes; o mínimo é 3`);
+  for (const k of Object.keys(dmg)) if (!d.moves?.[k]) err(`catalog.ENEMY_DAMAGE.${id}.${k}`, 'golpe não existe em enemies.json');
+  for (const [k, m] of Object.entries(d.moves || {})) {
+    const q = `${p}.moves.${k}`, n = (f, min, max) => num(`${q}.${f}`, m[f], { min, max, required: false });
+    num(`${q}.telegraph`, m.telegraph, { min: 0.05, max: 3 }); num(`${q}.active`, m.active, { min: 0.03, max: 4 }); num(`${q}.recover`, m.recover, { min: 0, max: 4 });
+    vec(`${q}.range`, m.range, 2, true);
+    n('cooldown', 0, 120); n('weight', 0, 10); n('phase', 1, 3); n('until', 1, 3); n('knock', 0, 20); n('poise', 0, 100); n('shake', 0, 1); n('tick', 0.05, 1); n('track', 0, 12); n('lock', 0, 1);
+    if (m.hit) shape(`${q}.hit`, m.hit);
+    const hurts = m.hit || m.projectile || m.rain;
+    if (hurts && !dmg[k]) err(q, `golpe sem dano em ENEMY_DAMAGE.${id} (src/game/catalog.js)`);
+    const next = Object.values(d.moves).some((o) => o.next === k), slime = id.startsWith('slime');
+    if (hurts && m.weight !== 0 && !next && m.telegraph < 0.6 && !slime) warn(`${q}.telegraph`, `${m.telegraph}s: o aviso mínimo é 0.6s`);
+    if (m.next && !d.moves[m.next]) err(`${q}.next`, `golpe "${m.next}" não existe`);
+    effect(`${q}.warn`, m.warn); effect(`${q}.charge`, m.charge); effect(`${q}.stream`, m.stream); effect(`${q}.swing`, m.swing); effect(`${q}.zone.effect`, m.zone?.effect); effect(`${q}.rain.warn`, m.rain?.warn);
+    event(`${q}.burst`, m.burst); event(`${q}.rain.burst`, m.rain?.burst); event(`${q}.projectile.burst`, m.projectile?.burst); event(`${q}.shout.burst`, m.shout?.burst); event(`${q}.lunge.trail`, m.lunge?.trail);
+    for (const f of ['sound', 'voice', 'landSound']) sound(`${q}.${f}`, m[f]);
+    if (m.projectile && !EN.projectiles?.[m.projectile.kind]) err(`${q}.projectile.kind`, `"${m.projectile.kind}" não existe em projectiles`);
+  }
+  const A = d.ai || {};
+  for (const f of ['hitSound', 'deathSound']) sound(`${p}.ai.${f}`, A[f]);
+  event(`${p}.ai.deathBurst`, A.deathBurst); event(`${p}.ai.explode.burst`, A.explode?.burst);
+  if (A.callOnHit && !d.moves?.[A.callOnHit]) err(`${p}.ai.callOnHit`, 'golpe não existe');
+  if (A.keep) vec(`${p}.ai.keep`, A.keep, 2, true);
+  let below = 2;
+  (d.phases || []).forEach((f, i) => { num(`${p}.phases[${i}].below`, f.below, { min: 0.01, max: 1 }); if (f.below >= below) err(`${p}.phases[${i}].below`, 'deve diminuir'); below = f.below; effect(`${p}.phases[${i}].aura`, f.aura); sound(`${p}.phases[${i}].sound`, f.sound); event(`${p}.phases[${i}].burst`, f.burst); });
+  (d.parts || []).forEach((t, i) => { if (!['shield', 'weak'].includes(t.type)) err(`${p}.parts[${i}].type`, 'use "shield" ou "weak"'); vec(`${p}.parts[${i}].arc`, t.arc, 2, true); });
+}
 const EN = load('design/game/enemies.json', false);
 for (const [id, d] of Object.entries(EN?.enemies || {})) {
   if (!ENEMIES[id]) err(`enemies.${id}`, `inimigo desconhecido; válidos: ${Object.keys(ENEMIES).join(', ')}`);
-  body(`enemies.${id}`, d);
+  body(`enemies.${id}`, d, { dragon: 60000, dragon_young: 40000 }[id]);
+  fights(`enemies.${id}`, id, d);
 }
+for (const id of Object.keys(ENEMIES)) if (EN && !EN.enemies?.[id]) warn(`enemies.${id}`, 'sem corpo nem golpes');
+if (EN?.projectiles) for (const [k, q] of Object.entries(EN.projectiles)) { if (q.color) color(`enemies.projectiles.${k}.color`, q.color); if (q.tail) effect(`enemies.projectiles.${k}.tail`, q.tail); }
 const NPC = load('design/game/npcs.json', false);
 if (NPC) {
   const anchors = new Set((LOC?.locations || []).flatMap((L) => (L.anchors || []).filter((a) => a.kind === 'npc').map((a) => `${L.id}/${a.id}`)));
@@ -512,7 +566,7 @@ if (WP) {
   };
   key('weapon.guard', WP.guard || {});
   key('weapon.carry', WP.carry || {});
-  const MOVES = /^(iai|draw|slash\d+|charge|charged|air|dashcut|block|deflect|sheathe)$/;
+  const MOVES = /^(iai|draw|slash\d+|charge|charged|air|dashcut|block|deflect|sheathe|azul|danca|solar)$/;
   for (const name of ['draw', 'slash1', 'sheathe']) if (!WP.moves?.[name]) err(`weapon.moves.${name}`, 'movimento obrigatório');
   let clips = false;
   const sources = load('design/character/hero.json', false)?.animations?.sources || [];
@@ -521,7 +575,7 @@ if (WP) {
     if (!MOVES.test(name)) err(p, 'movimento desconhecido (SCHEMA §26)');
     num(`${p}.duration`, m.duration, { min: 0.1, max: 4 });
     for (const h of [m.hit].flat()) if (h !== undefined) num(`${p}.hit`, h, { min: 0, max: m.duration });
-    if (/^(slash|iai|charged|air|dashcut)/.test(name) && m.hit === undefined) err(`${p}.hit`, 'golpe sem momento de impacto');
+    if (/^(slash|iai|charged|air|dashcut|azul|danca|solar)/.test(name) && m.hit === undefined) err(`${p}.hit`, 'golpe sem momento de impacto');
     num(`${p}.attach`, m.attach, { min: 0, max: m.duration, required: false });
     vec(`${p}.twoHanded`, m.twoHanded, 2);
     vec(`${p}.extend`, m.extend, 2);
@@ -549,10 +603,17 @@ if (WP) {
   n('weapon.recover', WP.recover, 0.05, 1); n('weapon.hitStop', WP.hitStop, 0, 0.2);
   for (const [name, m] of Object.entries(WP.moves || {})) {
     const p = `weapon.moves.${name}`;
-    n(`${p}.hitStop`, m.hitStop, 0, 0.2); n(`${p}.shake`, m.shake, 0, 1); n(`${p}.fire`, m.fire, 0, 3); n(`${p}.knock`, m.knock, 0, 30); n(`${p}.burstAt`, m.burstAt, 0, 4);
-    if (m.burst !== undefined && !vfx?.events?.[m.burst]) err(`${p}.burst`, `evento "${m.burst}" não existe em presets.json`);
+    for (const f of [m.hitStop].flat()) n(`${p}.hitStop`, f, 0, 0.2); for (const f of [m.shake].flat()) n(`${p}.shake`, f, 0, 1); n(`${p}.fire`, m.fire, 0, 3); for (const f of [m.knock].flat()) n(`${p}.knock`, f, 0, 30); for (const f of [m.burstAt].flat()) n(`${p}.burstAt`, f, 0, 4);
+    // SCHEMA §35: one value, or one per hit
+    for (const b of [m.burst].flat()) if (b) event(`${p}.burst`, b);
+    for (const b of [m.swing].flat()) if (b) event(`${p}.swing`, b);
+    for (const b of [m.box].flat()) if (b) shape(`${p}.box`, b);
+    for (const e of m.cast?.effects || []) effect(`${p}.cast.effects`, e);
+    if (m.wave) { effect(`${p}.wave.effect`, m.wave.effect); num(`${p}.wave.distance`, m.wave.distance, { min: 1, max: 20 }); num(`${p}.wave.speed`, m.wave.speed, { min: 4, max: 40 }); }
+    if (m.plunge) { effect(`${p}.plunge.effect`, m.plunge.effect); event(`${p}.plunge.burst`, m.plunge.burst); shape(`${p}.plunge.box`, m.plunge.box || {}); num(`${p}.plunge.speed`, m.plunge.speed, { min: 5, max: 40 }); }
+    if (m.palette && !WP.fire?.palettes?.[m.palette]) err(`${p}.palette`, `"${m.palette}" não existe em weapon.fire.palettes`);
     if (m.lunge) {
-      n(`${p}.lunge.distance`, m.lunge.distance, 0, 6); n(`${p}.lunge.duration`, m.lunge.duration, 0.03, 1);
+      n(`${p}.lunge.distance`, m.lunge.distance, 0, 7); n(`${p}.lunge.duration`, m.lunge.duration, 0.03, 1);
       if (m.lunge.distance === undefined && m.lunge.speed === undefined) err(`${p}.lunge`, 'use distance (com duration) ou speed');
     }
   }

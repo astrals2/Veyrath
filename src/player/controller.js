@@ -69,6 +69,7 @@ export class PlayerController {
     this.snapOff = new THREE.Vector3(); // visual: what is left to absorb of a sideways step of the proxy
     this.boating = false;     // the boat owns the position while true
     this.drive = null;        // { x, z, t, T, d }: attack step, covers d metres in T seconds whatever the friction
+    this.dashCancel = false;  // the current sword move may be left with a dodge
     this.moveScale = 1;       // 0..1: rooted by attacks and guard
     this.pushT = 0; this.noClimbT = 0; this.climbBoost = 0; this.leapT = 0;
   }
@@ -123,7 +124,7 @@ export class PlayerController {
     const wish = _wish.set(0, 0, 0)
       .addScaledVector(camBasis.forward, ax.y)
       .addScaledVector(camBasis.right, ax.x);
-    const wishLen = Math.min(1, wish.length()) * this.moveScale;
+    const wishLen = Math.min(1, wish.length()) * this.moveScale * (this.slow ?? 1);
     if (wish.lengthSq() > 1e-4) wish.normalize();
 
     if (this.boating) return; // moved by the boat
@@ -152,7 +153,7 @@ export class PlayerController {
 
     // --- dash
     this.dashCooldown -= dt;
-    if (input.dash() && this.dashCooldown <= 0 && !this.swimming && !this.gliding && this.moveScale > 0.5 && !this.exhausted && this.useStamina(opt(st.dashCost, 20))) {
+    if (input.dash() && this.dashCooldown <= 0 && !this.swimming && !this.gliding && (this.moveScale > 0.5 || this.dashCancel) && !this.exhausted && this.useStamina(opt(st.dashCost, 20))) {
       this.dashTime = this.dashDur = opt(M.dashDuration, 0.22);
       this.dashCooldown = opt(M.dashCooldown, 0.6);
       this.dashDir.copy(wishLen > 0.01 ? wish : _fwd.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)));

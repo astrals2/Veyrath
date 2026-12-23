@@ -1114,3 +1114,77 @@ e outro. Os eventos contínuos (`swordEmber`, `slashEmber`) também aceitam uma 
 `moves.*.twirl` (opcional): `{ "t": [de, até], "turns": 2, "lift": 0.02 }`. Entre `de` e `até` s a espada dá `turns` voltas
 inteiras em torno do punho, no plano da palma (negativo inverte), enquanto a mão se abre; `lift` é o quanto ela se afasta da
 palma, em m. Com `trail` na mesma janela o giro deixa o rastro de fogo. Em `sheathe` o fogo apaga em `extend[1]`.
+
+## 35. Combate AAA: golpes, IA, partes e fases — `design/game/enemies.json`, `weapon.json`
+
+Herói, inimigos e chefes usam o mesmo módulo, `src/combat/`. O **dano** de cada golpe fica em `ENEMY_DAMAGE`
+(`src/game/catalog.js`), com o mesmo nome do golpe; aqui ficam tempos, alcance e aparência. Tudo é opcional: sem `moves`
+o inimigo tem um golpe simples. Um golpe passa por `telegraph` → `active` → `recover` (s).
+
+**Raiz**: `turns` (quantos inimigos comuns atacam ao mesmo tempo, padrão 2), `look` (padrão de todos: `warn`, `rim`,
+`rimStrength`, `hot`, `dissolve`, `buffTempo`) e `projectiles.<tipo>`: `shape` (`arrow`, `stone`, `drop`, `none`), `color`,
+`headColor`, `glow`, `size`, `tail` (efeito).
+
+**`moves.<nome>`**
+
+| Campo | Uso |
+|---|---|
+| `clip` | clipe do GLB. Ele é **normalizado**: 0–45% preparo, 45–65% golpe, 65–100% recuperação; cada trecho estica até o tempo do golpe. Se não existir, usa `animations.attack` |
+| `range` [mín, máx], `weight`, `cooldown` | distância, peso no sorteio (0 = só encadeado ou por reação) e espera |
+| `phase`, `until` | fase (1 em diante) em que entra e sai |
+| `air`, `once`, `react`, `needs` (`allies`, `shield`) | só voando; uma vez por luta; usado assim que o alvo entra no alcance, sem planejar; exige companheiro ou escudo |
+| `answers` | golpes do herói que tornam este 4× mais provável (`slash`, `charge`, `block`, `dash`, `special`) |
+| `hit` | `cone` {range, angle, inner}, `sphere` {radius, ahead}, `line` {length, width, back}, `wave` {radius, width, inner}: anel que cresce e um pulo evita |
+| `tick` | golpe contínuo: o dano do catálogo passa a ser por segundo, aplicado a cada `tick` s |
+| `track`, `lock` | velocidade de giro no preparo e fração do preparo em que a mira trava (padrão 6 e 0,72) |
+| `lunge` | {distance, height, aim, dash, dive, trail}: deslocamento no golpe. `aim` cai onde o alvo estava; `dive` desce do voo |
+| `lands` | dano, `burst` e `landSound` acontecem no fim do deslocamento |
+| `warn`, `warnLength`, `warnLine`, `warnFan`, `markTarget` | marca no chão (padrão: a do `look`, com a forma de `hit`; `false` desliga); linha de mira; leque; círculo onde a pedra cairá |
+| `charge`, `arcs`, `bone` | efeito preso ao osso no preparo; raios entre pares de ossos |
+| `stream`, `sweep`, `tilt` | sopro preso ao osso, varredura em graus e inclinação |
+| `swing`, `burst`, `burstAt`, `zone`, `rain`, `projectile`, `shout` | arco do golpe; evento de VFX; poça {effect, radius, life, slow, dps}; explosões em volta do alvo; tiro; grito {radius, buff, self} |
+| `knock`, `poise`, `shake`, `next`, `sound`, `voice` | empurrão (m/s), equilíbrio tirado, tremor, golpe seguinte do combo, sons |
+
+**`ai`**: `kin` (família), `turn`, `ring` (m de espera), `rest` [mín, máx], `leash`, `keep` [mín, máx] (arqueiro),
+`evade` {near, time, every}, `fleeAt`/`fleeTime`/`fleeSpeed`, `callOnHit` (golpe de chamado), `heavy` (não recua nem voa),
+`hop`, `runFrom`, `stride`/`runStride` (m/s em que o clipe não desliza), `flight` {height, air, ground, phase},
+`revive` {after, hp}, `split` {count, scale, hp, damage}, `explode` {delay, radius, move, burst, sound},
+`deathTime`, `deathClip`, `deathBurst`, `deathSound`, `hitSound`, `staggerTime`.
+
+**`parts`**: `{type: "shield"|"weak", arc: [de, até] graus a partir da frente, mult, when, stun, every, bone, retreat}`.
+O escudo segura golpes comuns e quebra com golpe pesado (`heavy` em `weapon.json`). **`phases`**: `[{below, armor, tempo,
+speed, rest, hide: [ossos], aura, roar, hot, sound, burst, shake}]`, `below` = fração de vida em que a fase começa.
+`hot` e `brasa` do inimigo multiplicam o brilho dos materiais `Brasa …` no preparo.
+
+**`weapon.json → moves`** (golpes do herói): `box` (mesmas formas de `hit`), `heavy`, `poise`, `kind` (`sword`, `energy`,
+`fire`), `reach` (m de altura), `palette` (de `fire.palettes`), `swing` (evento), `safe` (s em que o especial ainda pode ser
+largado com a esquiva), `cast` {until, effects}, `wave` {effect, distance, speed, radius, lift, power, stream} e, no `air`,
+`plunge` {hop, hang, hold, speed, effect, box, burst, poise, knock, hitStop, shake}. `hit`, `box`, `burst`, `swing`, `knock`,
+`hitStop`, `shake`, `poise` e `burstAt` aceitam uma lista, um valor por impacto. Especiais: `azul`, `danca`, `solar`; custo e
+dano em `PLAYER` (`catalog.js`). `fire.palettes.<nome>`: {colors, light, emissive}; `fire.emissive.focus` e `.charge` somam
+brilho com o foco cheio e na carga.
+
+**`hud.json → game`**: `focusColor`, `bossBarColor`, `bossBarBackground`. **Sons novos** (eventos): `enemyWindup`, `enemySwing`,
+`enemyNotice`, `enemyFlee`, `enemySlam`, `noFocus`, `azul`, `danca`, `solar` e `<especial>Hit`, `airImpact`, mais os nomes
+usados em `sound`, `voice`, `landSound`, `hitSound` e `deathSound`.
+
+## 36. Efeitos de combate — `presets.json → effects`
+
+Malhas com shader (`src/vfx/combatFx.js`), ao lado das partículas. Um evento pode listar presets e efeitos misturados.
+Comuns: `type`, `colors` (4, do mais quente ao mais frio), `glow` (acima de 1 entra no bloom), `opacity`, `cover` (0 soma luz,
+1 cobre o fundo), `life` (s), `radius`, `lift`, `heat` {radius, strength} (ar quente que distorce a imagem).
+
+| `type` | O que é | Campos próprios |
+|---|---|---|
+| `crescent` | meia-lua que avança | `width`, `angle`, `roll`, `speed` |
+| `wall` | anel de chama que abre | `height`, `inner`, `ease` |
+| `blast` | explosão: núcleo branco, anel laranja, fumaça | `rise`, `smoke` |
+| `bolt` | raio entre dois pontos | `width`, `rough`, `rate`, `arch` |
+| `aura` | espiral de energia em volta do corpo | `height`, `width`, `turns`, `speed` |
+| `tail` | fita atrás de um projétil | `width` |
+| `breath` | jato de cartões de chama | `card`, `speed`, `spread`, `rate` (até 200), `size`, `rise`, `drag`, `smoke` |
+| `light` | clarão (4 luzes reservadas) | `color`, `intensity`, `distance` |
+| `aviso`, `onda`, `racha`, `poca`, `queimado`, `luz` | desenhos no chão, moldados ao terreno | `detail` (na `onda`, força da linha) |
+
+O "depth fade" é pela altura do piso sob o efeito, não por textura de profundidade: evita um passe extra em GPU integrada.
+Nada é alocado por quadro: cada tipo tem um conjunto de até 10 malhas, compiladas ao entrar no jogo.

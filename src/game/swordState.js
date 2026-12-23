@@ -3,7 +3,7 @@
  * and their timings come from design/character/weapon.json (SCHEMA §25-26); a missing move is simply not offered.
  * states: sheathed -> iai|draw -> slashN / charge / charged / air / dashcut / block / deflect -> ready -> sheathe
  */
-const CHAIN = /^(slash\d+|iai|dashcut|air|charged|draw)$/; // moves a buffered press may follow
+const CHAIN = /^(slash\d+|iai|dashcut|air|charged|azul|danca|solar|draw)$/; // moves a buffered press may follow
 
 export class SwordState {
   constructor(cfg) {
@@ -53,6 +53,18 @@ export class SwordState {
     else { this.queued = true; this.combo = -1; this.start('draw'); }
   }
 
+  /** A special (azul, danca, solar) starts from any state except another special; the caller pays for it. */
+  special(name) {
+    if (!this.has(name) || this.inSpecial) return false;
+    this.combo = -1; this.queued = false; this.idle = 0;
+    this.start(name);
+    return true;
+  }
+  get inSpecial() { return /^(azul|danca|solar)$/.test(this.state); }
+
+  /** Dodge: leaves the current move at once. */
+  cancel() { if (this.drawn && this.state !== 'ready') { this.queued = false; this.ready(); } }
+
   /** Defend button down / up. */
   block(on) {
     if (on === this.guarding) return;
@@ -60,14 +72,14 @@ export class SwordState {
     if (on) {
       this.guardAge = 0;
       this.queued = false;
-      if (this.has('block')) this.start('block');
+      if (this.has('block') && !this.inSpecial) this.start('block');
     } else if (this.state === 'block') this.ready();
   }
 
-  /** An attack lands while guarding: 'deflect' (inside the window), 'block' or null. */
-  guard() {
+  /** An attack lands while guarding: 'deflect' (inside the window), 'block' or null. A breath (stream) is only blocked. */
+  guard(stream = false) {
     if (!this.guarding) return null;
-    if (this.guardAge <= (this.cfg.deflectWindow ?? 0.18)) {
+    if (!stream && this.guardAge <= (this.cfg.deflectWindow ?? 0.18)) {
       if (this.has('deflect')) this.start('deflect');
       return 'deflect';
     }
@@ -93,7 +105,7 @@ export class SwordState {
       const m = this.cfg.moves[this.state], prev = this.t;
       this.t += dt;
       const crossed = (at) => at !== undefined && prev < at && this.t >= at;
-      for (const at of [m.hit].flat()) if (crossed(at)) this.pending.push({ type: 'hit', move: this.state, combo: this.combo });
+      [m.hit].flat().forEach((at, i, all) => { if (crossed(at)) this.pending.push({ type: 'hit', move: this.state, combo: this.combo, index: i, last: i === all.length - 1 }); });
       if (crossed(m.lunge?.t)) this.pending.push({ ...m.lunge, type: 'lunge' });
       if (this.state === 'charge') {
         if (!held) { this.combo = -1; this.start('charged'); }

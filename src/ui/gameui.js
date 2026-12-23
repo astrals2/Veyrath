@@ -7,6 +7,7 @@ import './gameui.css';
 import { assetUrl } from '../design/assets.js';
 
 const DROP_SECONDS = 3.2;
+const SPECIAL_NAMES = { azul: 'Lâmina Azul', danca: 'Dança de Fogo', solar: 'Investida Solar' };
 const el = (tag, cls, parent, text) => {
   const e = document.createElement(tag);
   e.className = cls;
@@ -20,6 +21,7 @@ export class GameUI {
     const G = design.hud?.game || {};
     const set = (v, val) => { if (val) root.style.setProperty(v, val); };
     set('--hp-color', G.hpColor); set('--hp-bg', G.hpBackground); set('--enemy-hp', G.enemyHpColor);
+    set('--focus-color', G.focusColor); set('--boss-color', G.bossBarColor); set('--boss-bg', G.bossBarBackground);
     set('--miki-color', G.mikiColor); set('--panel-bg', G.panelBackground); set('--panel-accent', G.panelAccent);
     this.root = root;
     const icon = G.mikiIcon ? assetUrl(G.mikiIcon) : null;
@@ -39,6 +41,14 @@ export class GameUI {
     const hp = el('div', 'g-hp', root);
     this.hpFill = el('i', '', hp);
     this.hpText = el('span', '', hp);
+    this.focusEl = el('div', 'g-focus', root);
+    this.focusFill = el('i', '', this.focusEl);
+    this.specialsEl = el('div', 'g-specials', root);
+    this.bossEl = el('div', 'g-boss', root);
+    this.bossName = el('strong', '', this.bossEl);
+    const bar = el('div', 'bar', this.bossEl);
+    this.bossLag = el('b', '', bar); this.bossFill = el('i', '', bar);
+    this.bossMarks = el('div', 'marks', bar);
     this.potions = el('div', 'g-potions', root);
     this.drops = el('div', 'g-drops', root);
     this.world = el('div', 'g-world', root);
@@ -77,8 +87,43 @@ export class GameUI {
     this.flash.classList.add('on');
   }
 
-  damage(x, y, z, amount) {
-    this.numbers.push({ e: el('div', 'g-dmg', this.world, String(amount)), pos: new THREE.Vector3(x, y, z), t: 0.8 });
+  /** kind: sword | energy | fire | heavy | weak | blocked (class of the number). */
+  damage(x, y, z, amount, kind = 'sword') {
+    if (this.numbers.length > 24) { this.numbers[0].e.remove(); this.numbers.shift(); }
+    this.numbers.push({ e: el('div', `g-dmg ${kind}`, this.world, String(amount)), pos: new THREE.Vector3(x + (Math.random() - 0.5) * 0.7, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.7), t: 0.8 });
+  }
+
+  focusShake() { this.focusEl.classList.remove('empty'); void this.focusEl.offsetWidth; this.focusEl.classList.add('empty'); }
+
+  /** Focus bar and the three specials with their keys. */
+  updateFocus(s) {
+    const k = s.focus / s.focusMax;
+    this.focusFill.style.width = `${k * 100}%`;
+    this.focusEl.classList.toggle('full', k >= 1);
+    const key = s.specialKeys.map(([n, l]) => `${n}${l}${s.focus >= s.costs[n] ? 1 : 0}`).join();
+    if (key === this.specialKey) return;
+    this.specialKey = key;
+    this.specialsEl.textContent = '';
+    for (const [n, label] of s.specialKeys) {
+      const e = el('span', `${n}${s.focus >= s.costs[n] ? ' on' : ''}`, this.specialsEl);
+      el('kbd', '', e, label); el('em', '', e, SPECIAL_NAMES[n]);
+    }
+  }
+
+  /** Bar at the top: name, life, one mark per phase. */
+  updateBoss(dt, b) {
+    this.bossEl.classList.toggle('on', !!b);
+    if (!b) { this.bossOf = null; return; }
+    const k = b.hp / b.maxHp;
+    if (this.bossOf !== b) {
+      this.bossOf = b; this.lag = k;
+      this.bossName.textContent = b.def.name;
+      this.bossMarks.textContent = '';
+      for (const p of (b.D.phases || []).slice(1)) el('u', '', this.bossMarks).style.left = `${p.below * 100}%`;
+    }
+    this.lag = Math.max(k, this.lag - dt * 0.18);
+    this.bossFill.style.width = `${k * 100}%`; this.bossLag.style.width = `${this.lag * 100}%`;
+    [...this.bossMarks.children].forEach((u, i) => u.classList.toggle('past', b.actor.phase > i));
   }
 
   panel(title, text, options) {
@@ -117,6 +162,8 @@ export class GameUI {
   }
 
   update(dt, s) {
+    this.updateFocus(s);
+    this.updateBoss(dt, s.boss);
     this.coins.textContent = s.mikis;
     this.hpFill.style.width = `${(100 * s.hp) / s.maxHp}%`;
     this.hpText.textContent = `${Math.ceil(s.hp)} / ${s.maxHp}`;
@@ -145,7 +192,8 @@ export class GameUI {
       if (ratio !== null) t.fill.style.width = `${Math.max(0, ratio) * 100}%`;
     };
     for (const e of s.enemies) {
-      if (e.state !== 'dead' && e.pos.distanceToSquared(s.playerPos) < 30 * 30) place(e.pos.x, e.pos.y + e.alt + e.height + 0.35, e.pos.z, e.def.name, '', e.hp / e.def.hp);
+      // only the wounded show a bar; bosses have theirs at the top
+      if (!e.dead && !e.downed && e !== s.boss && e.hp < e.maxHp && e.pos.distanceToSquared(s.playerPos) < 30 * 30) place(e.pos.x, e.pos.y + e.alt + e.height + 0.3, e.pos.z, '', '', e.hp / e.maxHp);
     }
     for (const c of s.npcs) {
       if (c.pos.distanceToSquared(s.playerPos) < 25 * 25) place(c.pos.x, c.pos.y + c.height + 0.2, c.pos.z, c.name, c.mark || '', null);

@@ -5,7 +5,12 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { SwordState } from '../src/game/swordState.js';
 import { solveTwoBone } from '../src/character/ik.js';
-import { ENEMIES, GROUPS } from '../src/game/catalog.js';
+import { ENEMIES, ENEMY_DAMAGE, GROUPS, PLAYER } from '../src/game/catalog.js';
+import { Actor } from '../src/combat/actor.js';
+import { Brain, Turns } from '../src/combat/brain.js';
+import { Focus } from '../src/combat/focus.js';
+import { inShape, prepareMoves } from '../src/combat/moves.js';
+import { ringSlots } from '../src/combat/steer.js';
 import { rollCoins, damageTaken, inArc, tierAt, pickWeighted } from '../src/game/rules.js';
 import { Wallet } from '../src/game/economy.js';
 import { QuestBoard } from '../src/game/quests.js';
@@ -320,4 +325,70 @@ test('glider folds into a narrow bundle, keeps the cloth length and ends exactly
     assert.ok(Math.abs(len - 3.36) < 0.06, `cloth stretched at ${p}: ${len}`);
   }
   assert.equal(snap(1, [0.2, 0.9], 0.1), 1);
+});
+
+// ------------------------------------------------------------------ src/combat
+const DESIGN = JSON.parse(readFileSync(new URL('../design/game/enemies.json', import.meta.url)));
+
+test('hit shapes: cone, circle ahead, strip and a wave that a jump clears', () => {
+  const cone = { shape: 'cone', range: 3, angle: 90 };
+  assert.ok(inShape(cone, 0, 0, 0, 0, 2.5)); assert.ok(!inShape(cone, 0, 0, 0, 0, -2)); assert.ok(!inShape(cone, 0, 0, 0, 0, 4));
+  assert.ok(inShape({ shape: 'line', length: 6, width: 1 }, 0, 0, Math.PI / 2, 5, 0.4)); assert.ok(!inShape({ shape: 'line', length: 6, width: 1 }, 0, 0, Math.PI / 2, 5, 1.4));
+  assert.ok(inShape({ shape: 'sphere', radius: 1, ahead: 3 }, 0, 0, 0, 0, 3.8));
+  const w = { shape: 'wave', radius: 10, width: 1 };
+  assert.ok(inShape(w, 0, 0, 0, 0, 5, 0.3, 0, 0.5)); assert.ok(!inShape(w, 0, 0, 0, 0, 5, 0.3, 0, 0.9)); assert.ok(!inShape(w, 0, 0, 0, 0, 5, 0.3, 1.2, 0.5));
+});
+
+test('a move goes telegraph, active, recover, and fury makes the telegraph shorter but not the blow', () => {
+  const a = new Actor({ hp: 10 }), m = prepareMoves({ x: { telegraph: 0.6, active: 0.2, recover: 0.4 } }, { x: 5 }).x, seen = [];
+  a.tempo = 2; a.start(m);
+  for (let i = 0; i < 60; i++) { const e = a.update(0.02); if (e) seen.push([e.type, +(i * 0.02).toFixed(2)]); }
+  assert.deepEqual(seen.map((s) => s[0]), ['active', 'recover', 'end']);
+  assert.ok(Math.abs(seen[0][1] - 0.3) < 0.05 && seen[1][1] - seen[0][1] > 0.17);
+});
+
+test('shield stops light blows from the front, a heavy one breaks it, the back is open', () => {
+  const a = new Actor({ hp: 200, poise: 60, parts: DESIGN.enemies.goblin_armored.parts });
+  assert.ok(a.hurt({ damage: 20, angle: 10 }).blocked); a.update(0.1);
+  assert.equal(a.hurt({ damage: 20, angle: 170 }).damage, 32); a.update(0.1);
+  assert.ok(a.hurt({ damage: 20, angle: 10, heavy: true }).broke); a.update(0.1);
+  assert.ok(!a.hurt({ damage: 20, angle: 10 }).blocked);
+});
+
+test('golem: phases drop the armour and the core stuns only once in a while', () => {
+  const D = DESIGN.enemies.golem, a = new Actor({ hp: 420, poise: 1e4, armor: 0.35, parts: D.parts, phases: D.phases });
+  assert.equal(a.armor, 0.35);
+  a.set('recover', 9); assert.ok(a.hurt({ damage: 10, angle: 0 }).staggered);
+  a.update(2.5); a.set('recover', 9); assert.ok(!a.hurt({ damage: 10, angle: 0 }).staggered);
+  a.update(0.1); const r = a.hurt({ damage: 200, angle: 180 }); assert.equal(r.phase, 1); assert.ok(a.armor < 0.35);
+});
+
+test('every enemy finds a move for any distance it plans, and never uses one of a later phase', () => {
+  for (const [id, D] of Object.entries(DESIGN.enemies)) {
+    const rnd = seeded(id.length + 3), b = new Brain(prepareMoves(D.moves, ENEMY_DAMAGE[id]), D.ai, rnd), used = {};
+    for (let i = 0; i < 400; i++) {
+      b.update(1);
+      const c = { dist: 0, phase: 0, air: false, allies: true, shield: true }, r = b.want(c);
+      if (!r) continue;
+      c.dist = (r[0] + r[1]) / 2;
+      const m = b.pick(c);
+      if (m) { used[m.name] = 1; assert.ok((m.phase ?? 1) === 1, `${id}.${m.name}`); }
+    }
+    const open = Object.values(D.moves).filter((m) => m.weight !== 0 && (m.phase ?? 1) === 1 && !m.air && !m.react).length;
+    assert.equal(Object.keys(used).length, open, `${id}: ${Object.keys(used)}`);
+  }
+});
+
+test('only two common enemies attack at once and the others spread around the hero', () => {
+  const t = new Turns(2), [a, b, c] = [{}, {}, {}];
+  assert.ok(t.ask(a) && t.ask(b) && !t.ask(c) && t.ask(c, true)); t.release(a); assert.ok(t.ask(c));
+  const list = [0, 1, 2, 3].map((i) => ({ pos: { x: 5 + i * 0.1, z: 0 } })), s = [...ringSlots(list, 0, 0).values()].sort((x, y) => x - y);
+  for (let i = 1; i < s.length; i++) assert.ok(s[i] - s[i - 1] > 0.6);
+});
+
+test('focus: earned by blows and guard, spent by the specials', () => {
+  const f = new Focus(PLAYER.focus);
+  for (let i = 0; i < 4; i++) f.hit(false);
+  assert.equal(f.value, 32); assert.ok(!f.spend('azul')); f.hit(true); assert.ok(f.spend('azul')); assert.equal(f.value, 7);
+  f.guard(2); assert.equal(f.value, 8); f.add(500); assert.equal(f.value, 100);
 });

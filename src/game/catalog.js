@@ -13,19 +13,40 @@ const E = (id, name, o) => ({
 const slime = (color) => ({ behavior: 'hop', radius: 0.45, height: 0.7, debug: { shape: 'blob', color } });
 
 export const ENEMIES = Object.fromEntries([
-  E('slime_green', 'Slime Verde', { ...slime('#3fae4a'), hp: 36, damage: 6, speed: 2.0, coins: [3, 6], loot: 'núcleo de slime' }),
-  E('slime_blue', 'Slime Azul', { ...slime('#3b7ddd'), hp: 70, damage: 10, speed: 2.4, coins: [7, 12], loot: 'núcleo de slime' }),
-  E('slime_red', 'Slime Vermelho', { ...slime('#d64545'), hp: 120, damage: 16, speed: 2.9, coins: [13, 20], loot: 'núcleo de slime' }),
-  E('wolf', 'Lobo', { hp: 80, damage: 12, speed: 5.0, aggro: 16, height: 1.0, radius: 0.5, coins: [15, 22], loot: 'presa de lobo' }),
-  E('goblin', 'Goblin', { hp: 90, damage: 12, speed: 3.6, height: 1.3, coins: [18, 26], loot: 'orelha de goblin' }),
-  E('goblin_archer', 'Goblin Arqueiro', { behavior: 'ranged', hp: 70, damage: 11, speed: 3.0, range: 12, aggro: 18, windup: 0.9, cooldown: 2.4, height: 1.3, coins: [20, 30], loot: 'orelha de goblin' }),
-  E('skeleton', 'Esqueleto', { hp: 130, damage: 15, speed: 2.8, height: 1.7, coins: [24, 34], loot: 'osso antigo' }),
-  E('goblin_armored', 'Goblin de Armadura', { hp: 200, damage: 18, speed: 2.8, armor: 0.4, height: 1.5, radius: 0.55, coins: [38, 55], loot: 'placa de ferro' }),
-  E('golem', 'Golem de Pedra', { hp: 420, damage: 30, speed: 1.8, armor: 0.35, range: 2.6, windup: 1.2, cooldown: 2.8, height: 2.8, radius: 1.1, coins: [70, 100], loot: 'coração de pedra' }),
-  E('goblin_chief', 'Chefe Goblin', { hp: 600, damage: 28, speed: 3.2, armor: 0.3, range: 2.4, height: 2.1, radius: 0.8, coins: [130, 170], loot: 'estandarte goblin', boss: true }),
-  E('dragon_young', 'Dragonete', { behavior: 'flyer', hp: 700, damage: 26, speed: 4.5, aggro: 26, range: 14, windup: 1.0, cooldown: 2.6, height: 2.2, radius: 1.3, coins: [220, 300], loot: 'escama de dragão', boss: true }),
-  E('dragon', 'Dragão Ancião', { behavior: 'flyer', hp: 1600, damage: 40, speed: 5.0, armor: 0.2, aggro: 34, range: 20, windup: 1.3, cooldown: 2.4, height: 4, radius: 2.4, coins: [650, 850], loot: 'escama de dragão', boss: true }),
+  E('slime_green', 'Slime Verde', { ...slime('#3fae4a'), hp: 36, poise: 14, damage: 6, speed: 2.0, coins: [3, 6], loot: 'núcleo de slime' }),
+  E('slime_blue', 'Slime Azul', { ...slime('#3b7ddd'), hp: 70, poise: 20, damage: 10, speed: 2.4, coins: [7, 12], loot: 'núcleo de slime' }),
+  E('slime_red', 'Slime Vermelho', { ...slime('#d64545'), hp: 120, poise: 30, damage: 16, speed: 2.9, coins: [13, 20], loot: 'núcleo de slime' }),
+  E('wolf', 'Lobo', { hp: 80, poise: 26, damage: 12, speed: 5.0, aggro: 16, height: 1.0, radius: 0.5, coins: [15, 22], loot: 'presa de lobo' }),
+  E('goblin', 'Goblin', { hp: 90, poise: 26, damage: 12, speed: 3.6, height: 1.3, coins: [18, 26], loot: 'orelha de goblin' }),
+  E('goblin_archer', 'Goblin Arqueiro', { behavior: 'ranged', hp: 70, poise: 20, damage: 11, speed: 3.0, range: 12, aggro: 18, windup: 0.9, cooldown: 2.4, height: 1.3, coins: [20, 30], loot: 'orelha de goblin' }),
+  E('skeleton', 'Esqueleto', { hp: 130, poise: 34, damage: 15, speed: 2.8, height: 1.7, coins: [24, 34], loot: 'osso antigo' }),
+  E('goblin_armored', 'Goblin de Armadura', { hp: 200, poise: 60, damage: 18, speed: 2.8, armor: 0.4, height: 1.5, radius: 0.55, coins: [38, 55], loot: 'placa de ferro' }),
+  E('golem', 'Golem de Pedra', { hp: 420, poise: 170, damage: 30, speed: 1.8, armor: 0.35, range: 2.6, windup: 1.2, cooldown: 2.8, height: 2.8, radius: 1.1, coins: [70, 100], loot: 'coração de pedra' }),
+  E('goblin_chief', 'Chefe Goblin', { hp: 600, poise: 150, damage: 28, speed: 3.2, armor: 0.3, range: 2.4, height: 2.1, radius: 0.8, coins: [130, 170], loot: 'estandarte goblin', boss: true }),
+  E('dragon_young', 'Dragonete', { behavior: 'flyer', hp: 700, poise: 170, damage: 26, speed: 4.5, aggro: 26, range: 14, windup: 1.0, cooldown: 2.6, height: 2.2, radius: 1.3, coins: [220, 300], loot: 'escama de dragão', boss: true }),
+  E('dragon', 'Dragão Ancião', { behavior: 'flyer', hp: 2400, poise: 260, damage: 40, speed: 5.0, armor: 0.2, aggro: 34, range: 20, windup: 1.3, cooldown: 2.4, height: 4, radius: 2.4, coins: [650, 850], loot: 'escama de dragão', boss: true }),
 ].map((e) => [e.id, e]));
+
+/**
+ * Damage of each move (the names are the `moves` of design/game/enemies.json, which holds timing, reach and looks).
+ * The hero starts with 100 life. Moves with `tick` deal this much PER SECOND of exposure.
+ */
+export const ENEMY_DAMAGE = {
+  slime_green: { respingo: 8, salto: 9, bote: 6 },
+  slime_blue: { arco: 13, poca: 8, rodopio: 10 },
+  slime_red: { investida: 18, labareda: 15, salto: 17, explosao: 24 },
+  wolf: { bote: 15, mordida: 11, rasgo: 12 },
+  goblin: { corte1: 8, corte2: 9, corte3: 13, empurrao: 6 },
+  goblin_archer: { flecha: 13, leque: 9, coronhada: 7 },
+  goblin_armored: { investida: 18, pesado: 26, varrida: 16 },
+  skeleton: { estocada: 14, arco: 15, descendente: 20 },
+  golem: { soco: 24, pisao: 28, arremesso: 22 },
+  goblin_chief: { duplo1: 18, duplo2: 24, investida: 26, giro: 28 },
+  // two thirds of the elder dragon
+  dragon_young: { garra: 14, sopro: 20, mergulho: 24, investida: 20, nova: 18 },
+  // reference of the mission: claw 20, breath 30 per second, dive 35, nova 25
+  dragon: { garra: 20, sopro: 30, investida: 28, cauda: 18, mergulho: 35, explosoes: 22, nova: 25 },
+};
 
 const G = (weight, ...members) => ({ weight, members });
 /** Random spawn groups per threat tier (1 near the start, 3 far away). */
@@ -46,7 +67,17 @@ export const CAMP_BY_TYPE = {
 };
 export const BOSS_BY_ANCHOR = { 'rei-de-sal': 'golem', capita: 'goblin_chief', campeao: 'goblin_chief', astronomo: 'dragon', default: 'dragon_young' };
 
-export const PLAYER = { hp: 100, attack: 22, range: 2.5, arc: 130, comboDamage: [1, 1.05, 1.15, 1.25, 1.6], moveDamage: { iai: 1.3, dashcut: 1.25, air: 1.3, charged: 2.4 }, blockReduction: 0.75, comboTime: [0.36, 0.36, 0.62], hitAt: 0.14, comboReset: 0.9, regen: 0.04, regenDelay: 6 };
+export const PLAYER = {
+  hp: 100, attack: 22, range: 2.5, arc: 130, comboDamage: [1, 1.05, 1.15, 1.25, 1.6], moveDamage: {
+    iai: 1.3, dashcut: 1.25, air: 1.3, charged: 2.4, impacto: 1.4, // impacto = landing of the air attack
+    // specials: one number per hit of the move
+    azul: 2.4, danca: [0.7, 0.7, 0.8, 0.9, 2.0], solar: [1.5, 1.2],
+  },
+  poise: 60, // blows worth this much stagger the hero
+  /** Focus: points per landed blow (bosses give more), per second of guard under attack, and the price of each special. */
+  focus: { max: 100, hit: 8, bossHit: 15, guard: 0.5, cost: { azul: 40, danca: 60, solar: 35 } },
+  blockReduction: 0.75, comboTime: [0.36, 0.36, 0.62], hitAt: 0.14, comboReset: 0.9, regen: 0.04, regenDelay: 6,
+};
 
 export const SHOP = [
   { id: 'potion', name: 'Poção de cura (+60% de vida, tecla R)', price: 60, grow: 1, max: 99 },
