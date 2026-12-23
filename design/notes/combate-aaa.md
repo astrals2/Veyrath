@@ -1,10 +1,10 @@
 # Diário do combate AAA
 
-Estado: NÃO INICIADO
-Próximo passo: M1 (diagnóstico) conforme docs/GOAL-combate-aaa.md
+Estado: EM ANDAMENTO
+Próximo passo: M2 (src/combat/)
 
 ## Marcos
-- [ ] M1. Diagnóstico e plano
+- [x] M1. Diagnóstico e plano
 - [ ] M2. Arquitetura comum de combate (src/combat/)
 - [ ] M3. Espada, especiais, medidor de foco, shaders e presets de energia e fogo
 - [ ] M4. Dragões (dragon e dragon_young)
@@ -14,6 +14,45 @@ Próximo passo: M1 (diagnóstico) conforme docs/GOAL-combate-aaa.md
 - [ ] M8. Polimento
 - [ ] M9. Crítica final
 
+## M1. Diagnóstico (2026-12-23)
+
+**Base de partida:** `validate:design` OK, 0 avisos; `test-game.mjs` 27/27; captura sem erros.
+
+| Área | Estado encontrado | Lacuna |
+|---|---|---|
+| Inimigos (`src/game/enemies.js`) | uma máquina de estados igual para todos, 1 golpe, dano por distância no fim do windup | sem golpes por dados, sem poise, fases, grupo, fuga; telegraph é só um anel vermelho |
+| Projéteis | esferas magenta de depuração | sem rastro, sem visual |
+| Dragões | voam e cospem a mesma esfera; 15 mil triângulos | sem fases, sopro, mergulho, nova, barra de boss |
+| Clipes dos inimigos | Idle, Move, Run, Attack, Hit, Death | faltam um clipe por golpe, stagger, queda, levantar |
+| NPCs (`src/game/npcs.js`) | 1 clipe Idle, parados, giram o corpo inteiro | sem pernas no rig, sem rotina, cabeça, fuga, saudação |
+| Espada (`weapon.json`) | 5 golpes, carregado, ar, iai, defesa; fogo laranja | sem foco e sem especiais; rastro laranja (pedido: azul-gelo com núcleo branco); janela de desvio 0,158 s |
+| VFX | partículas por preset e fogo da lâmina | sem ondas, novas, sopro, raios, poças, marcas no chão, telegraph |
+| HUD | nome e barra sempre visíveis em cima de todo inimigo | falta barra só quando ferido, barra de boss, foco |
+| Câmera | órbita fixa | sem enquadramento de luta |
+
+**Os modelos são gerados por código** (`design/blender/*.py`, com `pip install bpy`), e a regeneração reproduz os
+arquivos atuais. Clipe novo = pose nova em Python. Isso evita depender de assets de terceiros.
+
+### Decisões
+- **Jolt Physics: não.** MIT, mas 3,2 MB de JS só na versão compat. O jogo já tem cápsula contra BVH, e nenhum golpe
+  pedido precisa de corpo rígido. Knockback, arremesso e queda são parábolas simples.
+- **Recast Navigation: não.** 1 MB de JS (ou 340 KB de wasm) mais gerar a malha de um mapa de 1 km a cada carga. As lutas
+  são em campo aberto: seguir, separar e contornar (`src/combat/steer.js`) resolve.
+- **Effekseer: não.** Não está no npm e exige editor próprio para os arquivos de efeito. Os efeitos ficam em
+  `src/vfx/` com shaders próprios e presets em JSON.
+- **fastnoise-lite, Terrain3D, Voxel Tools: não.** O ruído próprio (`src/util/noise.js`) basta; os dois últimos são de Godot.
+- **`/caveman`:** a skill não existe neste ambiente; ignorada.
+- O texto da missão termina no título da seção 12. Para assets vale SCHEMA §10 e `CREDITS.md`.
+- Fogo e energia convivem na espada: rastro e golpes comuns em azul-gelo, laranja só em Dança de Fogo e no golpe aéreo.
+
+### Plano
+`src/combat/`: `actor.js` (vida, poise, estados, reação), `moves.js` (golpe por dados e hitbox), `brain.js` (escolha),
+`steer.js`, `focus.js`. `EnemyManager` fica com corpo, spawn e acampamentos. Efeitos de combate em `src/vfx/combatFx.js`
+(telegraph, ondas, novas, sopro, raios, poças), todos por preset.
+
+Capturas: `node scripts/combat-shots.mjs <pasta> [cena,cena*]` carrega o jogo uma vez e roda as cenas de
+`scripts/combat-scenes.js` (cerca de 2 s por cena).
+
 ## Bloqueios
 (nenhum)
 
@@ -21,3 +60,4 @@ Próximo passo: M1 (diagnóstico) conforme docs/GOAL-combate-aaa.md
 (vazio)
 
 ## Progresso (uma linha por iteração: data | mudou | passou | falhou)
+- 2026-12-23 | M1: diagnóstico, decisões, skill de apoio, captura em lote no Linux | validate, testes 27/27, captura | nada

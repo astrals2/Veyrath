@@ -1,4 +1,5 @@
 """Blender 5.3 --background --python design/blender/cortejo.py -- bestiario povo"""
+import bpy  # must come first: outside Blender (pip install bpy) it is what provides mathutils
 import sys
 from pathlib import Path
 sys.dont_write_bytecode=True
