@@ -242,6 +242,9 @@ def resolve(T):
         o=b[k]['o'][:n];w=b[W_][:n];el=b[k]['elbow'][:n];u=(w-o)/np.linalg.norm(w-o,axis=1)[:,None];d=el-o;d=d-u*(d*u).sum(1)[:,None];S['e'+k]=d/np.linalg.norm(d,axis=1)[:,None]
     # ossos
     q=[]
+    # mão esquerda solta: a torção pedida pela pose é cortada em ±65° e alisada (a mão gira com o braço, não sozinha)
+    solta=liso(1.-np.clip(A['cabo'],0,1),4)[:,0];solta=np.minimum(1,solta*1.6);tl=np.degrees(np.asarray(b['L']['tw'][:n],float))
+    tl2=tl+(liso(np.clip(tl,-65,65)[:,None],8)[:,0]-tl)*solta
     for i in range(n):
         h=E(*A['giro'][i]);d={**qs[i],'hips':h};Qn=lambda a:Quaternion(a).normalized()
         for j,k in enumerate(('spine','chest','upperChest')):d[k]=Qn(b['spine'][j][i])
@@ -249,7 +252,8 @@ def resolve(T):
         if w.dot(alvo)<0:alvo.negate()
         rel=w.inverted()@alvo;nk=X(0).slerp(rel if rel.w>0 else -rel,.45);d['neck']=nk;d['head']=nk.inverted()@rel
         for l,k in (('right','R'),('left','L')):
-            a=b[k];up=Qn(a['up'][i]);tw=X(degrees(float(a['tw'][i]))*.55);lo=Qn(a['lo'][i])@tw;hd=Qn((b['hand'] if l=='right' else b['lh'])[i])
+            a=b[k];up=Qn(a['up'][i]);tt=degrees(float(a['tw'][i])) if l=='right' else tl2[i];l0=Qn(a['lo'][i]);lo=l0@X(tt*.55);hd=Qn((b['hand'] if l=='right' else b['lh'])[i])
+            if l=='left':hd=l0@X(tt-tl[i])@l0.inverted()@hd
             d[l+'Shoulder']=Qn(a['clav'][i]);d[l+'UpperArm']=Qn(a['cw'][i]).inverted()@up;d[l+'LowerArm']=up.inverted()@lo;d[l+'Hand']=lo.inverted()@hd
         q.append({k:tuple(v) for k,v in d.items()})
     S['q']=q;S['dbg']=dict(b=b,legs=np.array(c['legs']),x=x,root=np.array(c['root']))
@@ -280,7 +284,7 @@ t.volta(.40)
 GYAKU=Plano((.06,.16,1),(-.95,.31,0),(-6,15,5),(34,43,43))
 t=toma('slash2',.66,de=('slash1',.31),avanco=(.07,.95,.17))
 t.m(.03,.13,'s',cabo=0).m(.02,.10,'s',livre=livre(24,14,24,(-.2,-.3,.9),(.9,.3,.2))).m(.115,.23,'s',livre=livre(43,16,-16,(.75,-.45,-.45),(.4,.85,-.2)))
-t.corte(GYAKU,.098,(.12,.188),(-112,58),(-72,52),(32,-20,6),((46,14,8),(-36,6,-4)),((3,79,-3),(-1,84,5),(-2,84,7)))
+t.corte(GYAKU,.098,(.12,.188),(-112,44),(-72,60),(32,-20,6),((46,14,8),(-36,6,-4)),((3,79,-3),(-1,84,5),(-2,84,7)))
 t.pe('left',.045,.165,11,38,4,10,30).pe('right',.13,.25,-15,-25,-42,5,30)
 t.volta(.40)
 # 3. Ascendente: a lâmina desce por trás da direita, o corpo agacha e explode para cima. A esquerda volta ao cabo no alto.
@@ -288,7 +292,7 @@ SUBIDA=Plano((-.10,.18,1),(.84,.54,0),(-9,20,5),(38,42,38))
 t=toma('slash3',.84,de=('slash2',.3),avanco=(.10,.95,.18))
 t.m(.03,.14,'s',livre=livre(30,14,24,(.1,-.1,1),(.8,.6,0))).m(.165,.27,'s',livre=livre(36,22,-10,(.7,-.3,-.6),(.5,.8,0))).m(.40,.62,'s',cabo=1)
 t.corte(SUBIDA,.152,(.166,.238),(-124,8),(-70,44),(-36,26,6),((-50,22,-10),(34,-4,6)),((-4,74,-6),(1,88,4),(2,95,5)),deriva=16)
-t.pe('right',.08,.21,-10,36,-4,9,30).pe('left',.165,.29,14,-24,42,5,34)
+t.pe('right',.08,.21,-10,36,-4,9,30).pe('left',.12,.30,14,-24,42,12,40,True)
 t.volta(.50)
 # 4. Do ombro esquerdo para a direita baixa, com o peso caindo sobre o pé esquerdo.
 QUEDA=Plano((.06,.12,1),(-.75,-.66,0),(2,15,6),(32,39,36))
@@ -301,7 +305,7 @@ t.volta(.58)
 TALHO=Plano((-.01,.02,1),(0,-1,0),(-2,16,5),(40,42,40))
 t=toma('slash5',1.08,de=('slash4',.44),avanco=(.12,1.7,.26))
 t.corte(TALHO,.22,(.292,.372),(-132,36),(-100,46),(-10,2,-6),((-12,-12,0),(2,34,0)),((-1,100,-4),(0,80,4),(0,70,6)),deriva=5)
-t.pe('right',.1,.345,-11,42,-4,18,34,True).pe('left',.15,.40,13,-30,40,16,46,True)
+t.pe('right',.1,.345,-11,42,-4,18,34,True).pe('left',.115,.40,13,-30,40,16,46,True)
 t.volta(.72)
 # ================================================================== carregado e corte da esquiva
 HASSO=lambda a,e=62:swordq(180+a,e,180)  # ao lado do ombro direito, lâmina para cima e para trás
@@ -312,11 +316,11 @@ def armada(t,a,b,fundo=0):
 t=toma('charge',.42,de=('guarda',0),ate=None);armada(t,0,.34,3)
 t.pe('left',.02,.22,14,-26,44,4,16)
 t=toma('charged',1.14,de=('charge',.42),avanco=(.07,2.6,.27))
-t.corte(VARRE,.10,(.272,.352),(-142,64),(-84,60),(-48,34,2),((-70,16,-8),(44,14,6)),((-3,74,-10),(1,82,2),(2,70,8)),deriva=9)
+t.corte(VARRE,.10,(.272,.352),(-142,50),(-84,60),(-48,34,2),((-70,16,-8),(44,14,6)),((-3,74,-10),(1,82,2),(2,70,8)),deriva=9)
 t.pe('right',.06,.295,-12,46,-2,16,30,True).pe('left',.065,.36,15,-32,46,20,46,True)
 t.volta(.74)
 t=toma('dashcut',.72,de=('charge',.42),avanco=(0,2.1,.24))
-t.corte(VARRE,.05,(.096,.166),(-134,62),(-80,60),(-38,32,6),((-56,24,-6),(40,14,6)),((-3,76,-4),(1,78,4),(2,72,8)),deriva=8)
+t.corte(VARRE,.05,(.096,.166),(-134,48),(-80,60),(-38,32,6),((-56,24,-6),(40,14,6)),((-3,76,-4),(1,78,4),(2,72,8)),deriva=8)
 t.pe('right',.0,.15,-12,46,-2,10,24,True).pe('left',.0,.23,15,-32,46,12,46,True)
 t.volta(.40)
 # ================================================================== especiais
@@ -324,7 +328,7 @@ t.volta(.40)
 ONDA=Plano((-.06,.16,1),(.90,.42,0),(-6,18,6),(36,43,39))
 t=toma('azul',2.1,de=('guarda',0),avanco=(1.19,1.0,.2));armada(t,0,.26,0)
 t.pe('left',.03,.24,16,-34,48,5,18).m(.26,1.14,'s',hips=(-4,68,-11),peito=(-72,24,-8),punho=(-28,3,-6),olhar=(4,-2))
-t.corte(ONDA,1.20,(1.246,1.326),(-136,16),(-78,48),(-46,32,8),((-74,24,-10),(42,-6,7)),((-3,68,-8),(1,86,4),(3,93,7)),deriva=16,entra=1.12)
+t.corte(ONDA,1.20,(1.246,1.326),(-136,8),(-78,48),(-46,32,8),((-74,24,-10),(42,-6,7)),((-3,68,-8),(1,86,4),(3,93,7)),deriva=16,entra=1.12)
 t.pe('right',1.17,1.29,-11,42,-4,11,30).pe('left',1.27,1.42,15,-26,44,6,36)
 t.volta(1.74)
 # Dança de Fogo: talho, revés, ascendente, queda e o salto que abre a nova. Sem piruetas: os pés trocam a cada corte.
@@ -332,10 +336,10 @@ t=toma('danca',2.3046,de=('guarda',0))
 t.corte(KESA,.095,(.115,.183),(-138,62),(-80,58),(-34,24,-3),((-46,-2,-9),(28,22,4)),((-3,91,-7),(1,82,4),(2,79,7)))
 t.pe('right',.05,.16,-12,34,-4,9,20).pe('left',.12,.24,14,-24,42,5,24)
 t.m(.27,.37,'s',cabo=0).m(.26,.36,'s',livre=livre(24,14,24,(-.2,-.3,.9),(.9,.3,.2))).m(.48,.60,'s',livre=livre(43,16,-16,(.75,-.45,-.45),(.4,.85,-.2)))
-t.corte(GYAKU,.445,(.488,.558),(-112,58),(-72,52),(36,-24,6),((50,14,8),(-40,6,-4)),((3,77,-3),(-1,84,5),(-2,84,7)),entra=.27)
+t.corte(GYAKU,.445,(.488,.558),(-112,44),(-72,60),(36,-24,6),((50,14,8),(-40,6,-4)),((3,77,-3),(-1,84,5),(-2,84,7)),entra=.27)
 t.pe('left',.38,.52,12,36,4,11,28).pe('right',.45,.60,-15,-24,-42,6,28)
 t.m(.60,.70,'s',livre=livre(30,14,24,(.1,-.1,1),(.8,.6,0))).m(.77,.88,'s',livre=livre(36,22,-10,(.7,-.3,-.6),(.5,.8,0)))
-t.corte(SUBIDA,.745,(.773,.845),(-124,8),(-70,44),(-36,28,6),((-54,22,-10),(36,-6,6)),((-4,72,-6),(1,88,4),(2,96,5)),deriva=16,entra=.60)
+t.corte(SUBIDA,.752,(.768,.84),(-124,8),(-70,44),(-36,26,6),((-50,22,-10),(34,-4,6)),((-4,74,-6),(1,88,4),(2,95,5)),deriva=16,entra=.60)
 t.pe('right',.68,.80,-12,34,-4,10,28).pe('left',.76,.88,14,-24,42,6,28)
 t.m(.92,1.04,'s',cabo=1)
 t.corte(QUEDA,1.085,(1.137,1.207),(-140,62),(-80,60),(38,-28,-2),((56,-6,9),(-40,26,-6)),((3,96,-6),(-1,80,4),(-3,73,7)),deriva=8,entra=.92)
@@ -351,7 +355,7 @@ t=toma('solar',1.3,de=('guarda',0),avanco=(.2,6,.26));armada(t,0,.17,3)
 t.pe('left',.0,.15,14,-34,46,4,16)
 t.corte(KESA,.40,(.428,.494),(-138,62),(-80,58),(-34,26,4),((-46,16,-9),(30,28,4)),((-3,74,0),(1,78,4),(2,74,7)),entra=.24)
 t.pe('right',.20,.42,-12,42,-4,10,24,True).pe('left',.205,.455,15,-34,44,12,48,True)
-t.corte(GYAKU,.562,(.584,.654),(-112,58),(-72,52),(32,-24,6),((46,16,8),(-40,12,-4)),((3,74,0),(-1,80,5),(-2,78,8)),entra=.505)
+t.corte(GYAKU,.562,(.584,.654),(-112,44),(-72,60),(32,-24,6),((46,16,8),(-40,12,-4)),((3,74,0),(-1,80,5),(-2,78,8)),entra=.505)
 t.m(.50,.56,'s',cabo=0).m(.50,.57,'s',livre=livre(26,14,22,(-.2,-.3,.9),(.9,.3,.2))).m(.58,.70,'s',livre=livre(43,16,-16,(.75,-.45,-.45),(.4,.85,-.2)))
 t.pe('left',.50,.625,12,36,4,9,26).pe('right',.55,.70,-15,-30,-42,6,28)
 t.volta(.93)
@@ -371,23 +375,25 @@ t.m(0,.05,'s',punho=(-14,26,28),peito=(8,8,3)).m(.045,.115,'s',espada=swordq(34,
 t.pe('right',.03,.12,-12,36,-6,5,14)
 t.volta(.17)
 # ================================================================== saque, iai e bainha
+def cruza(bl,ed):bl=norm(bl);ed=np.array(ed,float);ed=norm(ed-bl*(bl@ed));return frame(-V(ed),-V(bl).cross(V(ed)))
+# a caminho do cabo a mão passa diante da barriga com o polegar para cima, sem torcer o antebraço
+MEIO=dict(espada=cruza((.1,1,-.25),(1,0,.45)),punho=(-13,13,20))
 seat=dict(hips=(0,96,0),giro=(-15,3,0),peito=(24,10,1),olhar=(6,10))
 fora=dict(hips=(0,88,3),giro=(-24,6,0),peito=(24,26,6),olhar=(2,6))
 t=toma('draw',.91,de=('casual',0))
-t.m(0,.22,'s',**trilho(lambda t:0),**seat).m(0,.17,'s',livre=na_boca)
+t.m(0,.15,'s',**MEIO).m(.07,.22,'s',**trilho(lambda t:0)).m(0,.22,'s',**seat).m(0,.17,'s',livre=na_boca)
 u=lambda t:float(ease((t-.31)/.255,'s'))*1.02
 t.m(.18,.22,'s',trilho=1,**trilho(u)).m(.30,.56,'s',**fora)
 t.m(.555,.70,'s',espada=swordq(80,4,-90),punho=(-13,33,48),trilho=0).m(.60,.80,'s',livre=livre(24,10,24,(-.3,-.2,.9),(.8,.5,.2))).m(.70,.86,'s',cabo=1)
 t.pe('right',.33,.55,-11,30,-6,6,18).pe('left',.56,.74,13,-13,38,4,18)
 t.volta(.66)
 t=toma('iai',.69,de=('casual',0),avanco=(.17,1.5,.19))
-t.m(0,.115,'s',**trilho(lambda t:0),**dict(seat,hips=(0,82,-2),peito=(34,20,2))).m(0,.10,'s',livre=na_boca)
+t.m(0,.08,'s',**MEIO).m(.035,.115,'s',**trilho(lambda t:0)).m(0,.115,'s',**dict(seat,hips=(0,82,-2),peito=(34,20,2))).m(0,.10,'s',livre=na_boca)
 ui=lambda t:float(ease((t-.15)/.10,'i'))*1.02
 t.m(.08,.115,'s',trilho=1,**trilho(ui)).m(.16,.25,'s',hips=(0,80,2),peito=(30,16,4),giro=(-6,6,0))
-IAI=Plano((-.02,.16,1),(-1,.10,0),(-6,18,5),(36,43,43))
+IAI=Plano((-.02,.08,1),(-1,.02,0),(-6,29,5),(50,49,43))
 t.m(.246,.262,'s',trilho=0)
-t.corte(IAI,.268,(.262,.332),(-74,62),(-58,54),(-4,-26,6),((28,12,4),(-42,8,-4)),((0,80,2),(-1,79,5),(-2,78,8)),entra=.243)
-t.m(.27,.38,'s',livre=livre(42,14,-18,(.75,-.45,-.45),(.4,.85,-.2)))
+t.corte(IAI,.268,(.262,.332),(-134,46),(-8,62),(-4,-26,6),((28,12,4),(-42,8,-4)),((0,80,2),(-1,79,5),(-2,78,8)),entra=.243)
 t.pe('right',.12,.29,-12,42,-6,10,24).pe('left',.19,.34,14,-32,44,8,40,True)
 t.m(.47,.60,'s',cabo=1);t.volta(.45)
 # Bainha: um golpe seco para o lado sacode a brasa; a ponta acha a boca e a lâmina desce devagar.
@@ -399,7 +405,7 @@ t.m(.58,.92,'s',espada=swordq(52,14,-66),punho=(-14,29,42),peito=(4,12,2),giro=(
 us=lambda t:1.02*(1-float(ease((t-1.24)/.62,'s')))
 t.m(.90,1.18,'s',**trilho(us),**dict(fora,olhar=(16,22))).m(1.10,1.18,'s',trilho=1).m(1.24,1.84,'s',**dict(seat,olhar=(16,20)))
 t.pe('right',.62,.86,-11,22,-6,4,14)
-t.m(1.98,2.06,'s',trilho=0).m(1.96,2.30,'s',GUARDA=1);t.rec=(1.95,2.28,None)
+t.m(1.98,2.06,'s',trilho=0).m(2.0,2.17,'s',**MEIO).m(2.05,2.30,'s',GUARDA=1);t.rec=(2.05,2.28,None)
 # Porte: correndo de espada na mão, só o braço direito. Cotovelo dobrado, lâmina para cima e para trás, rente ao ombro:
 # o antebraço fica neutro, a lâmina não passa pelas pernas e daí sai qualquer golpe.
 t=toma('porte',.4667,de=('casual',0),ate=None)
