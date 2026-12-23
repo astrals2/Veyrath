@@ -1390,3 +1390,31 @@ câmera, 6), `pitch` (graus, 12), `flick` (px de mouse para trocar de alvo, 130)
   `EXT_meshopt_compression`) e `src/design/assets.js → soltar` devolve normais e cores a `float`. Desvio máximo medido: 0,5 mm e 0,06°.
 - NPCs (`assets/npcs/*.vrm`): texturas em WebP qualidade 92 (`python3 scripts/npcs_webp.py design/assets/npcs/*.vrm`) e malhas compactadas
   no build como os `.glb`, com as extensões do VRM intactas. O `iara.vrm` não é compactado.
+
+## 46. Tela, mapa e toque — `hud.json → map`, `touch`
+
+O CSS decide o tamanho da imagem (a janela inteira, `100dvh`); `src/core/tela.js` é o único lugar que mede e redimensiona. Quem precisa do
+tamanho lê `tela.w`/`tela.h`, nunca `innerWidth`. Camadas que cobrem a tela usam `inset: var(--fora)`; o resto respeita `--st --sr --sb --sl`
+(áreas do entalhe do celular). Tela cheia: botão na tela inicial e na pausa, ou a ação `cheia` (P).
+
+| Campo | Padrão | Significado |
+|---|---|---|
+| `map.revealDistance` | 120 | m até onde um lugar desconhecido vira um círculo discreto, sem nome. Pista lida ou missão ativa também o mostra |
+| `map.farZoom` | 1.5 | abaixo desse zoom o mapa mostra só lugares conhecidos, objetivos e teleportes, sem sobreposição |
+| `touch.buttonSize` | 58 | px de cada botão de ação (mínimo 44) |
+| `touch.opacity` | 0.82 | opacidade dos controles |
+| `touch.stickRadius` | 58 | px do centro do direcional até a velocidade máxima |
+| `touch.lookSpeed` | 1.6 | giro da câmera por px de dedo |
+
+Os controles de toque aparecem em aparelhos de toque ou com `?toque`. O polegar esquerdo anda (o direcional nasce onde ele encosta), o direito
+gira a câmera, e o aviso de interação é o próprio botão.
+
+## 47. Painel de administrador — `?admin=1`
+
+Ferramenta de teste em `src/dev/`, sem dados de design. Abre com F10 ou crase; no celular, pelo botão ADM, que só existe com `?admin=1`.
+Em `npm run dev` as teclas funcionam sem o parâmetro. No jogo publicado sem `?admin=1`, o arquivo nem é baixado e as teclas não respondem.
+
+**Não é segurança.** Quem souber o endereço abre o painel, e o save fica no aparelho do jogador. Se um dia houver placar ou contas, a
+verificação precisa estar no servidor.
+
+Na primeira abertura o painel copia o save (`gn.admin.copias`, as 5 últimas); a aba Save restaura. Ele muda o save de verdade.

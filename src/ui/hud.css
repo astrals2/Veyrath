@@ -152,13 +152,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 .toque .hud-cheia { right: 18px; top: 10px; bottom: auto; padding: 0; width: 44px; justify-content: center; }
 .toque .hud-cheia span { display: none; }
 .toque:has(.g-panel.on) .hud-cheia, .toque.map-open .hud-cheia { display: none; }
-.toque .g-top { top: 64px; right: 18px; }
+.toque .g-top { top: 64px; right: 18px; } .toque .g-tracker { max-width: min(330px, 44vw); font-size: 13px; }
 .toque .hud-prompt { pointer-events: auto; min-height: 44px; z-index: 3; left: 50%; top: auto; bottom: 34%; transform: translateX(-50%); max-width: 60vw; }
 .toque .hud-prompt:not(.on) { pointer-events: none; }
 .toque .hud-prompt.on { transform: translateX(-50%); }
 .toque .g-specials, .toque .hud-cursor, .toque .hud-fps { display: none; }
 .toque .hud-minimap { transform: scale(0.72); transform-origin: 0 0; } .toque .hud-region { top: 128px; width: 110px; font-size: 11px; } .toque .hud-tempo { top: 152px; width: 110px; }
 .toque .g-hp { width: min(240px, 34vw); bottom: 14px; left: 26%; } .toque .g-potions { bottom: 40px; left: 26%; } .toque .g-focus { width: min(200px, 28vw); bottom: 4px; left: 26%; }
+.toque :is(.g-hp, .g-potions, .g-focus) { right: auto; transform: translateX(-50%); }
 .toque .hud-dica { bottom: auto; top: 22%; }
 .toque .g-drops { bottom: 46%; }
 .toque :is(.hud-menu .bind button, .hud-btn, .g-panel button) { min-height: 44px; }
@@ -170,7 +171,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
   .tq .e1 { right: var(--r); } .tq .e2 { right: calc(var(--r) + 52px); } .tq .e3 { right: calc(var(--r) + 104px); } .tq .e4 { right: calc(var(--r) + 156px); bottom: calc(var(--d) + var(--b) * 2.6); }
   .tq .e5 { right: calc(var(--r) + 208px); bottom: calc(var(--d) + var(--b) * 2.6); }
   .toque .hud-map .legend { bottom: calc(72px + var(--sb)); left: 14px; max-width: calc(100% - 28px); }
-  .toque .hud-prompt { bottom: 46%; }
+  .toque .hud-prompt { bottom: 46%; } .toque .hud-dica { top: 37%; }
   .toque .g-top { top: 116px; } .toque .g-tracker { max-width: 46vw; }
   .hud-overlay::before { font-size: 11vw; }
 }

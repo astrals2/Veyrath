@@ -427,6 +427,11 @@ if (hud) {
     num('hud.map.fogOpacity', hud.map.fogOpacity, { min: 0, max: 1, required: false });
     num('hud.map.contour', hud.map.contour, { min: 0, max: 50, required: false });
   }
+  if (hud.map) { num('hud.map.revealDistance', hud.map.revealDistance, { min: 0, max: 2000, required: false }); num('hud.map.farZoom', hud.map.farZoom, { min: 0.5, max: 20, required: false }); }
+  if (hud.touch) {
+    num('hud.touch.buttonSize', hud.touch.buttonSize, { min: 44, max: 96, required: false }); num('hud.touch.opacity', hud.touch.opacity, { min: 0.2, max: 1, required: false });
+    num('hud.touch.stickRadius', hud.touch.stickRadius, { min: 24, max: 140, required: false }); num('hud.touch.lookSpeed', hud.touch.lookSpeed, { min: 0.2, max: 6, required: false });
+  }
   if (hud.map?.fitWorld !== undefined && typeof hud.map.fitWorld !== 'boolean') err('design/ui/hud.json', 'map.fitWorld deve ser true/false');
   if (hud.minimap) { num('hud.minimap.size', hud.minimap.size, { min: 80, max: 400, required: false }); num('hud.minimap.range', hud.minimap.range, { min: 20, max: 600, required: false }); }
 }

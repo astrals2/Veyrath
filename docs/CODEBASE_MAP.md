@@ -141,7 +141,8 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `player/ground.js` | Too steep to stand: `slideNormal`, `slideVelocity` (pure) |
 | `player/climbPath.js` | Climb timing: contact windows, pace, mantle path (pure) |
 | `player/camera.js` | Orbit camera with terrain/structure pull-in, clamped above water |
-| `core/input.js` | Keyboard, mouse, gamepad, rebinding (`ACTIONS`) |
+| `core/input.js` | Keyboard, mouse, gamepad, rebinding (`ACTIONS`); with fingers the pointer lock is only a flag (`toque`, `prender`) |
+| `core/tela.js` | The only place that measures the screen and resizes (`tela`, `vigiar`), and full screen (`cheia`). SCHEMA §46 |
 
 - Keep `NULL_INPUT` in `main.js` and the autotest mocks in step with the duck-typed input interface.
 - Climbing: the physics follows the `COL_` proxy (`updateClimb`), the drawn body follows the **visible** rock (`followWall`,
@@ -238,6 +239,8 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `ui/hud.js` | Stamina ring, hour and weather, full control list (H), prompt, toast, overlay, error, FPS |
 | `ui/gameui.js` | HP, coins, quest tracker, world tags, damage numbers, dialog |
 | `ui/mapui.js` | Fullscreen map, fog, teleport, minimap |
+| `ui/mapaItens.js` | What the map shows: known places, hints, no overlap (pure, tested) |
+| `ui/toque.js` | Touch stick, camera and buttons, feeding the same `Input` (`T_<action>`) |
 | `ui/menu.js` | Pause menu, rebinding, camera settings |
 | `design/loader.js` | Eager JSON glob; `loadDesign`, `opt`, `deg`, `vec3`, `pick` |
 | `design/assets.js` | `assetUrl`, `loadModel`, `loadTexture`, `loadAudio` (cached) |

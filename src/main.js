@@ -355,20 +355,22 @@ function sampleWaterDist() {
 
 // ---------- UI state: start overlay, pause menu, map, free cursor ----------
 let started = false, mapOpen = false, cursorFree = false;
-hud.overlay.addEventListener('click', () => { started = true; audio.start(); input.lock(); });
+let admin = null; // testing panel (src/dev/admin.js); null for every player
+const prender = () => { if (!admin?.segura) input.lock(); };
+hud.overlay.addEventListener('click', () => { started = true; audio.start(); prender(); });
 canvas.addEventListener('click', () => {
-  if (started && !input.locked && !mapOpen && !menu.visible && !game.modal) { cursorFree = false; hud.cursorHint(false); input.lock(); }
+  if (started && !input.locked && !mapOpen && !menu.visible && !game.modal && !admin?.segura) { cursorFree = false; hud.cursorHint(false); input.lock(); }
 });
 document.addEventListener('pointerlockchange', () => {
   if (input.locked) { hud.showOverlay(false); menu.show(false); hud.cursorHint(false); game.closePanel(); if (!AUTOTEST) game.aventura.comecar(); return; }
   game.aventura.escrita.cancelar();
   if (!started) { hud.showOverlay(true); return; }
-  if (mapOpen || game.modal) return;
+  if (mapOpen || game.modal || admin?.segura) return;
   if (cursorFree) hud.cursorHint(true);
   else menu.show(true);
 });
 // a refused capture (no recent key or click) would leave the game running without mouse and without a word
-document.addEventListener('pointerlockerror', () => { if (started && !input.locked && !mapOpen && !menu.visible && !game.modal) { cursorFree = true; hud.cursorHint(true); } });
+document.addEventListener('pointerlockerror', () => { if (started && !input.locked && !mapOpen && !menu.visible && !game.modal && !admin?.segura) { cursorFree = true; hud.cursorHint(true); } });
 // the menu closes in pointerlockchange; if the browser refuses the lock (cooldown right after Esc) it stays open
 menu.onResume = () => { cursorFree = false; input.lock(); };
 menu.onChange = () => { applySettings(); hud.setHints(input); };
@@ -384,7 +386,7 @@ function closeMap() {
   mapOpen = false;
   worldMap.close();
   audio.event('uiClose');
-  input.lock();
+  prender();
 }
 if (hud.toque) new Toque(hudRoot, input, design.hud?.touch, { onPausa: () => input.unlock() });
 // a page may go full screen only inside the key press itself, not in the next frame
@@ -405,7 +407,7 @@ const ajustarTela = vigiar(canvas, hudRoot, ({ w, h, dpr }, dprMudou) => {
 const game = new Game({
   design, scene, camera, orbit, hud, hudRoot, hero, animator, player, terrain, collision, locations, vfx, audio, input, cenario,
   spawnPoint: map.spawn?.position || [0, 0], random: !AUTOTEST || params.has('spawn'),
-  onModal: (open) => { if (open) input.unlock(); else input.lock(); },
+  onModal: (open) => { if (open) input.unlock(); else prender(); },
   onRespawn: (wp) => { if (wp) teleport(wp); else { player.spawn(...(map.spawn?.position || [0, 0]), map.spawn?.rotation); orbit.snap(player.pos, player.yaw); } },
 });
 if (design.tempo) {
@@ -453,7 +455,8 @@ function interact() {
 // ---------- loop ----------
 const clock = new THREE.Clock();
 const windVec = new THREE.Vector3();
-let talkLift = 0;
+let talkLift = 0, admLado = 0, admBaixo = 0;
+const SEM_TAMPA = [0, 0];
 let idleRippleT = 0, slideT = 0;
 const NULL_INPUT = {
   axes: () => ({ x: 0, y: 0 }), jump: () => false, jumpHeld: () => false, sprintHeld: () => false, dash: () => false, walkToggle: () => false,
@@ -461,7 +464,7 @@ const NULL_INPUT = {
 };
 
 function handleUIKeys() {
-  if (!started) return;
+  if (!started || admin?.segura) return;
   if (game.handleKeys()) return;
   if (input.tapped('map')) { if (mapOpen) closeMap(); else if (!menu.visible) openMap(); }
   if (input.padTapped('menu')) { if (menu.visible) menu.onResume(); else if (!mapOpen) { input.unlock(); menu.show(true); } }
@@ -479,7 +482,7 @@ function update(dt) {
   if (water) water.material.uniforms.uTime.value = t;
 
   handleUIKeys();
-  const active = started && input.locked && !mapOpen && !(game.dead > 0) && !game.aventura.ocupada;
+  const active = started && input.locked && !mapOpen && !(game.dead > 0) && !game.aventura.ocupada && !admin?.segura;
   const basis = orbit.basis();
   player.strokePulse = animator.strokePulse || 0;
   player.climbPace = animator.climbPace || 1;
@@ -597,7 +600,9 @@ function update(dt) {
   // the dialog panel takes the lower half: the picture slides up so that who speaks stays in view
   const lift = game.modal && game.npcs.speaker ? opt(feel.camera?.talkLift, 0.24) : 0;
   talkLift += (lift - talkLift) * Math.min(1, dt * 6);
-  if (talkLift > 0.002) camera.setViewOffset(tela.w, tela.h, 0, tela.h * talkLift, tela.w, tela.h);
+  const [ladoT, baixoT] = admin?.tampa || SEM_TAMPA; // the testing panel covers a side or the bottom
+  admLado += (ladoT / 2 - admLado) * Math.min(1, dt * 8); admBaixo += (baixoT / 2 - admBaixo) * Math.min(1, dt * 8);
+  if (talkLift + admLado + admBaixo > 0.002) camera.setViewOffset(tela.w, tela.h, tela.w * admLado, tela.h * Math.max(talkLift, admBaixo), tela.w, tela.h);
   else if (camera.view?.enabled) camera.clearViewOffset();
 
   // keep the shadow frustum centred on the player
@@ -625,6 +630,22 @@ let frameNo = 0;
 const demoStep = params.has('demo') ? (await import('./dev/demo.js')).startDemo({ animator, game, orbit, camera, player, hud, design }) : null;
 if (demoStep) { started = true; window.__demo = demoStep; }
 
+// Testing panel: only in development or with ?admin=1 (SCHEMA §47). For everybody else the file is not even downloaded.
+if ((import.meta.env.DEV || params.get('admin') === '1') && !BENCH) import('./dev/admin.js').then(({ criarAdmin }) => {
+  admin = window.__admin = criarAdmin({
+    game, player, orbit, camera, scene, renderer, terrain, locations, animator, input, hudRoot, menu, governor, setQuality, teleport, grass, props, sky, botao: params.get('admin') === '1',
+    abrir: () => {
+      if (!started) { started = true; hud.showOverlay(false); audio.start(); }
+      cursorFree = false; hud.cursorHint(false);
+      if (mapOpen) { mapOpen = false; worldMap.close(); }
+      menu.show(false); game.closePanel(); game.aventura.escrita.cancelar();
+      input.unlock();
+    },
+    fechar: () => input.lock(),
+    sairDoBarco: () => { if (boats.active) boats.leave(); },
+  });
+});
+
 function frame() {
   requestAnimationFrame(frame);
   const dt = clock.getDelta();
@@ -632,8 +653,10 @@ function frame() {
   renderer.shadowMap.autoUpdate = governor.shadowEvery === 1 || ++frameNo % governor.shadowEvery === 0;
   ajustarTela();
   const step = AUTOTEST ? 0.0001 : Math.min(dt, 1 / 20);
-  update(demoStep ? demoStep(step) : step);
+  const run = admin ? admin.passo(step) : demoStep ? demoStep(step) : step; // null: the world is paused by the panel
+  if (run === null) admin.parado(step); else update(run);
   composer.render();
+  admin?.depois();
 }
 
 ajustarTela(true); // whatever happened to the window while loading

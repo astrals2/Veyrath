@@ -1,0 +1,46 @@
+/* Testing panel (src/dev/admin.js). Its own look, on purpose: it is a tool, not part of the game. */
+.adm, .adm-abrir, .adm-tira, .adm-numeros, .adm-camera { box-sizing: border-box; font: 15px/1.35 system-ui, sans-serif; color: #f1f3f6; }
+.adm *, .adm-tira * { box-sizing: border-box; }
+.adm {
+  position: fixed; z-index: 210; right: env(safe-area-inset-right, 0px); top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); width: min(400px, 52vw);
+  display: none; flex-direction: column; background: #171a21f2; border-left: 1px solid #ffffff2b; user-select: none; -webkit-user-select: none; touch-action: pan-y;
+}
+.adm.on { display: flex; }
+.adm header { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; }
+.adm header b { flex: 1; font-size: 16px; }
+.adm nav { display: grid; grid-template-columns: repeat(6, 1fr); border-bottom: 1px solid #ffffff2b; }
+.adm nav button { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 0 2px; font-size: 13px; }
+.adm nav button[aria-selected=true] { border-color: #ffb43c; color: #ffcf82; background: none; }
+.adm .corpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 4px 14px 24px; }
+.adm h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 700; color: #ffcf82; }
+.adm p { margin: 6px 0; color: #c5cad3; font-size: 13.5px; }
+.adm .linha { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 6px 0; }
+.adm .linha > span:first-child { flex: 1; min-width: 0; }
+.adm .linha small { display: block; color: #a9b0bc; font-size: 12.5px; }
+.adm .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 6px 0; }
+:is(.adm, .adm-tira) button, .adm-abrir, .adm select {
+  min-height: 44px; min-width: 44px; padding: 6px 10px; border: 1px solid #ffffff3d; border-radius: 8px; background: #2a2f3a; color: inherit; font: inherit; font-size: 14px; cursor: pointer; touch-action: manipulation;
+}
+.adm button:hover { background: #363d4b; }
+.adm button[aria-pressed=true], .adm-tira button { background: #ffb43c; border-color: #ffb43c; color: #1b1304; }
+.adm button:disabled { opacity: 0.4; cursor: default; }
+.adm button.perigo { border-color: #ff7a6b; color: #ffb3aa; }
+.adm button.perigo.certeza { background: #d93a28; color: #fff; }
+.adm :is(button, select, input, textarea):focus-visible, .adm-abrir:focus-visible { outline: 3px solid #7cc4ff; outline-offset: 1px; }
+.adm select { width: 100%; }
+.adm input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: #ffb43c; }
+.adm textarea { width: 100%; height: 84px; background: #0e1016; color: inherit; border: 1px solid #ffffff3d; border-radius: 8px; font: 12px/1.4 ui-monospace, monospace; user-select: text; -webkit-user-select: text; }
+.adm .valor { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+.adm .recado { padding: 10px 14px; background: #0e1016; border-top: 1px solid #ffffff2b; font-size: 14px; } .adm .recado:empty { display: none; }
+.adm .recado.erro { background: #6d1d14; }
+.adm details { border-top: 1px solid #ffffff1f; margin-top: 12px; } .adm summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: #ffcf82; }
+.adm-abrir { position: fixed; z-index: 205; left: calc(8px + env(safe-area-inset-left, 0px)); top: 50%; background: #171a21cc; color: #f1f3f6; font-weight: 700; }
+.adm-tira { position: fixed; z-index: 206; left: calc(8px + env(safe-area-inset-left, 0px)); top: calc(50% + 50px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.adm-camera { position: fixed; inset: 0; z-index: 200; touch-action: none; cursor: grab; display: none; } .adm-camera.on { display: block; }
+.adm-numeros { position: fixed; z-index: 207; left: calc(8px + env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); padding: 6px 9px; background: #0e1016d9; border-radius: 6px; font: 12px/1.45 ui-monospace, monospace; white-space: pre; pointer-events: none; }
+.adm-aberto #hud .tq { visibility: hidden; }
+/* hidden interface: the touch controls keep working, unseen */
+.adm-semhud #hud > *:not(.tq) { visibility: hidden !important; } .adm-semhud #hud .tq { opacity: 0 !important; }
+@media (orientation: portrait) and (max-width: 700px) {
+  .adm { left: 0; right: 0; top: auto; width: auto; height: 56%; border-left: 0; border-top: 1px solid #ffffff2b; border-radius: 14px 14px 0 0; }
+}

@@ -30,6 +30,12 @@ import { ClimbLimbs } from '../src/character/climbLimbs.js';
 import { FIGHT, frameFight } from '../src/combat/framing.js';
 import { Skirt } from '../src/character/skirt.js';
 import { VILLAGER, react, nextBeat, pauseOf } from '../src/game/villager.js';
+import { medir } from '../src/core/tela.js';
+import { manche } from '../src/ui/toque.js';
+import { locaisVisiveis, regioesConhecidas, semSobrepor } from '../src/ui/mapaItens.js';
+import * as Save from '../src/dev/adminSave.js';
+import * as Estado from '../src/dev/estado.js';
+import { contornos } from '../src/dev/caixas.js';
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
@@ -645,4 +651,82 @@ test('the clock: night falls, waiting jumps ahead, the king without a name keeps
   assert.ok(T.local < 0.05, 'day everywhere else');
   const again = make(JSON.parse(JSON.stringify(save)));
   assert.equal(again.dia, T.dia); assert.equal(again.save.final, 'ninguem');
+});
+
+test('map: far places stay secret, near ones and those of a mission are a hint, known ones are always there', () => {
+  const list = [{ id: 'a', position: [0, 0] }, { id: 'b', position: [100, 0] }, { id: 'c', position: [900, 0] }, { id: 'd', position: [2000, 0] }];
+  const see = (o) => locaisVisiveis(list, { descoberto: (id) => id === 'c', revelados: new Set(['d']), x: 0, z: 0, perto: 120, longe: false, ...o }).map((q) => `${q.L.id}:${q.estado}`).join();
+  assert.equal(see(), 'a:indicio,b:indicio,c:conhecido,d:indicio');
+  assert.equal(see({ x: 500, z: 500, revelados: new Set() }), 'c:conhecido', 'nothing said about what is far');
+  assert.equal(see({ longe: true }), 'c:conhecido', 'zoomed out: only what is known');
+  assert.equal(locaisVisiveis(list, { descoberto: () => false, x: 5000, z: 5000, perto: 120 }).length, 0);
+  const at = (x) => (x < 500 ? 0 : x < 1500 ? 1 : -1);
+  assert.deepEqual([...regioesConhecidas(list, (id) => id === 'c', at, 0, 0)].sort(), [0, 1]);
+  assert.deepEqual([...regioesConhecidas(list, () => false, at, 5000, 0)], [], 'no name of a region never seen');
+});
+
+test('map: badges never overlap, and the important one stays', () => {
+  const it = (x, peso, extra) => ({ x, y: 0, r: 10, peso, ...extra });
+  assert.deepEqual(semSobrepor([it(0, 1), it(15, 5), it(60, 1)]).map((q) => q.x).sort((a, b) => a - b), [15, 60]);
+  const many = Array.from({ length: 80 }, (_, i) => ({ x: (i * 37) % 200, y: (i * 61) % 200, r: 12, peso: i % 7 })), k = semSobrepor(many);
+  for (let i = 0; i < k.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(k[i].x - k[j].x, k[i].y - k[j].y) >= 24);
+});
+
+test('screen: whole pixels, nothing to do when nothing changed, a hidden page does not count', () => {
+  const now = { w: 844, h: 390, dpr: 2 };
+  assert.equal(medir({ width: 844, height: 390, dpr: 2 }, now), null);
+  assert.equal(medir({ width: 0, height: 0, dpr: 2 }, now), null);
+  assert.deepEqual(medir({ width: 390.4, height: 843.6, dpr: 2 }, now), { w: 390, h: 844, dpr: 2 }, 'turned');
+  assert.deepEqual(medir({ width: 844, height: 390, dpr: 3 }, now), { w: 844, h: 390, dpr: 3 }, 'browser zoom');
+});
+
+test('touch stick: still in the middle, full at the rim, never past 1, up is forward', () => {
+  assert.deepEqual(manche(3, -3, 58), { x: 0, y: 0 });
+  assert.ok(Math.abs(manche(0, -58, 58).y - 1) < 1e-9); assert.ok(Math.abs(manche(0, -580, 58).y - 1) < 1e-9);
+  const d = manche(400, 400, 58); assert.ok(Math.abs(Math.hypot(d.x, d.y) - 1) < 1e-9 && d.x > 0 && d.y < 0);
+  assert.ok(manche(20, 0, 58).x < manche(40, 0, 58).x);
+});
+
+const fakeStorage = (o = {}) => { const m = new Map(Object.entries(o)); return { get length() { return m.size; }, key: (i) => [...m.keys()][i], getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
+test('admin saves: export and import give the same game, a wrong file changes nothing, copies come back', () => {
+  const G = JSON.stringify({ wallet: { mikis: 70 } }), st = fakeStorage({ 'gn.game.v1': G, 'gn.world.v1': '{"discovered":[]}', 'gn.bindings.v2': '{}', other: 'x' });
+  const text = Save.exportar(st);
+  assert.ok(!text.includes('other'));
+  assert.equal(Save.copiar(st), true); assert.equal(Save.copiar(st), false, 'the same content is kept once');
+  st.setItem('gn.game.v1', '{"wallet":{"mikis":1}}'); st.setItem('gn.settings.v1', '{}');
+  Save.aplicar(st, Save.ler(text));
+  assert.equal(st.getItem('gn.game.v1'), G); assert.equal(st.getItem('gn.settings.v1'), null); assert.equal(st.getItem('other'), 'x'); assert.equal(Save.copias(st).length, 1, 'copies survive an import');
+  for (const bad of ['', 'oi', '{}', '{"jogo":"veyrath","dados":{}}', '{"jogo":"veyrath","dados":{"gn.game.v1":"{quebrado"}}', '{"jogo":"veyrath","dados":{"gn.game.v1":"{}","evil":"1"}}']) assert.throws(() => Save.ler(bad), Error, bad);
+  Save.resetar(st);
+  assert.equal(st.getItem('gn.game.v1'), null); assert.equal(st.getItem('gn.bindings.v2'), '{}', 'keys and settings stay');
+  for (let i = 0; i < 9; i++) { st.setItem('gn.game.v1', `{"n":${i}}`); Save.copiar(st); }
+  assert.equal(Save.copias(st).length, 5); assert.equal(Save.copias(st)[0].dados['gn.game.v1'], '{"n":8}');
+});
+
+test('admin story: every mission, name, puzzle and ending goes to any state and back', () => {
+  const h = newStory(), clean = JSON.stringify(h.s);
+  for (const m of STORY.missoes.missoes) for (const st of ['ativa', 'pronta', 'feita', 'aberta', 'pronta', 'ativa', 'feita']) {
+    Estado.porMissao(h, m.id, st);
+    assert.equal(h.estadoMissao(m.id), st, `${m.id} -> ${st}`);
+  }
+  for (const n of STORY.nomes.nomes) {
+    assert.ok(Estado.porNome(h, n.id).certo); assert.ok(h.nomes.escrito(n.id));
+    Estado.tirarNome(h, n.id); assert.equal(h.nomes.escrito(n.id), null); assert.equal(h.nomes.estado(n.id), 'ok', 'can be written again');
+  }
+  const king = STORY.nomes.nomes.find((n) => n.escolha);
+  for (const o of king.opcoes) { Estado.porNome(h, king.id, o.id); assert.equal(Estado.final(h), o.id); assert.deepEqual(king.opcoes.filter((q) => h.marca(q.marca)), [o], 'one ending at a time'); }
+  Estado.tirarNome(h, king.id); assert.equal(Estado.final(h), null); assert.ok(!h.marca('fim'));
+  const g = newStory();
+  for (const l of Object.keys(STORY.enigmas)) { const e = Estado.porEnigma(g, l, true); assert.ok(e); g.aplicar(e); assert.equal(Estado.porEnigma(g, l, true), null, 'the prize comes once'); Estado.porEnigma(g, l, false); if (e.recompensa) assert.ok(!g.tem(e.recompensa)); }
+  assert.equal(JSON.stringify(g.s), clean.replace('"uso":{}', JSON.stringify({ uso: g.s.uso }).slice(1, -1)), 'going back leaves nothing behind');
+  assert.ok(Estado.todasAsMarcas(STORY).includes('prologo') || Estado.todasAsMarcas(STORY).includes('moinho'));
+});
+
+test('admin hit boxes: what is drawn is what hits', () => {
+  const shapes = [{ shape: 'cone', range: 3, angle: 120 }, { shape: 'cone', range: 5, angle: 60, inner: 2 }, { shape: 'sphere', radius: 2, ahead: 1.5 }, { shape: 'line', length: 6, width: 1.4, back: 0.5 }];
+  for (const s of shapes) for (const o of contornos(s)) for (const [a, b] of o) {
+    const cx = o.reduce((q, r) => q + r[0], 0) / o.length, inX = a + (cx - a) * 0.02;
+    assert.ok(inShape(s, 0, 0, 0, b * 0.98, inX, 0.02), `${s.shape} edge ${a.toFixed(2)},${b.toFixed(2)}`);
+  }
+  assert.ok(contornos({ shape: 'wave', radius: 6, width: 1 }, 0.5)[1].every(([a, b]) => Math.abs(Math.hypot(a, b) - 3.5) < 1e-9));
 });
