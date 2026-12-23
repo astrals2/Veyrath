@@ -55,18 +55,16 @@ graph TB
 
 ## Ownership
 
-Sources: `CLAUDE.md` (Claude) and `AGENTS.md` (Astra / Codex). **Both must read this map before editing anything.**
-Rule: **visuals are Astra's, code is Claude's.**
+Sources: `CLAUDE.md` (Claude), the only active role. `AGENTS.md` (Astra / Codex) is **disabled**.
+Rule (2026-12-23): **Claude writes code and visuals.** Astra no longer works on this project.
 
 | Path | Writer |
 |---|---|
-| `design/**` except `SCHEMA.md`: JSON (map, colours, particles, lighting, HUD, feel, sounds), assets, animations, Blender scripts, notes | Astra |
+| `design/**` (JSON: map, colours, particles, lighting, HUD, feel, sounds; assets; animations; Blender scripts; notes) | Claude |
 | `src/**`, `scripts/**`, `index.html`, `package.json`, configs, shaders, `design/SCHEMA.md`, `docs/**` | Claude |
 
-Astra answers only `MODELO PRONTO` or `FALHA`.
-
-New data fields: Claude extends `design/SCHEMA.md` and `scripts/validate-design.mjs`, then asks Astra to fill the
-values. Code fallbacks stay neutral (grey or magenta).
+New data fields: Claude extends `design/SCHEMA.md` and `scripts/validate-design.mjs`, then fills the values in the
+JSON. Code fallbacks stay neutral (grey or magenta).
 
 ## Directory Structure
 

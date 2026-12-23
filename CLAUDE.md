@@ -1,4 +1,8 @@
-# CLAUDE.md — Papel: PROGRAMADOR
+# CLAUDE.md — Papel: PROGRAMADOR + DESIGNER VISUAL (Claude faz tudo)
+
+> Atualização (2026-12-23): o Astra (Codex) foi desativado neste projeto. O Claude faz **código e visual**
+> (modelos, animações, efeitos, shaders, cores, mapa, HUD, sons e os JSON de `design/`). Não existe mais
+> pedido ao Astra nem `MODELO PRONTO`/`FALHA`. As regras abaixo foram atualizadas para isso.
 
 ## REGRA OBRIGATÓRIA: ler o mapa antes de editar
 
@@ -10,17 +14,16 @@ Ao mudar a estrutura do projeto (módulos, fluxos, papéis, onde mexer), atualiz
 ## Papéis
 
 Este projeto é um jogo 3D de ação/aventura em mundo aberto, estilo anime (cel-shading), rodando no navegador
-(Three.js + Vite). A divisão é: **visual: Astra. Código: Claude.**
+(Three.js + Vite). O Claude é o único responsável por código **e** visual.
 
-| Agente | Faz | Escreve |
+| Papel | Faz | Escreve |
 |---|---|---|
-| **Claude** (você) | **Exclusivamente código**: as funções do jogo, revisão e testes do código | `src/**`, `scripts/**`, `index.html`, `package.json`, configs, shaders, `design/SCHEMA.md`, documentação |
-| **Astra** (Codex, gpt-6.3-astra) | **Tudo que é visual**: modelos, animações, cores, mapa, partículas, iluminação, HUD, câmera e feel. Também os sons | todo o resto de `design/**` (`*.json`, `assets/`, `blender/`, `notes/`, `reference/`) |
+| **Claude** (você) | Código do jogo (combate, IA de inimigos e NPCs, física, câmera, input), shaders, render, **e também** o visual e o som: modelos, animações, golpes da espada, efeitos (VFX), cores, mapa, HUD, feel e sons | `src/**`, `scripts/**`, `index.html`, `package.json`, configs, shaders, `design/**` (JSON, assets, blender, notes, reference), `design/SCHEMA.md`, documentação |
 
-- Nunca decida nem altere nada visual ou sonoro: cor, forma, proporção, layout de mapa, posição de árvore,
-  partícula, paleta, "feel". Nem "rapidinho" num `.json`: peça ao Astra. Se ele falhar, informe o usuário.
-- Shaders e renderização são código seu, mas os valores de aparência vêm do design.
-- Erro de validação em um `.json` de design volta para o Astra.
+- Mudança visual ou sonora é feita por você, com JSON de `design/` e/ou código de render/VFX, sempre
+  conferida com `npm run validate:design` e com captura no navegador (ver "Teste automático").
+- Quando for criar ou ajustar algo visual, leia antes `design/SCHEMA.md` e as referências em `design/reference/`.
+- Não copie personagens, monstros ou marcas de jogos comerciais. Use referências só para ritmo, escala e impacto.
 
 ## Dados de design
 
@@ -30,35 +33,22 @@ faltando, valores numéricos que só evitam crash).
 
 `design/SCHEMA.md` é o contrato. Ele define todo arquivo, campo, unidade e convenção (eixos, ossos, graus vs
 radianos). Mudou o código que lê design? Atualize o SCHEMA e `scripts/validate-design.mjs` no mesmo commit.
-Se a função precisa de dados novos, estenda o contrato e peça ao Astra para preencher os valores.
+Se a função precisa de dados novos, estenda o contrato e preencha os valores você mesmo no JSON.
 
 1. Unidades: metros, segundos, graus (no JSON). Cores em hex `"#rrggbb"`.
 2. Campos novos são opcionais com default documentado, para não quebrar arquivos existentes.
 3. A engine valida o design ao carregar e mostra erros no console com o caminho do campo.
 4. `npm run validate:design` precisa passar antes de considerar uma entrega pronta.
 
-## Como acionar o Astra
+## Fluxo de trabalho visual (sem Astra)
 
-CLI do Codex, não interativo, em background. O pedido vai por stdin, a partir de um arquivo no scratchpad:
+1. Leia `design/SCHEMA.md` e o trecho do mapa que trata da área.
+2. Altere o JSON em `design/` e/ou o código de render, VFX ou sfx, na mesma entrega.
+3. Rode `npm run validate:design` e os testes (`scripts/test-game.mjs`).
+4. Capture no navegador com `scripts/shot.mjs` (ver "Teste automático") e compare com as referências.
+5. Só diga que está pronto depois da captura conferida.
 
-```bash
-codex exec -m gpt-6.3-astra -c model_reasoning_effort="high" -s workspace-write --skip-git-repo-check \
-  --cd "C:/Users/gusta/orca/projects/GameNew" -o "<scratchpad>/astra.txt" - < pedido.txt > "<scratchpad>/codex.log" 2>&1
-```
-
-Leia **somente** o `astra.txt`: ele contém `MODELO PRONTO` ou `FALHA`. Qualquer outra resposta, arquivo ausente
-ou erro do comando conta como `FALHA`. Não leia o `codex.log`, salvo se o usuário pedir.
-
-O pedido deve conter:
-- **O quê** desenhar (modelo, animação, preset de partícula, trecho do mapa, cores, som).
-- **Onde** no SCHEMA está o formato (seção).
-- **Restrições técnicas** (orçamento de triângulos ou partes, nº de partículas, duração do som, nomes dos clipes).
-
-Nunca descreva *como* deve parecer além do que o usuário pediu: a aparência é decisão do Astra.
-Para referências visuais, coloque imagens em `design/reference/` e passe com `-i`.
-
-Depois de `MODELO PRONTO`, rode `npm run validate:design` e os testes para conferir que o código funciona com
-o que foi entregue.
+Para referências visuais, use `design/reference/`.
 
 ## Stack e arquitetura
 

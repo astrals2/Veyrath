@@ -1,4 +1,7 @@
-# AGENTS.md — Papel: VISUAL (Astra / Codex)
+# AGENTS.md — Papel: VISUAL (Astra / Codex) — DESATIVADO
+
+> Atualização (2026-12-23): este papel está **desativado**. Não há Astra neste projeto. O Claude faz também
+> todo o trabalho visual e sonoro, seguindo `CLAUDE.md`. Este arquivo fica só como histórico de contrato.
 
 ## REGRA OBRIGATÓRIA: ler o mapa antes de editar
 
