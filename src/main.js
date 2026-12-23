@@ -394,7 +394,7 @@ addEventListener('keydown', (e) => { if (!e.repeat && !input.capture && input.bi
 addEventListener('keydown', (e) => { if (mapOpen && e.code === 'Escape') closeMap(); });
 // the only place that resizes anything
 const ajustarTela = vigiar(canvas, hudRoot, ({ w, h, dpr }, dprMudou) => {
-  if (dprMudou) { governor.max = Math.min(dpr, opt(map.performance?.maxPixelRatio, 1.75)); governor.min = Math.min(governor.max, governor.min); setQuality(Math.min(governor.ratio, governor.max), governor.shadowEvery); }
+  if (dprMudou) { governor.max = Math.min(dpr, opt(map.performance?.maxPixelRatio, 1.75)); governor.min = Math.min(governor.max, governor.min); setQuality(menu.settings.autoResolution ? Math.min(governor.ratio, governor.max) : governor.max, governor.shadowEvery); }
   camera.aspect = w / h;
   if (camera.view?.enabled) camera.clearViewOffset();
   camera.updateProjectionMatrix();
@@ -592,6 +592,7 @@ function update(dt) {
   const focus = locations.update(dt, player.pos, camera.position, { vfx, audio });
   const boatPrompt = boats.active ? 'Sair do barco' : boats.near() ? 'Navegar' : null;
   const note = game.aventura.aviso;
+  hudRoot.classList.toggle('escrevendo', !!note);
   hud.prompt(note ? note.text : active ? boatPrompt || focus?.label || null : null, note ? note.key : input.label('interact'));
   game.tempo?.update(mapOpen || menu.visible ? 0 : dt, player.pos, camera);
   if (game.tempo) hud.tempo(game.tempo.noite, game.tempo.clima, game.tempo.rotulo);

@@ -43,7 +43,7 @@ export class Toque {
       const b = e.target.closest('button');
       if (b?.dataset.pausa !== undefined) { onPausa?.(); return; }
       if (b) { por.set(e.pointerId, { b, code: `T_${b.dataset.a}` }); b.classList.add('on'); input.press(`T_${b.dataset.a}`); return; }
-      const r = box(), left = e.clientX - r.left < r.width * 0.42;
+      const r = box(), left = e.clientX - r.left < r.width * 0.42 && !root.classList.contains('escrevendo'); // writing a name: any finger is the pen
       if (left && ![...por.values()].some((f) => f.stick)) {
         por.set(e.pointerId, { stick: true, x: e.clientX, y: e.clientY });
         stick.style.transform = `translate(${e.clientX - r.left}px, ${e.clientY - r.top}px)`; knob.style.transform = ''; stick.classList.add('on');
@@ -57,7 +57,8 @@ export class Toque {
       if (f.stick) {
         input.stick = manche(dx, dy, this.raio);
         const k = Math.min(1, this.raio / (Math.hypot(dx, dy) || 1)); knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
-      } else { input.look(dx * this.sens, dy * this.sens); f.x = e.clientX; f.y = e.clientY; }
+      } else { const k = this.sens * (root.classList.contains('escrevendo') ? 1.6 : 1); input.look(dx * k, dy * k); // the pen keeps pace with the finger
+        f.x = e.clientX; f.y = e.clientY; }
     });
     const up = (e) => {
       const f = por.get(e.pointerId);

@@ -197,6 +197,7 @@ export function criarAdmin(C) {
   const escolha = (ops, ler, por) => ops.map(([v, t]) => { const b = botao(t, () => por(v)); ver.push(() => b.setAttribute('aria-pressed', ler() === v)); return b; });
   const grade = (...k) => cria('div', { className: 'grade' }, ...k.flat());
   const linha = (t, sub, ...k) => cria('div', { className: 'linha' }, cria('span', {}, t, sub ? cria('small', { textContent: sub }) : null), ...k.flat());
+  const vivo = (texto, l) => { ver.push(() => { l.querySelector('small').textContent = texto(); }); return l; };
   const h3 = (t) => cria('h3', { textContent: t });
   const p = (t) => cria('p', { textContent: t });
   const contador = (t, sub, ler, por) => { const v = cria('span', { className: 'valor' }); ver.push(() => { v.textContent = ler(); }); return linha(t, sub, botao('−', () => por(ler() - 1), { ariaLabel: `${t}: tirar um` }), v, botao('+', () => por(ler() + 1), { ariaLabel: `${t}: somar um` })); };
@@ -262,8 +263,8 @@ export function criarAdmin(C) {
       const LOCAL = (id) => locations.list.find((l) => l.id === id)?.name || id;
       return [
         p('Mudar um item muda o que depende dele. Quem já se mudou de casa só volta ao recarregar.'),
-        h3('Nomes'), ...h.nomes.list.filter((n) => !n.escolha).map((n) => linha(n.nome, `${n.id}, ${h.nomes.conhecidas(n.id).length} de ${n.pistas.length} pistas`,
-          chave('Pistas', () => n.pistas.every((q) => h.nomes.tem(q)), (v) => { Estado.porPistas(h, n.id, v); mexeu(); }), chave('Escrito', () => !!h.nomes.escrito(n.id), (v) => { if (v) Estado.porNome(h, n.id); else Estado.tirarNome(h, n.id); if (n.chefe) E.resetBoss(n.chefe); mexeu(); }))),
+        h3('Nomes'), ...h.nomes.list.filter((n) => !n.escolha).map((n) => vivo(() => `${n.id}, ${h.nomes.conhecidas(n.id).length} de ${n.pistas.length} pistas`, linha(n.nome, ' ',
+          chave('Pistas', () => n.pistas.every((q) => h.nomes.tem(q)), (v) => { Estado.porPistas(h, n.id, v); mexeu(); }), chave('Escrito', () => !!h.nomes.escrito(n.id), (v) => { if (v) Estado.porNome(h, n.id); else Estado.tirarNome(h, n.id); if (n.chefe) E.resetBoss(n.chefe); mexeu(); })))),
         h3('Final'), grade(escolha([[null, 'Sem final'], ...h.nomes.list.find((n) => n.escolha).opcoes.map((o) => [o.id, o.texto])], () => Estado.final(h), (v) => { const n = h.nomes.list.find((q) => q.escolha); if (v) Estado.porNome(h, n.id, v); else Estado.tirarNome(h, n.id); mexeu(); })),
         h3('Missões'), ...D.missoes.missoes.map((m) => { const s = lista(m.titulo || m.id, [['fechada', 'Fechada'], ['aberta', 'Aberta'], ['ativa', 'Em curso'], ['pronta', 'Para entregar'], ['feita', 'Feita']], undefined, (v) => { if (v !== 'fechada') efeitos(Estado.porMissao(h, m.id, v)); }); s.options[0].disabled = true; s.style.width = '150px'; ver.push(() => { if (document.activeElement !== s) s.value = h.estadoMissao(m.id); }); return linha(m.titulo || m.id, null, s); }),
         h3('Enigmas'), ...Object.keys(D.enigmas).map((id) => linha(LOCAL(id), null, botao('Ir', () => irAoLocal(locations.list.find((l) => l.id === id))), chave('Resolvido', () => h.s.enigmas[id] === true, (v) => { efeitos(Estado.porEnigma(h, id, v)); }))),

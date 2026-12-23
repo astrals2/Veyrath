@@ -161,6 +161,8 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `modelHero.js` | **Current hero path.** VRM/GLB load, real-time retargeting, speed-blended locomotion, procedural layers |
 | `life.js` | `Life`: breathing, eye saccades, mood and foot placement of the model hero, after the clips and before the weapon |
 | `../dev/demo.js` | `?demo`: showcase of every hero clip and sword move (`scripts/demo-sheet.js`, `scripts/audit-moves.js`) |
+| `../dev/admin.js` | Testing panel (SCHEMA §47): `?admin=1`, F10 or the grave accent. Wraps live methods (`game.hurt`, `player.update`, `enemies.update`, `npcs.think`, `orbit.update`); `main.js` asks it for the step of each frame (`passo`) and whether it holds the input (`segura`) |
+| `../dev/adminSave.js`, `../dev/estado.js`, `../dev/caixas.js` | Save copies/import/export, story states (both pure, tested), hit boxes as lines |
 | `weapon.js` | Katana and sheath, keyframed poses, arm/leg IK, trail |
 | `ik.js` | Two-bone IK (pure) and `Rig`, bone helpers shared by the weapon and the climb |
 | `climbLimbs.js` | Hands and feet locked to the rock during the clip's `contacts` (SCHEMA §27.1) |

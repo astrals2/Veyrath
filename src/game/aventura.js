@@ -58,7 +58,7 @@ export class Aventura {
   }
 
   /** Line above the interaction key while writing. */
-  get aviso() { return this.escrita.fase === 'traco' ? this.g.input.toque ? { key: 'Dedo', text: 'siga o traço arrastando à direita · Aparar: parar' } : { key: 'Mouse', text: `siga o traço · ${this.g.input.label('forward')}${this.g.input.label('left')}${this.g.input.label('back')}${this.g.input.label('right')} também serve · ${this.g.input.label('block')}: parar` } : null; }
+  get aviso() { return this.escrita.fase === 'traco' ? this.g.input.toque ? { key: 'Dedo', text: 'siga o traço' } : { key: 'Mouse', text: `siga o traço · ${this.g.input.label('forward')}${this.g.input.label('left')}${this.g.input.label('back')}${this.g.input.label('right')} também serve · ${this.g.input.label('block')}: parar` } : null; }
 
   // ------------------------------------------------------------------ interactions
   /** Anything that is not talking to someone. */

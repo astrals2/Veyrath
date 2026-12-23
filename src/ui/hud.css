@@ -157,12 +157,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 .toque .hud-prompt:not(.on) { pointer-events: none; }
 .toque .hud-prompt.on { transform: translateX(-50%); }
 .toque .g-specials, .toque .hud-cursor, .toque .hud-fps { display: none; }
-.toque .hud-minimap { transform: scale(0.72); transform-origin: 0 0; } .toque .hud-region { top: 128px; width: 110px; font-size: 11px; } .toque .hud-tempo { top: 152px; width: 110px; }
+.toque .hud-minimap { transform: scale(0.72); transform-origin: 0 0; } .toque .hud-region { top: 128px; width: 110px; font-size: 11px; } .toque .hud-tempo { top: 166px; width: 110px; }
 .toque .g-hp { width: min(240px, 34vw); bottom: 14px; left: 26%; } .toque .g-potions { bottom: 40px; left: 26%; } .toque .g-focus { width: min(200px, 28vw); bottom: 4px; left: 26%; }
 .toque :is(.g-hp, .g-potions, .g-focus) { right: auto; transform: translateX(-50%); }
 .toque .hud-dica { bottom: auto; top: 22%; }
 .toque .g-drops { bottom: 46%; }
 .toque :is(.hud-menu .bind button, .hud-btn, .g-panel button) { min-height: 44px; }
+/* writing a name: only the line, the hint below it and a way out */
+.toque.escrevendo :is(.tq-b:not(.a4), .g-hp, .g-focus, .g-potions, .g-tracker, .hud-dica) { visibility: hidden; }
+.toque.escrevendo .tq .a4 { right: var(--r); bottom: var(--d); width: 84px; height: 84px; font-size: 0; } .toque.escrevendo .tq .a4::after { content: 'Parar'; font-size: 14px; }
+.toque.escrevendo .hud-prompt { bottom: calc(18px + var(--sb)) !important; pointer-events: none; } .toque .hud-prompt .kc { min-width: max-content; }
 @media (orientation: portrait) {
   .toque .g-hp, .toque .g-potions, .toque .g-focus { left: 50%; bottom: calc(var(--tq, 58px) * 3.6 + 12px); } .toque .g-potions { bottom: calc(var(--tq, 58px) * 3.6 + 38px); } .toque .g-focus { bottom: calc(var(--tq, 58px) * 3.6); }
   .toque .g-hp { width: 200px; } .toque .g-focus { width: 170px; }
@@ -171,7 +175,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
   .tq .e1 { right: var(--r); } .tq .e2 { right: calc(var(--r) + 52px); } .tq .e3 { right: calc(var(--r) + 104px); } .tq .e4 { right: calc(var(--r) + 156px); bottom: calc(var(--d) + var(--b) * 2.6); }
   .tq .e5 { right: calc(var(--r) + 208px); bottom: calc(var(--d) + var(--b) * 2.6); }
   .toque .hud-map .legend { bottom: calc(72px + var(--sb)); left: 14px; max-width: calc(100% - 28px); }
-  .toque .hud-prompt { bottom: 46%; } .toque .hud-dica { top: 37%; }
-  .toque .g-top { top: 116px; } .toque .g-tracker { max-width: 46vw; }
+  .toque .hud-prompt { bottom: 46%; } .toque .hud-dica { top: 30%; }
+  .toque .g-top { top: 62px; } .toque .g-tracker { max-width: 46vw; }
   .hud-overlay::before { font-size: 11vw; }
 }
