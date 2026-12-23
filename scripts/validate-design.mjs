@@ -173,6 +173,7 @@ if (hero) {
   if (hasModel) {
     file('hero.model.file', hero.model.file);
     const A = hero.animations || {};
+    for (const [k, v] of Object.entries(A.inertia || {})) num(`hero.animations.inertia["${k}"]`, v, { min: 0.02, max: 1 }); // SCHEMA §46
     (A.sources || []).forEach((src, i) => {
       file(`hero.animations.sources[${i}].file`, src.file);
       if (src.rig && !['vrm', 'mixamo', 'custom'].includes(src.rig)) err(`hero.animations.sources[${i}].rig`, `inválido "${src.rig}"`);
@@ -585,13 +586,9 @@ if (WP) {
   num('weapon.sheatheAfter', WP.sheatheAfter, { min: 1, max: 120 });
   num('weapon.comboReset', WP.comboReset, { min: 0, max: 5 });
   for (const k of ['color', 'coreColor']) color(`weapon.trail.${k}`, WP.trail?.[k]);
-  const key = (p, k) => {
-    if (k.slide !== undefined) return num(`${p}.slide`, k.slide, { min: 0, max: 1 });
-    for (const f of ['grip', 'blade', 'edge']) vec(`${p}.${f}`, k[f], 3, true);
-    if (k.left !== undefined && !['saya', 'hilt'].includes(k.left)) err(`${p}.left`, 'use "saya" ou "hilt"');
-  };
-  key('weapon.guard', WP.guard || {});
-  key('weapon.carry', WP.carry || {});
+  for (const k of ['guard', 'carry', 'recover']) if (WP[k] !== undefined) err(`weapon.${k}`, 'removido: use `stance` (SCHEMA §46)');
+  /** One [from, to] window or a list of them, inside the move. */
+  const windows = (p, w, open) => { if (w === undefined) return; for (const x of typeof w?.[0] === 'number' ? [w] : w || []) { if (!isVec(x, 2) || x[0] >= x[1]) err(p, 'esperado [início, fim] ou lista de janelas'); else if (!open && x[1] > 4) err(p, 'fora do golpe'); } };
   const MOVES = /^(iai|draw|slash\d+|charge|charged|air|dashcut|block|deflect|sheathe|azul|danca|solar)$/;
   for (const name of ['draw', 'slash1', 'sheathe']) if (!WP.moves?.[name]) err(`weapon.moves.${name}`, 'movimento obrigatório');
   let clips = false;
@@ -603,30 +600,26 @@ if (WP) {
     for (const h of [m.hit].flat()) if (h !== undefined) num(`${p}.hit`, h, { min: 0, max: m.duration });
     if (/^(slash|iai|charged|air|dashcut|azul|danca|solar)/.test(name) && m.hit === undefined) err(`${p}.hit`, 'golpe sem momento de impacto');
     num(`${p}.attach`, m.attach, { min: 0, max: m.duration, required: false });
-    vec(`${p}.twoHanded`, m.twoHanded, 2);
+    windows(`${p}.twoHanded`, m.twoHanded, true); windows(`${p}.trail`, m.trail);
     vec(`${p}.extend`, m.extend, 2);
-    if (m.twirl) { // SCHEMA §34
-      vec(`${p}.twirl.t`, m.twirl.t, 2, true);
-      num(`${p}.twirl.turns`, m.twirl.turns, { min: -6, max: 6, required: false }); num(`${p}.twirl.lift`, m.twirl.lift, { min: -0.2, max: 0.2, required: false });
-    }
+    for (const k of ['keys', 'twirl']) if (m[k]) err(`${p}.${k}`, 'removido (SCHEMA §46): use `clip`');
     if (m.extend && m.extend[0] === m.extend[1]) err(`${p}.extend`, 'os dois tempos devem ser diferentes');
-    if (m.clip) {
-      clips = true;
-      num(`${p}.clip.source`, m.clip.source, { min: 0, max: sources.length - 1 });
-      if (typeof m.clip.clip !== 'string') err(`${p}.clip.clip`, 'nome do clipe (string)');
-      if (!m.keys) continue;
-    }
-    if (!(m.keys?.length >= 2)) { err(`${p}.keys`, 'pelo menos 2 quadros-chave ou um clip'); continue; }
-    let prev = -1;
-    m.keys.forEach((k, i) => { if (!(k.t > prev)) err(`${p}.keys[${i}].t`, 'deve crescer'); prev = k.t; key(`${p}.keys[${i}]`, k); });
-    if (m.keys[0].t !== 0 || prev !== m.duration) err(`${p}.keys`, 'primeiro t = 0 e último t = duration');
+    if (!m.clip) { err(`${p}.clip`, 'obrigatório'); continue; }
+    clips = true;
+    num(`${p}.clip.source`, m.clip.source, { min: 0, max: sources.length - 1 });
+    if (typeof m.clip.clip !== 'string') err(`${p}.clip.clip`, 'nome do clipe (string)');
+  }
+  if (WP.stance) {
+    num('weapon.stance.source', WP.stance.source, { min: 0, max: sources.length - 1 }); num('weapon.stance.phase', WP.stance.phase, { min: 0, max: 1, required: false });
+    if (typeof WP.stance.guard !== 'string') err('weapon.stance.guard', 'nome do clipe (string)');
+    if (WP.stance.carry !== undefined && typeof WP.stance.carry !== 'string') err('weapon.stance.carry', 'nome do clipe (string)');
   }
   if (clips) for (const k of ['offset', 'blade', 'edge']) vec(`weapon.hold.${k}`, WP.hold?.[k], 3, true);
   num('weapon.chargeTime', WP.chargeTime, { min: 0.2, max: 2, required: false });
   num('weapon.deflectWindow', WP.deflectWindow, { min: 0.08, max: 0.5, required: false });
   // SCHEMA §32
   const n = (p, v, min, max) => num(p, v, { min, max, required: false });
-  n('weapon.recover', WP.recover, 0.05, 1); n('weapon.hitStop', WP.hitStop, 0, 0.2);
+  n('weapon.hitStop', WP.hitStop, 0, 0.2);
   for (const [name, m] of Object.entries(WP.moves || {})) {
     const p = `weapon.moves.${name}`;
     for (const f of [m.hitStop].flat()) n(`${p}.hitStop`, f, 0, 0.2); for (const f of [m.shake].flat()) n(`${p}.shake`, f, 0, 1); n(`${p}.fire`, m.fire, 0, 3); for (const f of [m.knock].flat()) n(`${p}.knock`, f, 0, 30); for (const f of [m.burstAt].flat()) n(`${p}.burstAt`, f, 0, 4);

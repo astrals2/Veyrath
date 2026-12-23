@@ -6,6 +6,7 @@ import { damp, clamp } from '../util/noise.js';
 import { paceCurve } from '../player/climbPath.js';
 import { ClimbLimbs } from './climbLimbs.js';
 import { Life } from './life.js';
+import { Inercia } from './inercia.js';
 
 // Humanoid bones in parent-first order, with the child used to measure the bone direction.
 const HUMANOID = [
@@ -59,6 +60,7 @@ class Source {
         if (n) this.bones[h] = proxy.getObjectByName(n.name);
       }
     } else {
+      this.scene = gltf.scene.clone(true); // untouched copy, for a second player of the same file
       this.root.add(gltf.scene);
       const map = def.rig === 'mixamo' ? null : def.boneMap || {};
       gltf.scene.traverse((o) => {
@@ -155,6 +157,10 @@ const EXTRA_SHOTS = ['mantle', 'leap', 'climbGrab', 'climbJump', 'stop', 'turnL'
 const REACTIONS = ['hurt', 'hurtBack', 'knockdown', 'getup', 'death'];
 const CLIMB_ROLES = ['climbIdle', 'climb', 'climbSide', 'climbGrab', 'climbJump', 'mantle'];
 const ONESHOT = ['jump', 'land', 'dash', ...EXTRA_SHOTS, ...ATTACK_ROLES, ...REACTIONS];
+const FOOTWORK = ['stop', 'turnL', 'turnR'];
+const UPPER = new Set(['spine', 'chest', 'upperChest', 'neck', 'head', ...['left', 'right'].flatMap((s) => ['Shoulder', 'UpperArm', 'LowerArm', 'Hand'].map((b) => s + b))]);
+const IDENT = new THREE.Quaternion();
+const RIGHT_ARM = new Set(['rightShoulder', 'rightUpperArm', 'rightLowerArm', 'rightHand']);
 const isShot = (r) => ONESHOT.includes(r) || r.startsWith('move:') || r.startsWith('idle:');
 
 class LocomotionAnimator {
@@ -249,6 +255,7 @@ class LocomotionAnimator {
     if (!this.direct) {
       this.climbLimbs = new ClimbLimbs(this.holder, this.target);
       this.life = new Life(this, this.AN);
+      this.inercia = new Inercia(Object.values(this.target), this.target.hips);
     }
     this.measureStrides();
     for (const info of Object.values(this.roles)) if (info && info.stride === null) info.stride = 2;
@@ -329,6 +336,23 @@ class LocomotionAnimator {
     }
   }
 
+  /** Armed stances (weapon.json `stance`, SCHEMA §46): `guard` replaces the idle; `carry` poses only the sword arm on the move. */
+  addStance(S) {
+    this.stance = null;
+    const g = S && this.mk({ source: S.source, clip: S.guard });
+    if (!g) return false;
+    this.roles['stance:guard'] = g; this.weights['stance:guard'] = 0;
+    this.stance = { guard: 'stance:guard', carry: null, w: 0 };
+    const src = this.sources[S.source], clip = src?.clips.find((c) => c.name === S.carry);
+    if (clip) { // its own skeleton: it is laid over whatever the legs are doing
+      const own = new Source(src.def, { scene: src.scene.clone(true), animations: src.clips }, this.vrm, this.holder);
+      own.corr = src.corr;
+      const action = own.action(S.carry); action.play(); action.timeScale = 0;
+      this.stance.carry = { src: own, action, duration: action.getClip().duration, offset: opt(S.phase, 0) };
+    }
+    return true;
+  }
+
   /** Full-body clips of sword moves (weapon.json `clip`). Returns the names that loaded. */
   addMoveClips(moves) {
     const done = new Set();
@@ -375,7 +399,9 @@ class LocomotionAnimator {
     const dur = (r) => (R[r] ? R[r].duration / R[r].speed : 0);
     if (this.demo && R[this.demo]) { T[this.demo] = 1; return T; }
     if (this.reaction) { T[this.reaction.name] = 1; return T; }
-    if (this.move && R[`move:${this.move.name}`]) { T[`move:${this.move.name}`] = 1; return T; }
+    // `mask`: share of the legs that stays with the locomotion (drawing and sheathing on the move)
+    const move = this.move && R[`move:${this.move.name}`] ? `move:${this.move.name}` : null;
+    if (move && !(this.move.mask > 0.01)) { T[move] = 1; return T; }
     if (s.boating) { T.helm = 1; return T; }
     if (s.mantling && R.mantle) { T.mantle = 1; return T; }
     if (s.climbing) {
@@ -402,7 +428,7 @@ class LocomotionAnimator {
     } else {
       const walk = opt(this.M.walkSpeed, 2), run = opt(this.M.runSpeed, 5), sprint = opt(this.M.sprintSpeed, 8);
       const v = s.speed;
-      const shot = ['stop', 'turnL', 'turnR'].find((r) => R[r] && this.shotT[r] < dur(r) * 0.92);
+      const shot = FOOTWORK.find((r) => R[r] && this.shotT[r] < dur(r) * 0.92);
       if (shot && (shot !== 'stop' || !s.wishing)) { T[shot] = 1; return T; }
       if (v < 0.1) T.idle = 1;
       else if (v < walk) { const k = v / walk; T.idle = 1 - k; T.walk = k; }
@@ -419,7 +445,35 @@ class LocomotionAnimator {
       for (const r of Object.keys(T)) T[r] = 0;
       T[this.attackRole] = 1;
     }
+    if (move) { const k = this.move.mask; for (const r of Object.keys(T)) T[r] *= k; T[move] = 1 - k; }
+    else if (this.armed && this.stance) { T[this.stance.guard] = T.idle; T.idle = 0; }
     return T;
+  }
+
+  /** What is leading the pose. When it changes, the new clip starts at once and the inertia absorbs the difference. */
+  lead(s) {
+    if (this.demo) return `demo:${this.demo}`;
+    if (this.reaction) return this.reaction.name;
+    if (this.move) return `move:${this.move.name}`;
+    if (s.boating) return 'helm';
+    if (s.mantling) return 'mantle';
+    if (s.climbing) return 'climb';
+    if (s.sliding) return 'slide';
+    if (s.gliding) return 'glide';
+    if (s.swimming) return 'swim';
+    if (s.dashing) return 'dash';
+    if (!s.grounded) return 'air';
+    for (const r of FOOTWORK) if (this.roles[r] && this.shotT[r] < this.seconds(r) * 0.92 && (r !== 'stop' || !s.wishing)) return r;
+    return this.armed ? 'armed' : 'ground';
+  }
+  change(s) {
+    const now = this.lead(s), was = this.leading;
+    if (now === was) return false;
+    this.leading = now;
+    if (!was || !this.inercia) return false;
+    const I = this.A.inertia || {}, key = (k) => k.replace(/^(move|demo):.*/, '$1');
+    this.inercia.pede(I[`${was}>${now}`] ?? I[`${key(was)}>${key(now)}`] ?? I[now] ?? I[key(now)] ?? I[`${key(was)}>`] ?? opt(I.default, 0.2));
+    return true;
   }
 
   update(dt, s) {
@@ -435,7 +489,7 @@ class LocomotionAnimator {
     if (s.jumped) this.jump();
     if (s.dashStarted) this.dash();
     this.footwork(dt, s);
-    const T = this.targetWeights(s);
+    const T = this.targetWeights(s), cut = this.change(s); // cut: weights jump, inertia hides it
 
     // idle variants
     if (T.idle > 0.95 && this.variants.length) {
@@ -457,15 +511,13 @@ class LocomotionAnimator {
     // crossfade weights (one-shots may define their own blendIn / blendOut)
     const rate = 1 / Math.max(0.05, opt(this.A.crossfade, 0.18)) * 2.2;
     let sum = 0;
-    const leaving = !this.move && Object.keys(T).some((r) => r.startsWith('move:') && this.weights[r] > 0.05); // a sword clip is fading out
     for (const r of Object.keys(T)) {
       const info = this.roles[r];
       const cur = this.weights[r] || 0;
       const shot = isShot(r);
-      let t = cur < T[r] ? (leaving && r === 'idle' ? this.recover : info?.blendIn) ?? (shot ? 0.07 : null) : (r.startsWith('move:') && !this.move ? Math.max(info?.blendOut ?? 0.15, this.recover || 0) : info?.blendOut ?? (shot ? 0.15 : null));
-      if (this.move && r.startsWith('move:')) t = Math.max(t, this.moveBlend || 0); // a cut started late in the recovery of the last one
+      const t = cur < T[r] ? info?.blendIn ?? (shot ? 0.07 : null) : info?.blendOut ?? (shot ? 0.15 : null);
       const rr = t !== null && t !== undefined ? 2.2 / Math.max(0.02, t) : rate;
-      this.weights[r] = damp(cur, T[r], rr, dt);
+      this.weights[r] = cut || (this.move && !this.move.mask) ? T[r] : damp(cur, T[r], rr, dt);
       sum += this.weights[r];
     }
     // shared locomotion phase: distance / blended stride
@@ -515,7 +567,7 @@ class LocomotionAnimator {
       info.action.timeScale = 0;
       info.action.time = info.t0 + ((this.phase + info.phaseOffset) % 1) * info.duration;
     }
-    for (const r of ['idle', 'fall', 'swimIdle']) if (R[r]) R[r].action.timeScale = R[r].speed;
+    for (const r of ['idle', 'fall', 'swimIdle', 'stance:guard']) if (R[r]) R[r].action.timeScale = R[r].speed;
     if (climb && !climb.alias) { climb.action.timeScale = 0; climb.action.time = climb.t0 + this.climbPhase * climb.duration; }
     if (R.climbSide && !R.climbSide.alias) { R.climbSide.action.timeScale = 0; R.climbSide.action.time = R.climbSide.t0 + this.sidePhase * R.climbSide.duration; }
     if (this.move) {
@@ -541,6 +593,13 @@ class LocomotionAnimator {
     else {
       const seen = new Set();
       for (const src of this.sources) if (src && !src.self && !seen.has(src)) { seen.add(src); src.mixer.update(dt); src.root.updateMatrixWorld(true); }
+      this.guarding = (this.weights['stance:guard'] || 0) / Math.max(sum, 1e-4);
+      const C = this.stance?.carry;
+      if (C) {
+        const on = this.armed && !this.move && !this.reaction && !s.swimming && !s.climbing && !s.gliding && !s.boating && !this.demo;
+        this.stance.w = on ? 1 - this.guarding : 0;
+        if (this.stance.w > 1e-3) { C.action.time = ((this.phase + C.offset) % 1) * C.duration * 0.9999; C.src.mixer.update(0); C.src.root.updateMatrixWorld(true); }
+      }
       this.retarget();
     }
 
@@ -582,7 +641,8 @@ class LocomotionAnimator {
     this.climbLimbs?.apply(dt, this.climbClip(s), s.climbHold);
     // breathing, sway and feet on the ground first: the sword is placed on the final hands, or it drifts off the palms
     this.life?.update(dt, s);
-    this.overlay?.(dt, s); // equipped weapon poses arms, torso and legs on top
+    this.inercia?.update(dt);
+    this.overlay?.(dt, s); // the sword rides the final hands
     this.updateBlink(dt);
     if (this.vrm) {
       this.applyWind(s.wind);
@@ -728,7 +788,7 @@ class LocomotionAnimator {
     // arms held clear of the outfit (hero.model.armOut)
     // sword, climb and glide clips already pose the arms: fades with them, a switch would make the arms jump
     let posed = 0, all = 0;
-    for (const [r, w] of Object.entries(this.weights)) { all += w; if (r.startsWith('move:') || r === 'glide' || CLIMB_ROLES.includes(r) || this.roles[r]?.src?.def?.posed) posed += w; }
+    for (const [r, w] of Object.entries(this.weights)) { all += w; if (r.startsWith('move:') || r === 'stance:guard' || r === 'glide' || CLIMB_ROLES.includes(r) || this.roles[r]?.src?.def?.posed) posed += w; }
     const out = deg(opt(this.hero.model?.armOut, 0)) * (1 - posed / Math.max(all, 1e-4));
     if (out > 1e-4) {
       T.leftUpperArm?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), out));
@@ -750,44 +810,45 @@ class LocomotionAnimator {
   }
 
   retarget() {
-    const world = {}; // humanoid -> computed world quaternion (holder space)
-    const active = this.sources.filter((src) => src && !src.self);
-    const sw = active.map((src) => src.mix || 0); // weight per file, set in update()
-    const has = (h) => !!this.target[h];
-    for (const [h] of HUMANOID) {
-      const node = this.target[h];
-      if (!node) continue;
-      const parent = firstOf(PARENT[h], has);
-      const parentW = parent ? world[parent] : (h === 'hips' ? this.tgtHipsParentQ : _q2.identity());
-      let acc = null, accW = 0;
-      active.forEach((src, i) => {
-        const b = src.bones[h];
-        if (!b || sw[i] <= 1e-4) return;
-        // Q = delta * swing * targetRest, delta = animated * rest^-1 (all in the character frame)
-        const q = b.getWorldQuaternion(new THREE.Quaternion()).premultiply(src.align);
-        q.multiply(_q.copy(src.restWorld[h]).invert());
-        q.multiply(src.corr[h]).multiply(this.tgtRestWorld[h]);
-        if (!acc) { acc = q; accW = sw[i]; } else { accW += sw[i]; acc.slerp(q, sw[i] / accW); }
-      });
-      // unmapped in every source: keep rest pose relative to the parent
-      const w = acc || parentW.clone().multiply(this.restLocalQ(h));
-      world[h] = w;
-      node.quaternion.copy(parentW).invert().multiply(w);
+    const world = (this.wq ||= Object.fromEntries(HUMANOID.map(([h]) => [h, new THREE.Quaternion()])));
+    const plan = (this.plan ||= this.makePlan()), list = this.sources, C = this.stance?.carry, cw = C ? this.stance.w : 0;
+    const mask = this.move?.mask > 0.01 ? this.roles[`move:${this.move.name}`]?.src : null;
+    for (const { h, node, parent, rest } of plan) {
+      const parentW = parent ? world[parent] : h === 'hips' ? this.tgtHipsParentQ : IDENT, acc = world[h];
+      let accW = 0;
+      const upper = mask && UPPER.has(h);
+      for (const src of list) {
+        if (!src || src.self || !src.bones[h]) continue;
+        const w = upper ? (src === mask ? 1 : 0) : src.mix || 0;
+        if (w <= 1e-4) continue;
+        const q = this.boneQuat(src, h, _q2);
+        if (!accW) { acc.copy(q); accW = w; } else { accW += w; acc.slerp(q, w / accW); }
+      }
+      if (!accW) acc.copy(parentW).multiply(rest); // unmapped in every source: keep the rest pose relative to the parent
+      if (cw > 1e-3 && RIGHT_ARM.has(h) && C.src.bones[h]) acc.slerp(this.boneQuat(C.src, h, _q2).premultiply(world.upperChest || world.chest), cw); // the arm goes with the chest
+      node.quaternion.copy(parentW).invert().multiply(acc);
       if (h === 'hips') {
         // vertical hips motion only (in-place), scaled to the target size
         // sources with `rootXZ` also shift the weight sideways and forwards (their feet are planted around it)
         let dy = 0, dw = 0, dx = 0, dz = 0;
-        active.forEach((src, i) => {
-          const b = src.bones.hips;
-          if (!b || sw[i] <= 1e-4) return;
-          const p = b.getWorldPosition(_v2).applyQuaternion(src.align).sub(src.hipsRest).multiplyScalar(src.hipsRatio * sw[i]);
-          dy += p.y; dw += sw[i];
+        for (const src of list) {
+          if (!src || src.self || !src.bones.hips || !(src.mix > 1e-4)) continue;
+          const p = src.bones.hips.getWorldPosition(_v2).applyQuaternion(src.align).sub(src.hipsRest).multiplyScalar(src.hipsRatio * src.mix);
+          dy += p.y; dw += src.mix;
           if (src.def.rootXZ) { dx += p.x; dz += p.z; }
-        });
+        }
         node.position.copy(this.tgtRestLocalPos.hips);
         if (dw > 0) { node.position.x += dx / dw; node.position.y += dy / dw; node.position.z += dz / dw; }
       }
     }
+  }
+  /** World rotation of a bone in the character frame: delta * swing * targetRest, delta = animated * rest^-1. */
+  boneQuat(src, h, out) {
+    return src.bones[h].getWorldQuaternion(out).premultiply(src.align).multiply(_q.copy(src.restWorld[h]).invert()).multiply(src.corr[h]).multiply(this.tgtRestWorld[h]);
+  }
+  makePlan() {
+    const has = (h) => !!this.target[h];
+    return HUMANOID.filter(([h]) => has(h)).map(([h]) => ({ h, node: this.target[h], parent: firstOf(PARENT[h], has), rest: this.restLocalQ(h) }));
   }
 
   restLocalQ(h) {

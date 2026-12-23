@@ -904,12 +904,11 @@ Referencial das poses: o da personagem (+Z frente, +X esquerda), posições **re
 | `sheatheAfter` | s sem atacar até guardar |
 | `comboReset` | s de pausa que reinicia o combo |
 | `trail` | `color`, `coreColor` do rastro |
-| `guard`, `carry` | pose parada e pose correndo (um quadro-chave sem `t`) |
-| `moves` | `draw`, `slash1`, `slash2`, `slash3`, `sheathe`: `duration`, `keys`, e opcionais `hit` (s do impacto), `cancel` (s a partir do qual o próximo golpe entra), `lunge` {t, speed m/s}, `trail` [início, fim] |
+| `stance` | posturas armadas em clipe (§46) |
+| `moves` | `draw`, `slash1`, `slash2`, `slash3`, `sheathe`: `duration`, `clip` (§26), e opcionais `hit` (s do impacto), `cancel` (s a partir do qual o próximo golpe entra), `lunge` {t, speed m/s}, `trail` [início, fim] ou lista de janelas |
 
-Quadro-chave: `t` (s) e **ou** `grip`+`blade`+`edge` (vetores), **ou** `slide` (0 = dentro da bainha, 1 = ponta na boca).
-Opcionais: `biki` 0–1, `arm` 0–1 (peso do braço direito), `left` (`saya` | `hilt`), `twist`/`lean` (graus do tronco),
-`hips` [x,y,z], `footL`/`footR` [x,z] (passos, só parado). Sons novos opcionais: `swordDraw`, `swordSheathe`.
+Os quadros-chave (`keys`, `guard`, `carry`, `slide`, `biki`) saíram: todo movimento da espada é um clipe de corpo inteiro (§46).
+Sons opcionais: `swordDraw`, `swordSheathe`.
 
 ---
 
@@ -922,16 +921,16 @@ Todos opcionais. Sem um golpe no arquivo, a engine simplesmente não o oferece.
 `charged` (solta), `air` (ataque no ar), `dashcut` (ataque logo após a esquiva), `block` (guarda, segura a última
 pose), `deflect` (desvio bem-sucedido), `sheathe`.
 
-Cada golpe é animado **ou** por quadros-chave (`keys`, §25) **ou** por um clipe de corpo inteiro:
+Cada golpe é animado por um clipe de corpo inteiro:
 
 | Campo | Significado |
 |---|---|
-| `clip` | `{ "source": 2, "clip": "Corte1", "speed": 1 }`: clipe de `hero.animations.sources[source]`, no mesmo rig e `boneMap` dos outros `.glb` de animação. Dispensa `keys` |
+| `clip` | `{ "source": 2, "clip": "Corte1", "speed": 1 }`: clipe de `hero.animations.sources[source]`, no mesmo rig e `boneMap` dos outros `.glb` de animação. |
 | `attach` | s em que a espada passa da bainha para a mão (`iai`/`draw`) ou da mão para a bainha (`sheathe`). Só com `clip` |
-| `twoHanded` | `[início, fim]` em s: a mão esquerda vai ao cabo (IK) |
+| `twoHanded` | `[início, fim]` em s, ou lista de janelas: a mão esquerda está no cabo (o clipe já a leva; a IK fecha os últimos centímetros) |
 | `duration`, `hit`, `cancel`, `lunge`, `trail` | como no §25; `hit` aceita um número ou uma lista |
 
-`draw` e `sheathe` podem ter `clip` e `keys`: os quadros-chave são usados quando a personagem está andando.
+`draw` e `sheathe` em movimento: tronco e braços tocam o clipe e as pernas continuam na locomoção.
 
 `weapon.hold` (obrigatório se algum golpe usa `clip`): como a espada fica na mão direita, no espaço do osso
 normalizado da mão (VRM, pose T: eixos do personagem): `{ "offset": [x,y,z], "blade": [x,y,z], "edge": [x,y,z] }`
@@ -1075,9 +1074,9 @@ Eventos novos em `presets.json → events` (direção = frente da personagem): `
 Tudo opcional.
 
 **Golpes** (`moves.*`): um clipe de ataque **não precisa voltar para a guarda**. Ele pode terminar na pose de
-acompanhamento; a engine faz a transição para `guard` em `weapon.recover` s (padrão 0,22). No combo, o próximo golpe
+acompanhamento; a engine faz a transição para `stance.guard` por inércia (`hero.animations.inertia`, §46). No combo, o próximo golpe
 entra em `cancel` e começa da pose em que o anterior estiver: alinhe o início de `slashN+1` com a pose de `slashN` em
-`cancel`. Depois de `cancel`, andar também encerra o golpe. `guard` aceita `left: "hilt"`, `hips`, `footL`, `footR` (§25).
+`cancel`. Depois de `cancel`, andar também encerra o golpe.
 
 | Campo | Significado |
 |---|---|
@@ -1134,11 +1133,9 @@ No `.glb`, a malha `Katana` é a lâmina longa e o **primeiro morph target** a l
 `twoHanded` com início negativo significa duas mãos desde o primeiro quadro: a mão esquerda não solta o cabo entre um golpe
 e outro. Os eventos contínuos (`swordEmber`, `slashEmber`) também aceitam uma lista de presets.
 
-## 34. Giro da espada na mão — `weapon.json`
+## 34. Giro da espada na mão (removido)
 
-`moves.*.twirl` (opcional): `{ "t": [de, até], "turns": 2, "lift": 0.02 }`. Entre `de` e `até` s a espada dá `turns` voltas
-inteiras em torno do punho, no plano da palma (negativo inverte), enquanto a mão se abre; `lift` é o quanto ela se afasta da
-palma, em m. Com `trail` na mesma janela o giro deixa o rastro de fogo. Em `sheathe` o fogo apaga em `extend[1]`.
+`moves.*.twirl` não existe mais: a espada é rígida no punho e só ombro, cotovelo e punho a orientam (§46).
 
 ## 35. Combate AAA: golpes, IA, partes e fases — `design/game/enemies.json`, `weapon.json`
 
@@ -1382,3 +1379,17 @@ câmera, 6), `pitch` (graus, 12), `flick` (px de mouse para trocar de alvo, 130)
 - Texturas do `iara.vrm` em WebP (`EXT_texture_webp`): qualidade 94 nas cores, sem perda nos mapas de relevo.
 - As malhas `.glb` continuam sem compressão em `design/assets`. O `npm run build` as compacta (`scripts/compactar-glb.mjs`, plugin do Vite,
   `EXT_meshopt_compression`) e `src/design/assets.js → soltar` devolve normais e cores a `float`. Desvio máximo medido: 0,5 mm e 0,06°.
+
+## 46. Esgrima e inércia — `weapon.json → stance`, `hero.json → animations.inertia`
+
+A espada fica presa ao punho direito (`weapon.hold`), sem giro nem deslize. Os clipes vêm de `design/blender/esgrima.py`
+(coreografia: cada corte é um plano, com o fio à frente) e `corpo.py` (otimizador que respeita os limites de punho, cotovelo e
+ombro). O gerador grava `assets/anims/espada.glb` e só os campos de tempo de `weapon.json` (`TEMPOS`); dano, cores e efeitos não são tocados.
+
+| Campo | Significado |
+|---|---|
+| `weapon.stance.source` | índice em `hero.animations.sources` |
+| `weapon.stance.guard` | clipe em laço da guarda parada, no lugar do `idle` enquanto a espada está na mão |
+| `weapon.stance.carry` | clipe só do braço direito, sobre a locomoção; toca pela fase da passada |
+| `weapon.stance.phase` | deslocamento da fase do `carry`, 0 a 1 (padrão 0) |
+| `hero.animations.inertia` | s para absorver a troca de pose. O clipe novo entra no primeiro quadro e a diferença (com a velocidade) some como mola amortecida. Chaves, da mais específica para a mais geral: `"de>para"`, `"para"`, `"de>"`, `default` (0,2). Estados: `move:<golpe>` (ou só `move:`), `demo:`, reações, `armed`, `ground`, `air`, `dash`, `stop`, `turnL`, `turnR`, `swim`, `climb`, `mantle`, `slide`, `glide`, `helm` |

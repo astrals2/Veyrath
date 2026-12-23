@@ -165,14 +165,12 @@ export class Game {
 
   updateSword(dt, active) {
     if (!this.sword) return;
-    const p = this.player, W = this.weapon, moving = p.speed > 0.6, S = this.sword;
+    const p = this.player, W = this.weapon, S = this.sword;
     const canFight = active && this.dead <= 0 && this.actor.state !== 'stagger' && !p.swimming && !p.climbing && !p.gliding && !p.boating;
     if (p.justDashed) { S.cancel(); this.endCast(); this.enemies.heroMove = { name: 'dash', age: 0 }; }
     if (canFight && this.input.held('block') && !S.guarding) this.enemies.heroMove = { name: 'block', age: 0 };
     S.block(canFight && this.input.held('block'));
     if (S.guarding) { this.dicas.fez('defendeu'); if (this.mira.alvo) p.yaw = this.mira.yaw(); }
-    // a sheathe that only exists as a full-body clip waits for the hero to stand still
-    if (moving && S.state === 'ready' && W.clips.has('sheathe') && !this.design.weapon.moves.sheathe.keys) S.idle = Math.min(S.idle, this.design.weapon.sheatheAfter - 0.1);
     const ax = this.input.axes(), away = active && Math.hypot(ax.x, ax.y) > 0.3;
     for (const ev of S.update(this.hitStop > 0 ? dt * 0.05 : dt, canFight && this.input.held('attack'), away)) {
       if (ev.type === 'move') {

@@ -53,7 +53,7 @@
     const tempos = Array.from({ length: cols }, (_, i) => de + ((fim - de) * i) / (cols - 1));
     await L.rodar(nome, (t) => {
       while (k < cols && t >= tempos[k] - 1e-4) {
-        const m = L.S.state, M = L.S.cfg.moves[m], corta = M?.trail && L.S.t >= M.trail[0] && L.S.t <= M.trail[1];
+        const m = L.S.state, M = L.S.cfg.moves[m], corta = M?.trail && (typeof M.trail[0] === 'number' ? [M.trail] : M.trail).some((w) => L.S.t >= w[0] && L.S.t <= w[1]);
         x.drawImage(foto(vistas, { w: w * s, h: h * s, dist, preto, fundo: preto ? '#fff' : undefined }), k * w, 18, w, h * vistas.length);
         x.fillStyle = corta ? '#ffb52e' : '#fff'; x.fillText(`${t.toFixed(2)} ${m === 'sheathed' ? '' : `${m} ${L.S.t.toFixed(2)}`}`, k * w + 3, 13);
         k++;

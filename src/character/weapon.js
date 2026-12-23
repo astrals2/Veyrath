@@ -1,6 +1,6 @@
 /**
- * The sword on the hero: model and sheath at the waist, keyframed draw / slashes / sheathe from
- * design/character/weapon.json, arms and legs solved by IK on top of the locomotion, blade trail.
+ * The sword on the hero: model and sheath at the waist, full-body clips for every move (design/character/weapon.json),
+ * blade trail and fire. The blade is rigid in the right fist: only shoulder, elbow and wrist turn it (SCHEMA §46).
  *
  * Every pose is in the character's frame (+Z forward, +X the character's left), positions relative to the hips at rest.
  * It runs as the animator overlay: after the clips, before the VRM updates the raw skeleton.
@@ -32,26 +32,11 @@ function swordQuat(blade, edge) {
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)));
 }
 
-function catmull(p0, p1, p2, p3, u, out) {
-  const u2 = u * u, u3 = u2 * u;
-  for (const k of ['x', 'y', 'z']) {
-    out[k] = 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2 + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * u3);
-  }
-  return out;
-}
-
-const blankPose = () => ({
-  grip: new THREE.Vector3(), quat: new THREE.Quaternion(), arm: 1, lw: 0, lgrip: new THREE.Vector3(), lquat: new THREE.Quaternion(),
-  biki: 0, twist: 0, lean: 0, hilt: 0, hips: new THREE.Vector3(), footL: new THREE.Vector3(), footR: new THREE.Vector3(),
-});
-function mixPose(a, b, w, out) {
-  out.grip.lerpVectors(a.grip, b.grip, w);
-  out.quat.slerpQuaternions(a.quat, b.quat, w);
-  out.lgrip.lerpVectors(a.lgrip, b.lgrip, w);
-  out.lquat.slerpQuaternions(a.lquat, b.lquat, w);
-  for (const k of ['hips', 'footL', 'footR']) out[k].lerpVectors(a[k], b[k], w);
-  for (const k of ['arm', 'lw', 'biki', 'twist', 'lean', 'hilt']) out[k] = a[k] + (b[k] - a[k]) * w;
-  return out;
+/** One window [from, to] or a list of them (a chain of cuts in one move). */
+export function inWindow(w, t) {
+  if (typeof w[0] === 'number') return t >= w[0] && t <= w[1];
+  for (const x of w) if (t >= x[0] && t <= x[1]) return true;
+  return false;
 }
 
 export async function createWeapon(cfg, hero) {
@@ -122,119 +107,51 @@ class Weapon extends Rig {
     this.palm = G.palm || [0.06, 0.022]; // wrist to the centre of the fist: along the fingers, out of the palm
     this.gripTilt = rad(opt(G.tilt, 0));  // hilt lying diagonally across the palm
 
-    this.pose = blankPose();
-    this.from = blankPose();
-    this.target = blankPose();
-    this.guard = this.resolveKey(cfg.guard);
-    this.carry = this.resolveKey(cfg.carry);
-    this.moves = {};
     this.state = 'sheathed';
     this.t = 0;
-    this.blend = 1;
     this.moving = 0;
+    this.penW = 0;            // 0-1: the right hand obeys `pen`
+    this.penPose = { grip: new THREE.Vector3(), quat: new THREE.Quaternion() };
     this.buildTrail();
     this.an.overlay = (dt, s) => this.apply(dt, s);
-    this.an.recover = opt(cfg.recover, 0.22);
     this.clips = this.an.addMoveClips?.(cfg.moves) || new Set();
+    this.an.addStance?.(cfg.stance);
     const H = cfg.hold;
     this.holdOffset = V(H?.offset || [0, 0, 0]);
     this.holdQuat = swordQuat(V(H?.blade || [0, 0, 1]), V(H?.edge || [0, -1, 0]));
+    this.holdLeft = this.holdOffset.clone().setX(-this.holdOffset.x); // same point of the other fist
+    this.sheathRest = this.sheathPose({});
     if (cfg.fire) this.fire = new BladeFire(cfg.fire, P, this.holder.getWorldScale(new THREE.Vector3()).x);
   }
 
-  /** Sheathed sword transform for a given saya-biki amount (the left hand pulling the saya back). */
-  sheathPose(biki, out) {
-    const S = this.cfg.sheath, B = S.biki || S;
-    const dir = V(S.direction).normalize().lerp(V(B.direction).normalize(), biki).normalize();
-    const mouth = V(S.position).lerp(V(S.position).add(V(B.position || [0, 0, 0]).sub(V(S.position))), biki);
-    const quat = swordQuat(dir, orth(V(S.up), dir, FWD));
-    out.quat = quat;
-    out.dir = dir;
-    out.origin = mouth.addScaledVector(dir, -this.P.mouth); // sword-space origin, relative to the hips
+  /** Sheathed sword, relative to the hips. */
+  sheathPose(out) {
+    const S = this.cfg.sheath, dir = V(S.direction).normalize();
+    out.quat = swordQuat(dir, orth(V(S.up), dir, FWD));
+    out.origin = V(S.position).addScaledVector(dir, -this.P.mouth);
     return out;
   }
 
-  /** A key of weapon.json turned into absolute hand targets. */
-  resolveKey(k) {
-    const p = blankPose();
-    if (k.slide !== undefined) {
-      const sh = this.sheathPose(k.biki || 0, {});
-      p.quat.copy(sh.quat);
-      p.grip.copy(sh.origin).addScaledVector(sh.dir, this.P.grip - k.slide * (this.shortTip - this.P.mouth));
-    } else {
-      p.grip.copy(V(k.grip));
-      p.quat.copy(swordQuat(V(k.blade), V(k.edge)));
-    }
-    p.biki = k.biki || 0;
-    p.arm = k.arm ?? 1;
-    p.twist = k.twist || 0;
-    p.lean = k.lean || 0;
-    if (k.hips) p.hips.copy(V(k.hips));
-    if (k.footL) p.footL.set(k.footL[0], 0, k.footL[1]);
-    if (k.footR) p.footR.set(k.footR[0], 0, k.footR[1]);
-    const blade = RIGHTX.clone().applyQuaternion(p.quat);
-    if (k.left === 'hilt') {
-      p.lw = 1; p.hilt = 1;
-      p.lgrip.copy(p.grip).addScaledVector(blade, this.P.leftGrip - this.P.grip);
-      p.lquat.copy(p.quat);
-    } else {
-      // on the mouth of the saya (also the resting target of the left hand, so it blends in and out smoothly)
-      const sh = this.sheathPose(k.biki || 0, {});
-      p.lw = k.left === 'saya' ? 1 : 0;
-      p.lgrip.copy(sh.origin).addScaledVector(sh.dir, this.P.sayaHold);
-      p.lquat.copy(sh.quat);
-    }
-    return p;
-  }
-
-  move(name) {
-    return (this.moves[name] ||= this.cfg.moves[name].keys.map((k) => ({ t: k.t, p: this.resolveKey(k) })));
-  }
-
-  /** Called when the sword state changes: keeps the current pose to cross-fade from it. */
+  /** Called when the sword state changes. The animator hides the seam between clips (inercia.js). */
   play(name) {
-    mixPose(this.pose, this.pose, 0, this.from);
-    if (this.state === 'sheathed') this.from.arm = 0;
-    this.blend = name === 'draw' ? 1 : 0;
     this.state = name;
     this.t = 0;
-    // a full-body clip would slide while running: fall back to the keyed pose when there is one
-    this.an.move = this.clips.has(name) && !(this.moving > 0.3 && this.cfg.moves[name].keys) ? { name, t: 0 } : null;
+    this.an.move = this.clips.has(name) ? (this.clipMove ||= { name, t: 0, mask: 0 }) : null;
+    if (this.an.move) { this.an.move.name = name; this.an.move.t = 0; this.an.move.mask = 0; }
   }
 
   /** state and time are owned by the SwordState; this only mirrors them. */
   sync(state, t) {
-    if (state !== this.state && (state === 'ready' || state === 'sheathed')) {
-      mixPose(this.pose, this.pose, 0, this.from);
-      this.blend = 0;
-      this.state = state;
-      this.an.move = null;
-    }
+    if (state !== this.state && (state === 'ready' || state === 'sheathed')) { this.state = state; this.an.move = null; }
     this.t = t;
-    if (this.an.move) this.an.move.t = t;
-  }
-
-  sample(name, t, out) {
-    const keys = this.move(name);
-    let i = 0;
-    while (i < keys.length - 2 && t > keys[i + 1].t) i++;
-    const a = keys[i], b = keys[i + 1];
-    let u = clamp((t - a.t) / (b.t - a.t), 0, 1);
-    u = u * u * (3 - 2 * u) * 0.5 + u * 0.5;
-    mixPose(a.p, b.p, u, out);
-    const p0 = keys[Math.max(0, i - 1)].p, p3 = keys[Math.min(keys.length - 1, i + 2)].p;
-    // curved hand path, except inside the sheath where the blade must slide straight
-    if (/^(slash|iai|air|dashcut|charged)/.test(name)) catmull(p0.grip, a.p.grip, b.p.grip, p3.grip, u, out.grip);
-    return out;
+    const M = this.an.move;
+    // drawing and sheathing on the move: the arms play the clip, the legs keep running
+    if (M) { M.t = t; M.mask = state === 'draw' || state === 'sheathe' ? this.moving : 0; }
+    this.an.armed = state !== 'sheathed';
   }
 
   /** Closes a hand around the hilt: 0 = relaxed, 1 = gripping. */
   curl(S, w) { for (const [n, open, closed] of this.fingers[S]) n.quaternion.slerpQuaternions(open, closed, w); }
-
-  // ------------------------------------------------------------------ skeleton (pos, quat, setWorld, limb: Rig)
-  turn(node, axis, angle) {
-    if (node && angle) node.quaternion.premultiply(_q.setFromAxisAngle(axis, angle));
-  }
 
   /** Puts a hand around the hilt: grip = point inside the fist, quat = sword orientation. Returns the real grip. */
   hand(side, grip, quat, w) {
@@ -272,155 +189,68 @@ class Weapon extends Rig {
     this.tip = this.shortTip + (this.P.tip - this.shortTip) * u;
   }
 
-  /** Spins the sword around the fist (`twirl`: {t: [from, to], turns}, SCHEMA §34); the hand opens while it turns. */
-  twirl(grip, quat) {
-    const W = this.cfg.moves[this.state]?.twirl;
-    if (!W || this.t <= W.t[0] || this.t >= W.t[1]) return 0;
-    const u = (this.t - W.t[0]) / (W.t[1] - W.t[0]), open = Math.min(1, Math.sin(Math.PI * u) * 2.5);
-    quat.multiply(_tw.setFromAxisAngle(FWD, Math.PI * 2 * opt(W.turns, 1) * u * u * (3 - 2 * u)));
-    grip.addScaledVector(_tv.copy(FWD).applyQuaternion(quat), -opt(W.lift, 0.02) * open); // on the open palm, clear of the wrist
-    return open;
-  }
-
   /** The blade as a pen: hand and tip follow `pen` {x, y} in -1..1, x to the right (weapon.writing, SCHEMA §39). */
   writePose(out) {
     const W = this.cfg.writing || {}, { x, y } = this.pen, g = W.grip || [-0.16, 0.2, 0.34], r = W.gripRange || [0.15, 0.19], b = W.blade || [0, 0.16, 1], k = W.bladeRange || [0.6, 0.55];
     out.grip.set(g[0] - x * r[0], g[1] + y * r[1], g[2]);
     out.quat.copy(swordQuat(_v.set(b[0] - x * k[0], b[1] + y * k[1], b[2]), V(W.edge || [0, -1, 0])));
-    out.lw = 0; out.hilt = 0; out.twist = -10 - x * 9; out.lean = 0;
   }
 
   apply(dt, s) {
+    const T = this.T, m = this.cfg.moves[this.state], t = this.t;
     this.setBlade();
-    const T = this.T, out = this.pose;
     this.moving = damp(this.moving, clamp((s.speed - 0.4) / 2, 0, 1), 8, dt);
-    this.holder.updateMatrixWorld(true);
     if ((s.swimming || s.climbing || s.gliding || s.boating) && this.state !== 'sheathed') this.stow();
-    if (this.an.move) return this.applyClip(dt);
-
-    if (this.state === 'sheathed') {
-      // hands free: only the targets that the next draw will fade from
-      mixPose(this.from, this.from, 0, out);
-      out.arm = 0; out.lw = 0; out.twist = 0; out.lean = 0; out.biki = 0;
-      out.hips.set(0, 0, 0); out.footL.set(0, 0, 0); out.footR.set(0, 0, 0);
-      if (this.blend < 1) {
-        this.blend = Math.min(1, this.blend + dt / 0.15);
-        out.arm = this.from.arm * (1 - this.blend);
-        out.lw = this.from.lw * (1 - this.blend);
-      }
-    } else {
-      if (this.state === 'ready') {
-        mixPose(this.guard, this.carry, this.pen ? 0 : this.moving, this.target);
-        if (this.pen) this.writePose(this.target);
-      }
-      else this.sample(this.state, this.t, this.target);
-      this.blend = Math.min(1, this.blend + dt / (this.state === 'ready' ? opt(this.cfg.recover, 0.22) : 0.07));
-      mixPose(this.from, this.target, this.blend, out);
-    }
-
-    // torso and legs (the legs only when standing: moving feet belong to the locomotion clips)
-    const stand = s.grounded && !s.swimming ? 1 - this.moving : 0;
-    const twist = rad(out.twist) * (1 - this.moving * 0.6), lean = rad(out.lean);
-    const feet = [this.pos(T.leftFoot), this.pos(T.rightFoot)], footQ = [this.quat(T.leftFoot), this.quat(T.rightFoot)];
-    T.hips.position.addScaledVector(out.hips, stand);
-    this.turn(T.spine, UP, twist * 0.5);
-    this.turn(T.chest, UP, twist * 0.5);
-    this.turn(T.spine, RIGHTX, lean * 0.6);
-    this.turn(T.chest, RIGHTX, lean * 0.4);
-    this.turn(T.neck, UP, -twist * 0.6);
-    this.turn(T.neck, RIGHTX, -lean * 0.5);
     this.holder.updateMatrixWorld(true);
-    const stepping = out.hips.lengthSq() + out.footL.lengthSq() + out.footR.lengthSq() > 1e-6;
-    if (stand > 0.01 && stepping) {
-      [['left', out.footL, 0.15], ['right', out.footR, -0.15]].forEach(([side, offset, knee], i) => {
-        const foot = T[`${side}Foot`];
-        this.limb(T[`${side}UpperLeg`], T[`${side}LowerLeg`], foot, feet[i].addScaledVector(offset, stand), new THREE.Vector3(knee, 0, 1), _back, stand);
-        this.setWorld(foot, footQ[i], stand);
-      });
-    }
 
-    // saya on the hip
-    const hipsPos = this.pos(T.hips), hipsQ = this.quat(T.hips);
-    const sh = this.sheathPose(out.biki, _sheath);
-    const atHip = (v) => v.applyQuaternion(hipsQ).add(hipsPos);
-    this.saya.position.copy(atHip(sh.origin));
+    const hipsQ = this.quat(T.hips, _hq), hipsPos = this.pos(T.hips, _hp), sh = this.sheathRest;
+    this.saya.position.copy(sh.origin).applyQuaternion(hipsQ).add(hipsPos);
     this.saya.quaternion.copy(hipsQ).multiply(sh.quat);
 
-    // hands and blade
-    if (out.lw > 0.01) {
-      const onSaya = out.hilt < 0.5;
-      const grip = onSaya ? out.lgrip.clone().applyQuaternion(hipsQ).add(hipsPos) : out.lgrip.clone().add(this.hipsRest).add(_v.copy(hipsPos).sub(this.hipsRest).setX(0).setZ(0));
-      this.hand('left', grip, onSaya ? hipsQ.clone().multiply(out.lquat) : out.lquat, out.lw);
-    } else this.curl('L', this.state === 'sheathed' ? 0 : this.free);
-    this.leftHold = out.lw * out.hilt;
+    // 0 = in the sheath, 1 = in the fist
+    let held = this.state === 'sheathed' ? 0 : 1;
+    if (this.state === 'sheathe') held = 1 - clamp((t - (m.attach ?? m.duration * 0.75)) / 0.1 + 0.5, 0, 1);
+    else if (this.state === 'iai' || this.state === 'draw') held = clamp((t - (m.attach ?? 0.1)) / 0.08 + 0.5, 0, 1);
 
-    if (this.state === 'sheathed' && out.arm <= 0.01) {
-      this.sword.position.copy(this.saya.position);
-      this.sword.quaternion.copy(this.saya.quaternion);
-      this.curl('R', 0);
-    } else {
-      const inSaya = this.state === 'sheathed' || this.state === 'draw' || (this.state === 'sheathe' && this.t > (this.cfg.moves.sheathe.extend?.[1] ?? 0.7) - 0.15);
-      // near the sheath the targets ride the hips, so the blade stays aligned with the saya
-      const grip = inSaya ? out.grip.clone().applyQuaternion(hipsQ).add(hipsPos) : out.grip.clone().add(this.hipsRest).add(_v.copy(hipsPos).sub(this.hipsRest).setX(0).setZ(0));
-      const quat = inSaya ? hipsQ.clone().multiply(out.quat) : out.quat;
-      const real = this.hand('right', grip, quat, out.arm); // while sheathed this is only the hand leaving the hilt
-      // the blade follows the fist, so it never floats out of the hand
-      this.sword.quaternion.copy(quat);
-      const fist = (out.arm > 0.99 ? real : grip).clone(), open = this.twirl(fist, this.sword.quaternion);
-      if (open) this.curl('R', 1 - 0.5 * open);
-      this.sword.position.copy(fist).addScaledVector(_v.copy(RIGHTX).applyQuaternion(this.sword.quaternion), -this.P.grip);
-      if (this.state === 'sheathed') { this.sword.position.copy(this.saya.position); this.sword.quaternion.copy(this.saya.quaternion); }
-    }
+    this.penW = damp(this.penW, this.pen && this.state === 'ready' ? 1 : 0, 9, dt);
+    if (this.pen && this.penW > 0.01) this.writePose(this.penPose);
+    if (this.penW > 0.01 && held) this.hand('right', _g.copy(this.penPose.grip).add(this.hipsRest), this.penPose.quat, this.penW);
+
+    // the blade is rigid in the fist
+    const handQ = this.quat(T.rightHand, _rq);
+    const quat = _sq.copy(handQ).multiply(this.holdQuat);
+    const grip = _g.copy(this.holdOffset).applyQuaternion(handQ).add(this.pos(T.rightHand, _v));
+    const axis = _ax.copy(RIGHTX).applyQuaternion(quat);
+    this.sword.position.copy(this.saya.position).lerp(_v.copy(grip).addScaledVector(axis, -this.P.grip), held);
+    this.sword.quaternion.copy(this.saya.quaternion).slerp(quat, held);
+    this.curl('R', this.state === 'sheathed' ? 0 : Math.max(held, 0.3));
+
+    // the clip already brings the left hand to the hilt; this closes the last centimetres
+    const two = m ? m.twoHanded : this.state === 'ready' && !this.pen && this.an.guarding > 0.6 ? ALWAYS : null;
+    const on = !!two && inWindow(two, t);
+    this.leftHold = on ? Math.min(1, this.leftHold + dt / 0.08) : Math.max(0, this.leftHold - dt / 0.12);
+    if (this.leftHold > 0) this.leftToHilt(grip, axis, this.leftHold);
+    this.curl('L', this.state === 'sheathed' ? 0 : Math.max(this.free, this.leftHold));
     this.updateTrail(dt);
   }
 
-  /**
-   * Full-body clip move: the animation poses the body, the sword rides the right fist (weapon.hold) and leaves or
-   * enters the sheath at `attach`. The resulting hand pose is kept so the next keyframed pose blends from it.
-   */
-  applyClip(dt) {
-    const T = this.T, m = this.cfg.moves[this.state], t = this.t;
-    this.holder.updateMatrixWorld(true);
-    const hipsPos = this.pos(T.hips), hipsQ = this.quat(T.hips);
-    const sh = this.sheathPose(0, _sheath);
-    this.saya.position.copy(sh.origin.applyQuaternion(hipsQ).add(hipsPos));
-    this.saya.quaternion.copy(hipsQ).multiply(sh.quat);
-
-    const handQ = this.quat(T.rightHand);
-    const quat = handQ.clone().multiply(this.holdQuat);
-    const grip = this.pos(T.rightHand).add(_v.copy(this.holdOffset).applyQuaternion(handQ));
-    const open = this.twirl(grip, quat);
-    const sword = grip.clone().addScaledVector(_v.copy(RIGHTX).applyQuaternion(quat), -this.P.grip);
-
-    // 0 = in the sheath, 1 = in the fist
-    let held = 1;
-    if (this.state === 'sheathe') held = 1 - clamp((t - (m.attach ?? m.duration * 0.75)) / 0.1 + 0.5, 0, 1);
-    else if (this.state === 'iai' || this.state === 'draw') held = clamp((t - (m.attach ?? 0.1)) / 0.08 + 0.5, 0, 1);
-    this.sword.position.lerpVectors(this.saya.position, sword, held);
-    this.sword.quaternion.slerpQuaternions(this.saya.quaternion, quat, held);
-    this.curl('R', Math.max(held, 0.3) * (1 - 0.5 * open));
-
-    const two = m.twoHanded;
-    // eased from wherever the hand was, so it never lets go between two two-handed cuts
-    const want = two && t >= two[0] && t <= two[1] ? 1 : 0;
-    const lw = this.leftHold = want ? Math.min(1, this.leftHold + dt / 0.08) : Math.max(0, this.leftHold - dt / 0.3);
-    if (lw > 0) this.hand('left', grip.clone().addScaledVector(_v.copy(RIGHTX).applyQuaternion(quat), this.P.leftGrip - this.P.grip), quat, lw);
-    else this.curl('L', this.free);
-
-    const p = this.pose;
-    p.grip.copy(grip).sub(this.hipsRest);
-    p.quat.copy(quat);
-    p.arm = held; p.lw = 0; p.twist = 0; p.lean = 0; p.biki = 0; p.hilt = 0;
-    p.hips.set(0, 0, 0); p.footL.set(0, 0, 0); p.footR.set(0, 0, 0);
-    this.updateTrail(dt);
+  /** Slides the left fist along the shortest way to the hilt, keeping the elbow and the hand angle of the clip. */
+  leftToHilt(grip, axis, w) {
+    const T = this.T, up = T.leftUpperArm, low = T.leftLowerArm, hand = T.leftHand;
+    const q = this.quat(hand, _lq), wrist = this.pos(hand, _lw), at = _lo.copy(this.holdLeft).applyQuaternion(q);
+    const along = clamp(_v.copy(wrist).add(at).sub(grip).dot(axis), this.P.leftGrip - this.P.grip - 0.04, this.P.leftGrip - this.P.grip + 0.04);
+    const goal = _go.copy(grip).addScaledVector(axis, along).sub(at);
+    const shoulder = this.pos(up, _sp), pole = _po.copy(this.pos(low, _v)).sub(shoulder);
+    pole.addScaledVector(_v.copy(goal).sub(shoulder).normalize(), -pole.dot(_v)); // where the elbow already points
+    this.limb(up, low, hand, goal, pole, FWD, w);
+    this.setWorld(hand, q, 1);
   }
 
   /** Back in the sheath at once (water, death, climbing, gliding, boat). */
   stow() {
     this.state = 'sheathed';
     this.an.move = null;
-    this.from.arm = 0; this.from.lw = 0;
-    this.blend = 1;
+    this.an.armed = false; this.leftHold = 0;
     this.onStow?.();
   }
 
@@ -453,7 +283,7 @@ class Weapon extends Rig {
     this.sword.updateWorldMatrix(true, false);
     this.sword.matrixWorld.decompose(_p, _q, _s);
     const out = this.state === 'sheathed' || (this.state === 'sheathe' && this.t > (m.extend?.[1] ?? 0.2)) || (m?.attach !== undefined && this.state !== 'sheathe' && this.t < (m.extend ? m.extend[0] - 0.05 : m.attach)); // lights up as the tip leaves the sheath
-    const cutting = !!m?.trail && this.t >= m.trail[0] && this.t <= m.trail[1];
+    const cutting = !!m?.trail && inWindow(m.trail, this.t);
     const level = out ? 0 : this.state === 'ready' ? opt(F.idle, 0.5) : this.state === 'charge' ? opt(F.charge, 1) : m?.hit !== undefined ? opt(F.attack, 1) : opt(F.idle, 0.5);
     if (level > 0 && !this.burning) this.onFire?.('ignite', _p);
     this.burning = level > 0;
@@ -480,7 +310,7 @@ class Weapon extends Rig {
     if (this.fire) return this.updateFire(dt);
     for (const p of this.samples) p.age += dt;
     const window = this.cfg.moves[this.state]?.trail;
-    if (window && this.t >= window[0] && this.t <= window[1]) {
+    if (window && inWindow(window, this.t)) {
       const axis = _v.copy(RIGHTX).applyQuaternion(this.sword.quaternion);
       const at = (x) => this.sword.position.clone().addScaledVector(axis, x);
       const now = { base: at(this.P.bladeBase + 0.4), tip: at(this.P.tip), age: 0 };
@@ -516,6 +346,8 @@ class Weapon extends Rig {
     P.needsUpdate = C.needsUpdate = true;
   }
 }
-const _tw = new THREE.Quaternion(), _tv = new THREE.Vector3();
+const ALWAYS = [-1, Infinity];
+const _hq = new THREE.Quaternion(), _rq = new THREE.Quaternion(), _sq = new THREE.Quaternion(), _lq = new THREE.Quaternion();
+const _hp = new THREE.Vector3(), _g = new THREE.Vector3(), _ax = new THREE.Vector3(), _lw = new THREE.Vector3(), _lo = new THREE.Vector3(), _go = new THREE.Vector3(), _sp = new THREE.Vector3(), _po = new THREE.Vector3();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
-const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _back = new THREE.Vector3(0, 0, -1), _sheath = {};
+const _q = new THREE.Quaternion(), _v = new THREE.Vector3();

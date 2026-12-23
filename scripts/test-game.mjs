@@ -26,6 +26,7 @@ import { cliffSpots, crestHeight } from '../src/world/cliffSpots.js';
 import { inWindows, keyAt, paceCurve, MANTLE_PATH } from '../src/player/climbPath.js';
 import { slideNormal, slideVelocity } from '../src/player/ground.js';
 import { bend, foldState, snap } from '../src/character/gliderFold.js';
+import { Inercia } from '../src/character/inercia.js';
 import { ClimbLimbs } from '../src/character/climbLimbs.js';
 import { FIGHT, frameFight } from '../src/combat/framing.js';
 import { Skirt } from '../src/character/skirt.js';
@@ -216,6 +217,7 @@ test('rewards: at least six that are not coins, three of them for sale, put on w
 
 // ---------- sword ----------
 const weaponFile = JSON.parse(readFileSync(new URL('../design/character/weapon.json', import.meta.url)));
+const heroFile = JSON.parse(readFileSync(new URL('../design/character/hero.json', import.meta.url)));
 const fixture = (name, duration, extra) => [name, { duration, ...extra }];
 const weapon = { sheatheAfter: 6, comboReset: 0.9, moves: Object.fromEntries([fixture('draw', 0.52), fixture('slash1', 0.48, { hit: 0.19, cancel: 0.33 }),
   fixture('slash2', 0.48, { hit: 0.18, cancel: 0.33 }), fixture('slash3', 0.86, { hit: 0.43, cancel: 0.7 }), fixture('sheathe', 1.2)]) };
@@ -258,13 +260,28 @@ test('two-bone IK keeps bone lengths and reaches what it can', () => {
   assert.ok(solveTwoBone(root, new THREE.Vector3(2, 0, 0), 0.22, 0.21, pole).end.x < 0.431);
 });
 
-test('every move of the weapon file is a clip or has ordered keys inside its duration', () => {
+test('every move of the weapon file is a clip of the sword file, as long as the move', () => {
+  const file = new URL(`../design/${heroFile.animations.sources[weaponFile.stance.source].file}`, import.meta.url), b = readFileSync(file);
+  const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
+  const dur = Object.fromEntries(g.animations.map((a) => [a.name, g.accessors[a.samplers[0].input].max[0]]));
   for (const [name, m] of Object.entries(weaponFile.moves)) {
-    if (m.clip) { assert.ok(m.duration > 0, name); continue; }
-    assert.equal(m.keys[0].t, 0, name);
-    assert.equal(m.keys.at(-1).t, m.duration, name);
-    m.keys.reduce((p, k) => (assert.ok(k.t > p, `${name} t=${k.t}`), k.t), -1);
+    assert.ok(Math.abs(dur[m.clip.clip] - m.duration) < 0.02, `${name}: ${dur[m.clip.clip]} s`);
+    // the damage falls inside the window in which the blade cuts
+    const cuts = [m.trail].flat(typeof m.trail?.[0] === 'number' ? 0 : 1).filter(Boolean);
+    [m.hit].flat().forEach((h) => { if (h !== undefined) assert.ok(cuts.some((w) => h >= w[0] && h <= w[1]), `${name} hit ${h}`); });
   }
+  assert.ok(dur[weaponFile.stance.guard] > 1 && dur[weaponFile.stance.carry] > 0);
+});
+
+test('inertia: no jump when the clip changes, and it lands exactly on the new clip', () => {
+  const n = new THREE.Object3D(), I = new Inercia([n], n), axis = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i < 5; i++) { n.quaternion.setFromAxisAngle(axis, i * 0.02); I.update(1 / 60); }
+  const before = n.quaternion.clone();
+  I.pede(0.2);
+  let last = before, worst = 0;
+  for (let i = 0; i < 14; i++) { n.quaternion.setFromAxisAngle(axis, -1.2); n.position.y = 1; I.update(1 / 60); worst = Math.max(worst, last.angleTo(n.quaternion)); last = n.quaternion.clone(); }
+  assert.ok(worst < 0.25, `jump ${worst}`);
+  assert.ok(n.quaternion.angleTo(new THREE.Quaternion().setFromAxisAngle(axis, -1.2)) < 1e-6 && Math.abs(n.position.y - 1) < 1e-9);
 });
 
 const combat = {

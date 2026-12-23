@@ -127,8 +127,8 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `rules.js` | Damage, arcs, tiers, weighted pick (pure) | functions |
 
 - `Game` does `Object.assign(this, ctx)`. `Wallet` and `QuestBoard` mutate the save and call an injected `persist`.
-- Sword moves are data: `weapon.json` `moves` (SCHEMA §26). A move is keyframed (`keys`, arm IK) or a full-body `clip` (`modelHero.addMoveClips`, sword follows the right hand via `weapon.hold`). Missing moves are not offered. Guard/deflect in `Game.hurt`; attacks root the hero via `player.moveScale`.
-- A cut may end in its follow-through: the engine blends to `guard` (`weapon.recover`), walking after `cancel` leaves it early. Attack steps use `player.drive` (exact distance); `hitStop`, `shake` and `burst` are applied in `Game.strike`.
+- Sword moves are data: `weapon.json` `moves` (SCHEMA §26). Every move is a full-body `clip` (`modelHero.addMoveClips`); the sword is rigid in the right hand (`weapon.hold`). Armed idle and running arm are `weapon.stance` (SCHEMA §46). Clip changes are hidden by `inercia.js`. Missing moves are not offered. Guard/deflect in `Game.hurt`; attacks root the hero via `player.moveScale`.
+- A cut may end in its follow-through: the engine blends to `stance.guard` by inertia, walking after `cancel` leaves it early. Attack steps use `player.drive` (exact distance); `hitStop`, `shake` and `burst` are applied in `Game.strike`.
 - With a weapon, attack timing comes from `SwordState` events; without one, from `PLAYER.comboTime` / `hitAt`.
 - Enemy states: `idle, wander, chase, return, windup, recover, hurt, dead`; leash 40 m.
 - Roaming: up to 6 groups in a 40-80 m ring, despawn at 130 m, tier by distance from spawn. Camps activate at 75 m.
@@ -160,7 +160,8 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `modelHero.js` | **Current hero path.** VRM/GLB load, real-time retargeting, speed-blended locomotion, procedural layers |
 | `life.js` | `Life`: breathing, eye saccades, mood and foot placement of the model hero, after the clips and before the weapon |
 | `../dev/demo.js` | `?demo`: showcase of every hero clip and sword move (`scripts/demo-sheet.js`, `scripts/audit-moves.js`) |
-| `weapon.js` | Katana and sheath, keyframed poses, arm/leg IK, trail |
+| `weapon.js` | Katana and sheath riding the clips, left hand to the hilt, writing pose, trail |
+| `inercia.js` | Inertialization: absorbs every pose jump between clips (SCHEMA §46) |
 | `ik.js` | Two-bone IK (pure) and `Rig`, bone helpers shared by the weapon and the climb |
 | `climbLimbs.js` | Hands and feet locked to the rock during the clip's `contacts` (SCHEMA §27.1) |
 | `glider.js` | Kite glider: drawn from the back, unfolds, flutters (`glider.json`) |
@@ -294,7 +295,7 @@ anchor up to 90k), 700k total; enemy 25k tris; VFX emitter 200 particles; SFX 2 
 `blender --background --python design/blender/<script>`. The game never imports these.
 Characters: `cortejo.py -- bestiario povo` rebuilds enemies and NPCs and updates only the model fields of `design/game/*.json`.
 `vigilia.py` = mesh/export kit; `golpes.py` = key poses + IK of humanoids, wolf, slimes; `dragoes.py` = both dragons;
-`sentinelas.py` = humanoid bodies; `romaria.py` = NPC bodies; `oficios.py` = NPC clips (one trade gesture each); `espada.py` = sword.
+`sentinelas.py` = humanoid bodies; `romaria.py` = NPC bodies; `oficios.py` = NPC clips (one trade gesture each); `esgrima.py` + `corpo.py` = sword clips (choreography + optimiser, needs `bpy numpy scipy jax`); `espada.py` = sword model only (its old clips are superseded).
 `scripts/keep-shots.mjs` copies approved captures to `design/notes/capturas-combate/`.
 
 | Script | Output (`design/assets/`) |
@@ -388,8 +389,8 @@ SHOT_EVAL="$(cat scripts/audit-sounds.js)" node scripts/shot.mjs "http://localho
 `SHOT_GPU=1` makes `shot.mjs` use the real GPU (seconds instead of minutes).
 
 The blade is longer than the arm can draw: `design/blender/lamina.py` stores the short blade of `lamina-de-brasa.glb` as
-a morph target; `Weapon.setBlade` switches between them (`moves.*.extend`, `points.tipSheathed`, SCHEMA §33). `espada.py`
-exports the clips and `weapon.json`; `twirl` (SCHEMA §34) spins the sword on the palm; the fist comes from `punho.py` (its `fit` argument refits it to the glove).
+a morph target; `Weapon.setBlade` switches between them (`moves.*.extend`, `points.tipSheathed`, SCHEMA §33). `esgrima.py`
+exports the clips and the timing fields of `weapon.json`; the fist comes from `punho.py` (its `fit` argument refits it to the glove).
 
 The floor audit must report 0 for `fight`, `poke` and `grassInside`.
 

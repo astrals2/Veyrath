@@ -1,5 +1,6 @@
 // Medidas por cena (usa window.__lab). L.medir(nome) devolve um objeto com números em graus, cm e segundos.
 (() => {
+  const janela = (w, t) => (typeof w[0] === 'number' ? [w] : w).some((x) => t >= x[0] && t <= x[1]);
   const L = window.__lab, { g, p, W, A, S, T, V, Q, Y0, dt } = L, deg = 180 / Math.PI;
   const pos = (n, o = new V()) => n.getWorldPosition(o), quat = (n, o = new Q()) => n.getWorldQuaternion(o);
   const seg = (a, b, c, d) => { // distância entre dois segmentos
@@ -47,7 +48,7 @@
       }
       if (!naMao) { qA = null; wA = null; tipA = null; return; }
       W.sword.updateWorldMatrix(true, false); quat(W.sword, qs);
-      const m = W.cfg.moves[S.state], corta = !!m?.trail && m.hit !== undefined && S.t >= m.trail[0] && S.t <= m.trail[1];
+      const m = W.cfg.moves[S.state], corta = !!m?.trail && m.hit !== undefined && janela(m.trail, S.t);
       const cabo = pos(W.sword), eixo = v1.set(1, 0, 0).applyQuaternion(qs).clone(), base = cabo.clone().addScaledVector(eixo, W.P.bladeBase), ponta = cabo.clone().addScaledVector(eixo, W.tip), meio = cabo.clone().addScaledVector(eixo, W.tip * 0.6);
       if (qA && !zero) {
         const dq = qs.clone().multiply(qA.clone().invert()); if (dq.w < 0) dq.set(-dq.x, -dq.y, -dq.z, -dq.w);
@@ -74,7 +75,7 @@
       const punho = (lado) => { const q = quat(T[`${lado}Hand`]), o = W.cfg.hold.offset; return pos(T[`${lado}Hand`]).add(new V(lado === 'right' ? o[0] : -o[0], o[1], o[2]).applyQuaternion(q)); };
       bate(r, 'cabo', naLinha(punho('right')), t);
       if (W.leftHold > 0.99) { const x = punho('left'), d = naLinha(x), al = Math.abs(x.clone().sub(cabo).dot(eixo) - W.P.leftGrip) * 100; bate(r, 'cabo', Math.hypot(d, al), t); }
-      else if (m?.twoHanded && S.t >= m.twoHanded[0] && S.t <= m.twoHanded[1]) r.solta += dt;
+      else if (m?.twoHanded && janela(m.twoHanded, S.t)) r.solta += dt;
       // lâmina contra o corpo e o chão
       const H = pos(T.head), U = new V(0, 1, 0).applyQuaternion(quat(T.head));
       baixo(r, 'cabeca', (seg(base, ponta, H.clone().addScaledVector(U, 0.05), H.clone().addScaledVector(U, 0.17)) - 0.11) * 100, t);
