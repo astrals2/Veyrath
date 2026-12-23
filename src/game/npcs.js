@@ -95,7 +95,7 @@ export class Npcs {
   }
 
   /** One step towards (x, z); false when there is nowhere to go. */
-  go(n, x, z, run, dt) {
+  go(n, x, z, run, dt, plan = true) {
     const W = this.world, speed = opt(n.d.gait?.[run ? 'flee' : 'walk'], run ? 3 : 0.9) * (run ? n.cfg.run : n.cfg.walk);
     n.routeT = (n.routeT || 0) - dt;
     if (n.routeT <= 0) {
@@ -103,6 +103,8 @@ export class Npcs {
       const want = Math.atan2(x - n.pos.x, z - n.pos.z), r = around(want, (y) => W.open(n, y, 1.1), n.side);
       n.head = r.yaw; n.side = r.side;
     }
+    const way = plan ? W.nav.heading(n, x, z, dt) : null; // around fences and stalls
+    if (way !== null) { n.head = way; n.routeT = 0; }
     n.yaw += clamp(turnTo(n.yaw, n.head), dt * (run ? 9 : 4));
     const ahead = Math.max(0, Math.cos(turnTo(n.yaw, n.head))), k = speed * ahead * dt, ox = n.pos.x, oz = n.pos.z;
     const ok = W.moveBody(n, ox + Math.sin(n.yaw) * k, oz + Math.cos(n.yaw) * k);
@@ -186,7 +188,7 @@ export class Npcs {
       case 'flee': {
         if (!foe) { this.play(n, 'hide'); break; }
         const a = Math.atan2(n.pos.x - foe.x, n.pos.z - foe.z);
-        if (!this.go(n, n.pos.x + Math.sin(a) * 4, n.pos.z + Math.cos(a) * 4, true, dt)) n.state = 'hide';
+        if (!this.go(n, n.pos.x + Math.sin(a) * 4, n.pos.z + Math.cos(a) * 4, true, dt, false)) n.state = 'hide';
         return;
       }
       case 'hide': this.play(n, 'hide'); if (foe) this.face(n, Math.atan2(n.pos.x - foe.x, n.pos.z - foe.z), dt, 3); return;

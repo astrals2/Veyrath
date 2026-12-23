@@ -360,7 +360,7 @@ export class Fighter {
     if (A.state === 'return') {
       A.hp = Math.min(A.maxHp, A.hp + A.maxHp * 0.3 * dt);
       if (home < 2) { A.set('idle'); this.calmDown(); }
-      return [back, this.def.speed];
+      return [this.chase(this.home.x, this.home.z), this.def.speed];
     }
     if (this.dist < this.def.aggro && Math.abs(this.dy) < 8 && this.M.hero.alive) { this.notice(); return [null, 0]; }
     this.idleT -= dt;
@@ -414,13 +414,13 @@ export class Fighter {
     const keep = ai.keep;
     if (keep) { // archers: stay in the band
       if (this.dist < keep[0]) return [this.around(this.toHero + Math.PI), speed, face];
-      if (this.dist > keep[1]) return [this.around(this.toHero), speed, face];
+      if (this.dist > keep[1]) return [this.chase(hero.pos.x, hero.pos.z), speed, face];
       return this.strafe(dt, speed * 0.45, face);
     }
     const range = this.brain.want(c), reach = range ? range[1] * 0.85 : 0;
     const myTurn = this.tough || M.turns.holders.has(this) || M.turns.holders.size < M.turns.max;
     if (myTurn && reach > 0 && this.brain.rest < 0.5) {
-      if (this.dist > reach) return [this.around(this.toHero), speed, face];
+      if (this.dist > reach) return [this.chase(hero.pos.x, hero.pos.z), speed, face];
       return this.dist < range[0] ? [this.around(this.toHero + Math.PI), speed * 0.7, face] : [null, 0, face];
     }
     // waits its turn on the ring, or gives the hero some room between attacks
@@ -428,10 +428,10 @@ export class Fighter {
     if (slot !== null) {
       const r = ring + this.radius, gx = hero.pos.x + Math.sin(slot) * r - this.pos.x, gz = hero.pos.z + Math.cos(slot) * r - this.pos.z, d = Math.hypot(gx, gz);
       if (d < 0.6) return this.strafe(dt, speed * 0.3, face);
-      return [this.around(Math.atan2(gx, gz)), speed * Math.min(1, 0.35 + d * 0.35), d > 4 ? Math.atan2(gx, gz) : face];
+      return [this.chase(this.pos.x + gx, this.pos.z + gz), speed * Math.min(1, 0.35 + d * 0.35), d > 4 ? Math.atan2(gx, gz) : face];
     }
     if (this.dist < ring * 0.7 && !this.tough) return [this.around(this.toHero + Math.PI), speed * 0.5, face];
-    if (this.dist > ring * 1.3) return [this.around(this.toHero), speed * 0.8, face];
+    if (this.dist > ring * 1.3) return [this.chase(hero.pos.x, hero.pos.z), speed * 0.8, face];
     return this.strafe(dt, speed * (this.tough ? 0.25 : 0.4), face);
   }
 
@@ -444,6 +444,12 @@ export class Fighter {
 
   free(yaw) { return this.M.open(this, yaw, 2.2 + this.radius); }
   /** Heading that goes around walls and water; probes a few times a second. */
+  /** Chase: around fences and houses by the plan of Nav; without one, by the first free heading. */
+  chase(x, z) {
+    const yaw = this.alt > 1 ? null : this.M.nav.heading(this, x, z, this.dt);
+    return yaw === null ? this.around(Math.atan2(x - this.pos.x, z - this.pos.z)) : yaw;
+  }
+
   around(yaw) {
     if ((this.probeT -= this.dt) <= 0) { this.probeT = 0.16; const r = around(yaw, (y) => this.free(y), this.side); this.detour = angleTo(yaw, r.yaw); this.side = r.side; }
     return yaw + this.detour;

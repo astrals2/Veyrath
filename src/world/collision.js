@@ -91,6 +91,23 @@ export class StaticCollision {
     return true;
   }
 
+  /** Does a wall touch a capsule standing here? (pushOut answers 0 when two walls squeeze it from both sides) */
+  touches(x, y, z, radius, height, step = 0.4) {
+    if (!this.bvh) return false;
+    _seg.start.set(x, y + step + radius, z); _seg.end.set(x, Math.max(y + height - radius, y + step + radius), z);
+    _box.makeEmpty(); _box.expandByPoint(_seg.start); _box.expandByPoint(_seg.end);
+    _box.min.addScalar(-radius); _box.max.addScalar(radius);
+    return this.bvh.shapecast({
+      intersectsBounds: (b) => b.intersectsBox(_box),
+      intersectsTriangle: (tri) => {
+        const d = tri.closestPointToSegment(_seg, _tp, _cp);
+        if (d >= radius) return false;
+        if (d < 1e-3) { tri.getNormal(_dir); return Math.abs(_dir.y) < 0.94; } // the capsule's axis crosses the face
+        return Math.hypot(_cp.x - _tp.x, _cp.z - _tp.z) > d * 0.35; // floors and ceilings do not hold it
+      },
+    });
+  }
+
   /** Highest floor under (x, z) starting from fromY downward (within maxDrop); -Infinity if none. */
   floorAt(x, z, fromY, maxDrop = 1e4) {
     if (!this.bvh) return -Infinity;

@@ -3,6 +3,7 @@
  * (src/combat/fighter.js) what they need: ground, walls, allies, turns to attack, projectiles, areas and effects.
  * Life and damage come from catalog.js; moves, behaviour and looks from design/game/enemies.json.
  */
+import { Nav } from '../world/nav.js';
 import * as THREE from 'three';
 import { loadModel } from '../design/assets.js';
 import { opt } from '../design/loader.js';
@@ -42,6 +43,7 @@ export class EnemyManager {
     this.projectiles = new Projectiles(this, this.design.projectiles);
     this.areas = new Areas(this);
     this.hero = { pos: new THREE.Vector3(), alive: true };
+    this.nav = new Nav((x, z, y, wide) => this.stand(x, z, y, wide));
     this.heroMove = { name: null, age: 99 }; // the brains remember what the hero did last
     this.slotT = 0;
     this.spawnTimer = 1;
@@ -89,9 +91,18 @@ export class EnemyManager {
     const x = e.pos.x + Math.sin(yaw) * d, z = e.pos.z + Math.cos(yaw) * d;
     if (e.alt > 1) return true;
     if (this.rocks?.inside(x, e.pos.y + 0.5, z)) return false;
-    const h = this.terrain.heightAt(x, z);
+    const h = this.ground(x, z, e.pos.y); // decks and bridges count
     if (h < this.terrain.waterLevel - 0.1 || h - e.pos.y > d * 1.1) return false;
     return this.collision.raycast(_v.copy(e.pos).setY(e.pos.y + Math.min(1, e.height * 0.6)), _w.set(Math.sin(yaw), 0, Math.cos(yaw)), d) >= d;
+  }
+
+  /** Floor of someone standing at (x, z) who comes from height y, or null (wall, rock, water, cliff): what Nav walks on. */
+  stand(x, z, y, wide) {
+    const h = this.ground(x, z, y), r = wide || 0.55; // a little over the body: what stands between two cells also counts
+    if (h < this.terrain.waterLevel - 0.1 || h - y > 0.42 || y - h > 0.9) return null;
+    if (this.collision.touches(x, h, z, r, wide ? wide * 1.8 : 1.4)) return null;
+    if (this.rocks) { this.rocks.resolve(x, z, r, h, _v); if (Math.hypot(_v.x - x, _v.z - z) > 0.06) return null; }
+    return h;
   }
 
   /** Moves a body, never into water nor through walls, rocks and trunks. In the air too: whoever leaps into a rock would land inside it. */
@@ -206,6 +217,7 @@ export class EnemyManager {
     if (dt <= 0) return;
     this.hero.pos.copy(player.pos); this.hero.alive = alive;
     this.heroMove.age += dt;
+    this.nav.tick();
     this.updateSpawning(dt, player);
     if ((this.slotT -= dt) <= 0) { // who stands where around the hero
       this.slotT = 0.5;

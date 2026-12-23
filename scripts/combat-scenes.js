@@ -277,6 +277,30 @@
     }
     stage(); return { out };
   };
+  /** Goblins that start behind a fence or house: how many reach the hero in 15 s, with and without the plan of Nav. */
+  S.contornar = () => {
+    const E = G.enemies, N = E.nav, real = N.heading.bind(N), out = {}; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pairs = [];
+    for (const L of g.locations.list) { let got = 0;
+      for (let k = 0; k < 60 && got < 4; k++) {
+        const a = rnd() * 6.28, r = rnd() * L.radius * 0.8, x = L.position[0] + Math.sin(a) * r, z = L.position[1] + Math.cos(a) * r, b = rnd() * 6.28, d = 6 + rnd() * 5, X = x + Math.sin(b) * d, Z = z + Math.cos(b) * d;
+        const y = g.terrain.heightAt(x, z), Y = g.terrain.heightAt(X, Z), h = E.stand(x, z, y, false), H = E.stand(X, Z, Y, false);
+        if (h === null || H === null || N.clear(x, z, h, X, Z, 0)) continue;
+        const t = performance.now(), w = N.find(x, z, h, X, Z, 0), ms = performance.now() - t;
+        if (w?.whole) { pairs.push([L.id, x, h, z, X, H, Z, ms]); got++; }
+      } }
+    const T = pairs.map((q) => q[7]).sort((a, b) => a - b); out.pares = pairs.length; out.buscaMs = { mediana: +T[T.length >> 1].toFixed(2), pior: +T.at(-1).toFixed(2) };
+    for (const on of [false, true]) {
+      N.heading = on ? real : () => null; let ok = 0, sum = 0, worst = 0; const fail = [];
+      for (const [id, x, h, z, X, H, Z] of pairs) {
+        E.clearAll(); p.pos.set(X, H, Z); const e = E.spawn('goblin', x, h, z); e.noloot = true; e.home.set(x, h, z); e.actor.set('aggro'); let t = 0;
+        for (; t < 15; t += DT) { heal(); e.brain.rest = 0.2; e.actor.set('aggro'); const c = performance.now(); E.update(DT, p); worst = Math.max(worst, performance.now() - c); if (Math.hypot(e.pos.x - X, e.pos.z - Z) < 2.2) break; }
+        if (t < 15) { ok++; sum += t; } else fail.push([id, +x.toFixed(1), +z.toFixed(1), +X.toFixed(1), +Z.toFixed(1), +e.pos.x.toFixed(1), +e.pos.z.toFixed(1)]);
+      }
+      out[on ? 'com' : 'sem'] = { chegou: ok, segundos: +(sum / ok).toFixed(1), piorQuadroMs: +worst.toFixed(1), falhas: fail.slice(0, 8) };
+    }
+    N.heading = real; stage(); return { out };
+  };
   S.luta_completa = () => {
     const out = {};
     for (const [t, lim] of [...ALL.filter((t) => !/dragon|golem|chief/.test(t)).map((t) => [t, 60]), ['golem', 90], ['goblin_chief', 100], ['dragon_young', 200], ['dragon', 200]]) {
