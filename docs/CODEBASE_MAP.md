@@ -159,7 +159,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 |---|---|
 | `modelHero.js` | **Current hero path.** VRM/GLB load, real-time retargeting, speed-blended locomotion, procedural layers |
 | `life.js` | `Life`: breathing, eye saccades, mood and foot placement of the model hero, after the clips and before the weapon |
-| `../dev/demo.js` | `?demo`: showcase of every hero clip and sword move (`scripts/demo-sheet.js`, `scripts/audit-moves.js`) |
+| `../dev/demo.js` | `?demo`: showcase of every hero clip and sword move, plus every clip and move of each enemy, boss and NPC (`scripts/demo-sheet.js`, `scripts/audit-moves.js`) |
 | `weapon.js` | Katana and sheath riding the clips, left hand to the hilt, writing pose, trail |
 | `inercia.js` | Inertialization: absorbs every pose jump between clips, hero and `combat/fighter.js` (SCHEMA §46). With a mixer, wrap `mixer.update` in `antes()`/`depois()` |
 | `ik.js` | Two-bone IK (pure) and `Rig`, bone helpers shared by the weapon and the climb |

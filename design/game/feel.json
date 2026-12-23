@@ -102,6 +102,7 @@
     "animation": {
         "strideLength": 5,
         "footLock": 0.12,
+        "weightShift": 0.045,
         "legLift": 0.222,
         "armSwing": 32,
         "bounce": 0.041,

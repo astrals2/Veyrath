@@ -62,7 +62,7 @@ Arquivo | URL de origem ou fonte local | Autor | Licença | Bytes
 `sfx/apoio_03.wav` | [Síntese local](../blender/foley_brisa.py) | GameNew | Criação própria (§10) | 35244
 `anims/iara.glb` | https://quaternius.com/packs/universalanimationlibrary.html | Quaternius | CC0 1.0 | 263504
 `anims/passos.glb` | https://quaternius.com/packs/universalanimationlibrary.html | Quaternius, adaptação ao rig de Iara e ajuste de braços em [passos.py](../blender/passos.py) | CC0 1.0 | 241088
-`anims/espada.glb` | [Fonte local](../blender/espada.py) | Codex · GameNew, rig de Iara (base pixiv CC0) | Clipes próprios (§10) | 455416
+`anims/espada.glb` | [Fonte local](../blender/esgrima.py) | GameNew, rig de Iara (base pixiv CC0) | Clipes próprios (§10) | 1029464
 `anims/mare.glb` | [Fonte local](../blender/mare.py) | GameNew, rig de Iara (base pixiv CC0) | Clipes próprios (§10) | 163084
 `npcs/barqueiro.glb` | [barqueiro.py](../blender/barqueiro.py) | Codex · GameNew | Criação própria (§10) | 639304
 `npcs/aprendiz.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 520236
@@ -92,7 +92,7 @@ Arquivo | URL de origem ou fonte local | Autor | Licença | Bytes
 `npcs/romeira.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 594184
 `npcs/sacerdote.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 680332
 `npcs/tomas.glb` | [Modelagem e animação](../blender/romaria.py) | Codex · GameNew | Criação própria (§10) | 514016
-`anims/gestos.glb` | [Fonte local](../blender/protagonista_gestos.py) | GameNew, rig de Iara (base pixiv CC0) | Clipes próprios (§10) | 412908
+`anims/gestos.glb` | [Fonte local](../blender/protagonista_gestos.py) | GameNew, rig de Iara (base pixiv CC0) | Clipes próprios (§10) | 471952
 `characters/iara.vrm` | https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Victoria_Rubin.vrm | pixiv / VRoid Studio, modelagem, pintura e adaptação GameNew | CC0 1.0 | 30520116
 `characters/iara.vrm` (cabelo v9) | [Fonte local](../blender/iara_v9.py) | GameNew | CC0 1.0 | gerado
 `props/bell.glb` | https://quaternius.com/packs/stylizednaturemegakit.html | Quaternius | CC0 1.0 | 369036

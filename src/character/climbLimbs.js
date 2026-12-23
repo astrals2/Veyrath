@@ -11,7 +11,8 @@ const ALL = [[0, 1]];
 const IDLE = { leftHand: ALL, rightHand: ALL, leftFoot: ALL, rightFoot: ALL };
 const SLIP = 0.34; // m between the clip and the hold before the limb looks for another one
 const FRONT = new THREE.Vector3(0, 0, 1), BACK = new THREE.Vector3(0, 0, -1);
-const _w = new THREE.Vector3(), _d = new THREE.Vector3();
+const _w = new THREE.Vector3(), _d = new THREE.Vector3(), _r = new THREE.Vector3(), _j = new THREE.Vector3(), _e = new THREE.Vector3(), _ax = new THREE.Vector3(), _g = new THREE.Vector3();
+const XYZ = ['x', 'y', 'z'], _lq = new THREE.Quaternion();
 
 export class ClimbLimbs extends Rig {
   constructor(holder, target) {
@@ -41,15 +42,15 @@ export class ClimbLimbs extends Rig {
       }
       l.w = damp(l.w, l.locked ? 1 : 0, l.locked ? 22 : 14, dt);
       if (l.w < 0.01) continue;
-      for (const k of ['x', 'y', 'z']) l.goal[k] = damp(l.goal[k], l.hold[k], 20, dt);
+      for (const k of XYZ) l.goal[k] = damp(l.goal[k], l.hold[k], 20, dt);
       // keep the bend and the hand/foot orientation the clip has
-      const root = this.pos(l.up), joint = this.pos(l.low), end = this.pos(l.end), q = this.quat(l.end);
-      const axis = end.clone().sub(root).normalize();
+      const root = this.pos(l.up, _r), joint = this.pos(l.low, _j), end = this.pos(l.end, _e), q = this.quat(l.end, _lq);
+      const axis = _ax.copy(end).sub(root).normalize();
       const pole = joint.sub(root);
       pole.addScaledVector(axis, -pole.dot(axis));
       const straight = 1 - Math.min(1, pole.length() / 0.06);
       pole.normalize().addScaledVector(_d.copy(l.pole).normalize(), straight + 0.001);
-      const goal = this.holder.worldToLocal(_w.copy(l.goal)).clone().sub(end).multiplyScalar(l.w).add(end);
+      const goal = this.holder.worldToLocal(_g.copy(l.goal)).sub(end).multiplyScalar(l.w).add(end);
       this.limb(l.up, l.low, l.end, goal, pole, l.bend, 1);
       this.setWorld(l.end, q, 1);
     }

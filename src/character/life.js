@@ -29,6 +29,7 @@ export class Life {
     this.at = [new THREE.Vector3(), new THREE.Vector3()];
     this.keep = [new THREE.Quaternion(), new THREE.Quaternion()];
     this.drop = 0;
+    this.side = 0;            // m the hips stand over one leg while idle
     this.ikWeight = 0;
     this.plant = [0, 1].map(() => ({ on: false, x: 0, z: 0, dx: 0, dz: 0, step: 0, sx: 0, sz: 0, up: 0 })); // world point where each sole is standing
   }
@@ -101,10 +102,20 @@ export class Life {
     }
     this.drop = damp(this.drop, Math.min(0, this.off[0], this.off[1]), 12, dt);
     T.hips.position.y += this.drop * this.ikWeight;
+    // standing: rests on one leg, then slowly changes to the other; the soles do not move (the legs are solved below)
+    const M = opt(this.cfg.weightShift, 0), calm = s.grounded && s.speed < 0.1 && !this.a.move && !this.a.reaction;
+    this.side = damp(this.side, calm ? M * Math.tanh(2.6 * Math.sin(this.time * 0.55)) * (this.a.armed ? 0.45 : 1) : 0, calm ? 1.9 : 9, dt);
+    if (Math.abs(this.side) > 1e-4) {
+      const tilt = this.side * 2.2;
+      T.hips.position.x += this.side * this.ikWeight; T.hips.position.y -= Math.abs(this.side) * 0.18;
+      T.hips.quaternion.premultiply(_q.setFromAxisAngle(_z, tilt * this.ikWeight));
+      T.spine?.quaternion.premultiply(_q.setFromAxisAngle(_z, -tilt * 1.5 * this.ikWeight));
+      T.head?.quaternion.premultiply(_q.setFromAxisAngle(_z, tilt * 0.5 * this.ikWeight));
+    }
     T.hips.updateWorldMatrix(true, true);
     for (let i = 0; i < 2; i++) {
       const [up, low, foot] = LEGS[i], P = this.plant[i];
-      if (!T[up] || !T[low] || (Math.abs(this.off[i] - this.drop) < 0.004 && Math.abs(P.dx) + Math.abs(P.dz) + P.up < 0.002)) continue;
+      if (!T[up] || !T[low] || (Math.abs(this.side) < 1e-4 && Math.abs(this.off[i] - this.drop) < 0.004 && Math.abs(P.dx) + Math.abs(P.dz) + P.up < 0.002)) continue;
       const goal = at[i];
       this.a.holder.getWorldQuaternion(_q).invert();
       goal.add(_v.set(P.dx, 0, P.dz).applyQuaternion(_q));

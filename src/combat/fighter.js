@@ -260,7 +260,7 @@ export class Fighter {
     if (push) this.knock.set(hit.dx * push, 0, hit.dz * push);
     if (r.broke) this.breakPart(r.broke);
     if (r.phase !== null) this.onPhase(r.phase);
-    if (r.killed) { this.die(hit); return r; }
+    if (r.killed) { this.die(hit, was === 'knockdown' || (was === 'getup' && this.anim?.time < this.anim?.getClip().duration * 0.55)); return r; }
     const interrupted = r.staggered || !['windup', 'active'].includes(was);
     if (r.staggered) { this.drop(); this.shot('stagger', A.end); this.M.say(this.ai.staggerSound || 'enemyStagger', this); }
     if (!this.tough && !hit.tick && hit.knock >= LIGHT_KNOCK && !this.flight) { // thrown off its feet
@@ -298,7 +298,7 @@ export class Fighter {
     this.roar = !!p.roar;
   }
 
-  die(hit) {
+  die(hit, lying = false) {
     const A = this.actor, ai = this.ai;
     this.drop();
     this.M.fx.stop(this.auraFx);
@@ -309,11 +309,11 @@ export class Fighter {
       this.M.vfx?.emit('enemyDeath', this.bone(null, _v)); this.M.say(ai.revive.fall || 'enemyDeath', this);
       return;
     }
-    this.deathT = opt(ai.deathTime, 1.5);
-    this.shot(this.from180 ? 'deathBack' : 'death', Math.min(this.deathT * 0.75, opt(ai.deathClip, 1.1)));
+    this.deathT = opt(ai.deathTime, 1.5); // killed while down: it stays down, only the jolt shows
+    if (lying && this.actions?.knockdown) { const a = this.shot('knockdown', 0.5); a.time = Math.max(a.time, a.getClip().duration * 0.85); } else this.shot(this.from180 ? 'deathBack' : 'death', Math.min(this.deathT * 0.75, opt(ai.deathClip, 1.1)));
     this.M.say(ai.deathSound || 'enemyDeath', this);
     this.M.vfx?.emit(ai.deathBurst || 'enemyDeath', this.bone(null, _v), null, 1, { radius: this.radius * 2 });
-    if (!this.tough && hit.knock) this.rise = 2 + Math.min(16, hit.knock) * 0.12;
+    if (!this.tough && hit.knock && !lying) this.rise = 2 + Math.min(16, hit.knock) * 0.12;
     if (ai.explode) this.M.strikeAt({ pos: this.pos, follow: this, delay: ai.explode.delay, radius: ai.explode.radius, damage: this.moves[ai.explode.move]?.damage ?? 0, burst: ai.explode.burst, sound: ai.explode.sound });
     this.M.onDeath?.(this);
   }

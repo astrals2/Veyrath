@@ -16,7 +16,7 @@ Objetivo e critérios: [docs/GOAL-animacoes.md](../../docs/GOAL-animacoes.md). B
 | anims/vertente.glb | vertente.py | climbIdle 2.85, climb 0.95, climbSide 0.65, climbGrab 0.54, climbJump 0.60, mantle 1.63 | protagonista: escalada |
 | anims/deslize.glb | deslize.py | slide 1.50 | protagonista: deslizar em rampa |
 | anims/gestos.glb | protagonista_gestos.py | cabelo 3.30, horizonte 4.00, stop 0.78, turnL 0.46, turnR 0.46, hurt 0.80, hurtBack 0.86, knockdown 1.20, getup 1.42, death 2.70 | protagonista: idles, parar, virar, reações, morte |
-| anims/iara.glb | biblioteca original (CC0) | Idle_Loop 2.50, Jog_Fwd_Loop 0.93, Jump_Land 1.27, Jump_Loop 2.50, Jump_Start 1.33, Roll 1.47, Sprint_Loop 0.67, Swim_Fwd_Loop 1.33, Swim_Idle_Loop 3.33, Walk_Loop 1.33 | protagonista: sem uso direto |
+| anims/iara.glb | biblioteca original (CC0) | Idle_Loop 2.50, Jog_Fwd_Loop 0.93, Jump_Land 1.27, Jump_Loop 2.50, Jump_Start 1.33, Roll 1.47, Sprint_Loop 0.67, Swim_Fwd_Loop 1.33, Swim_Idle_Loop 3.33, Walk_Loop 1.33 | protagonista: fonte de `passos.glb` (lida por `passos.py` e `movimento.py`), o jogo não carrega |
 | enemies/dragon.glb | dragoes.py | Idle 4.00, Move 1.50, Run 0.80, Fly 1.15, Glide 3.00, Takeoff 0.90, Land 0.90, Hit 0.30, Stagger 1.60, Death 2.20, Garra 1.60, Sopro 2.60, Investida 2.20, Mergulho 2.40, Nova 2.80, Cauda 1.80, Rugido 2.00 | chefe |
 | enemies/dragon_young.glb | dragoes.py | Idle 4.00, Move 1.50, Run 0.80, Fly 1.15, Glide 3.00, Takeoff 0.90, Land 0.90, Hit 0.30, Stagger 1.60, Death 2.20, Garra 1.60, Sopro 2.60, Investida 2.20, Mergulho 2.40, Nova 2.80, Cauda 1.80, Rugido 2.00 | chefe |
 | enemies/goblin.glb | golpes.py/bestiario_v7.py | Idle 2.52, Move 0.72, Run 0.50, Attack 1.20, Corte1 1.30, Corte2 1.30, Corte3 1.30, Empurrao 1.30, Recuo 1.30, Grito 1.60, Hit 0.30, Stagger 1.20, Knockdown 0.70, Getup 0.80, Death 1.20 | inimigo |
@@ -102,3 +102,33 @@ O que NÃO era: hemisfério de quatérnio dentro dos clipes (as chaves já eram 
 
 ## Iterações
 - M1: ferramentas, inventário, folhas, filmes e medidas de "antes".
+- M2: espada presa ao punho; esgrima por plano de corte com otimizador (`esgrima.py`, `corpo.py`); troca de clipe por inércia. Fio do combo: 49° → 6° em média, pior 126° → 25° (um quadro).
+- Corrida armada com a espada no ombro, golpe aéreo sem pirueta.
+- Iai, dança, carregado e pés dos golpes ajustados.
+- Locomoção: pé apoiado travado no chão, passo curto quando a pose foge, laço de queda alta e pouso forte.
+- Porte da corrida: o braço estalava 103° no fim de cada laço (a tomada começava em alta velocidade e o vai e volta virava nesse ponto). Cortado o trecho e volta em cosseno: 2° por chave.
+- Azul: o pé de trás soltava tarde para um avanço de 1 m. Fio 14/40° → 6/10°.
+- Pouso do golpe aéreo: o pouso forte tocava de novo com ela já em pé. Deslize 48 → 1,9 cm.
+- Queda alta e derrubada: troca de cotovelo em um quadro (69° e 74°) espalhada pelos vizinhos: 20° e 24°.
+- Criaturas: interpolação cúbica monótona (antes parava em cada pose), pé apoiado em velocidade constante, `stride` medido no jogo a menos de 2% dos dados. Trote, galope, manqueira, bamboleio e pisada pesada próprios.
+- Reações por lado (frente, costas, esquerda, direita), mortes próprias, morte pelas costas, vigia sem inimigo à vista, tremor do peito em corpo pesado.
+- Dragões: cabeça, cauda e dedos da asa chegam depois do corpo.
+- NPCs: conversa com três coreografias, cotovelo sem troca (era 48° por quadro), respiração, laços começando em pontos diferentes.
+- `modelHero.update` sem listas novas a cada quadro; mesmas medidas antes e depois, custo igual (cerca de 2 ms por quadro com renderização por software na máquina de teste).
+
+## Medidas de depois (piores valores por cena)
+| cena | fio méd/pior | mão no cabo | deslize do pé |
+|---|---|---|---|
+| combo de 5 | 6/25° | 1,8 cm | 1,8 cm |
+| iai | 3/7° | 1,0 | 2,1 |
+| carregado | 4/8° | 2,1 | 2,1 |
+| aéreo | 4/8° | 4,0 (durante o armar) | 1,9 |
+| corte na esquiva | 5/14° | 1,2 | 2,9 |
+| azul | 6/10° | 1,0 | 1,9 |
+| dança | 4/15° | 3,7 (um quadro) | 1,7 |
+| solar | 5/13° | 1,0 | 1,6 |
+| andar, correr, parar, curva, meia-volta | – | – | 0,1 / 0,0 / 2,4 / 4,0 / 6,4 |
+
+## Ferramentas
+- `anim-sheet.mjs`, `anim-metrics.mjs` (protagonista no jogo) e `anim-criaturas.mjs` (palco das criaturas): folhas, vídeos e medidas.
+- Um `timeout` deixava o Chrome aberto e afogava a máquina; `navegador.mjs` agora fecha o que abriu.
