@@ -150,9 +150,9 @@ export async function buildModelHero(hero, feel) {
   return { root, bones, height, hipHeight: hipsHeight, vrm, animator: anim, isModel: true, swimDepth: opt(hero.model.swimDepth, height * 0.62) };
 }
 
-const LOOP_ROLES = ['idle', 'walk', 'run', 'sprint', 'fall', 'air', 'swimIdle', 'swim', 'swimSprint', 'glide', 'climbIdle', 'climb', 'climbSide', 'slide', 'helm'];
+const LOOP_ROLES = ['idle', 'walk', 'run', 'sprint', 'fall', 'plummet', 'air', 'swimIdle', 'swim', 'swimSprint', 'glide', 'climbIdle', 'climb', 'climbSide', 'slide', 'helm'];
 const ATTACK_ROLES = ['attack1', 'attack2', 'attack3'];
-const EXTRA_SHOTS = ['mantle', 'leap', 'climbGrab', 'climbJump', 'stop', 'turnL', 'turnR'];
+const EXTRA_SHOTS = ['landHard', 'mantle', 'leap', 'climbGrab', 'climbJump', 'stop', 'turnL', 'turnR'];
 /** Whole-body reactions (SCHEMA §37): the game picks one with `react()`; the last frame holds until the next one or `react(null)`. */
 const REACTIONS = ['hurt', 'hurtBack', 'knockdown', 'getup', 'death'];
 const CLIMB_ROLES = ['climbIdle', 'climb', 'climbSide', 'climbGrab', 'climbJump', 'mantle'];
@@ -388,7 +388,10 @@ class LocomotionAnimator {
     const role = this.roles[ATTACK_ROLES[i]] ? ATTACK_ROLES[i] : ATTACK_ROLES[0];
     if (this.roles[role]) { this.attackRole = role; this.attackT = 0; this.start(role); }
   }
-  land(impact) { if (this.roles.land) { this.landT = 0; this.landImpact = impact; this.start('land'); } }
+  land(impact, hard = false) {
+    if (hard && this.roles.landHard) { this.shot('landHard'); this.landT = 99; return; }
+    if (this.roles.land) { this.landT = 0; this.landImpact = impact; this.start('land'); }
+  }
   jump() { if (this.roles.jump) { this.jumpT = 0; this.start('jump'); } }
   dash() { if (this.roles.dash) { this.dashT = 0; this.start('dash'); } }
 
@@ -422,7 +425,10 @@ class LocomotionAnimator {
     } else if (s.dashing && R.dash && this.dashT < dur('dash')) {
       T.dash = 1;
     } else if (!s.grounded) {
-      if (R.air) T.air = 1;
+      // a long drop leaves the jump clip and spreads the body against the wind
+      const k = R.plummet ? clamp((-s.vy - 11) / 4, 0, 1) : 0;
+      if (k > 0) T.plummet = k;
+      if (R.air) T.air = 1 - k;
       else if (R.jump && this.jumpT < dur('jump') * 0.9 && s.vy > -2) T.jump = 1;
       else T.fall = 1;
     } else {
@@ -430,6 +436,7 @@ class LocomotionAnimator {
       const v = s.speed;
       const shot = FOOTWORK.find((r) => R[r] && this.shotT[r] < dur(r) * 0.92);
       if (shot && (shot !== 'stop' || !s.wishing)) { T[shot] = 1; return T; }
+      if (R.landHard && this.shotT.landHard < dur('landHard') * (v < 1.5 ? 0.92 : 0.3)) { T.landHard = 1; return T; }
       if (v < 0.1) T.idle = 1;
       else if (v < walk) { const k = v / walk; T.idle = 1 - k; T.walk = k; }
       else if (v < run) { const k = (v - walk) / (run - walk); T.walk = 1 - k; T.run = k; }
@@ -464,6 +471,8 @@ class LocomotionAnimator {
     if (s.dashing) return 'dash';
     if (!s.grounded) return 'air';
     for (const r of FOOTWORK) if (this.roles[r] && this.shotT[r] < this.seconds(r) * 0.92 && (r !== 'stop' || !s.wishing)) return r;
+    if (this.roles.landHard && this.shotT.landHard < this.seconds('landHard') * (s.speed < 1.5 ? 0.92 : 0.3)) return 'landHard';
+    if (this.roles.land && s.speed < 1 && this.landT < this.seconds('land') * 0.85) return 'land';
     return this.armed ? 'armed' : 'ground';
   }
   change(s) {
@@ -567,7 +576,7 @@ class LocomotionAnimator {
       info.action.timeScale = 0;
       info.action.time = info.t0 + ((this.phase + info.phaseOffset) % 1) * info.duration;
     }
-    for (const r of ['idle', 'fall', 'swimIdle', 'stance:guard']) if (R[r]) R[r].action.timeScale = R[r].speed;
+    for (const r of ['idle', 'fall', 'plummet', 'swimIdle', 'stance:guard']) if (R[r]) R[r].action.timeScale = R[r].speed;
     if (climb && !climb.alias) { climb.action.timeScale = 0; climb.action.time = climb.t0 + this.climbPhase * climb.duration; }
     if (R.climbSide && !R.climbSide.alias) { R.climbSide.action.timeScale = 0; R.climbSide.action.time = R.climbSide.t0 + this.sidePhase * R.climbSide.duration; }
     if (this.move) {

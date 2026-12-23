@@ -5,7 +5,7 @@
   const V = p.pos.constructor, Q = g.hero.root.quaternion.constructor, dt = 1 / 60;
   // ---------------------------------------------------------------- palco: terreno plano, sem colisores, sem inimigos
   const Y0 = 60; let inclina = 0, degrau = 0;
-  const chao = (x, z) => Y0 + Math.tan(inclina) * z + (degrau ? Math.floor((z + 100) / 0.5) * degrau : 0);
+  const chao = (x, z) => Y0 + Math.tan(inclina) * z + (degrau ? Math.floor((z + 0.25) / 0.5) * degrau : 0);
   g.terrain.heightAt = chao; g.terrain.slopeAt = () => 0; g.terrain.surfaceAt = () => 'grass';
   g.terrain.normalAt = (x, z, o) => (o || new V()).set(0, 1, 0);
   g.collision.floorAt = () => null;

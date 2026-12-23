@@ -284,7 +284,7 @@ player.on('jump', ({ pos, sand }) => {
 });
 player.on('leaveWater', () => { dripT = 2.5; });
 player.on('land', ({ pos, impact, hard, fall }) => {
-  animator.land(impact + (hard ? 0.4 : 0));
+  animator.land(impact + (hard ? 0.4 : 0), hard);
   if (pos.y < surfaceY()) { vfx.emit('splash', tmpDir.set(pos.x, surfaceY(), pos.z), null, 0.4 + impact); audio.event('splash', { volume: 0.4 + impact * 0.5 }); bigSplash(pos.x, pos.z, fall * THREE.MathUtils.clamp((surfaceY() - pos.y) / 0.5, 0.2, 1)); return; }
   audio.event(hard ? 'landHard' : 'land', { volume: 0.5 + impact });
   if (player.terrain.surfaceAt(pos.x, pos.z) === 'sand' && pos.y < terrain.heightAt(pos.x, pos.z) + 0.06) {

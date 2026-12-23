@@ -1393,3 +1393,11 @@ ombro). O gerador grava `assets/anims/espada.glb` e só os campos de tempo de `w
 | `weapon.stance.carry` | clipe só do braço direito, sobre a locomoção; toca pela fase da passada |
 | `weapon.stance.phase` | deslocamento da fase do `carry`, 0 a 1 (padrão 0) |
 | `hero.animations.inertia` | s para absorver a troca de pose. O clipe novo entra no primeiro quadro e a diferença (com a velocidade) some como mola amortecida. Chaves, da mais específica para a mais geral: `"de>para"`, `"para"`, `"de>"`, `default` (0,2). Estados: `move:<golpe>` (ou só `move:`), `demo:`, reações, `armed`, `ground`, `air`, `dash`, `stop`, `turnL`, `turnR`, `swim`, `climb`, `mantle`, `slide`, `glide`, `helm` |
+
+### Pés e pousos — `feel.json → animation`, `hero.json → clips`
+
+| Campo | Significado |
+|---|---|
+| `animation.footLock` | m que um pé apoiado aguenta parado enquanto a pose escorrega (padrão 0,12). Passou disso, ele dá um passo curto |
+| `clips.plummet` | laço da queda longa: entra quando a velocidade de queda passa de 11 m/s |
+| `clips.landHard` | pouso forte (queda longa); some no primeiro terço se a personagem já estiver correndo |

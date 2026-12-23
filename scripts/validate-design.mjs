@@ -348,6 +348,7 @@ if (feel) {
   num('feel.movement.waterDrag', fm.waterDrag, { min: 1, max: 20, required: false });
   for (const k of ['jumpTuck', 'jumpLean', 'swimHeadLift', 'swimBodyTilt', 'runTwist', 'swimRoll']) num(`feel.animation.${k}`, fa[k], { min: 0, max: 60, required: false });
   nums('feel.movement', fm, { swimSprint: [1, 2.5], swimSurge: [0, 0.5] });
+  num('feel.animation.footLock', feel.animation?.footLock, { min: 0, max: 0.4, required: false }); // SCHEMA §46
   num('feel.animation.headLook', feel.animation?.headLook, { min: 0, max: 1, required: false });
   num('feel.animation.headLookMax', feel.animation?.headLookMax, { min: 0, max: 90, required: false });
   num('feel.animation.leanDash', feel.animation?.leanDash, { min: -45, max: 45, required: false });
