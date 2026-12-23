@@ -1,0 +1,32 @@
+{
+  "inicio": 8.5,
+  "duracao": { "dia": 600, "noite": 360 },
+  "amanhecer": 5.6,
+  "anoitecer": 19.2,
+  "arco": { "sol": 62, "lua": 52 },
+  "avanco": 2.6,
+  "paleta": [
+    { "hora": 0, "zenite": "#101a4a", "horizonte": "#35508f", "chao": "#1b2550", "luz": "#a9c4ff", "forca": 2.0, "ceu": "#8fa8f4", "solo": "#5a62a4", "ambiente": 2.1, "nevoa": "#2c4380", "nuvem": "#5a6aa8", "exposicao": 1.0, "relva": "#6d88cc" },
+    { "hora": 4.6, "zenite": "#16235a", "horizonte": "#4a61a0", "chao": "#262c5c", "luz": "#a9c4ff", "forca": 1.8, "ceu": "#8fa8f4", "solo": "#5a62a4", "ambiente": 2.0, "nevoa": "#3a5090", "nuvem": "#6c78b0", "exposicao": 1.0, "relva": "#6d88cc" },
+    { "hora": 5.7, "zenite": "#3b4f9c", "horizonte": "#f2a08c", "chao": "#8c6a86", "luz": "#ffb489", "forca": 0.1, "ceu": "#a9b2ea", "solo": "#8a6a80", "ambiente": 2.1, "nevoa": "#b98f9f", "nuvem": "#f5b9a8", "exposicao": 1.0, "relva": "#9a8fb4" },
+    { "hora": 6.8, "zenite": "#3f78c8", "horizonte": "#ffd0a0", "chao": "#f2c4a0", "luz": "#ffc58c", "forca": 1.9, "ceu": "#c4d6f8", "solo": "#e8c4a8", "ambiente": 1.35, "nevoa": "#e2cdbf", "nuvem": "#ffe2c4", "exposicao": 1.02, "relva": "#f0dcc0" },
+    { "hora": 9, "zenite": "#2375d1", "horizonte": "#88cfee", "chao": "#ffdfbd", "luz": "#ffefd4", "forca": 2.38, "ceu": "#d4ebff", "solo": "#ffebd6", "ambiente": 1.18, "nevoa": "#b3dcf3", "nuvem": "#fffdf3", "exposicao": 1.02, "relva": "#ffffff" },
+    { "hora": 15.5, "zenite": "#2375d1", "horizonte": "#88cfee", "chao": "#ffdfbd", "luz": "#ffefd4", "forca": 2.38, "ceu": "#d4ebff", "solo": "#ffebd6", "ambiente": 1.18, "nevoa": "#b3dcf3", "nuvem": "#fffdf3", "exposicao": 1.02, "relva": "#ffffff" },
+    { "hora": 17.7, "zenite": "#4660b8", "horizonte": "#ffb06a", "chao": "#e8a880", "luz": "#ffa35c", "forca": 2.5, "ceu": "#dccdf2", "solo": "#eab694", "ambiente": 1.7, "nevoa": "#eab792", "nuvem": "#ffc79c", "exposicao": 1.02, "relva": "#ffd4a4" },
+    { "hora": 18.7, "zenite": "#33408c", "horizonte": "#e87a78", "chao": "#6c5080", "luz": "#ff9a78", "forca": 0.1, "ceu": "#9c9ae0", "solo": "#74587e", "ambiente": 2.1, "nevoa": "#96708f", "nuvem": "#d88f98", "exposicao": 1.0, "relva": "#907fae" },
+    { "hora": 20, "zenite": "#16235a", "horizonte": "#4a5ca0", "chao": "#232a5a", "luz": "#a9c4ff", "forca": 1.9, "ceu": "#8fa8f4", "solo": "#5a62a4", "ambiente": 2.05, "nevoa": "#364a88", "nuvem": "#626fae", "exposicao": 1.0, "relva": "#6d88cc" },
+    { "hora": 24, "zenite": "#101a4a", "horizonte": "#35508f", "chao": "#1b2550", "luz": "#a9c4ff", "forca": 2.0, "ceu": "#8fa8f4", "solo": "#5a62a4", "ambiente": 2.1, "nevoa": "#2c4380", "nuvem": "#5a6aa8", "exposicao": 1.0, "relva": "#6d88cc" }
+  ],
+  "lua": { "cor": "#eef3ff", "tamanho": 0.06, "brilho": 0.16, "estrelas": 1 },
+  "climas": {
+    "limpo": { "nome": "Céu limpo", "peso": 5, "dura": [200, 340], "nuvens": 0.37, "nevoa": 1, "luz": 1, "vento": 0.26, "rajada": 0.41, "chuva": 0 },
+    "vento": { "nome": "Vento forte", "peso": 3, "dura": [120, 200], "nuvens": 0.5, "nevoa": 0.9, "luz": 0.96, "vento": 0.62, "rajada": 0.95, "chuva": 0 },
+    "chuva": { "nome": "Chuva", "peso": 2, "dura": [110, 180], "nuvens": 0.78, "nevoa": 1.9, "luz": 0.42, "cinza": "#8fa3b8", "misturaCinza": 0.6, "vento": 0.36, "rajada": 0.5, "chuva": 1 }
+  },
+  "chuva": { "gotas": 2200, "raio": 16, "altura": 14, "queda": 17, "comprimento": 0.62, "cor": "#d6ebff", "opacidade": 0.5, "volume": 0.16 },
+  "finais": {
+    "teodoro": { "hora": 6.6, "clima": "limpo" },
+    "ninguem": { "hora": 20.5, "clima": "limpo", "local": "coroa-partida", "raio": 130, "horaLocal": 22 },
+    "avelume": { "hora": 17, "clima": "limpo" }
+  }
+}

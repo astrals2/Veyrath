@@ -47,9 +47,12 @@ export async function createGlider(cfg, hero, closeHand) {
   const draw = F?.stow?.time || [0, 0.4], ID = new THREE.Quaternion();
   const openTime = Math.max(0.05, opt(cfg.openTime, 0.25)), closeTime = Math.max(0.05, opt(cfg.closeTime, openTime));
   let open = 0, time = 0;
+  const mats = parts.map(({ mesh }) => mesh.material).flat().filter((m) => m?.color), rest = mats.map((m) => m.color.clone()), tint = new THREE.Color();
   return {
     object,
     get open() { return open; },
+    /** Colour of the cloth in use; null = the original. */
+    tingir(hex) { mats.forEach((m, i) => { m.color.copy(rest[i]); if (hex) m.color.lerp(tint.set(hex), 0.8); }); },
     update(dt, gliding, speed = 0) {
       open = clamp(open + (gliding ? dt / openTime : -dt / closeTime), 0, 1);
       object.visible = open > 0;

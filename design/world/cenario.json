@@ -79,7 +79,7 @@
     { "id": "velas-4", "local": "voto", "no": "Vela", "copias": { "pontos": [[-0.9, -6.1, 0, 1.9], [-0.3, -5.95, 0, 1.9], [0.3, -5.95, 0, 1.9], [0.9, -6.1, 0, 1.9]] }, "y": 0.02 },
     { "id": "velas-5", "local": "voto", "no": "Vela", "copias": { "pontos": [[2.75, 5.6, 0, 1.9], [3.15, 5.25, 0, 1.9], [3.6, 4.95, 0, 1.9], [4.05, 4.65, 0, 1.9], [4.5, 4.35, 0, 1.9]] }, "y": 0.02 },
 
-    { "id": "selo", "local": "coroa-partida", "no": "Selo", "posicao": [0, -28.6], "y": 0, "escala": 0.8, "quando": { "sem": "selo" } },
+    { "id": "selo", "local": "coroa-partida", "no": "Selo", "posicao": [0, -30.05], "y": 1.75, "inclinacao": 90, "escala": 0.95, "quando": { "sem": "selo" } },
     { "id": "anzol-modelo", "local": "agulhas", "no": "AgulhaPreta", "ancora": "anzol", "quando": { "semPego": "agulhas/anzol" } },
     { "id": "grade", "local": "raposas", "estrutura": "assets/structures/bando.glb", "no": "GradeGaiola", "quando": { "sem": "bento" } },
     { "id": "tear", "local": "tecedeira", "no": "Tear", "posicao": [-7.4, 9.6], "rotacao": 24 },

@@ -209,6 +209,15 @@ export class Audio {
     this.birdTimer = amb.birds ? pick(amb.birds.interval || [3, 9]) : Infinity;
   }
 
+  /** Rain loop and how much the wind of the weather adds (src/world/tempo.js). */
+  clima(rain, wind, volume = 0.15) {
+    if (!this.ctx) return;
+    this.windK = 0.7 + wind * 1.3;
+    if (rain < 0.01 && !this.rain) return;
+    this.rain ||= this.loopNoise(true, 'highpass', 900, 0.4);
+    this.rain.g.gain.setTargetAtTime(rain * volume, this.ctx.currentTime, 0.4);
+  }
+
   /** Per-frame ambience mix. waterDist = distance from the listener to the nearest water (m). */
   update(dt, { waterDist = Infinity, speed = 0, gust = null } = {}) {
     if (!this.ctx) return;
@@ -219,7 +228,7 @@ export class Audio {
       w.t += dt * opt(w.cfg.gustSpeed, 0.1);
       // follow the world's gust field when available, so audio matches the grass waves
       const gust = this.gust ?? (0.5 + 0.5 * Math.sin(w.t * 6.1) * Math.sin(w.t * 2.3 + 1));
-      w.g.gain.setTargetAtTime(opt(w.cfg.volume, 0.15) * (0.5 + gust * 0.7 + Math.min(speed / 20, 0.4)), now, 0.3);
+      w.g.gain.setTargetAtTime(opt(w.cfg.volume, 0.15) * (this.windK || 1) * (0.5 + gust * 0.7 + Math.min(speed / 20, 0.4)), now, 0.3);
       w.f.frequency.setTargetAtTime(w.fr[0] + (w.fr[1] - w.fr[0]) * gust, now, 0.4);
     }
     if (this.water) {

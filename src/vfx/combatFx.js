@@ -94,6 +94,15 @@ const GROUND = {
     float ember = smoothstep(0.5, 0.62, n) * (1.0 - smoothstep(0.62, 0.72, n)) * (1.0 - smoothstep(0.1, 0.65, cool));
     float a = body * env() * uOpacity * inside; if (a < 0.004) discard;
     gl_FragColor = vec4(ramp(0.5 + 0.5 * ember) * ember * a + vec3(0.012, 0.01, 0.012) * a, a * 0.72);`,
+  // a circle drawn with a brush: the stroke runs around in uDetail seconds, wet at the start and dry at the end
+  pincel: `
+    float ang = fract(off / 6.2831853 + 0.52), go = min(1.0, uAge / max(0.02, uDetail)) * 0.95;
+    float mid = 0.79 + 0.035 * sin(ang * 6.28 + uSeed), w = mix(0.2, 0.075, ang) * (0.8 + 0.4 * vnoise(vec2(ang * 9.0, uSeed)));
+    float q = (reach - mid) / w, hair = vnoise(vec2(q * 7.0 + uSeed, ang * 11.0)), fine = vnoise(vec2(q * 19.0 + uSeed, ang * 26.0));
+    float dry = smoothstep(ang * 0.8 - 0.1, ang * 0.8 + 0.2, 0.25 + 0.65 * hair + 0.2 * fine);
+    float band = (1.0 - smoothstep(0.72, 1.0, abs(q) + (fine - 0.5) * 0.4)) * dry;
+    float hot = exp(-max(0.0, go - ang) * 7.0) * (1.0 - step(0.949, go) * smoothstep(0.0, 0.3, uAge - uDetail) * 0.6), edge2 = smoothstep(0.45, 0.8, abs(q));
+    put(ramp(clamp(0.22 + 0.3 * hair + 0.3 * edge2 + hot * 0.7, 0.0, 1.0)), band * step(ang, go) * smoothstep(0.0, 0.015, ang) * env() * inside);`,
   // light laid on the ground
   luz: `
     float ray = 0.6 + 0.4 * smoothstep(0.35, 0.75, vnoise(vec2(off * 9.0 + uSeed, uTime * 2.0)));

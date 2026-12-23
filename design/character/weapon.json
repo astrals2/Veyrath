@@ -886,7 +886,7 @@
       "cast": {
         "until": 1.472,
         "effects": [
-          "espiralFogo",
+          "circuloDeBrasa",
           "brilhoFogo"
         ]
       }

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { opt } from '../design/loader.js';
+import { opt } from '../util/opt.js';
 
 // Uniforms shared by every material (wind, time). Updated once per frame by main.
 export const globalUniforms = {
   uTime: { value: 0 },
+  uLuz: { value: new THREE.Color(1, 1, 1) },           // light of the hour for shaders without lights (grass, water): src/world/tempo.js
   uWindDir: { value: new THREE.Vector2(1, 0) },
   uWindStrength: { value: 0.2 },
   uWindSpeed: { value: 1 },

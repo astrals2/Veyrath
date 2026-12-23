@@ -39,7 +39,7 @@
     ] },
     "quatro-fontes/altar": { "casos": [
       { "quando": { "item": "agua", "noite": true, "sem": "luar" }, "texto": "A água toca a pedra e sobe pelas paredes da taça até transbordar. Na laje do cais, linhas claras começam a aparecer.", "efeitos": { "marca": ["luar"], "gasta": { "agua": 1 }, "som": "taca" } },
-      { "quando": { "item": "agua", "sem": "luar" }, "texto": "A pedra quente bebe metade da água. Gaspar segura seu braço: “Guarde o resto. Espere a lua.”", "efeitos": { "marca": ["ofereceu-de-dia"] } },
+      { "quando": { "item": "agua", "sem": "luar" }, "texto": "A pedra quente bebe metade da água. Gaspar segura seu braço: “Guarde o resto. Espere a lua. Inês, na praça, acerta o relógio dela pela sua pressa.”", "efeitos": { "marca": ["ofereceu-de-dia"] } },
       { "quando": { "sem": "luar" }, "texto": "O altar está seco, com uma marca de água na altura da mão. Falta trazer água da fonte de Avelume.", "efeitos": { "marca": ["viu-altar"] } },
       { "quando": { "noite": true }, "texto": "A taça enche sozinha com o luar. Você lava o rosto e a lâmina.", "efeitos": { "cura": true, "foco": true } },
       { "texto": "A taça guarda um dedo de água da noite passada. É o bastante para molhar as feridas.", "efeitos": { "cura": true } }
@@ -76,7 +76,7 @@
     "mil-cartas/coracao": { "casos": [
       { "quando": { "nomes": 5, "semPista": "arvore-rei" }, "texto": "Cinco nomes voltaram, e a última carta enfim lembra o envelope. Ela lê em voz alta, com a voz de uma mãe à janela.", "efeitos": { "pista": "arvore-rei", "missao": "rei" } },
       { "quando": { "noite": true }, "texto": "A lua bate nas folhas e elas sussurram. Uma palavra volta sempre, com um tropeço no meio.", "efeitos": { "pista": "folhas" } },
-      { "texto": "De dia as flores dormem fechadas. Você encosta a testa no tronco e descansa. Íria diz que elas só leem com lua.", "efeitos": { "cura": true, "marca": ["arvore-dorme"] } }
+      { "texto": "De dia as flores dormem fechadas. Você encosta a testa no tronco e descansa. Íria diz que elas só leem com lua. Se tiver pressa, Inês, na fonte de Avelume, sabe esperar por ela.", "efeitos": { "cura": true, "marca": ["arvore-dorme"] } }
     ] },
     "nona-lua/gongo": { "casos": [
       { "quando": { "chefeVivo": "campeao" }, "texto": "O som bate nas arquibancadas vazias e volta com passos.", "efeitos": { "chefe": "campeao", "som": "gongo" } },

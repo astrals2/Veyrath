@@ -11,6 +11,7 @@ import { makeFrame } from './frame.js';
 import { pintar } from './pintura.js';
 
 const APPEAR = 0.9; // s
+const GEM = new THREE.OctahedronGeometry(0.11).scale(1, 1.6, 1);
 const ease = (t) => t * t * (3 - 2 * t);
 
 export class Cenario {
@@ -49,6 +50,7 @@ export class Cenario {
       this.extras(it);
       this.list.push(it);
     }
+    this.mecanismos();
     if (solids.length) {
       const handles = this.collision.addSwitchable(solids.map((s) => s.tris));
       solids.forEach((s, i) => { s.it.solid = handles[i]; });
@@ -186,6 +188,23 @@ export class Cenario {
     this.group.add(m);
     it.draft = { m, r, h, force: opt(C.forca, 7) };
     this.tick.push(it);
+  }
+
+  /** A light over each mechanism of the puzzles: green while the order is right, red for a moment when wrong, gold when solved. */
+  mecanismos() {
+    this.mec = new Map();
+    for (const a of this.locations.anchors) {
+      if (a.kind !== 'puzzle') continue;
+      const pos = a.pos.clone().setY(a.pos.y + 1.9), l = { pos, color: new THREE.Color('#7dffb0'), intensity: 6, distance: 7, off: true };
+      const m = new THREE.Mesh(GEM, new THREE.MeshBasicMaterial({ color: '#7dffb0', toneMapped: false }));
+      m.position.copy(pos); m.visible = false;
+      this.group.add(m); this.locations.lights.push(l);
+      this.mec.set(`${a.loc.id}/${a.a.id}`, { l, m, red: 0 });
+    }
+  }
+  /** acesos: ids lit; cor: '#rrggbb'. */
+  acender(loc, acesos, cor) {
+    for (const [id, q] of this.mec) if (id.startsWith(`${loc}/`)) { const on = acesos.includes(id.slice(loc.length + 1)); q.l.off = !on; q.m.visible = on; if (on) { q.l.color.set(cor); q.m.material.color.set(cor); } }
   }
 
   /** Air rising at a point (m/s wanted), 0 outside every column. */

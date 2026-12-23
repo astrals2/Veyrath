@@ -48,6 +48,8 @@ export class PlayerController {
     this.staminaIdle = 0;
     this.exhausted = false;
     this.walkMode = false;
+    this.wing = { queda: 1, cansaco: 1, impulso: 0 }; // cloth of the glider in use (recompensas.json)
+    this.updraft = null;       // (pos) => m/s of rising air (cenario.corrente)
     this.turnRate = 0;
     this.airTime = 0;
     this.listeners = {};
@@ -250,7 +252,7 @@ export class PlayerController {
     if (jumpTap && this.gliding) { this.gliding = false; this.jumpBuffer = 0; this.emit('glideClose', { pos: this.pos }); }
     else if (jumpTap && !this.grounded && !this.swimming && this.coyote <= 0 && !this.exhausted && this.stamina > 0
       && this.pos.y - Math.max(ground, waterLevel) > opt(M.glide?.minHeight, 1.6)) {
-      this.gliding = true; this.jumpBuffer = 0; this.leapT = 0;
+      this.gliding = true; this.pulled = false; this.jumpBuffer = 0; this.leapT = 0;
       // the cloth catches the air: the harder the fall, the stronger the lift
       this.glideT = 0; this.glideLift = opt(M.glide?.lift, 2) * clamp(-this.vel.y / 12, 0, 1);
       this.emit('glideOpen', { pos: this.pos });
@@ -290,8 +292,12 @@ export class PlayerController {
         // the wing carries the weight: the sink rate is fallSpeed, a little more while banking
         this.glideT += dt;
         const lift = this.glideLift * Math.max(0, 1 - this.glideT / 0.9);
-        this.vel.y = damp(this.vel.y, lift - opt(M.glide?.fallSpeed, 1.7) * (1 + 0.5 * Math.min(1, Math.abs(this.bank) / 0.5)), 7, dt);
-        this.useStamina(opt(st.glideCost, 6) * dt);
+        const air = this.updraft?.(this.pos) || 0;
+        if (this.wing.impulso && !this.pulled && input.tapped('attack')) { this.pulled = true; this.pullT = 0.55; this.emit('glidePull', { pos: this.pos }); }
+        this.pullT = Math.max(0, (this.pullT || 0) - dt);
+        const sink = opt(M.glide?.fallSpeed, 1.7) * this.wing.queda * (1 + 0.5 * Math.min(1, Math.abs(this.bank) / 0.5));
+        this.vel.y = damp(this.vel.y, this.pullT > 0 ? this.wing.impulso : air > 0 ? air : lift - sink, this.pullT > 0 ? 14 : air > 0 ? 3 : 7, dt);
+        this.useStamina(opt(st.glideCost, 6) * this.wing.cansaco * (air > 0 ? 0.2 : 1) * dt);
         if (this.stamina <= 0) { this.gliding = false; this.emit('glideClose', { pos: this.pos }); }
       }
     }

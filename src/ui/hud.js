@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import { opt } from '../design/loader.js';
 
+const CEU = {
+  sol: '<circle cx="12" cy="12" r="4.6" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  lua: '<path fill="currentColor" d="M15.5 2.8A9.6 9.6 0 1 0 21 17.6 8 8 0 0 1 15.500 2.8z"/>',
+  vento: '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M2 9h12a3 3 0 1 0-3-3M2 14h17a3 3 0 1 1-3 3M2 19h8"/>',
+  chuva: '<path fill="currentColor" d="M7 13a4.500 4.500 0 0 1 .4-9A6 6 0 0 1 18.600 6 3.600 3.600 0 0 1 18 13z"/><path stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M8 16l-1.500 4M13 16l-1.500 4M18 16l-1.500 4"/>',
+};
+
 /** Minimal HUD. Visual style comes from design/ui/hud.json (applied as CSS variables). */
 export class HUD {
   constructor(root, cfg) {
@@ -47,6 +54,8 @@ export class HUD {
 
     this.hint = el('div', 'hud-hint');
     root.appendChild(this.hint);
+    this.tempoEl = el('div', 'hud-tempo');
+    root.appendChild(this.tempoEl);
     this.promptEl = el('div', 'hud-prompt');
     root.appendChild(this.promptEl);
     this.toastEl = el('div', 'hud-toast');
@@ -78,10 +87,11 @@ export class HUD {
       [k('interact'), 'interagir'],
       [k('attack'), 'atacar · segurar: carregado'],
       [k('block'), 'defender · no tempo: desviar'],
-      [k('potion') + k('quests'), 'poção · missões'],
+      [k('mira'), 'travar a mira'],
+      [k('potion') + k('quests'), 'poção · caderno'],
       [k('map'), 'mapa'],
       [k('cursor'), 'liberar cursor · Esc: menu'],
-      [k('hints'), 'ocultar dicas'],
+      [k('hints'), 'fechar esta lista'],
     ];
     this.hint.innerHTML = rows.map(([keys, t]) => `<div class="row"><span class="keys">${keys}</span><span>${t}</span></div>`).join('');
   }
@@ -112,7 +122,16 @@ export class HUD {
 
   showOverlay(v) { this.overlay.classList.toggle('hidden', !v); }
   loadingStage(text) { this.overlay.innerHTML = `CARREGANDO…<small>${text}</small>`; }
-  toggleHint() { this.hint.style.opacity = this.hint.style.opacity === '0' ? '1' : '0'; }
+  /** Whole list of controls: only when asked (H). */
+  toggleHint() { this.hint.classList.toggle('on'); }
+
+  /** Hour and weather under the minimap. */
+  tempo(noite, clima, rotulo) {
+    const v = `${noite}|${clima}`;
+    if (v === this.lastTempo) return;
+    this.lastTempo = v;
+    this.tempoEl.innerHTML = `<svg viewBox="0 0 24 24">${CEU[clima === 'limpo' ? (noite ? 'lua' : 'sol') : clima]}</svg><span>${noite ? 'Noite' : 'Dia'}${clima === 'limpo' ? '' : ` · ${rotulo}`}</span>`;
+  }
 
   error(msg) {
     const e = el('div', 'hud-error');

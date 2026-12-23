@@ -116,6 +116,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `nomes.js` | Names to deduce and write (pure, SCHEMA §39) | `Nomes`, `combina` |
 | `historia.js` | Story state: conditions, effects, interactions, missions, puzzles, rewards (pure, §40) | `Historia` |
 | `aventura.js` | The story in the world: panels, markers, clues, rewards, trips; talks to `cenario`, `escrita`, `npcs`, `enemies` | `Aventura` |
+| `mira.js` | Lock-on: choice of target (pure), walls, camera hold, marker (SCHEMA §44) | `Mira`, `melhorAlvo`, `alvoAoLado` |
 | `escrita.js`, `traco.js` | Writing mode (camera, blade as a pen, phases) and the gesture (pure) | `Escrita`, `Traco` |
 | `catalog.js` | Enemy/player stats, spawn groups, camps, shop, merchants, greetings | `ENEMIES`, `GROUPS`, `PLAYER`, `SHOP`, ... |
 | `swordState.js` | Draw/combo/sheathe state machine (pure) | `SwordState` |
@@ -189,6 +190,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `cliffs.js` | Rock meshes on steep slopes + climbable `COL_` collision (`cliffs.json`) |
 | `cliffSpots.js` | Pure placement of those rocks: grid on slopes + surface-area extras on walls; `crestHeight` keeps rock tops level with the ground behind (tested) |
 | `frame.js` | Location-local to world transform |
+| `tempo.js` | Clock, sun/moon, weather and everything that copies the light by hand: sky, fog, water, grass (`uLuz`), baked reflections, wind, rain sound (SCHEMA §43) | `Tempo` |
 | `cenario.js` | Scenery moved by the story: signs, gates, clues, switchable colliders, lighthouse beam, rising air (SCHEMA §41) | `Cenario` |
 | `pintura.js` | Signs and puzzle paintings on canvas | `pintar`, `NOMES_ICONES` |
 
@@ -218,6 +220,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 
 | File | Purpose |
 |---|---|
+| `vfx/chuva.js` | Rain: one instanced mesh wrapped around the camera, stops under a roof |
 | `vfx/combatFx.js` | Combat meshes with shaders (`effects` of presets.json, §36): telegraphs, waves, blasts, breath, bolts, auras; pooled |
 | `vfx/particles.js` | CPU instanced billboards, one emitter per preset, max 200 |
 | `vfx/bladeFire.js` | Sword fire (SCHEMA §32): flame sheets from the blade's recent positions and the burning arc of a cut; world space, driven by `weapon.updateFire` |
@@ -230,7 +233,9 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 
 | File | Purpose |
 |---|---|
-| `ui/hud.js` | Stamina ring, hints, prompt, toast, overlay, error, FPS |
+| `ui/dicas.js` | Control tips one at a time (SCHEMA §44); `Game.ensinar` feeds what is happening, `dicas.fez(...)` what was done |
+| `util/opt.js` | `opt`, `deg`, `vec3`, `pick`; import from here in modules that the tests load (the loader needs Vite) |
+| `ui/hud.js` | Stamina ring, hour and weather, full control list (H), prompt, toast, overlay, error, FPS |
 | `ui/gameui.js` | HP, coins, quest tracker, world tags, damage numbers, dialog |
 | `ui/mapui.js` | Fullscreen map, fog, teleport, minimap |
 | `ui/menu.js` | Pause menu, rebinding, camera settings |
@@ -395,6 +400,9 @@ Headless captures show only one rendered frame.
 Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (use `scripts/combat-shots.mjs`), `controller.js`, `modelHero.js`, `weapon.js`, world, render, UI.
 
 ## Gotchas
+
+- The light is owned by `tempo.js` after boot: `map.json → lighting/sky/fog/wind` only sets the base. A new shader without scene lights must multiply by `globalUniforms.uLuz`, or it glows at night.
+- `?autotest` stops the clock at 10:00, clear sky (`&hora=`, `&clima=`).
 
 ### Keep in sync (CPU and GPU, or paired code)
 

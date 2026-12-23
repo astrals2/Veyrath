@@ -200,7 +200,7 @@ export class Locations {
         const key = `${m.uuid}|${toon}|${sway > 0}`;
         if (!this.matCache.has(key)) {
           let mm = toon ? toToon(m) : m;
-          if (!toon && this.envMap && m.isMeshStandardMaterial) { m.envMap = this.envMap; m.needsUpdate = true; }
+          if (!toon && this.envMap && m.isMeshStandardMaterial) { m.envMap = this.envMap; (this.reflect ||= new Set()).add(m); m.userData.env ??= m.envMapIntensity; m.needsUpdate = true; }
           if (sway > 0) { mm = mm === m ? m.clone() : mm; addWind(mm); }
           this.matCache.set(key, mm);
         }
@@ -303,7 +303,8 @@ export class Locations {
       s.mixer?.update(dt);
     }
     // nearest lights into the fixed pool (a fixed light count keeps shaders from recompiling)
-    if (this.lights.length) {
+    if (this.lights.length && (this.lightT = (this.lightT || 0) - dt) <= 0) {
+      this.lightT = 0.12;
       const near = this.lights.filter((l) => !l.off).map((l) => [l.pos.distanceToSquared(playerPos), l]).filter(([d2, l]) => d2 < (l.distance + 40) ** 2)
         .sort((a, b) => a[0] - b[0]).slice(0, MAX_LIGHTS);
       this.pool.forEach((pl, i) => {

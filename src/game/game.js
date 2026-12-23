@@ -10,6 +10,8 @@ import { Wallet } from './economy.js';
 import { Aventura } from './aventura.js';
 import { EnemyManager } from './enemies.js';
 import { Npcs } from './npcs.js';
+import { Mira } from './mira.js';
+import { Dicas } from '../ui/dicas.js';
 import { GameUI } from '../ui/gameui.js';
 import { SwordState } from './swordState.js';
 import { createWeapon } from '../character/weapon.js';
@@ -43,6 +45,15 @@ export class Game {
     this.enemies.gone = (id) => this.aventura.h.s.chefes.includes(id);
     this.enemies.phaseCut = (id) => this.aventura.h.semFases(id);
 
+    this.mira = new Mira(this);
+    this.dicas = new Dicas(this.hudRoot, this.design.dicas, this.input, (this.save.dicas ||= {}), persist);
+    this.dicas.onShow = () => this.audio.event('tip');
+    this.borroes = []; // ink marks that burst a moment later (Vírgula)
+    this.player.on('dash', () => this.dicas.fez('desviou'));
+    this.player.on('jump', () => this.dicas.fez('pulou'));
+    this.player.on('glideOpen', () => this.dicas.fez('planou'));
+    this.player.on('glidePull', ({ pos }) => { this.vfx.emit('glidePull', pos); this.audio.event('glideOpen'); });
+
     // the hero fights with the same Actor as the enemies: life, poise, invulnerability
     this.actor = new Actor({ hp: this.maxHp, poise: PLAYER.poise, invuln: 0.6, staggerTime: 0.45 });
     this.focus = new Focus(PLAYER.focus);
@@ -57,7 +68,8 @@ export class Game {
     this.applyRewards();
 
     const chain = this.locations.onInteract;
-    this.locations.onInteract = (ev) => { chain?.(ev); this.interact(ev); };
+    this.locations.onInteract = (ev) => { chain?.(ev); this.dicas.fez('interagiu'); this.interact(ev); };
+    this.player.updraft = (pos) => this.cenario?.corrente(pos) || 0;
   }
 
   async load() {
@@ -92,8 +104,12 @@ export class Game {
     const blade = this.aventura.h.emUso('laminas'), fire = this.design.weapon?.fire;
     if (blade && fire) (fire.palettes ||= {})[blade.id] = { ...blade.paleta, emissive: blade.paleta.light };
     if (this.weapon) this.weapon.skin = blade?.id || null;
+    const W = this.aventura.h.emUso('planador');
+    this.player.wing = { queda: opt(W?.queda, 1), cansaco: opt(W?.cansaco, 1), impulso: opt(W?.impulso, 0) };
+    this.glider?.tingir(W?.cor);
     this.applyUpgrades();
   }
+  golpe(id) { return this.aventura.h.tem(id) ? this.aventura.h.recompensa(id) : null; }
 
   earn(n, source) {
     this.wallet.earn(n);
@@ -105,6 +121,7 @@ export class Game {
   attack() {
     const p = this.player;
     if (this.dead > 0 || this.actor.state === 'stagger' || p.swimming || p.climbing || p.gliding || p.boating) return;
+    this.dicas.fez('atacou');
     // draw / next slash / special, timed by the animation
     if (this.sword) return this.sword.press({ air: !p.grounded && p.airTime > 0.15, dash: this.sinceDash < 0.35 });
     if (this.attackT > 0 || p.dashing) return;
@@ -117,7 +134,8 @@ export class Game {
 
   /** Faces the closest enemy within `reach`. */
   aimAssist(reach) {
-    const p = this.player;
+    const p = this.player, held = this.mira.alvo;
+    if (held && held.pos.distanceTo(p.pos) < 12) { p.yaw = this.mira.yaw(); return; }
     let best = null, bd = reach;
     for (const e of this.enemies.list) {
       if (e.dead || e.alt > 4) continue;
@@ -141,7 +159,7 @@ export class Game {
     const p = this.player;
     if (!this.sword || this.dead > 0 || !p.grounded || p.swimming || p.climbing || p.gliding || p.boating || p.dashing) return;
     if (!this.focus.can(name)) { this.audio.event('noFocus'); this.ui.focusShake?.(); return; }
-    if (this.sword.special(name)) { this.focus.spend(name); this.enemies.heroMove = { name: 'special', age: 0 }; }
+    if (this.sword.special(name)) { this.focus.spend(name); this.dicas.fez('especial'); this.enemies.heroMove = { name: 'special', age: 0 }; }
   }
 
   updateSword(dt, active) {
@@ -151,12 +169,14 @@ export class Game {
     if (p.justDashed) { S.cancel(); this.endCast(); this.enemies.heroMove = { name: 'dash', age: 0 }; }
     if (canFight && this.input.held('block') && !S.guarding) this.enemies.heroMove = { name: 'block', age: 0 };
     S.block(canFight && this.input.held('block'));
+    if (S.guarding) { this.dicas.fez('defendeu'); if (this.mira.alvo) p.yaw = this.mira.yaw(); }
     // a sheathe that only exists as a full-body clip waits for the hero to stand still
     if (moving && S.state === 'ready' && W.clips.has('sheathe') && !this.design.weapon.moves.sheathe.keys) S.idle = Math.min(S.idle, this.design.weapon.sheatheAfter - 0.1);
     const ax = this.input.axes(), away = active && Math.hypot(ax.x, ax.y) > 0.3;
     for (const ev of S.update(this.hitStop > 0 ? dt * 0.05 : dt, canFight && this.input.held('attack'), away)) {
       if (ev.type === 'move') {
         W.play(ev.name);
+        if (ev.name === 'charged') this.dicas.fez('carregou');
         this.endCast();
         this.enemies.heroMove = { name: ev.name, age: 0 };
         if (/^slash/.test(ev.name)) { this.combo = S.combo; this.swing(ev.name); }
@@ -251,9 +271,39 @@ export class Game {
       if (this.damage(e, { ...hit, dx: dx / d, dz: dz / d })) { landed = true; struck.push(e); }
     }
     if (M?.wave) this.releaseWave(M, hit, struck);
+    landed = this.novos(move, hit, struck) || landed;
     if (landed) this.landed(num(M?.hitStop, opt(this.design.weapon?.hitStop, 0)));
     const shake = num(M?.shake, 0);
     if (this.orbit && shake && (landed || burst)) this.orbit.shake = Math.max(this.orbit.shake, shake);
+  }
+
+  /** What the blows learnt in the story add (recompensas.json → golpes). True when one of them reached somebody. */
+  novos(move, hit, struck) {
+    const p = this.player, onda = this.golpe('traco-longo')?.onda, anel = this.golpe('ponto-final')?.impacto, v = this.golpe('virgula')?.marca;
+    if (onda && move === onda.move) this.releaseWave({ wave: onda, hitStop: 0.06 }, hit, struck);
+    if (v && move === v.move) { const s = Math.sin(p.yaw), c = Math.cos(p.yaw); this.borroes.push({ t: v.delay, v, hit, pos: new THREE.Vector3(p.pos.x + s * 1.3, p.pos.y, p.pos.z + c * 1.3) }); this.vfx.emit('virgulaMarca', this.borroes.at(-1).pos); }
+    if (!anel || move !== 'impacto') return false;
+    this.vfx.emit(anel.burst, _at(p, 0.1), null, 1, { radius: anel.radius });
+    return this.estouro(p.pos, anel, hit, struck);
+  }
+  estouro(pos, A, hit, skip = []) {
+    let any = false;
+    for (const e of [...this.enemies.list]) {
+      const dx = e.pos.x - pos.x, dz = e.pos.z - pos.z, d = Math.hypot(dx, dz) || 1;
+      if (skip.includes(e) || Math.abs(e.pos.y - pos.y) > 3 || d > A.radius + e.radius) continue;
+      if (this.damage(e, { ...hit, damage: hit.damage * A.power, poise: opt(A.poise, hit.poise), kind: 'energy', reach: 6, dx: dx / d, dz: dz / d })) any = true;
+    }
+    return any;
+  }
+  updateBorroes(dt) {
+    for (let i = this.borroes.length - 1; i >= 0; i--) {
+      const b = this.borroes[i];
+      if ((b.t -= dt) > 0) continue;
+      this.borroes.splice(i, 1);
+      this.vfx.emit(b.v.burst, _v.copy(b.pos).setY(b.pos.y + 0.7), null, 1, { radius: b.v.radius });
+      this.audio.event('attack');
+      if (this.estouro(b.pos, b.v, b.hit)) this.landed(0.06);
+    }
   }
 
   /** Damage on one enemy: number, focus. True when it connected (a shield counts: the blade bites). */
@@ -359,6 +409,7 @@ export class Game {
   potion() {
     if (this.dead > 0 || this.hp >= this.maxHp || !this.save.wallet.potions) return;
     this.save.wallet.potions--;
+    this.dicas.fez('bebeu');
     this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.6);
     this.audio.event('potion');
     this.vfx.emit('potion', _at(this.player, 0.5));
@@ -379,9 +430,9 @@ export class Game {
     else this.aventura.tocar(ev);
   }
 
-  openPanel(title, text, options) {
+  openPanel(title, text, options, kind) {
     if (!this.modal) { this.modal = true; this.onModal(true); }
-    this.ui.panel(title, text, options);
+    this.ui.panel(title, text, options, kind);
   }
   closePanel() { if (this.modal) this.ui.close(); }
 
@@ -425,11 +476,28 @@ export class Game {
           this.shop(npc, ok ? 'Bom negócio!' : 'Não vai dar.');
         },
       })),
+      ...this.vitrine(npc).map((q) => ({
+        label: q.tem ? `${q.r.nome} — já é seu` : `${KIND[q.r.tipo]}: ${q.r.nome} — ${q.preco} mikis. ${q.r.descricao}`,
+        fn: () => {
+          const ok = !q.tem && W.spend(q.preco);
+          if (!ok) return this.shop(npc, q.tem ? 'Esse você já levou.' : 'Não vai dar.');
+          this.audio.event('purchase');
+          this.aventura.h.ganhar(q.id); this.aventura.mostrar(q.id);
+          this.shop(npc, 'Bom negócio!');
+        },
+      })),
       { label: 'Voltar', fn: () => this.talk(npc) },
-    ]);
+    ], 'loja');
+  }
+
+  /** What this merchant sells besides potions and upgrades (recompensas.json → loja). */
+  vitrine(npc) {
+    const H = this.aventura.h;
+    return (this.design.recompensas?.loja || []).filter((q) => q.em.includes(npc.id) && (!q.quando || H.vale(q.quando))).map((q) => ({ ...q, r: H.recompensa(q.id), tem: H.tem(q.id) }));
   }
 
   journal() {
+    this.dicas.fez('caderno');
     const H = this.aventura.h, N = H.nomes, goals = this.aventura.objetivos();
     const known = N.list.filter((n) => N.conhecidas(n.id).length || N.escrito(n.id)).map((n) => {
       const w = N.escrito(n.id);
@@ -489,6 +557,24 @@ export class Game {
     return (this.bossNow = b);
   }
 
+  /** Tips: what the hero is living now, and what has just been done. */
+  ensinar(dt, active) {
+    const p = this.player, D = this.dicas, C = D.ctx, I = this.input;
+    if (active) {
+      if (p.speed > 1) this.walked = (this.walked || 0) + dt;
+      if (this.walked > 0.8) D.fez('andou');
+      this.looked = (this.looked || 0) + Math.abs(I.lookDelta().dx) * 0.01;
+      if (this.looked > 3) D.fez('olhou');
+      if (p.sprinting && p.speed > 3) D.fez('correu');
+    }
+    C.sempre = true; C.andando = this.walked > 2.5; C.perto = !!this.locations.focus; C.ferida = this.hp < this.maxHp * 0.6 && this.save.wallet.potions > 0;
+    C.inimigo = false;
+    for (const e of this.enemies.list) if (!e.dead && e.engaged && e.pos.distanceToSquared(p.pos) < 200) { C.inimigo = true; break; }
+    C.foco = this.focus.value >= this.focus.max && C.inimigo; C.missao = this.aventura.h.ativas.length > 0 && !C.inimigo;
+    C.caindo = !p.grounded && !p.swimming && !p.climbing && p.vel.y < 1 && p.pos.y - this.terrain.heightAt(p.pos.x, p.pos.z) > 4;
+    D.update(dt, C, active && !this.modal && !this.aventura.ocupada && this.dead <= 0);
+  }
+
   // ------------------------------------------------------------------ frame
   update(dt, active) {
     const p = this.player;
@@ -506,6 +592,9 @@ export class Game {
       if (this.hitIn > 0 && (this.hitIn -= dt) <= 0) this.strike();
       this.aventura.update(dt);
       this.updateSword(dt, active);
+      this.updateBorroes(dt);
+      this.mira.update(dt, active);
+      if (this.mira.alvo) this.dicas.fez('travou');
       this.updateMusic(dt);
       if (this.dead > 0) {
         p.vel.set(0, p.vel.y, 0);
@@ -515,9 +604,11 @@ export class Game {
       this.enemies.update(gdt, p, this.dead <= 0);
       this.npcs.update(dt, p.pos, this.camera.position);
       this.frame(dt);
+      this.ensinar(dt, active);
       if ((this.saveT -= dt) <= 0) { this.saveT = 10; this.persist(); }
     }
     this.aventura.frame();
+    this.mira.draw(dt, this.camera);
     if ((this.goalT = (this.goalT || 0) - dt) <= 0 || this.goalV !== this.aventura.h.versao) { // what to do and who has something to say
       this.goalT = 1; this.goalV = this.aventura.h.versao; this._goals = null;
       this.marks = new Map(this.npcs.list.map((n) => [n.id, this.aventura.sinal(n)]));
@@ -533,5 +624,6 @@ export class Game {
   }
 }
 
+const KIND = { golpes: 'Golpe', laminas: 'Lâmina', planador: 'Planador' };
 const _v = new THREE.Vector3(), _foe = {};
 const _at = (player, h) => player.pos.clone().setY(player.pos.y + h);

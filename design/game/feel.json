@@ -1,5 +1,6 @@
 {
     "camera": {
+        "lock": {"range": 26, "loseRange": 38, "blind": 1.4, "rate": 6, "pitch": 12, "flick": 130, "marker": "#8fe0ff"},
         "distance": 4.45,
         "minDistance": 1.65,
         "maxDistance": 8.6,

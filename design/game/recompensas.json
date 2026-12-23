@@ -1,7 +1,7 @@
 {
   "golpes": {
     "traco-longo": { "nome": "Traço Longo", "descricao": "O golpe carregado solta um risco de tinta que corta a doze metros.", "onda": { "move": "charged", "effect": "laminaAzul", "distance": 12, "speed": 22, "radius": 2.2, "lift": 0.9, "power": 0.7 } },
-    "ponto-final": { "nome": "Ponto Final", "descricao": "A queda com a espada abre um anel de tinta no chão, com o dobro do alcance.", "impacto": { "radius": 5, "power": 0.6, "poise": 60, "burst": "anelDeTinta" } },
+    "ponto-final": { "nome": "Ponto Final", "descricao": "A queda com a espada abre um anel de tinta no chão, com o dobro do alcance.", "impacto": { "radius": 6.8, "power": 0.6, "poise": 60, "burst": "anelDeTinta" } },
     "virgula": { "nome": "Vírgula", "descricao": "O corte em corrida deixa uma marca de tinta que estoura meio segundo depois.", "marca": { "move": "dashcut", "delay": 0.5, "radius": 2.6, "power": 1.1, "burst": "virgula" } }
   },
   "laminas": {

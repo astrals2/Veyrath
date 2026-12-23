@@ -13,8 +13,9 @@ export const ACTIONS = [
   { id: 'interact', name: 'Interagir', keys: ['KeyF', 'KeyE'] },
   { id: 'attack', name: 'Atacar (segurar: golpe carregado)', keys: ['Mouse0'] },
   { id: 'block', name: 'Defender / desviar', keys: ['Mouse2', 'KeyQ'] },
+  { id: 'mira', name: 'Travar / soltar a mira', keys: ['Tab', 'Mouse1'] },
   { id: 'azul', name: 'Especial: Lâmina Azul', keys: ['Digit1'] },
-  { id: 'danca', name: 'Especial: Dança de Fogo', keys: ['Digit2'] },
+  { id: 'danca', name: 'Especial: Círculo Incandescente', keys: ['Digit2'] },
   { id: 'solar', name: 'Especial: Investida Solar', keys: ['Digit3'] },
   { id: 'potion', name: 'Usar poção', keys: ['KeyR'] },
   { id: 'quests', name: 'Diário de missões', keys: ['KeyJ'] },
@@ -23,7 +24,7 @@ export const ACTIONS = [
   { id: 'hints', name: 'Mostrar/ocultar dicas', keys: ['KeyH'] },
 ];
 // standard-mapping gamepad buttons per action
-const PAD = { jump: [0], sprint: [1, 5], interact: [2], attack: [7, 3], block: [6], potion: [4], azul: [14], danca: [13], solar: [15], quests: [12], map: [8], walk: [10], menu: [9] };
+const PAD = { jump: [0], sprint: [1, 5], interact: [2], attack: [7, 3], block: [6], potion: [4], mira: [11], azul: [14], danca: [13], solar: [15], quests: [12], map: [8], walk: [10], menu: [9] };
 const STORE = 'gn.bindings.v2'; // v2: right mouse blocks instead of dashing
 
 const NAMES = {

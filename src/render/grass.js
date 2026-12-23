@@ -108,7 +108,7 @@ export class Grass {
           #include <fog_vertex>
         }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 uSunColor, uAmbient;
+        uniform vec3 uSunColor, uAmbient, uLuz;
         varying float vT; varying float vVar; varying float vFade; varying float vGust;
         varying vec3 vBase; varying vec3 vTip;
         #include <fog_pars_fragment>
@@ -118,7 +118,7 @@ export class Grass {
           // gusts flip the blades and catch the light: visible wind waves across the field
           col *= 1.0 + vGust * 0.35 * vT;
           col = mix(col, uSunColor * 0.9 + col * 0.3, vGust * 0.12 * vT);
-          gl_FragColor = vec4(col, 1.0);
+          gl_FragColor = vec4(col * uLuz, 1.0);
           #include <colorspace_fragment>
           #include <fog_fragment>
         }`,

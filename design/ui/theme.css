@@ -235,6 +235,10 @@
   box-shadow: var(--shade);
 }
 .hud-prompt .kc { font-size: 14px; border-radius: 10px 3px }
+.hud-dica { font: 600 16px/1.2 var(--small); border: var(--fine); border-radius: 5px 20px; box-shadow: var(--shade) }
+.hud-dica .kc { font-size: 14px; min-width: 26px; height: 26px }
+.hud-tempo { color: var(--hud-text); font: 600 12px/1 var(--small) }
+.hud-tempo svg { color: var(--hud-accent) }
 .hud-cursor { bottom: 99px; padding: 7px 16px; text-align: center }
 .hud-toast,.g-banner {
   width: min(50vw,640px);
@@ -302,10 +306,12 @@
   background: var(--quill) center / contain no-repeat;
 }
 .g-panel .box:has(button:only-of-type) h2::before { background-image: var(--book-icon) }
-.g-panel .box:has(button:nth-of-type(5)) h2::before { background-image: url('../assets/ui/miki.svg') }
+.g-panel .box.loja h2::before { background-image: url('../assets/ui/miki.svg') }
+.g-panel h2.longo { font-size: 18px }
+.g-panel h2.longo::after { display: none }
 .g-panel p,.hud-map .panel p,.hud-menu p { font: 500 16px/1.53 var(--small); opacity: 1 }
 .g-panel p { margin: 2px 3px 6px; overflow-wrap: anywhere }
-.g-panel .box:has(button:nth-of-type(5)) p::first-line { font: 600 17px/1.65 var(--hud-font); color: var(--jade) }
+.g-panel .box.loja p::first-line { font: 600 17px/1.65 var(--hud-font); color: var(--jade) }
 .g-panel .box:has(button:only-of-type) p {
   border-left: 2px solid var(--gold);
   padding-left: 14px;
@@ -332,11 +338,11 @@
   filter: drop-shadow(0 1px .7px #56453566);
 }
 .g-panel button:last-child:not(:only-of-type) { color: #655047; border-color: transparent; background: transparent }
-.g-panel .box:has(button:nth-of-type(5)) button:not(:last-child)::before { width: 28px; height: 28px }
-.g-panel .box:has(button:nth-of-type(5)) button:nth-of-type(1)::before { background-image: var(--potion) }
-.g-panel .box:has(button:nth-of-type(5)) button:nth-of-type(2)::before { background-image: url('../assets/ui/lamina.svg') }
-.g-panel .box:has(button:nth-of-type(5)) button:nth-of-type(3)::before { background-image: var(--heart) }
-.g-panel .box:has(button:nth-of-type(5)) button:nth-of-type(4)::before { background-image: var(--quill) }
+.g-panel .box.loja button:not(:last-child)::before { width: 28px; height: 28px }
+.g-panel .box.loja button:nth-of-type(1)::before { background-image: var(--potion) }
+.g-panel .box.loja button:nth-of-type(2)::before { background-image: url('../assets/ui/lamina.svg') }
+.g-panel .box.loja button:nth-of-type(3)::before { background-image: var(--heart) }
+.g-panel .box.loja button:nth-of-type(4)::before { background-image: var(--quill) }
 .g-panel .box button:is(:hover,:focus-visible),.hud-btn:is(:hover,:focus-visible,.primary) {
   color: var(--paper);
   border-color: #ae8c50;
@@ -344,8 +350,8 @@
   box-shadow: inset 0 0 0 2px var(--ink),inset 0 0 0 3px #daba796b;
 }
 .hud-btn.primary:hover { background: var(--jade) }
-#hud:has(.g-panel.on) :is(.hud-hint,.hud-prompt,.hud-stamina,.g-world,.g-hp,.g-focus,.g-specials,.g-boss,.g-potions,.g-tracker,.hud-cursor,.hud-toast,.g-banner,.hud-minimap,.hud-region) { visibility: hidden }
-#hud:has(.hud-menu.on,.hud-map.on) > :is(.g-top,.g-world,.g-hp,.g-focus,.g-specials,.g-boss,.g-potions,.g-drops,.g-banner,.hud-toast,.hud-hint,.hud-prompt,.hud-stamina,.hud-minimap,.hud-region,.hud-cursor) { visibility: hidden }
+#hud:has(.g-panel.on) :is(.hud-hint,.hud-dica,.hud-tempo,.g-mira,.hud-prompt,.hud-stamina,.g-world,.g-hp,.g-focus,.g-specials,.g-boss,.g-potions,.g-tracker,.hud-cursor,.hud-toast,.g-banner,.g-reward,.hud-minimap,.hud-region) { visibility: hidden }
+#hud:has(.hud-menu.on,.hud-map.on) > :is(.g-top,.g-world,.g-hp,.g-focus,.g-specials,.g-boss,.g-potions,.g-drops,.g-banner,.hud-toast,.hud-hint,.hud-dica,.hud-tempo,.g-mira,.hud-prompt,.hud-stamina,.hud-minimap,.hud-region,.hud-cursor) { visibility: hidden }
 
 /* Atlas */
 .hud-map::before,.hud-map::after {

@@ -17,6 +17,7 @@ export function createSky(sky, lighting) {
     uCloudSpeed: { value: opt(clouds.speed, 0.01) },
     uCloudHeight: { value: opt(clouds.height, 0.25) },
     uTime: { value: 0 },
+    uStars: { value: 0 }, uMoon: { value: 0 }, // night (src/world/tempo.js)
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -32,7 +33,7 @@ export function createSky(sky, lighting) {
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uZenith, uHorizon, uGround, uSunColor, uSunDir, uCloudColor;
-      uniform float uSunSize, uSunGlow, uCloudCoverage, uCloudSpeed, uCloudHeight, uTime;
+      uniform float uSunSize, uSunGlow, uCloudCoverage, uCloudSpeed, uCloudHeight, uTime, uStars, uMoon;
       varying vec3 vDir;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vnoise(vec2 p) {
@@ -48,6 +49,11 @@ export function createSky(sky, lighting) {
         float sun = smoothstep(cos(uSunSize), cos(uSunSize * 0.85), sd);
         float glow = pow(max(sd, 0.0), 8.0) * uSunGlow + pow(max(sd, 0.0), 64.0) * uSunGlow;
         col += uSunColor * glow;
+        if (uStars > 0.01 && h > 0.0) {
+          vec3 q = d * 90.0, c = floor(q), f = fract(q) - 0.5;
+          float r = hash(c.xy + c.z * 17.3);
+          if (r > 0.966) { vec3 o = (vec3(hash(c.yz), hash(c.zx + 3.1), hash(c.xy + 7.7)) - 0.5) * 0.5; float s = smoothstep(0.2, 0.0, length(f - o)); col += vec3(0.86, 0.92, 1.0) * s * uStars * smoothstep(0.02, 0.25, h) * (0.55 + 0.45 * sin(uTime * (1.0 + r * 40.0 - 38.0) + r * 900.0)) * (0.35 + 26.0 * (r - 0.966)); }
+        }
         if (h > 0.0 && uCloudCoverage > 0.0) {
           vec2 uv = d.xz / (h + uCloudHeight) * 1.6 + vec2(uTime * uCloudSpeed, uTime * uCloudSpeed * 0.4);
           float n = fbm(uv);
@@ -56,7 +62,11 @@ export function createSky(sky, lighting) {
           c *= smoothstep(0.0, 0.18, h);
           col = mix(col, uCloudColor * shade + uSunColor * pow(max(sd, 0.0), 6.0) * 0.25, c * 0.92);
         }
-        col = mix(col, uSunColor, sun);
+        if (uMoon > 0.5 && sun > 0.0) { // soft seas on the disc
+          vec3 s1 = normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0))), s2 = cross(s1, uSunDir);
+          vec2 m = vec2(dot(d, s1), dot(d, s2)) / uSunSize;
+          col = mix(col, uSunColor * (1.0 - 0.2 * smoothstep(0.42, 0.62, fbm(m * 2.3 + 5.0))), sun);
+        } else col = mix(col, uSunColor, sun);
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { opt } from '../design/loader.js';
+import { globalUniforms } from './materials.js';
 import { loadTexture } from '../design/assets.js';
 import { WAVES_GLSL } from '../world/waves.js';
 
@@ -37,7 +38,7 @@ export async function createWater(water, terrain, sky, waves, field) {
   const patchHalf = Math.floor((field.range / 2 - 2) / 2) * 2; // whole 2 m quads, inside the simulated window
   const SH = water.shore || {};
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-    uTime: { value: 0 },
+    uTime: { value: 0 }, uLuz: globalUniforms.uLuz,
     uLevel: { value: opt(water.level, 0) },
     uShallow: { value: new THREE.Color(water.shallowColor || '#5a8a9a') },
     uDeep: { value: new THREE.Color(water.deepColor || '#30505a') },
@@ -135,7 +136,7 @@ export async function createWater(water, terrain, sky, waves, field) {
       uniform float uDetail, uDetailFade, uScatter, uSparkle, uReflection, uCrestFoam, uFoamScale, uAmp;
       uniform int uTerrainN; uniform vec3 uInner; uniform vec3 uPatch; uniform vec4 uFieldInfo;
       ${WAVES_GLSL}
-      uniform vec3 uShallow, uDeep, uFoam, uSky, uZenith, uSunDir, uSunColor, uRippleColor, uScatterColor;
+      uniform vec3 uLuz, uShallow, uDeep, uFoam, uSky, uZenith, uSunDir, uSunColor, uRippleColor, uScatterColor;
       uniform sampler2D uHeight, uField, uNormalMap;
       varying vec3 vWorld; varying vec2 vParam; varying float vLift;
       #include <fog_pars_fragment>
@@ -225,6 +226,7 @@ export async function createWater(water, terrain, sky, waves, field) {
         float thin = clamp(crest * 0.5 + 0.5, 0.0, 1.0) * 0.6 + clamp(fieldH * 6.0, 0.0, 1.0);
         float back = pow(clamp(dot(V, -normalize(L + N * 0.6)) * 0.5 + 0.5, 0.0, 1.0), 2.0);
         col += uScatterColor * uScatter * thin * (0.25 + 0.75 * back) * (0.35 + 0.65 * length(slope));
+        col *= uLuz; // hour of the day
 
         // --- reflection and sun
         float ndv = max(dot(N, V), 0.0);
@@ -261,7 +263,7 @@ export async function createWater(water, terrain, sky, waves, field) {
         #endif
         if (fieldFoam > 0.01) foam = max(foam, max(lace(vWorld.xz * 1.6, fieldFoam), smoothstep(0.65, 1.0, fieldFoam)));
         foam = clamp(foam, 0.0, 1.0);
-        col = mix(col, uFoam * (0.82 + 0.22 * clamp(dot(N, L), 0.0, 1.0)), foam * 0.9);
+        col = mix(col, uFoam * uLuz * (0.82 + 0.22 * clamp(dot(N, L), 0.0, 1.0)), foam * 0.9);
         float ring = clamp(abs(fieldH) * 14.0, 0.0, 1.0) * clamp(length(slope) * 1.6, 0.0, 1.0);
         col = mix(col, uRippleColor, ring * 0.22 * uRippleStrength);
 

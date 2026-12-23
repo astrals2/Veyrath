@@ -4,6 +4,8 @@ import { NOMES_ICONES } from '../src/world/pintura.js';
 
 const CONDICOES = ['marca', 'sem', 'item', 'semItem', 'pista', 'semPista', 'nomes', 'noite', 'clima', 'semClima', 'chefe', 'chefeVivo', 'nunca', 'semPego', 'marcaOuItem', 'missao'];
 const EFEITOS = ['marca', 'item', 'gasta', 'pista', 'recompensa', 'missao', 'folego', 'mikis', 'pocoes', 'cura', 'foco', 'hora', 'tempo', 'escrever', 'chefe', 'som', 'abrir', 'viagem', 'porDia', 'texto'];
+const DICA_QUANDO = ['sempre', 'andando', 'perto', 'ferida', 'inimigo', 'foco', 'missao', 'caindo'];
+const DICA_FEITO = ['andou', 'olhou', 'correu', 'pulou', 'interagiu', 'bebeu', 'atacou', 'travou', 'defendeu', 'desviou', 'carregou', 'especial', 'caderno', 'mapa', 'planou'];
 export const CLIMAS = ['limpo', 'vento', 'chuva'];
 const arr = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 
@@ -143,8 +145,15 @@ export function validateHistoria({ load, err, num, color, file, vec }) {
   if (T) {
     num('tempo.duracao.dia', T.duracao?.dia, { min: 30, max: 7200 }); num('tempo.duracao.noite', T.duracao?.noite, { min: 30, max: 7200 });
     (T.paleta || []).forEach((k, i, a) => { const p = `tempo.paleta[${i}]`; num(`${p}.hora`, k.hora, { min: 0, max: 24 }); if (i && k.hora <= a[i - 1].hora) err(`${p}.hora`, 'em ordem crescente'); for (const c of ['zenite', 'horizonte', 'chao', 'luz', 'ceu', 'solo', 'nevoa', 'nuvem']) color(`${p}.${c}`, k[c]); });
+    if (T.paleta?.[0]?.hora !== 0 || T.paleta?.at(-1)?.hora !== 24) err('tempo.paleta', 'vai da hora 0 à hora 24');
+    (T.paleta || []).forEach((k, i) => { for (const c of ['forca', 'ambiente', 'exposicao']) num(`tempo.paleta[${i}].${c}`, k[c], { min: 0, max: 6 }); color(`tempo.paleta[${i}].relva`, k.relva); });
     for (const k of CLIMAS) if (!T.climas?.[k]) err(`tempo.climas.${k}`, 'obrigatório');
+    for (const [k, c] of Object.entries(T.climas || {})) { if (!CLIMAS.includes(k)) err(`tempo.climas.${k}`, `clima desconhecido; válidos: ${CLIMAS.join(', ')}`); text(`tempo.climas.${k}.nome`, c.nome); vec(`tempo.climas.${k}.dura`, c.dura, 2); for (const f of ['nuvens', 'luz', 'chuva', 'vento', 'rajada']) num(`tempo.climas.${k}.${f}`, c[f], { min: 0, max: 2 }); }
+    for (const [k, f] of Object.entries(T.finais || {})) { if (!N.nomes.at(-1).opcoes?.some((o) => o.id === k)) err(`tempo.finais.${k}`, 'não é um dos nomes do rei'); if (f.local) ref(`tempo.finais.${k}.local`, L, f.local, 'local'); }
   }
-  if (D) (D.etapas || []).forEach((x, i) => { text(`dicas.etapas[${i}].texto`, x.texto); if (!x.id) err(`dicas.etapas[${i}].id`, 'obrigatório'); });
+  if (D) (D.etapas || []).forEach((x, i) => { text(`dicas.etapas[${i}].texto`, x.texto); if (!x.id) err(`dicas.etapas[${i}].id`, 'obrigatório');
+    if (!DICA_QUANDO.includes(x.quando)) err(`dicas.etapas[${i}].quando`, `válidos: ${DICA_QUANDO.join(', ')}`);
+    if (!DICA_FEITO.includes(x.feito)) err(`dicas.etapas[${i}].feito`, `válidos: ${DICA_FEITO.join(', ')}`);
+    if (!x.rotulo && !(Array.isArray(x.teclas) && x.teclas.length)) err(`dicas.etapas[${i}].teclas`, 'teclas ou rotulo'); });
   for (const [p, m] of marcasPedidas) if (!marcasDadas.has(m)) err(p, `ninguém dá a marca "${m}"`);
 }

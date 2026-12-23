@@ -35,6 +35,7 @@ import { Boats } from './game/boats.js';
 import { createGlider } from './character/glider.js';
 import { buildCliffs } from './world/cliffs.js';
 import { Cenario } from './world/cenario.js';
+import { Tempo } from './world/tempo.js';
 import './ui/theme.js'; // keep last: the designer's theme must come after every base stylesheet
 
 
@@ -132,6 +133,7 @@ try {
   stage('cenario');
   sandField = new SandField(map, terrain);
   const tm = await createTerrainMaterial(map, terrain, design.materials, sandField);
+  terrain.sandSun = tm.sandSun;
   scene.add(terrain.buildRenderer(tm.material, tm.depthMaterial));
   stage('terrain textures');
   if (map.water) {
@@ -366,6 +368,7 @@ menu.onResume = () => { cursorFree = false; input.lock(); };
 menu.onChange = () => { applySettings(); hud.setHints(input); };
 function openMap() {
   mapOpen = true;
+  game.dicas.fez('mapa');
   worldMap.open(player);
   audio.event('uiOpen');
   input.unlock();
@@ -393,6 +396,15 @@ const game = new Game({
   onModal: (open) => { if (open) input.unlock(); else input.lock(); },
   onRespawn: (wp) => { if (wp) teleport(wp); else { player.spawn(...(map.spawn?.position || [0, 0]), map.spawn?.rotation); orbit.snap(player.pos, player.yaw); } },
 });
+if (design.tempo) {
+  // the light of the world follows the clock; captures (?autotest) stand still in the morning unless &hora= / &clima= say otherwise
+  const fixed = AUTOTEST ? { hora: Number(params.get('hora') ?? 10), clima: params.get('clima') || 'limpo' } : null;
+  game.tempo = new Tempo(design.tempo, {
+    scene, renderer, sky, sun, hemi, sunDir, water, sand: terrain.sandSun, wind, audio, collision, locations, waterField, terrain,
+    save: fixed || (game.save.tempo ||= {}),
+  });
+  if (fixed) { game.tempo.parado = true; game.tempo.w.chuva = 0; game.tempo.mudar(fixed.clima, true); }
+}
 await game.load();
 game.applyRewards();
 game.onTravel = (id) => { const wp = locations.waypoints.find((w) => w.loc.id === id); if (wp) teleport(wp); };
@@ -400,7 +412,7 @@ worldMap.markers = () => game.markers();
 
 const boats = new Boats({ scene, terrain, waves, design, player });
 let glider = null;
-try { await boats.load(); glider = await createGlider(design.glider, hero, (side, w) => game.weapon?.curl(side, w)); } catch (e) { console.error(`[design] barco/planador: ${e.message}`); }
+try { await boats.load(); glider = await createGlider(design.glider, hero, (side, w) => game.weapon?.curl(side, w)); game.glider = glider; game.applyRewards(); } catch (e) { console.error(`[design] barco/planador: ${e.message}`); }
 
 player.on('glideOpen', () => audio.event('glideOpen'));
 player.on('glideClose', () => audio.event('glideClose'));
@@ -565,6 +577,8 @@ function update(dt) {
   const boatPrompt = boats.active ? 'Sair do barco' : boats.near() ? 'Navegar' : null;
   const note = game.aventura.aviso;
   hud.prompt(note ? note.text : active ? boatPrompt || focus?.label || null : null, note ? note.key : input.label('interact'));
+  game.tempo?.update(mapOpen || menu.visible ? 0 : dt, player.pos, camera);
+  if (game.tempo) hud.tempo(game.tempo.noite, game.tempo.clima, game.tempo.rotulo);
   game.update(mapOpen || menu.visible || game.modal ? 0 : dt, active);
   if (game.modal) game.npcs.updateTalk(dt, player.pos);
   // the dialog panel takes the lower half: the picture slides up so that who speaks stays in view

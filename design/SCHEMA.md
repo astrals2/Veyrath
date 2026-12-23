@@ -1210,7 +1210,7 @@ Comuns: `type`, `colors` (4, do mais quente ao mais frio), `glow` (acima de 1 en
 | `blade` | brilho ao longo da lâmina enquanto a energia junta (`cast.effects`) | `width` |
 | `breath` | jato de cartões de chama, que rola pelo chão ao tocá-lo | `card`, `speed`, `spread`, `rate` (até 200), `size`, `rise`, `drag`, `smoke` |
 | `light` | clarão (4 luzes reservadas) | `color`, `intensity`, `distance` |
-| `aviso`, `onda`, `racha`, `poca`, `queimado`, `luz` | desenhos no chão, moldados ao terreno | `detail` (na `onda`, força da linha) |
+| `aviso`, `onda`, `racha`, `poca`, `queimado`, `luz`, `pincel` | desenhos no chão, moldados ao terreno. `pincel`: círculo pintado de uma vez, molhado no começo e seco no fim | `detail` (na `onda`, força da linha; no `pincel`, segundos até fechar) |
 
 O "depth fade" é pela altura do piso sob o efeito, não por textura de profundidade: evita um passe extra em GPU integrada.
 Nada é alocado por quadro: cada tipo tem um conjunto de até 10 malhas, compiladas ao entrar no jogo.
@@ -1338,3 +1338,40 @@ separado por `design/blender/separar.py`). `COL_<nó>` vira colisão que liga e 
 | `planador.<id>.impulso` | m/s para cima, uma vez por voo, ao apertar atacar no ar (padrão 0) |
 | `planador.<id>.cor` | cor do pano |
 | `loja[]` | `{ id, preco, em: [npc], quando? }` |
+
+Três golpes existem no código (`Game.novos`): `onda` sai do golpe `move`, `impacto` soma-se à queda, `marca` fica no chão e estoura depois de
+`delay` segundos. `power` multiplica o dano do golpe de origem.
+
+## 43. Tempo: dia, noite e clima — `design/world/tempo.json`
+
+Lido por `src/world/tempo.js`. Sem o arquivo, a luz é a de `map.json`, parada. As condições `noite` e `clima` (§40) vêm daqui.
+
+| Campo | Significado |
+|---|---|
+| `inicio` | hora de um jogo novo (padrão 9) |
+| `duracao.dia`, `duracao.noite` | segundos reais de cada parte |
+| `amanhecer`, `anoitecer` | horas em que `noite` termina e começa |
+| `arco.sol`, `arco.lua` | altura máxima no céu, em graus |
+| `avanco` | segundos da passagem rápida quando alguém espera a hora mudar (padrão 2,5) |
+| `paleta[]` | da hora 0 à 24: `zenite`, `horizonte`, `chao` (céu), `luz` e `forca` (sol ou lua), `ceu`, `solo` e `ambiente` (luz de preenchimento), `nevoa`, `nuvem`, `exposicao`, `relva` (multiplica grama e água, que não recebem luz da cena) |
+| `lua` | `cor`, `tamanho`, `brilho`, `estrelas` (0 a 1) |
+| `climas.{limpo,vento,chuva}` | `nome`, `peso` (sorteio), `dura` `[mín, máx]` s, `nuvens`, `nevoa` e `luz` (multiplicadores), `vento`, `rajada`, `chuva` 0 a 1, `cinza` e `misturaCinza` |
+| `chuva` | `gotas`, `raio` e `altura` (m) da caixa em volta da câmera, `queda` m/s, `comprimento` m, `cor`, `opacidade`, `volume` |
+| `finais.<nome do rei>` | `hora` e `clima` que o final escolhe; `local`, `raio` e `horaLocal`: lugar que fica preso naquela hora |
+
+O sol e a lua usam a mesma luz; ela troca de lado às 5,7 h e às 18,7 h, quando `forca` está perto de zero. Hora, dia, clima e final ficam no save.
+Nas capturas (`?autotest`), o relógio fica parado às 10 h com céu limpo; `&hora=22&clima=chuva` muda.
+
+## 44. Dicas em etapas e trava de mira — `design/ui/dicas.json`, `feel.json → camera.lock`
+
+`dicas.json`: `tempo` (s que uma dica espera, padrão 12), `vezes` (quantas vezes volta se for ignorada, padrão 3) e `etapas[]`, em ordem de prioridade:
+
+| Campo | Significado |
+|---|---|
+| `id`, `texto` | identificação no save e o que se lê |
+| `teclas` | ações de `src/core/input.js`; a tecla mostrada é a que o jogador configurou. Ou `rotulo`, texto fixo |
+| `quando` | `sempre`, `andando`, `perto` (de algo que se usa), `ferida`, `inimigo`, `foco`, `missao`, `caindo` |
+| `feito` | ação que encerra a dica para sempre: `andou`, `olhou`, `correu`, `pulou`, `interagiu`, `bebeu`, `atacou`, `travou`, `defendeu`, `desviou`, `carregou`, `especial`, `caderno`, `mapa`, `planou` |
+
+`camera.lock`: `range` (m para travar, padrão 26), `loseRange` (m para soltar, 38), `blind` (s atrás de uma parede até soltar, 1,4), `rate` (giro da
+câmera, 6), `pitch` (graus, 12), `flick` (px de mouse para trocar de alvo, 130), `marker` (cor da mira).

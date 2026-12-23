@@ -1,0 +1,21 @@
+{
+  "tempo": 14,
+  "vezes": 3,
+  "etapas": [
+    { "id": "mover", "quando": "sempre", "teclas": ["forward", "left", "back", "right"], "texto": "Andar", "feito": "andou" },
+    { "id": "camera", "quando": "sempre", "rotulo": "Mouse", "texto": "Olhar em volta", "feito": "olhou" },
+    { "id": "correr", "quando": "andando", "teclas": ["sprint"], "texto": "Segure para correr", "feito": "correu" },
+    { "id": "pular", "quando": "andando", "teclas": ["jump"], "texto": "Pular", "feito": "pulou" },
+    { "id": "interagir", "quando": "perto", "teclas": ["interact"], "texto": "Falar, ler, abrir", "feito": "interagiu" },
+    { "id": "pocao", "quando": "ferida", "teclas": ["potion"], "texto": "Beber uma poção", "feito": "bebeu" },
+    { "id": "atacar", "quando": "inimigo", "teclas": ["attack"], "texto": "Cortar. Aperte em sequência", "feito": "atacou" },
+    { "id": "mira", "quando": "inimigo", "teclas": ["mira"], "texto": "Travar a mira. De novo solta", "feito": "travou" },
+    { "id": "defender", "quando": "inimigo", "teclas": ["block"], "texto": "Segure para aparar", "feito": "defendeu" },
+    { "id": "esquivar", "quando": "inimigo", "teclas": ["sprint"], "texto": "Um toque desvia de qualquer golpe", "feito": "desviou" },
+    { "id": "carregado", "quando": "inimigo", "teclas": ["attack"], "texto": "Segure e solte: golpe carregado", "feito": "carregou" },
+    { "id": "especial", "quando": "foco", "teclas": ["azul", "danca", "solar"], "texto": "O foco encheu. Escolha um especial", "feito": "especial" },
+    { "id": "caderno", "quando": "missao", "teclas": ["quests"], "texto": "Caderno: missão, sinais e bolsa", "feito": "caderno" },
+    { "id": "mapa", "quando": "missao", "teclas": ["map"], "texto": "Mapa", "feito": "mapa" },
+    { "id": "planar", "quando": "caindo", "teclas": ["jump"], "texto": "No ar, abre o planador", "feito": "planou" }
+  ]
+}

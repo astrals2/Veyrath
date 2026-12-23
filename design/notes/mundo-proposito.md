@@ -47,9 +47,28 @@ Nenhum.
 - **Correções:** placa movida para fora da rota da carroça (`cenario.json → placa-moinho`); personagem colado na câmera some; a faixa é
   recolhida ao começar um traço. A lista de controles sai no T8, que é onde ela é refeita.
 
+### T2 e T3, pontos e enigmas
+
+- **O que confunde:** o selo da Coroa estava deitado no chão, escondido pelo trono (`cenario.json → selo.posicao`); a lista de nomes
+  aparecia com ícones de loja, como se um nome fosse uma poção (`theme.css`, regra por número de botões); o cartão de recompensa cobria a
+  mensagem do enigma (`gameui.css → .g-reward`).
+- **O que não se entende sem explicação:** a árvore e o altar pedem noite, e nada dizia como esperar. Agora os dois textos mandam falar com
+  Inês, que faz a hora passar (`interacoes.json`).
+- **O que parece sem propósito:** a mó, depois do pão, só cura. Aceitável: é o fim de uma linha que já pagou.
+- **Correções:** selo de pé sobre a grade; ícones só na loja; cartão à esquerda da heroína; luz verde, vermelha e dourada sobre cada mecanismo.
+
+### T4 e T5, missões e história
+
+- **O que confunde:** com os nomes escritos fora de ordem, o rastreador ainda manda falar com Dinis. É coerente: ele não sabe que acabou, e a
+  conversa fecha a missão na hora.
+- **O que não se entende sem explicação:** nada grave. O caderno guarda cada pista lida, então dá para voltar dias depois.
+- **O que parece sem propósito:** o final “Avelume” entardecia tão escuro que os estandartes sumiam (`tempo.json → finais.avelume.hora`). Clareado.
+
 ## Progresso
 
 | Data | O que mudou | O que passou | O que falhou |
 |---|---|---|---|
 | 2026-12-23 | M1: objetivo, diário e diagnóstico | D1 a D10 verificados | D8 estava desatualizado; D9 tem falas sobre coisas que não existem na cena |
 | 2026-12-23 | M2: nomes, escrita com a espada, cenário que muda, Moinho completo | 48 testes, validador (cada pista elimina um candidato), 12 capturas do Moinho, estado ao recarregar | a placa ficava atrás da carroça; o roteiro de captura parava longe do moleiro |
+| 2026-12-23 | M3: 22 pontos com efeito, 5 enigmas com luz e pista, relógio do mundo (base de T7) | 51 testes; roteiro automático alcançou e usou os 22 pontos; 5 enigmas resolvidos e 1 errado de propósito | o selo ficava atrás do trono; a noite nasceu escura demais |
+| 2026-12-23 | M4: 6 missões em cadeia, 6 nomes, 3 finais | cadeia inteira em teste e no navegador; “Ninguém” deixa a Coroa em noite ao meio-dia | o entardecer do final “Avelume” escondia os estandartes |

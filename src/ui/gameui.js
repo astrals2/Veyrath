@@ -7,7 +7,7 @@ import './gameui.css';
 import { assetUrl } from '../design/assets.js';
 
 const DROP_SECONDS = 3.2;
-const SPECIAL_NAMES = { azul: 'Lâmina Azul', danca: 'Dança de Fogo', solar: 'Investida Solar' };
+const SPECIAL_NAMES = { azul: 'Lâmina Azul', danca: 'Círculo Incandescente', solar: 'Investida Solar' };
 const el = (tag, cls, parent, text) => {
   const e = document.createElement(tag);
   e.className = cls;
@@ -142,11 +142,12 @@ export class GameUI {
     [...this.bossMarks.children].forEach((u, i) => u.classList.toggle('past', b.actor.phase > i));
   }
 
-  panel(title, text, options) {
+  /** kind: extra class of the box ('loja' puts an icon on each ware). */
+  panel(title, text, options, kind = '') {
     this.options = options;
     this.panelEl.textContent = '';
-    const box = el('div', 'box', this.panelEl);
-    el('h2', '', box, title);
+    const box = el('div', `box ${kind}`, this.panelEl);
+    el('h2', title.length > 30 ? 'longo' : '', box, title);
     el('p', '', box, text);
     options.forEach((o, i) => {
       const b = el('button', '', box, `${i + 1}. ${o.label}`);

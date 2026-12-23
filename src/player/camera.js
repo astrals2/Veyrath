@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { opt, deg } from '../design/loader.js';
-import { clamp, damp } from '../util/noise.js';
+import { clamp, damp, dampAngle } from '../util/noise.js';
 
 /** Third-person orbit camera with zoom, terrain avoidance and smoothing. Tuning from feel.camera. */
 const _up = new THREE.Vector3(), _o = new THREE.Vector3();
@@ -19,6 +19,7 @@ export class OrbitCamera {
     camera.fov = this.fov;
     camera.updateProjectionMatrix();
     this.shake = 0;
+    this.lock = null;
     this.fight = { distance: 1, lift: 0, side: 0 }; // wanted by the fight (Game.frame), eased here
     this.fightK = 1; this.fightLift = 0; this.fightSide = 0; this.fightRate = 3;
     this.world = null;       // StaticCollision (structures) for camera pull-in
@@ -35,14 +36,18 @@ export class OrbitCamera {
     const C = this.C;
     const { dx, dy } = input.lookDelta();
     const sens = opt(C.sensitivity, 0.0025) * this.sensitivityMul;
-    this.yaw -= dx * sens;
+    const L = this.lock; // held on an enemy (src/game/mira.js): { yaw, pitch, rate }
+    if (!L) this.yaw -= dx * sens;
     const lim = C.pitchLimits || [-35, 70];
     this.pitch = clamp(this.pitch + dy * sens * (this.invertY ? -1 : 1), deg(lim[0]), deg(lim[1]));
-    if (input.wheel) this.targetDistance = clamp(this.targetDistance + input.wheel * 0.6, opt(C.minDistance, 2.5), opt(C.maxDistance, 9));
+    if (L) {
+      this.yaw = dampAngle(this.yaw, L.yaw, L.rate, dt);
+      this.pitch = damp(this.pitch, clamp(L.pitch, deg(lim[0]), deg(lim[1])), 2.5, dt);
+    } else if (input.wheel) this.targetDistance = clamp(this.targetDistance + input.wheel * 0.6, opt(C.minDistance, 2.5), opt(C.maxDistance, 9));
     this.distance = damp(this.distance, this.targetDistance, 10, dt);
 
     const recenter = opt(C.autoRecenter, 0);
-    if (recenter > 0 && moving && Math.abs(dx) < 0.5) {
+    if (!L && recenter > 0 && moving && Math.abs(dx) < 0.5) {
       let d = playerYaw + Math.PI - this.yaw;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       this.yaw += d * (1 - Math.exp(-recenter * dt));

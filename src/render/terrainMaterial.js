@@ -87,7 +87,7 @@ export async function createTerrainMaterial(map, terrain, materialsDef, sand) {
       uSandRipples: { value: opt(tex.sand?.ripples, 1) },
       uSandTex: { value: sand.texture },
       uSandInfo: { value: new THREE.Vector3(sand.cell, 0, sand.size) },
-      uSandSun: { value: new THREE.Vector3(...(map.lighting?.sunDirection || [0.4, 1, 0.3])).normalize() },
+      uSandSun: sandSun,
       uSandCenter: { value: sand.center },
       uSandShade: { value: sand.shade },
     });
@@ -219,6 +219,7 @@ export async function createTerrainMaterial(map, terrain, materialsDef, sand) {
   const prevKey = mat.customProgramCacheKey;
   mat.customProgramCacheKey = () => `terrain5|${prevKey()}`;
 
+  const sandSun = { value: new THREE.Vector3(...(map.lighting?.sunDirection || [0.4, 1, 0.3])).normalize() };
   const depthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   depthMaterial.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shared);
@@ -227,5 +228,5 @@ export async function createTerrainMaterial(map, terrain, materialsDef, sand) {
       .replace('#include <begin_vertex>', `vec3 transformed;\n${DISPLACE}`);
   };
   depthMaterial.customProgramCacheKey = () => 'terrain3-depth';
-  return { material: mat, depthMaterial };
+  return { material: mat, depthMaterial, sandSun };
 }

@@ -65,10 +65,15 @@
 .g-dmg.heavy, .g-dmg.weak { font-size: 1.3em; }
 @media (max-width: 1150px) { .g-specials em { display: none; } }
 /* card of a new blow, blade or glider */
-.g-reward { position: absolute; left: 50%; top: 40%; transform: translate(-50%, 14px); display: flex; align-items: center; gap: 16px; max-width: min(460px, 84vw); padding: 14px 20px 14px 14px; border-radius: 12px; background: var(--panel-bg, rgba(0,0,0,0.82)); opacity: 0; transition: opacity 0.35s, transform 0.35s; }
+.g-reward { position: absolute; left: 25%; top: 56%; transform: translate(-50%, 14px); display: flex; align-items: center; gap: 16px; max-width: min(460px, 84vw); padding: 14px 20px 14px 14px; border-radius: 12px; background: var(--panel-bg, rgba(0,0,0,0.82)); opacity: 0; transition: opacity 0.35s, transform 0.35s; }
 .g-reward.on { opacity: 1; transform: translate(-50%, 0); }
 .g-reward > i { flex: none; width: 10px; align-self: stretch; border-radius: 5px; background: var(--reward); box-shadow: 0 0 18px var(--reward); }
 .g-reward div { display: flex; flex-direction: column; gap: 2px; }
 .g-reward small { font-size: 12px; opacity: 0.75; }
 .g-reward strong { font-size: 20px; color: var(--panel-accent, #fff); }
 .g-reward span { font-size: 13px; line-height: 1.45; }
+
+/* lock-on marker (src/game/mira.js) */
+.g-mira { position: absolute; left: 0; top: 0; width: 74px; height: 74px; opacity: 0; visibility: hidden; color: var(--mira, #888); will-change: transform; }
+.g-mira.on { visibility: visible; }
+.g-mira svg { width: 100%; height: 100%; filter: drop-shadow(0 0 3px #0009); }

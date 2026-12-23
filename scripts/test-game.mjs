@@ -15,6 +15,9 @@ import { rollCoins, damageTaken, inArc, tierAt, pickWeighted } from '../src/game
 import { Wallet } from '../src/game/economy.js';
 import { Historia } from '../src/game/historia.js';
 import { Nomes, combina } from '../src/game/nomes.js';
+import { melhorAlvo, alvoAoLado } from '../src/game/mira.js';
+import { escolherDica } from '../src/ui/dicas.js';
+import { Tempo } from '../src/world/tempo.js';
 import { Traco } from '../src/game/traco.js';
 import { Colliders } from '../src/world/colliders.js';
 import { Nav } from '../src/world/nav.js';
@@ -580,4 +583,45 @@ test('skirt: legs push the cloth out, the floor holds it, and it calms down', ()
   for (const s of S.strips) { assert.ok(s.p[2].y > -0.03, 'above the floor'); for (const b of [s.top, s.low]) assert.ok(Number.isFinite(b.quaternion.x + b.quaternion.w)); }
   hip.position.y = 0.93; run(3); S.strips.forEach((s, i) => assert.ok(s.p[2].distanceTo(still[i]) < 0.03, 'back in shape'));
   root.position.x = 50; run(0.2); assert.ok(S.strips[0].p[2].x > 49, 'follows a teleport');
+});
+
+test('lock-on takes what is seen and close to the centre, never through a wall', () => {
+  const L = [{ ang: 0, dist: 8, seen: false }, { ang: 0.4, dist: 9, seen: true }, { ang: -1.4, dist: 5, seen: true }, { ang: 0.1, dist: 60, seen: true }];
+  assert.equal(melhorAlvo(L, 26), 1);
+  assert.equal(melhorAlvo([L[0], L[3]], 26), -1);
+  assert.equal(melhorAlvo([{ ang: 0.3, dist: 9, seen: true }, { ang: 0.3, dist: 9, seen: true, boss: true }], 26), 1, 'a boss wins a tie');
+  assert.equal(alvoAoLado(L, 1, -1, 26), 2); assert.equal(alvoAoLado(L, 1, 1, 26), -1);
+});
+
+test('tips come one at a time, when they matter, and never again once done', () => {
+  const D = JSON.parse(readFileSync(new URL('../design/ui/dicas.json', import.meta.url))), E = D.etapas, seen = {};
+  assert.equal(escolherDica(E, { sempre: true, inimigo: true }, seen, 3).id, 'mover');
+  seen.mover = seen.camera = 'feito';
+  assert.equal(escolherDica(E, { sempre: true }, seen, 3), null, 'nothing about fighting before a fight');
+  assert.equal(escolherDica(E, { sempre: true, inimigo: true }, seen, 3).id, 'atacar');
+  seen.atacar = 3;
+  assert.equal(escolherDica(E, { inimigo: true }, seen, 3).id, 'mira', 'ignored often enough: moves on');
+  assert.equal(escolherDica(E, { inimigo: true }, seen, 3, 10, { mira: 20 }).id, 'defender', 'waits before coming back');
+});
+
+test('the clock: night falls, waiting jumps ahead, the king without a name keeps his night, all saved', () => {
+  const cfg = JSON.parse(readFileSync(new URL('../design/world/tempo.json', import.meta.url)));
+  const U = () => new Proxy({}, { get: (o, k) => (o[k] ||= { value: /Color|Zenith|Horizon|Ground/.test(k) ? new THREE.Color() : /Dir/.test(k) ? new THREE.Vector3() : 0 }) });
+  const make = (save) => new Tempo(cfg, { scene: new THREE.Scene(), renderer: {}, sky: { material: { uniforms: U() } }, sun: new THREE.DirectionalLight(), hemi: new THREE.HemisphereLight(), sunDir: new THREE.Vector3(), wind: { dir: new THREE.Vector2(1, 0) },
+    locations: { list: [{ id: 'coroa-partida', position: [0, 0] }], reflect: [] }, save });
+  const save = {}, T = make(save), p = new THREE.Vector3();
+  assert.equal(T.noite, false);
+  let t = 0; while (!T.noite && t < 2000) { T.update(1, p); t++; }
+  assert.ok(t > 200 && t < 700, `night after ${t} s`);
+  while (T.noite && t < 3000) { T.update(1, p); t++; }
+  assert.equal(T.dia, 1);
+  T.irPara(21); for (let i = 0; i < 60; i++) T.update(0.1, p);
+  assert.ok(T.noite);
+  T.escolher('ninguem'); T.irPara(12, true);
+  for (let i = 0; i < 80; i++) T.update(0.1, p);
+  assert.ok(T.local > 0.95 && T.sun.intensity < 2.1, 'dark at the crown at noon');
+  for (let i = 0; i < 80; i++) T.update(0.1, p.set(900, 0, 0));
+  assert.ok(T.local < 0.05, 'day everywhere else');
+  const again = make(JSON.parse(JSON.stringify(save)));
+  assert.equal(again.dia, T.dia); assert.equal(again.save.final, 'ninguem');
 });

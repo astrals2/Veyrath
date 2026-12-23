@@ -25,6 +25,7 @@ export class Aventura {
     if (this.cenario) { this.cenario.vale = (c) => this.h.vale(c); this.cenario.nome = (id) => this.h.nomes.escrito(id) || ''; }
     this.moradas = (d.missoes?.moradas || []).map((m) => ({ ...m, n: game.npcs.list.find((n) => n.id === m.npc), feita: false }));
     this.refresh(true);
+    for (const l of Object.keys(d.enigmas || {})) this.luzEnigma(l);
   }
   get ocupada() { return this.escrita.ativa; }
   get hoje() { return this.g.tempo?.dia || 0; }
@@ -49,6 +50,7 @@ export class Aventura {
   update(dt) {
     const T = this.g.tempo, key = `${this.h.versao}|${T?.noite}|${T?.clima}`;
     if (key !== this.seen) { this.seen = key; this.refresh(); this.g.applyRewards?.(); }
+    if (this.vermelho && (this.vermelho.t -= dt) <= 0) { this.luzEnigma(this.vermelho.loc); this.vermelho = null; }
     this.escrita.update(dt, this.g.input);
     this.cenario?.update(dt, this.g.player.pos);
   }
@@ -85,7 +87,7 @@ export class Aventura {
     if (A.enigma) {
       const P = this.h.d.enigmas[A.enigma], hidden = P.pistaQuando && !this.h.vale(P.pistaQuando);
       const back = !hidden && this.h.recomecar(A.enigma);
-      if (back) this.g.audio.event('puzzleFail');
+      if (back) { this.g.audio.event('puzzleFail'); this.luzEnigma(A.enigma); }
       return this.g.openPanel(P.titulo, `${hidden ? P.pistaOculta : P.pista}${back ? '\n\nVocê passa a mão pela pedra, e os mecanismos voltam ao começo.' : ''}`, [{ label: 'Seguir', fn: () => this.g.closePanel() }]);
     }
     if (A.pista) {
@@ -117,7 +119,7 @@ export class Aventura {
     const known = N.conhecidas(id), signs = known.map((p) => `• ${N.pistas[p].titulo}: ${N.pistas[p].resumo || N.pistas[p].texto}`).join('\n');
     const foot = n.escolha ? 'Os três servem. Só um fica.' : known.length < n.pistas.length ? `Você tem ${known.length} de ${n.pistas.length} sinais. Dá para arriscar, mas um nome errado seca a lâmina.` : 'Só um destes nomes combina com todos os sinais.';
     const opts = N.candidatos(id).map((c) => ({ label: c.sentido ? `${c.texto} — ${c.sentido}` : c.texto, fn: () => { G.closePanel(); this.tracar(n, c, a); } }));
-    G.openPanel(n.oQue, `${signs}\n\n${foot}`, [...opts, back]);
+    G.openPanel(n.oQue, `Os sinais que você leu:\n${signs}\n\n${foot}`, [...opts, back]);
   }
 
   tracar(n, c, a) {
@@ -193,16 +195,21 @@ export class Aventura {
     if (!r) return;
     const at = _v.copy(a.pos).setY(a.pos.y + 1);
     if (r.r === 'feito') return G.ui.banner('Já resolvido', r.texto, 3);
-    if (r.r === 'certo') { G.vfx.emit('enigmaCerto', at); G.audio.event('puzzleStep'); G.ui.banner(`${r.passo} de ${r.total}`, r.texto, 3.2); this.luzEnigma(loc, id, 'certo'); return; }
-    if (r.r === 'errado') { G.vfx.emit('enigmaErrado', at); G.audio.event('puzzleFail'); G.ui.banner('De volta ao começo', r.texto, 3.5); this.luzEnigma(loc, id, 'errado'); return; }
+    if (r.r === 'certo') { G.vfx.emit('enigmaCerto', at); G.audio.event('puzzleStep'); G.ui.banner(`${r.passo} de ${r.total}`, r.texto, 3.2); this.luzEnigma(loc); return; }
+    if (r.r === 'errado') { G.vfx.emit('enigmaErrado', at); G.audio.event('puzzleFail'); G.ui.banner('De volta ao começo', r.texto, 3.5); this.cenario?.acender?.(loc, this.h.d.enigmas[loc].ordem, '#ff4a4a'); this.vermelho = { loc, t: 0.9 }; return; }
     G.audio.event('puzzleSolved'); G.vfx.emit('puzzleSolved', at);
-    this.luzEnigma(loc, id, 'resolvido');
+    this.luzEnigma(loc);
     const e = this.h.aplicar(r.efeitos, this.hoje);
     G.ui.banner('Enigma resolvido', r.texto, 5);
     this.executar(e, 'Enigma');
   }
   /** The light over each mechanism: kept while the order is right, red flash and out when it is wrong. */
-  luzEnigma(loc, id, r) { this.onEnigma?.(loc, id, r); }
+  luzEnigma(loc) {
+    const P = this.h.d.enigmas[loc], n = this.h.s.enigmas[loc], C = this.cenario;
+    if (!C?.mec) return;
+    if (n === true) C.acender(loc, P.ordem, '#ffd77a');
+    else C.acender(loc, P.ordem.slice(0, n || 0), '#7dffb0');
+  }
 
   // ------------------------------------------------------------------ people
   fala(npc) { return this.h.fala(npc.id); }
