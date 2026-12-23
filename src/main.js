@@ -382,7 +382,7 @@ worldMap.markers = () => game.markers();
 
 const boats = new Boats({ scene, terrain, waves, design, player });
 let glider = null;
-try { await boats.load(); glider = await createGlider(design.glider, hero); } catch (e) { console.error(`[design] barco/planador: ${e.message}`); }
+try { await boats.load(); glider = await createGlider(design.glider, hero, (side, w) => game.weapon?.curl(side, w)); } catch (e) { console.error(`[design] barco/planador: ${e.message}`); }
 
 player.on('glideOpen', () => audio.event('glideOpen'));
 player.on('glideClose', () => audio.event('glideClose'));
