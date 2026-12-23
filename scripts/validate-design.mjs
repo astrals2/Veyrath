@@ -629,7 +629,7 @@ if (WP) {
     for (const b of [m.box].flat()) if (b) shape(`${p}.box`, b);
     for (const e of m.cast?.effects || []) effect(`${p}.cast.effects`, e);
     if (m.wave) { effect(`${p}.wave.effect`, m.wave.effect); num(`${p}.wave.distance`, m.wave.distance, { min: 1, max: 20 }); num(`${p}.wave.speed`, m.wave.speed, { min: 4, max: 40 }); }
-    if (m.plunge) { effect(`${p}.plunge.effect`, m.plunge.effect); event(`${p}.plunge.burst`, m.plunge.burst); shape(`${p}.plunge.box`, m.plunge.box || {}); num(`${p}.plunge.speed`, m.plunge.speed, { min: 5, max: 40 }); }
+    if (m.plunge) { effect(`${p}.plunge.effect`, m.plunge.effect); event(`${p}.plunge.burst`, m.plunge.burst); shape(`${p}.plunge.box`, m.plunge.box || {}); num(`${p}.plunge.speed`, m.plunge.speed, { min: 5, max: 40 }); num(`${p}.plunge.lead`, m.plunge.lead, { min: 0, max: 0.4, required: false }); }
     if (m.palette && !WP.fire?.palettes?.[m.palette]) err(`${p}.palette`, `"${m.palette}" não existe em weapon.fire.palettes`);
     if (m.lunge) {
       n(`${p}.lunge.distance`, m.lunge.distance, 0, 7); n(`${p}.lunge.duration`, m.lunge.duration, 0.03, 1);

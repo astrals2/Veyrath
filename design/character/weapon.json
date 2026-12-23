@@ -595,7 +595,7 @@
       "hit": 0.3,
       "cancel": 0.82,
       "trail": [
-        0.16,
+        0.545,
         0.62
       ],
       "twoHanded": [
@@ -633,7 +633,8 @@
         "kind": "fire",
         "knock": 13,
         "hitStop": 0.1,
-        "shake": 0.75
+        "shake": 0.75,
+        "lead": 0.11
       }
     },
     "dashcut": {

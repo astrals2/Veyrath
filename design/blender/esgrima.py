@@ -304,6 +304,7 @@ t.corte(TALHO,.22,(.292,.372),(-132,36),(-100,46),(-10,2,-6),((-12,-12,0),(2,34,
 t.pe('right',.1,.345,-11,42,-4,18,34,True).pe('left',.15,.40,13,-30,40,16,46,True)
 t.volta(.72)
 # ================================================================== carregado e corte da esquiva
+HASSO=lambda a,e=62:swordq(180+a,e,180)  # ao lado do ombro direito, lâmina para cima e para trás
 VARRE=Plano((-.05,.10,1),(.95,-.22,0),(-3,14,7),(30,40,37))
 def armada(t,a,b,fundo=0):
     """Waki: a espada escondida atrás do quadril direito, o corpo enrolado sobre a perna de trás."""
@@ -339,7 +340,9 @@ t.pe('right',.68,.80,-12,34,-4,10,28).pe('left',.76,.88,14,-24,42,6,28)
 t.m(.92,1.04,'s',cabo=1)
 t.corte(QUEDA,1.085,(1.137,1.207),(-140,62),(-80,60),(38,-28,-2),((56,-6,9),(-40,26,-6)),((3,96,-6),(-1,80,4),(-3,73,7)),deriva=8,entra=.92)
 t.pe('left',1.02,1.17,12,36,4,13,30).pe('right',1.10,1.25,-16,-26,-44,6,30)
-t.corte(TALHO,1.54,(1.612,1.69),(-132,36),(-100,46),(-10,2,-6),((-14,-16,0),(2,38,0)),((-1,104,-4),(0,80,3),(0,66,5)),deriva=5,entra=1.29)
+ERGUE=swordq(-40,40,20)
+t.m(1.20,1.38,'s',espada=ERGUE,punho=(-14,20,18),peito=(-24,4,0))  # a ponta sobe pela frente
+t.corte(TALHO,1.54,(1.612,1.69),(-132,36),(-100,46),(-10,2,-6),((-14,-16,0),(2,38,0)),((-1,104,-4),(0,80,3),(0,66,5)),deriva=5,entra=1.32)
 t.pe('right',1.36,1.67,-12,38,-4,30,34).pe('left',1.39,1.72,13,-28,40,30,40)
 t.ar.append((1.38,1.70,.12,.10,dict(right=(-10,40,18,0,10),left=(12,44,-24,20,50))))
 t.volta(1.93)
@@ -352,15 +355,14 @@ t.corte(GYAKU,.562,(.584,.654),(-112,58),(-72,52),(32,-24,6),((46,16,8),(-40,12,
 t.m(.50,.56,'s',cabo=0).m(.50,.57,'s',livre=livre(26,14,22,(-.2,-.3,.9),(.9,.3,.2))).m(.58,.70,'s',livre=livre(43,16,-16,(.75,-.45,-.45),(.4,.85,-.2)))
 t.pe('left',.50,.625,12,36,4,9,26).pe('right',.55,.70,-15,-30,-42,6,28)
 t.volta(.93)
-# ================================================================== aéreo: pião compacto com a lâmina à frente do giro, e o talho no chão
+# ================================================================== aéreo: a espada sobe acima da cabeça, segura na queda, e o talho encontra o chão
 t=toma('air',1.1,de=('guarda',0))
-GIRO=Plano((-.45,.05,1),(-1,-.05,-.4),(-8,18,6),(34,42,42))
-t.m(0,.15,'s',espada=GIRO.S(8),punho=(-26,24,34),peito=(-18,14,0),olhar=(-14,14),hips=(0,98,0),giro=(-10,6,0))
+t.m(0,.16,'s',espada=TALHO.S(-104),punho=(-7,52,14),peito=(-10,-12,0),olhar=(-2,16),hips=(0,98,0),giro=(-8,-2,0)).m(.16,.46,'l',peito=(-11,-15,0))
 t.corte(TALHO,.525,(.535,.598),(-120,36),(-96,46),(-6,2,-2),((-8,-10,0),(2,38,0)),((0,96,0),(0,80,3),(0,64,5)),deriva=5,entra=.462)
 no_ar=dict(right=(-10,50,16,0,14),left=(12,40,-22,14,52))
 t.ar.append((-.02,.60,.12,.07,no_ar))
 t.pe('right',.40,.575,-12,38,-6,4,10).pe('left',.40,.585,13,-28,40,4,30)
-t.gira=(.16,.46,-360);t.volta(.84)
+t.volta(.84)
 # ================================================================== defesa
 t=toma('block',.2,de=('guarda',0),ate=None)
 t.m(0,.12,'o',espada=swordq(62,34,-62),punho=(-17,29,33),peito=(-6,4,2),giro=(-10,4,0),hips=(0,83,-3),olhar=(0,4)).m(.12,.2,'s',hips=(0,82,-4))
@@ -398,9 +400,10 @@ us=lambda t:1.02*(1-float(ease((t-1.24)/.62,'s')))
 t.m(.90,1.18,'s',**trilho(us),**dict(fora,olhar=(16,22))).m(1.10,1.18,'s',trilho=1).m(1.24,1.84,'s',**dict(seat,olhar=(16,20)))
 t.pe('right',.62,.86,-11,22,-6,4,14)
 t.m(1.98,2.06,'s',trilho=0).m(1.96,2.30,'s',GUARDA=1);t.rec=(1.95,2.28,None)
-# Porte: correndo de espada na mão, só o braço direito. A lâmina fica baixa atrás, fio para baixo.
+# Porte: correndo de espada na mão, só o braço direito. Cotovelo dobrado, lâmina para cima e para trás, rente ao ombro:
+# o antebraço fica neutro, a lâmina não passa pelas pernas e daí sai qualquer golpe.
 t=toma('porte',.4667,de=('casual',0),ate=None)
-t.m(-1,-.01,'s',cabo=0,punho=(-31,3,-3),espada=swordq(-158,-24,8),giro=(0,2,0),peito=(0,6,0)).m(0,.4667,'s',punho=(-29,6,9),espada=swordq(-160,-30,8))
+t.m(-1,-.01,'s',cabo=0,punho=(-27,36,15),espada=HASSO(14,32),giro=(0,2,0),peito=(0,6,0)).m(0,.4667,'s',punho=(-28,33,19),espada=HASSO(10,36))
 def exporta(nomes):
     j=dict(asset=dict(version='2.0',generator='Mirante / Esgrima'),scene=0,scenes=[dict(nodes=[0])],nodes=nodes,accessors=[],bufferViews=[],animations=[]);d=bytearray()
     for nome in nomes:
@@ -438,7 +441,7 @@ TEMPOS=dict(
     slash5=dict(hit=.34,cancel=.60,trail=[.285,.39],twoHanded=AMBAS,hitStop=.12),
     charge=dict(twoHanded=AMBAS),
     charged=dict(hit=.315,cancel=.68,trail=[.264,.372],twoHanded=AMBAS,hitStop=.13),
-    air=dict(cancel=.82,trail=[.16,.62],twoHanded=AMBAS),
+    air=dict(cancel=.82,trail=[.545,.62],twoHanded=AMBAS),
     dashcut=dict(hit=.135,cancel=.32,trail=[.09,.186],twoHanded=AMBAS,hitStop=.06),
     azul=dict(hit=1.29,cancel=1.72,trail=[1.238,1.346],twoHanded=AMBAS,hitStop=.13),
     danca=dict(hit=[.152,.525,.812,1.175,1.656],cancel=1.914,trail=[[.107,.2],[.48,.575],[.765,.862],[1.13,1.224],[1.604,1.71]],twoHanded=[[-1,.27],[1.04,9]],hitStop=[.05,.05,.06,.07,.14]),

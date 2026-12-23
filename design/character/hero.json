@@ -146,7 +146,7 @@
         "blendIn": 0.21, "blendOut": 0.23
       }
     },
-    "inertia": { "default": 0.2, "move:": 0.1, "move:draw": 0.18, "move:iai": 0.12, "move:sheathe": 0.2, "move:block": 0.1, "move:>armed": 0.3, "move:>ground": 0.3, "hurt": 0.07, "hurtBack": 0.07, "knockdown": 0.09, "death": 0.12, "dash": 0.09, "air": 0.12, "turnL": 0.16, "turnR": 0.16, "stop": 0.18, "armed": 0.24, "ground": 0.24 },
+    "inertia": { "default": 0.2, "move:": 0.1, "move:draw": 0.18, "move:iai": 0.12, "move:sheathe": 0.2, "move:block": 0.1, "move:dashcut": 0.08, "move:charge": 0.16, "move:>armed": 0.3, "move:>ground": 0.3, "hurt": 0.07, "hurtBack": 0.07, "knockdown": 0.09, "death": 0.12, "dash": 0.09, "air": 0.12, "turnL": 0.16, "turnR": 0.16, "stop": 0.18, "armed": 0.24, "ground": 0.24 },
     "crossfade": 0.115
   },
   "proportions": {

@@ -215,7 +215,7 @@ export class Game {
   }
   endCast() { for (const e of this.casting?.list || []) if (e.h?.id === e.id) this.vfx.fx.stop(e.h, 0.18); this.casting = null; }
 
-  /** Air attack: the hero hangs for an instant, then falls spinning and lands in embers. */
+  /** Air attack: the hero hangs for an instant, then falls with the blade overhead and lands in embers. */
   startPlunge() {
     const m = this.design.weapon.moves.air, P = m.plunge;
     if (!P) return;
@@ -231,8 +231,11 @@ export class Game {
     if (this.sword.state !== 'air' || p.swimming || L.t > 3) { this.plunge = null; return this.endCast(); }
     const [from, to] = L.P.loop;
     if (L.t > L.P.hang && !p.grounded) p.vel.y = Math.min(p.vel.y, -L.P.speed);
-    if (!p.grounded && this.sword.t > to) this.sword.t -= to - from; // one turn after another until the ground
-    if (p.grounded && L.t > 0.05) { this.plunge = null; this.endCast(); if (this.sword.t < to) this.sword.t = to; if (L.t > L.P.hang) this.strike('impacto', 0, true); }
+    // the cut starts `lead` s before the ground, so the blade and the feet arrive together
+    const lead = opt(L.P.lead, 0), fall = p.grounded || (p.vel.y < -1 && (p.pos.y - p.groundHeight(p.pos.x, p.pos.z, p.pos.y)) / -p.vel.y < lead);
+    if (fall && !L.cut) { L.cut = true; if (this.sword.t < to) this.sword.t = to; }
+    if (!L.cut && this.sword.t > to) this.sword.t -= to - from; // holds the pose until then
+    if (p.grounded && L.t > 0.05) { this.plunge = null; this.endCast(); if (this.sword.t < to + lead * 0.6) this.sword.t = to + lead * 0.6; if (L.t > L.P.hang) this.strike('impacto', 0, true); }
   }
 
   /** Attack step of a fixed distance, cut short in front of the enemy so the blade, not the body, reaches it. */
