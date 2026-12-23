@@ -547,6 +547,10 @@ const NPC = load('design/game/npcs.json', false);
 if (NPC) {
   const anchors = new Set((LOC?.locations || []).flatMap((L) => (L.anchors || []).filter((a) => a.kind === 'npc').map((a) => `${L.id}/${a.id}`)));
   if (NPC.default) body('npcs.default', NPC.default);
+  for (const [k, v] of Object.entries(NPC.cloth || {})) {
+    const lim = { stiffness: [0, 200], damping: [0, 30], gravity: [0, 30], thigh: [0, 0.4], shin: [0, 0.4], spread: [0.01, 0.5], stretch: [1, 3], wind: [0, 10] }[k];
+    if (!lim) err(`npcs.cloth.${k}`, 'campo desconhecido'); else num(`npcs.cloth.${k}`, v, { min: lim[0], max: lim[1] });
+  }
   for (const [k, r] of Object.entries(NPC.roles || {})) {
     if (r.react && !['flee', 'hide', 'help', 'watch'].includes(r.react)) err(`npcs.roles.${k}.react`, 'use flee, hide, help ou watch');
     for (const f of ['notice', 'fight', 'tooClose', 'leash', 'calm', 'greetEvery', 'walk', 'run', 'slow']) num(`npcs.roles.${k}.${f}`, r[f], { min: 0, max: 200, required: false });

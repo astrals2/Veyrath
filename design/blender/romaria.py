@@ -120,10 +120,22 @@ def rosette(m,b,x,y,z,c,r):
         a=i*tau/5
         m.o(b,c,(x+r*.57*sin(a),y+r*.57*cos(a),z),(.36*r,.6*r,.18*r),8,5,(0,0,-i*72))
     m.o(b,'*'+gold,(x,y,z+.009),(r*.3,r*.3,r*.28),8,5)
+STRIPS=8;TOP=.83
+CUT={} # shape of the skirt being modelled: hem height, middle joint, radii
+def girth(y):
+    # half width and depth of the skirt at a height
+    t=clamp((TOP-y)/(TOP-CUT['hem']));return (.205+(CUT['r']-.205)*t)*CUT['w'],.162+.03*t
+def strips(m,hem,skirt):
+    """eight strips of two joints around the hips: the engine swings them and the legs push them (src/character/skirt.js)."""
+    CUT.update(hem=hem,r=skirt,w=m.w,mid=(TOP+hem)/2)
+    for i in range(STRIPS):
+        up='Quadril'
+        for n,y in (('Pano',TOP),('Barra',CUT['mid']),('Fim',hem)):
+            rx,rz=girth(y);a=i*tau/STRIPS;up=m.bone(n+str(i),(rx*sin(a),y,rz*cos(a)),up)
 def cloth(p):
-    # skirts and robes follow the leg that is closest, the more the lower
-    k=.95*ease((.95-p.y)/.32);r=ease(.5+p.x/.26);low=.5*ease((.5-p.y)/.36)
-    return [('Quadril',1-k),('Perna1',k*r*(1-low)),('Perna-1',k*(1-r)*(1-low)),('Canela1',k*r*low),('Canela-1',k*(1-r)*low)]
+    k=ease((TOP+.05-p.y)/.13);mid=CUT['mid'];low=ease((mid+.07-p.y)/.14) if p.y<TOP-.08 else 0
+    rx,rz=girth(p.y);u=(atan2(p.x/rx,p.z/rz)/tau*STRIPS)%STRIPS;i=int(u)%STRIPS;f=ease(u-int(u));j=(i+1)%STRIPS
+    return [('Quadril',1-k)]*(k<1)+[(n+str(q),k*a*b) for n,b in (('Pano',1-low),('Barra',low)) for q,a in ((i,1-f),(j,f))]
 def person(m,build,tone,hair,style,base,trim,outfit,prop):
     m.seed=list(people).index(next(k for k in people if k.endswith('/'+m.name)))
     m.fem=build in (0,2);m.ghost=tone>=4;m.style=style;m.hair=hair;m.base=base;m.trim=trim;m.outfit=outfit;m.prop=prop
@@ -136,6 +148,7 @@ def person(m,build,tone,hair,style,base,trim,outfit,prop):
     hem={'talar':.115,'inverno':.233,'fantasma':.108,'saia':.314,'guarda':.65,'casaco':.45,'avental':.555,'curto':.599,'trapos':.508}[outfit]
     for s in sides:
         m.bone('Perna'+str(s),(s*.09*w,.86,0),hips)
+    skirt=.245+.081*long+.052*(outfit=='saia');strips(m,hem,skirt)
     for s in sides:
         x=s*(.099 if long or outfit in ('saia','casaco') else .116)*w;z=.022*s
         if not long:
@@ -152,7 +165,6 @@ def person(m,build,tone,hair,style,base,trim,outfit,prop):
         x,y,z=p;q=(.968+.036*sin(t*14+.27*y)+.012*cos(24*t))*1.025
         delta=(.04*cos(t*5)+.12*abs(sin(7*t))) if outfit in ('trapos','fantasma') else .013*cos(6*t)+.019*sin(t+.6)
         return (x*q,y+delta*max(0,1-i*.12),z*q),1+.109*cos(14*t)
-    skirt=.245+.081*long+.052*(outfit=='saia')
     rr=rows((hem,skirt,.193,ink),(hem+.012,skirt+.002,.195,trim),(hem+.029,skirt,.194,trim),(hem+.034,skirt,.193,gold),(hem+.045,skirt,.192,base),(hem+.075,skirt-.005,.186,base),(hem+.082,skirt-.006,.185,trim),(hem+.092,skirt-.009,.184,base),((hem+.947)*.5+.042,.245,.189,base),(.84,.203,.159,base),(.969,.16,.108,ink))
     m.rings(a,base,[(y,r*w,d,0,0,c) for y,r,d,_,__,c in rr],56,warp=fold)
     m.rings(bind(hips,b,1,.077),base,[(.886,.181*w,.127),(.968,.155*w,.112),(1.07,.14*w,.101),(1.147,.166*w,.118,.006),(1.234,.193*w,.136 if m.fem else .117,.009),(1.302,.205*w,.116),(1.348,.202*w,.096),(1.375,.115*w,.079),(1.392,.076,.07)],24)
@@ -387,15 +399,15 @@ def embroidery(m,hem,skirt):
         for s in sides:
             m.path(b,cord,[(s*.117*w,1.357,-.013),(s*.128*w,1.337,.088),(s*.094,1.233,.158),(s*.086,1.189,.161)],[(.022,.01)]*4,8,(1,0,0))
             m.o(b,'*'+gold,(s*.086,1.216,.172),(.009,.01,.005),9,5)
-        m.panel(a,boot,[(-.108,.757,.209),(.109,.757,.209),(.1,.599,.236),(0,.576,.24),(-.098,.599,.236)])
-        m.path(a,cord,[(-.107,.741,.22),(0,.739,.225),(.109,.741,.22)],.008,6)
+        m.panel(a,boot,[(-.108,.757,.231),(.109,.757,.231),(.1,.599,.256),(0,.576,.26),(-.098,.599,.256)])
+        m.path(a,cord,[(-.107,.741,.24),(0,.739,.245),(.109,.741,.24)],.008,6)
         for j in range(12):
             x=-.095+j*.016
-            m.path(a,gold,[(x,.605,.238),(x+.01,.605,.238)],.0019,5)
+            m.path(a,gold,[(x,.605,.258),(x+.01,.605,.258)],.0019,5)
         if p=='martelo':
             for j in range(3):
                 x=.021+j*.022
-                m.path(a,'*'+steel,[(x,.75,.22),(x+.015*j,.859+.032*sin(j*4),.173)],[.008,.011],7)
+                m.path(a,'*'+steel,[(x,.75,.238),(x+.015*j,.859+.032*sin(j*4),.173)],[.008,.011],7)
     if m.outfit in ('guarda','casaco','inverno') or p in ('sol','bolsas','livro','agulha'):
         for j in range(2):
             pts=[]

@@ -130,7 +130,7 @@
   const pose = (n, role, u) => () => { // the clip alone, frozen
     if (!n.actions[role]) throw new Error(`${n.id}: sem ${role}`);
     n.mixer.stopAllAction(); const a = n.actions[role]; a.reset().play(); a.setEffectiveWeight(1); a.time = a.getClip().duration * u * 0.999; a.timeScale = 0;
-    n.lookX = n.lookY = 0; n.mixer.update(0); g.scene.updateMatrixWorld(true); view(n.height * 2, n.height * 0.45, clear(n.pos, n.yaw + (/walk|flee/.test(role) ? 1.3 : 0.55), n.height * 2, n.height * 0.45), n.height * 0.5, at(n), 40);
+    n.lookX = n.lookY = 0; n.mixer.update(0); for (let i = 0; i < 40; i++) n.skirt?.update(DT, n.pos.y, null); g.scene.updateMatrixWorld(true); view(n.height * 2, n.height * 0.45, clear(n.pos, n.yaw + (/walk|flee/.test(role) ? 1.3 : 0.55), n.height * 2, n.height * 0.45), n.height * 0.5, at(n), 40);
   };
   S.npcs_elenco = () => sheet(Object.values(N).map((n) => [n.name, () => { visit(n, 14); pose(n, 'gesture', 0.35)(); }]), 7, 340, 400);
   for (const [k, n] of Object.entries(N)) S[`npc_${k}`] = () => {
@@ -157,6 +157,14 @@
       return sheet([0.3, 0.7, 1, 1, 1.5, 2].map((d, i, a) => [`${a.slice(0, i + 1).reduce((x, y) => x + y).toFixed(1)}s`, () => { step(d); const m = n.pos.clone().lerp(e.pos, 0.5); view(7.5, 3.2, clear(m, n.homeYaw + 1.7, 7.5, 3.2), 0.8, () => [m.x, m.y, m.z], 52); Object.assign(info, { estado: n.state, casa: +n.pos.distanceTo(n.home).toFixed(1), dano: hp - e.hp }); }]), 3, 480, 360, info);
     };
   }
+  /** Skirts and aprons: idle, walk, flight and hiding of one villager of each cut, with the cloth simulated. */
+  for (const [name, who] of Object.entries({ panos_a: ['mestra-ines', 'lia', 'ferreira', 'guardia'], panos_b: ['arquivista', 'romeira', 'nilo', 'prisioneiro'], panos_c: ['espectro', 'barqueira', 'mercador', 'moleiro'] })) S[name] = () => sheet(who.flatMap((k) => ['walk', 'walk', 'flee', 'flee', 'hide'].map((role, i) => [`${k} ${role}`, () => {
+    const n = N[k]; if (!i) visit(n, 14); const run = role === 'flee', v = (n.d.gait?.[role] || 0);
+    if (!i || role !== ['walk', 'walk', 'flee', 'flee', 'hide'][i - 1]) { n.pos.copy(n.home); G.npcs.play(n, role, 0); }
+    const T = role === 'hide' ? 1.2 : (n.actions[role].getClip().duration) * (i % 2 ? 1.5 : 2);
+    for (let t = 0; t < T; t += DT) { n.pos.x += Math.sin(n.yaw) * v * DT; n.pos.z += Math.cos(n.yaw) * v * DT; G.npcs.settle(n, DT, p.pos, 9); }
+    view(2.7, 0.9, clear(n.pos, n.homeYaw + 0.9, 2.7, 0.9), 0.75, at(n), 40);
+  }])), 5, 300, 380);
   /** One simulated minute with the hero 20 m away: who walked, how far, any NaN or sinking. */
   S.rotina_npcs = () => {
     stage(); const out = {};

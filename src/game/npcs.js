@@ -3,6 +3,8 @@
  * Routine between stops, greeting, looking at the player, talking, and what each role does when a fight is close.
  * `pos` is the anchor's own vector, so the interaction prompt and the quest markers walk with the NPC.
  */
+import { Skirt } from '../character/skirt.js';
+import { globalUniforms as GU } from '../render/materials.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { loadModel } from '../design/assets.js';
@@ -17,6 +19,7 @@ const ONCE = new Set(['look', 'hands', 'gesture', 'greet', 'strike']);
 const LIVE = 60, SHOWN = 120; // m: beyond LIVE nobody thinks; beyond SHOWN nobody is drawn
 
 const titleCase = (s) => s.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+const CLOTH_RANGE = 45; // m: beyond it the skirts keep their last fold
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
@@ -64,6 +67,7 @@ export class Npcs {
         for (const [role, name] of Object.entries(d.animations || {})) clip(role, name);
         (d.work || []).forEach((name, i) => clip(`work${i}`, name));
         const bone = (name) => { const b = m.getObjectByName(name); return b && { b, q: b.quaternion.clone() }; };
+        n.skirt = Skirt.of(m, this.design.cloth);
         n.neck = bone(d.headBone || 'Rosto'); n.chest = bone(d.chestBone || 'Tronco');
         this.play(n, 'idle', 0);
         n.mixer.update(Math.random() * 4);
@@ -250,7 +254,13 @@ export class Npcs {
     if (!n.mixer) return;
     if (d > 25 && (n.skip = !n.skip)) { n.owed = dt; return; } // half rate far away
     for (const p of [n.neck, n.chest]) p?.b.quaternion.copy(p.q); // the mixer only writes what changed
-    n.mixer.update(dt + (n.owed || 0)); n.owed = 0;
+    const full = dt + (n.owed || 0); n.owed = 0;
+    n.skirt?.before();
+    n.mixer.update(full);
+    if (n.skirt && d < CLOTH_RANGE) {
+      const g = GU.uWindBase.value * (1.6 + Math.sin(GU.uTime.value * 1.7 + n.pos.x) + 0.6 * Math.sin(GU.uTime.value * 4.3 + n.pos.z));
+      n.skirt.update(full, n.pos.y, _w.set(GU.uWindDir2.value.x * g, 0, GU.uWindDir2.value.y * g));
+    }
     for (const p of [n.neck, n.chest]) p?.q.copy(p.b.quaternion);
     let x = 0, y = 0;
     if (d < n.cfg.notice && d > 0.4 && !['flee', 'hide', 'help'].includes(n.state)) {
@@ -264,4 +274,4 @@ export class Npcs {
     n.neck?.b.quaternion.premultiply(_q.setFromEuler(_e.set(n.lookX, n.lookY * 0.62, 0, 'YXZ')));
   }
 }
-const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+const _w = new THREE.Vector3(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();

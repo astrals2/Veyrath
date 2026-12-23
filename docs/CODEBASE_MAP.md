@@ -173,6 +173,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `terrain.js` | Heightfield, surface/region/path fields, data textures, chunked LOD, map image |
 | `locations.js` | Points of interest: structures, anchors, waypoints, discovery, lights, ambient VFX |
 | `props.js` | Placed and scattered instanced props; registers their cylinders in `Colliders` |
+| `../character/skirt.js` | `Skirt`: villagers' skirts and aprons, 8 strips of two joints pushed by the legs, floor and wind (`npcs.json → cloth`) |
 | `nav.js` | `Nav`: short A* on a remembered 0.6 m grid, for enemies and NPCs to walk around fences, houses, rocks, water (pure, tested; one search per frame) |
 | `lod.js` | Light copies of instanced geometry (meshoptimizer) and the near/far split of each batch, used by `props.js` and `cliffs.js` |
 | `colliders.js` | `Colliders`: rocks and trunks as cylinders (pure, tested). Hero, enemies, NPCs and projectiles ask here; buildings are in `collision.js` |

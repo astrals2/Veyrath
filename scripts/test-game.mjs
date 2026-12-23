@@ -24,6 +24,7 @@ import { slideNormal, slideVelocity } from '../src/player/ground.js';
 import { bend, foldState, snap } from '../src/character/gliderFold.js';
 import { ClimbLimbs } from '../src/character/climbLimbs.js';
 import { FIGHT, frameFight } from '../src/combat/framing.js';
+import { Skirt } from '../src/character/skirt.js';
 import { VILLAGER, react, nextBeat, pauseOf } from '../src/game/villager.js';
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -467,4 +468,21 @@ test('resolution: falls while slow, stops at the floor, recovers without see-saw
   assert.equal(run(g, (q) => 14 * q.ratio, 6000).length, 0);                    // and stays there
   const slow = new Governor({ warmup: 0 }, 1); run(slow, () => 40, 4000); assert.equal(slow.ratio, 0.7); assert.equal(slow.shadowEvery, 2);
   const fast = new Governor({ warmup: 0 }, 1); assert.equal(run(fast, () => 16.7, 4000).length, 0); fast.push(900); assert.equal(fast.ratio, 1);
+});
+
+test('skirt: legs push the cloth out, the floor holds it, and it calms down', () => {
+  const root = new THREE.Group(), bone = (n, x, y, z, up) => { const b = new THREE.Bone(); b.name = n; b.position.set(x, y, z); up.add(b); return b; };
+  const hip = bone('Quadril', 0, 0.93, 0, root);
+  for (const s of [1, -1]) bone(`Sola${s}`, 0, -0.36, 0, bone(`Canela${s}`, 0, -0.4, 0, bone(`Perna${s}`, s * 0.09, -0.07, 0, hip)));
+  for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, x = Math.sin(a), z = Math.cos(a); bone(`Fim${i}`, x * 0.05, -0.36, z * 0.02, bone(`Barra${i}`, x * 0.05, -0.36, z * 0.02, bone(`Pano${i}`, x * 0.2, -0.1, z * 0.16, hip))); }
+  const S = Skirt.of(root, { wind: 0 }), leg = root.getObjectByName('Perna1'), shin = root.getObjectByName('Canela1');
+  const run = (t, f) => { for (let i = 0; i < t * 60; i++) { f?.(i / 60); S.update(1 / 60, 0, null); } };
+  run(2); const still = S.strips.map((s) => s.p[2].clone()); run(1); S.strips.forEach((s, i) => assert.ok(s.p[2].distanceTo(still[i]) < 0.004, 'at rest'));
+  const front = S.strips[0].p[1].z;
+  leg.rotation.x = -0.9; shin.rotation.x = 0.9; run(1); // knee up in front
+  assert.ok(S.strips[0].p[1].z > front + 0.1, 'the knee lifts the front');
+  leg.rotation.x = shin.rotation.x = 0; hip.position.y = 0.55; run(1.5);
+  for (const s of S.strips) { assert.ok(s.p[2].y > -0.03, 'above the floor'); for (const b of [s.top, s.low]) assert.ok(Number.isFinite(b.quaternion.x + b.quaternion.w)); }
+  hip.position.y = 0.93; run(3); S.strips.forEach((s, i) => assert.ok(s.p[2].distanceTo(still[i]) < 0.03, 'back in shape'));
+  root.position.x = 50; run(0.2); assert.ok(S.strips[0].p[2].x > 49, 'follows a teleport');
 });

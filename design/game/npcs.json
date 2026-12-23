@@ -1,4 +1,14 @@
 {
+  "cloth": {
+    "stiffness": 26,
+    "damping": 3.2,
+    "gravity": 5,
+    "thigh": 0.092,
+    "shin": 0.09,
+    "spread": 0.11,
+    "stretch": 1.3,
+    "wind": 1
+  },
   "roles": {
     "vendedor": {
       "react": "hide",

@@ -869,6 +869,10 @@ A chave é `<id do local>/<id da âncora npc>` de `locations.json`. Campos de ro
 `fight` (15 m), `tooClose` (5 m, quem se esconde passa a fugir), `leash` (14 m do posto), `calm` (4 s), `pause` (`[5, 20]` s por parada),
 `greetEvery` (45 s), `walk`/`run` (multiplicam o passo), `slow` (alonga as pausas), `turns` (vira o corpo para o herói),
 `strike` (`{every, time, hit, range, damage, poise}`, golpe de quem ajuda).
+`cloth` (na raiz do arquivo): saias, túnicas e aventais com física (`src/character/skirt.js`). `stiffness` (26, volta à forma), `damping` (3,2),
+`gravity` (5), `thigh`/`shin` (raio da coxa e da canela em m, que empurram o pano), `spread` (0,11 m: até onde a perna empurra as tiras
+vizinhas), `stretch` (1,3: quanto o pano cede entre duas tiras) e `wind` (1). O modelo precisa dos ossos `Pano0..7` → `Barra0..7` → `Fim0..7`,
+filhos de `Quadril` (feitos por `romaria.py`), e de `Perna±1`, `Canela±1`, `Sola±1`; sem eles a roupa segue só o clipe. A capa (`Manto`) repousa sobre a saia.
 Sons: eventos `npcGreet`, `npcTalk`, `npcScared`, `npcHelp`, `npcStrike`. Ossos esperados: `Rosto` e `Tronco` (ou `headBone`, `chestBone`).
 `hud.json → game.speechBackground / speechColor` pintam o balão de fala; `feel.json → camera.talkLift` (0,24 da tela) sobe a imagem durante a conversa.
 
