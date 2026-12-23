@@ -1237,3 +1237,21 @@ golpe e cortes de inimigo −28 a −25; impactos pesados −20 a −17, com cam
   tempo, devolve a nitidez. O jogador desliga isso no menu (Esc → Imagem).
 - **Medir numa máquina real**: abra o jogo com `?bench` (`?bench=3` muda os segundos por lugar, `&auto` liga o regulador). Ele percorre
   quatro locais e uma luta e mostra fps, os 5% piores quadros, tempo do jogo, do desenho e da placa. Não altera o progresso salvo.
+
+## 38. Atuação da protagonista — `hero.json → model`
+
+Camada de vida em `src/character/life.js` (respiração, olhar, humor, pés no terreno) e gestos de `anims/gestos.glb`. Tudo opcional.
+
+| Campo | Significado |
+|---|---|
+| `animations.sources[].rootXZ` | bool, default false: a pelve do clipe também anda para os lados e para a frente. O deslocamento do corpo é do jogo |
+| `animations.sources[].posed` | bool, default false: braços já ajustados à roupa; `model.armOut` não se soma |
+| `clips.idleVariants` | lista de gestos de parada; nunca o mesmo duas vezes seguidas |
+| `clips.stop`, `turnL`, `turnR` | frear da corrida; inverter a direção correndo (mais de 125°) |
+| `clips.hurt`, `hurtBack` | golpe que desequilibra, pela frente e pelas costas |
+| `clips.death` | morte; a espada volta à bainha antes |
+| `clips.knockdown`, `getup` | cair e levantar; disponíveis na vitrine, o combate ainda não usa |
+| `clips.<reação>.push` | `{ distance, duration }` (m, s): deslocamento de autoria. Só a vitrine lê; no jogo vale o `knock` do golpe |
+| `clips.<reação>.hold` | bool, default false: segura o último quadro até o jogo soltar |
+
+Vitrine: `?demo` (↑↓ escolhe, Enter repete, ←→ gira, +/- zoom, S lento).

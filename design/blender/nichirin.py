@@ -1,3 +1,4 @@
+# Substituído por montante.py. Arquivo histórico.
 """Game-ready Nichirin: lighter meshes of the user's sword + a saya (sheath) modelled around the blade.
 
 blender --background --python design/blender/nichirin.py -- <Nichirin.glb>

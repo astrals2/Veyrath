@@ -322,7 +322,7 @@ export class Game {
     this.calm = 0;
     const dx = p.pos.x - from.x, dz = p.pos.z - from.z, d = Math.hypot(dx, dz) || 1, push = tick ? 0.6 : (guard ? 0.4 : 1) * opt(move?.knock, 5);
     p.vel.x += (dx / d) * push; p.vel.z += (dz / d) * push;
-    if (r.staggered) { this.sword?.cancel(); this.endCast(); }
+    if (r.staggered) { this.sword?.cancel(); this.endCast(); if (!r.killed && p.grounded) this.animator.react?.(facing ? 'hurt' : 'hurtBack'); }
     if (!tick || (this.hurtT = (this.hurtT || 0) - 1) <= 0) {
       this.hurtT = 2;
       this.ui.hurt();
@@ -332,6 +332,7 @@ export class Game {
     if (r.killed) {
       this.dead = 3;
       this.sword?.cancel(); this.endCast();
+      this.weapon?.stow(); this.animator.react?.('death');
       this.ui.banner('Você caiu', 'voltando ao último ponto seguro…');
       this.audio.event('playerDeath');
     }
@@ -345,6 +346,7 @@ export class Game {
     this.enemies.clearAll();
     this.actor.set('idle'); this.actor.poise = PLAYER.poise;
     this.weapon?.stow();
+    this.animator.react?.(null);
     this.hp = this.maxHp;
     this.onRespawn(wp);
   }

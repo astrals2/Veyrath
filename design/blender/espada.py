@@ -1,3 +1,4 @@
+# Substituído por montante_golpes.py. Arquivo histórico.
 """Catorze tomadas de esgrima. Unidades em segundos, graus e centímetros nas cartas."""
 import sys
 from pathlib import Path

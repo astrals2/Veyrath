@@ -64,6 +64,16 @@
         "thigh_l": "leftUpperLeg", "calf_l": "leftLowerLeg", "foot_l": "leftFoot", "ball_l": "leftToes",
         "thigh_r": "rightUpperLeg", "calf_r": "rightLowerLeg", "foot_r": "rightFoot", "ball_r": "rightToes"
       }
+    }, {
+      "file": "assets/anims/gestos.glb", "rig": "custom", "posed": true, "rootXZ": true,
+      "boneMap": {
+        "pelvis": "hips", "spine_01": "spine", "spine_02": "chest", "spine_03": "upperChest",
+        "neck_01": "neck", "Head": "head",
+        "clavicle_l": "leftShoulder", "upperarm_l": "leftUpperArm", "lowerarm_l": "leftLowerArm", "hand_l": "leftHand",
+        "clavicle_r": "rightShoulder", "upperarm_r": "rightUpperArm", "lowerarm_r": "rightLowerArm", "hand_r": "rightHand",
+        "thigh_l": "leftUpperLeg", "calf_l": "leftLowerLeg", "foot_l": "leftFoot", "ball_l": "leftToes",
+        "thigh_r": "rightUpperLeg", "calf_r": "rightLowerLeg", "foot_r": "rightFoot", "ball_r": "rightToes"
+      }
     }],
     "clips": {
       "glide": { "source": 3, "clip": "glide", "blendIn": 0.115, "blendOut": 0.15 },
@@ -104,6 +114,18 @@
       "leap": { "source": 3, "clip": "leap", "blendIn": 0.072, "blendOut": 0.11 },
       "helm": { "source": 3, "clip": "helm", "blendIn": 0.21, "blendOut": 0.16 },
       "idle": { "source": 0, "clip": "Idle_Loop", "speed": 0.85 },
+      "idleVariants": [
+        { "source": 6, "clip": "cabelo", "blendIn": 0.3, "blendOut": 0.35 },
+        { "source": 6, "clip": "horizonte", "blendIn": 0.3, "blendOut": 0.35 }
+      ],
+      "stop": { "source": 6, "clip": "stop", "blendIn": 0.07, "blendOut": 0.2 },
+      "turnL": { "source": 6, "clip": "turnL", "blendIn": 0.045, "blendOut": 0.12 },
+      "turnR": { "source": 6, "clip": "turnR", "blendIn": 0.045, "blendOut": 0.12 },
+      "hurt": { "source": 6, "clip": "hurt", "push": { "distance": 0.52, "duration": 0.26 }, "blendIn": 0.035, "blendOut": 0.18 },
+      "hurtBack": { "source": 6, "clip": "hurtBack", "push": { "distance": 0.56, "duration": 0.28 }, "blendIn": 0.035, "blendOut": 0.18 },
+      "knockdown": { "source": 6, "clip": "knockdown", "push": { "distance": 2.1, "duration": 0.74 }, "hold": true, "blendIn": 0.04, "blendOut": 0.06 },
+      "getup": { "source": 6, "clip": "getup", "blendIn": 0.05, "blendOut": 0.18 },
+      "death": { "source": 6, "clip": "death", "push": { "distance": 0.4, "duration": 0.3 }, "hold": true, "blendIn": 0.04, "blendOut": 0.2 },
       "walk": { "source": 0, "clip": "Walk_Loop", "stride": "auto", "phaseOffset": 0.09 },
       "run": { "source": 0, "clip": "Jog_Fwd_Loop", "stride": "auto" },
       "sprint": { "source": 0, "clip": "Sprint_Loop", "stride": "auto" },

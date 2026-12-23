@@ -392,7 +392,7 @@ worldMap.markers = () => game.markers();
 
 const boats = new Boats({ scene, terrain, waves, design, player });
 let glider = null;
-try { await boats.load(); glider = await createGlider(design.glider, hero); } catch (e) { console.error(`[design] barco/planador: ${e.message}`); }
+try { await boats.load(); glider = await createGlider(design.glider, hero, (side, w) => game.weapon?.curl(side, w)); } catch (e) { console.error(`[design] barco/planador: ${e.message}`); }
 
 player.on('glideOpen', () => audio.event('glideOpen'));
 player.on('glideClose', () => audio.event('glideClose'));
@@ -464,6 +464,7 @@ function update(dt) {
 
   const fwd = orbit.basis().forward;
   animator.update(dt, {
+    ground: heroGround,
     speed: player.speed,
     runSpeed: opt(feel.movement?.runSpeed, 5.5),
     grounded: player.grounded,
@@ -474,6 +475,9 @@ function update(dt) {
     dashProgress: player.dashProgress,
     accel: player.accel,
     turnRate: player.turnRate,
+    wishing: player.wishing,
+    wishTurn: player.wishTurn,
+    busy: !!game.sword?.drawn || game.dead > 0,
     jumped: player.justJumped,
     dashStarted: player.justDashed,
     gliding: player.gliding,
@@ -575,14 +579,21 @@ function update(dt) {
   input.endFrame();
 }
 const _cw = new THREE.Vector3();
+/** Ground under one foot, never a roof above the hero. */
+function heroGround(x, z) { return Math.max(terrain.heightAt(x, z), collision.floorAt(x, z, player.pos.y + 0.5, 1.2) ?? -Infinity); }
 
 let frameNo = 0;
+// ?demo : showcase of the hero's animations (src/dev/demo.js)
+const demoStep = params.has('demo') ? (await import('./dev/demo.js')).startDemo({ animator, game, orbit, camera, player, hud, design }) : null;
+if (demoStep) { started = true; window.__demo = demoStep; }
+
 function frame() {
   requestAnimationFrame(frame);
   const dt = clock.getDelta();
   if (!AUTOTEST && menu.settings.autoResolution && governor.push(dt * 1000)) setQuality(governor.ratio, governor.shadowEvery);
   renderer.shadowMap.autoUpdate = governor.shadowEvery === 1 || ++frameNo % governor.shadowEvery === 0;
-  update(AUTOTEST ? 0.0001 : Math.min(dt, 1 / 20));
+  const step = AUTOTEST ? 0.0001 : Math.min(dt, 1 / 20);
+  update(demoStep ? demoStep(step) : step);
   composer.render();
 }
 

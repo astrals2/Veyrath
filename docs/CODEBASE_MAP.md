@@ -155,6 +155,8 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | File | Purpose |
 |---|---|
 | `modelHero.js` | **Current hero path.** VRM/GLB load, real-time retargeting, speed-blended locomotion, procedural layers |
+| `life.js` | `Life`: breathing, eye saccades, mood and foot placement of the model hero, after the clips and before the weapon |
+| `../dev/demo.js` | `?demo`: showcase of every hero clip and sword move (`scripts/demo-sheet.js`, `scripts/audit-moves.js`) |
 | `weapon.js` | Katana and sheath, keyframed poses, arm/leg IK, trail |
 | `ik.js` | Two-bone IK (pure) and `Rig`, bone helpers shared by the weapon and the climb |
 | `climbLimbs.js` | Hands and feet locked to the rock during the clip's `contacts` (SCHEMA §27.1) |

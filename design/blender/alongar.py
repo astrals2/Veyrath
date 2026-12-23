@@ -1,3 +1,4 @@
+# Substituído por montante.py. Arquivo histórico.
 """Lâmina e bainha mais longas. Executar depois de ajuste_saya.py (uma vez; a marca no asset evita repetir).
 
 A malha base da Katana é a lâmina longa. O morph `Embainhada` volta ao comprimento curto, o único que o braço consegue

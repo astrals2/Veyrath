@@ -8,7 +8,8 @@ import { opt, deg, vec3 } from '../design/loader.js';
 import { clamp } from '../util/noise.js';
 import { bend, foldState, snap } from './gliderFold.js';
 
-export async function createGlider(cfg, hero) {
+/** closeHand(side 'L'|'R', 0..1): fecha os dedos na barra (a empunhadura vem da arma). */
+export async function createGlider(cfg, hero, closeHand) {
   if (!cfg?.model) return null;
   const gltf = await loadModel(cfg.model);
   if (!gltf) return null;
@@ -32,6 +33,14 @@ export async function createGlider(cfg, hero) {
   object.visible = false;
   hero.root.add(object);
   const hands = ['leftHand', 'rightHand'].map((h) => hero.vrm?.humanoid.getRawBoneNode(h));
+  // a barra assenta na palma: a três quartos do caminho do pulso à base do dedo médio
+  const knuckles = ['leftMiddleProximal', 'rightMiddleProximal'].map((h) => hero.vrm?.humanoid.getRawBoneNode(h));
+  const m = new THREE.Vector3();
+  const palm = (i, out) => {
+    hands[i].getWorldPosition(out);
+    if (knuckles[i]) out.lerp(knuckles[i].getWorldPosition(m), 0.75);
+    return out;
+  };
   const held = !!hero.animator.roles?.glide && !hero.animator.roles.glide.alias && hands.every(Boolean);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), grip = new THREE.Vector3();
   const stowAt = new THREE.Vector3(...vec3(F?.stow?.position)), stowQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(...vec3(F?.stow?.rotation).map(deg)));
@@ -47,11 +56,12 @@ export async function createGlider(cfg, hero) {
       if (!open) { time = 0; return; }
       time += dt;
       if (held) {
-        hands[0].getWorldPosition(a); hands[1].getWorldPosition(b);
+        palm(0, a); palm(1, b);
         grip.copy(hero.root.worldToLocal(a.add(b).multiplyScalar(0.5)));
       } else grip.set(...vec3(cfg.position, [0, 2, 0.1]));
       if (!F) { object.position.copy(grip); object.scale.setScalar(open * open * (3 - 2 * open)); return; }
       const k = snap(open, draw, 0);
+      if (held) { closeHand?.('L', k); closeHand?.('R', k); }
       object.position.lerpVectors(stowAt, grip, k);
       object.position.y += opt(F.stow?.arc, 0.3) * Math.sin(Math.PI * k);
       object.quaternion.slerpQuaternions(stowQ, ID, k);
