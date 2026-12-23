@@ -21,7 +21,7 @@ const TOON_STEPS = (() => {
   t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
 })();
 
-function toToon(mat) {
+export function toToon(mat) {
   if (mat.userData.toon) return mat;
   const m = new THREE.MeshToonMaterial({
     color: mat.color?.clone() || new THREE.Color(1, 1, 1), map: mat.map || null, normalMap: mat.normalMap || null,
@@ -71,6 +71,7 @@ export class Locations {
       return l;
     });
     this.matCache = new Map();
+    this.loose = new Set(); // COL_ nodes that belong to pieces the story moves (src/world/cenario.js)
   }
 
   save() { try { localStorage.setItem(STORE, JSON.stringify(this.state)); } catch { /* private mode */ } }
@@ -188,7 +189,7 @@ export class Locations {
     for (const o of meshes) {
       if (hasCol && underCol(o)) {
         o.visible = false;
-        if (collide) this.collision.addMesh(o);
+        if (collide && !this.loose.has(o.name) && !this.loose.has(o.parent?.name)) this.collision.addMesh(o);
         continue;
       }
       if (collide && !hasCol) this.collision.addMesh(o);
@@ -303,7 +304,7 @@ export class Locations {
     }
     // nearest lights into the fixed pool (a fixed light count keeps shaders from recompiling)
     if (this.lights.length) {
-      const near = this.lights.map((l) => [l.pos.distanceToSquared(playerPos), l]).filter(([d2, l]) => d2 < (l.distance + 40) ** 2)
+      const near = this.lights.filter((l) => !l.off).map((l) => [l.pos.distanceToSquared(playerPos), l]).filter(([d2, l]) => d2 < (l.distance + 40) ** 2)
         .sort((a, b) => a[0] - b[0]).slice(0, MAX_LIGHTS);
       this.pool.forEach((pl, i) => {
         const l = near[i]?.[1];
@@ -311,7 +312,7 @@ export class Locations {
         pl.position.copy(l.pos); pl.color.copy(l.color); pl.intensity = l.intensity; pl.distance = l.distance;
       });
     }
-    if (vfx) for (const v of this.vfx) if (v.pos.distanceToSquared(playerPos) < VFX_RANGE * VFX_RANGE) vfx.streamPreset(v.preset, v.pos, dt, v.rate, v.state);
+    if (vfx) for (const v of this.vfx) if (!v.off && v.pos.distanceToSquared(playerPos) < VFX_RANGE * VFX_RANGE) vfx.streamPreset(v.preset, v.pos, dt, v.rate, v.state);
 
     // discovery + current location (smallest radius containing the player)
     let cur = null;
@@ -330,7 +331,7 @@ export class Locations {
     // interaction focus: nearest prompt within reach
     let best = null, bestD = Infinity;
     for (const an of this.anchors) {
-      if (!an.label) continue;
+      if (!an.label || an.off) continue;
       const dy = Math.abs(an.pos.y - playerPos.y);
       if (dy > 2.2) continue;
       const d = Math.hypot(an.pos.x - playerPos.x, an.pos.z - playerPos.z);

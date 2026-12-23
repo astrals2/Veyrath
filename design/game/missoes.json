@@ -1,0 +1,107 @@
+{
+  "prologo": {
+    "titulo": "A tinta que fugiu", "botao": "Andar",
+    "texto": "Numa noite, a tinta fugiu dos papéis. Levou o nome do rei, e depois os outros: placas, cartas, túmulos.\n\nO que perde o nome esquece o que era. Moinhos param. Pontes somem pela metade.\n\nA sua lâmina bebe tinta. Quem lê os sinais de um nome pode escrevê-lo de volta. Uma vez só."
+  },
+  "missoes": [
+    {
+      "id": "moinho", "titulo": "O moinho sem dono", "nome": "moinho", "de": "trigo/moleiro", "local": "trigo",
+      "inicio": "Tranquei a mó antes de dormir. De manhã havia farinha vermelha até na soleira, e a placa lá fora amanheceu lisa. O moinho tinha o nome de uma mulher. Eu moí aqui trinta anos e não lembro qual.\n\nA tinta que fugiu para em lâmina, dizem. Se você achar o nome, escreva na porta.",
+      "passos": [
+        { "texto": "Junte sinais do nome da moleira ao redor do moinho", "conta": ["placa", "fileira", "carta"] },
+        { "texto": "Escreva o nome na porta do moinho", "quando": { "marca": "moinho" } }
+      ],
+      "fim": "Amália. É isso. Ela me ensinou a ouvir a pedra, e eu deixei o nome dela escorrer pela parede. Fique com o que sobrou da colheita. Se a tinta levou o nome dela, levou outros. Passe em Avelume e olhe os avisos.",
+      "efeitos": { "marca": ["m-moinho"], "mikis": 80, "pocoes": 1 }
+    },
+    {
+      "id": "ponte", "titulo": "Metade de uma ponte", "nome": "ponte", "de": "avelume/guardia", "local": "fenda", "depois": "moinho",
+      "inicio": "Passe pelo portão antes do sino. Depois do terceiro toque, eu abaixo a grade.\n\nSe vai para leste, vai dar na Fenda. A ponte acordou sem o meio. Não quebrou: esqueceu. A última carroça caiu com o eixo marcado, e o carpinteiro deixava recado em tudo.",
+      "passos": [
+        { "texto": "Procure na Fenda o que restou do nome da ponte", "conta": ["eixo", "poste", "carpinteiro"] },
+        { "texto": "Escreva o nome na beira do vão", "quando": { "marca": "ponte" } }
+      ],
+      "fim": "Demora. Minha avó dizia: “Vou pela Demora”, e eu achava que era preguiça. Hoje deixo a grade aberta até o quarto toque. O cais também está às escuras. Mestre Baltasar anda ouvindo cascos que não conhece.",
+      "efeitos": { "marca": ["m-ponte"], "mikis": 110, "pocoes": 1 }
+    },
+    {
+      "id": "farol", "titulo": "Três noites sem luz", "nome": "farol", "de": "agulhas/mestre", "local": "pavio", "depois": "ponte",
+      "inicio": "Reconheço cada casco deste cais pelo rangido. Hoje de madrugada ouvi um a mais. Está ali, sem ninguém, amarrado por quem não sabia dar nó.\n\nEle seguia a luz do farol até a luz perder o nome. Olhe a popa do barco e depois suba até a Luzia. De noite ela fala mais.",
+      "passos": [
+        { "texto": "Junte sinais do nome da chama, no cais e no farol", "conta": ["casco", "ganchos", "ronco"] },
+        { "texto": "Escreva o nome junto da chama, no alto do farol", "quando": { "marca": "farol" } }
+      ],
+      "fim": "Lucerna! Ouvi o sino da barra responder. Damião pode voltar às travessias longas; fale com ele. E escute isto: chegou gente das Raposas dizendo que prenderam um mineiro. Ele fala sozinho o nome de alguém, e o nome não sai.",
+      "efeitos": { "marca": ["m-farol"], "mikis": 140, "pocoes": 1 }
+    },
+    {
+      "id": "mina", "titulo": "Quem fechou por dentro", "nome": "mina", "de": "raposas/prisioneiro", "local": "sal-violeta", "depois": "farol",
+      "inicio": "Não olhe pra cá. A capitã traz a chave presa ao cinto, do lado da faca. Tire daqui este velho e eu conto o resto.\n\nQuando a galeria norte inundou, um de nós ficou do lado errado e trancou a porta. Salvou onze. Eu era um dos onze. E não sei mais o nome dele.",
+      "passos": [
+        { "texto": "Vença a capitã das Raposas e solte Bento da gaiola", "quando": { "marca": "bento" }, "local": "raposas" },
+        { "texto": "Procure na mina o que era do mineiro", "conta": ["caneca", "eco", "picaretas"] },
+        { "texto": "Escreva o nome na porta da galeria norte", "quando": { "marca": "mina" } }
+      ],
+      "fim": "Martim. Martim. Onze vezes, uma por cabeça. Obrigado. O tinteiro que ele guardava ali era do rei, e alguém mandou as contas dele para o observatório, no norte. O mestre das lentes parou de responder faz tempo. Elias tem o registro.",
+      "efeitos": { "marca": ["m-mina"], "mikis": 170, "pocoes": 2 }
+    },
+    {
+      "id": "astronomo", "titulo": "O mestre das lentes", "nome": "astronomo", "de": "avelume/arquivista", "local": "meridiano", "depois": "mina",
+      "inicio": "A tinta sumiu de todos os decretos do rei. Só restaram as sentenças de morte.\n\nEra um homem que cuidava das lentes. Quando o nome dele fugiu, ele olhou para a estrela caída e não achou motivo para continuar homem. Entre no arquivo, veja o registro. Depois diga o nome a ele, antes de lutar.",
+      "passos": [
+        { "texto": "Descubra o nome: o arquivo de Avelume, a árvore das cartas sob a lua, o observatório", "conta": ["registro", "folhas", "lente"] },
+        { "texto": "Escreva o nome ao pé do observatório", "quando": { "marca": "astronomo" } },
+        { "texto": "Enfrente o dragão do observatório", "quando": { "chefe": "astronomo" } }
+      ],
+      "fim": "Cassiano. Ele me emprestava livros e nunca pedia de volta. São cinco nomes, agora. Falta um, e quem o apagou foi o próprio dono. O selo atrás do trono tem cinco traços por preencher. Vá até lá.",
+      "efeitos": { "marca": ["m-astronomo"], "mikis": 220, "pocoes": 2 }
+    },
+    {
+      "id": "rei", "titulo": "O nome atrás do trono", "nome": "rei", "de": "coroa-partida/espectro", "local": "coroa-partida", "depois": "astronomo",
+      "inicio": "Ouço alguém bater debaixo do trono. Conheço esse anel contra a pedra. É o meu.\n\nMergulhei a pena na fonte e pedi que nenhum papel guardasse o meu nome. A tinta era obediente. Levou todos. Você tem cinco na lâmina; o selo vai abrir. O que escrever na madeira é com você. Só não me pergunte qual é o certo.",
+      "passos": [
+        { "texto": "Rompa o selo atrás do trono", "quando": { "marca": "selo" } },
+        { "texto": "Escolha o nome do rei e escreva", "quando": { "marca": "fim" } }
+      ],
+      "fim": "",
+      "efeitos": { "marca": ["m-rei"] }
+    }
+  ],
+  "moradas": [
+    { "npc": "raposas/prisioneiro", "quando": { "marca": "bento" }, "local": "avelume", "posicao": [-7.5, 11], "rotacao": 120 }
+  ],
+  "falas": [
+    { "npc": "trigo/moleiro", "quando": { "marca": "moinho" }, "texto": "Ouça a pedra. Agora ela canta em vez de gemer. Amália batia o pé nesse compasso." },
+    { "npc": "trigo/lavradora", "quando": { "marca": "moinho" }, "texto": "O trigo novo já nasce amarelo. Deixei a fileira vermelha de pé, para ninguém esquecer de novo." },
+    { "npc": "trigo/lavradora", "texto": "Olhe a fileira vermelha. Plantei o trigo em linha reta, e agora ele faz uma curva até o poço. Vá lá e olhe de volta para o moinho. Parece letra." },
+    { "npc": "trigo/caseiro", "quando": { "marca": "moinho" }, "texto": "A porteira do celeiro abriu sozinha quando as pás pegaram. Entre. Tem um baú lá que era dela." },
+    { "npc": "trigo/caseiro", "texto": "A porteira do celeiro emperrou, e o gado anda fugindo do moinho. Tem uma carta em cima do caixote que ninguém sabe a quem entregar. Leia, se quiser." },
+    { "npc": "avelume/guardia", "quando": { "marca": "ponte" }, "texto": "Quarto toque, grade aberta. Vá pela Demora e volte quando quiser." },
+    { "npc": "avelume/mestra-ines", "quando": { "marca": "fim-avelume" }, "texto": "A sombra da fonte voltou para a praça. Quarenta anos de relógio, e hoje eu deixo atrasar." },
+    { "npc": "avelume/mestra-ines", "quando": { "marca": "fim" }, "texto": "A sombra da fonte soltou a Coroa. Marca as horas, como qualquer sombra." },
+    { "npc": "avelume/tomas", "quando": { "marca": "fim" }, "texto": "Trouxe água pra oficina. Só água. Fiquei olhando o balde um tempão." },
+    { "npc": "avelume/lia", "quando": { "marca": "fim-teodoro" }, "texto": "O fio saiu branco da fonte. Vou tingir de vermelho eu mesma, desta vez porque quero." },
+    { "npc": "avelume/arquivista", "quando": { "marca": "fim-teodoro" }, "texto": "Os decretos voltaram, e as sentenças têm assinatura. Passei a noite lendo os nomes das famílias." },
+    { "npc": "avelume/arquivista", "quando": { "marca": "fim-ninguem" }, "texto": "Os decretos voltaram, menos a assinatura. No lugar há um buraco limpo. Vou arquivar o buraco." },
+    { "npc": "avelume/arquivista", "quando": { "marca": "fim-avelume" }, "texto": "Todos os decretos agora terminam em “Avelume”. Assinamos mil leis dormindo." },
+    { "npc": "coroa-partida/espectro", "quando": { "marca": "fim-teodoro" }, "texto": "Já estou na sentença quarenta. Lembro do rosto deste. Continue, não pare por minha causa." },
+    { "npc": "coroa-partida/espectro", "quando": { "marca": "fim-ninguem" }, "texto": "…" },
+    { "npc": "coroa-partida/espectro", "quando": { "marca": "fim-avelume" }, "texto": "Um padeiro veio medir farinha na minha coroa. Coube certinho." },
+    { "npc": "agulhas/mestre", "quando": { "marca": "farol" }, "texto": "Contei os cascos três vezes. Nenhum a mais, nenhum a menos. Lucerna trouxe todo mundo." },
+    { "npc": "agulhas/aprendiz", "quando": { "marca": "farol" }, "texto": "Ninguém cortou mais corda nenhuma. Acho que eram os nomes tentando sair do lugar." },
+    { "npc": "pavio/faroleira", "quando": { "sem": "farol", "noite": true }, "texto": "Está ouvindo a escada? Ronca assim desde que a luz se foi. É o R do nome, eu juro, preso entre dois degraus.", "pista": "ronco" },
+    { "npc": "pavio/faroleira", "quando": { "sem": "farol" }, "texto": "Já troquei o pavio três vezes. Assim que a chama fica azul, vem um sopro da escada. Volte de noite, que é quando ela ronca. E conte os ganchos do letreiro, aí embaixo." },
+    { "npc": "pavio/faroleira", "quando": { "marca": "farol" }, "texto": "Lucerna não deu um sopro sequer esta noite. Dormi pela primeira vez em uma semana." },
+    { "npc": "raposas/prisioneiro", "quando": { "marca": "bento" }, "texto": "Ar de praça. Cheira a tinta e pão. Se for à mina, olhe a caneca dele, no canto dos trilhos." },
+    { "npc": "mil-cartas/druida", "texto": "Ande entre as raízes. Se uma flor chamar pelo seu nome, espere que ela termine de ler. De dia elas dormem; venha com a lua." },
+    { "npc": "mil-cartas/espirito", "quando": { "nomes": 5 }, "texto": "Lembrei o nome no envelope. Encoste o ouvido no tronco, que eu leio pra você." },
+    { "npc": "quatro-fontes/sacerdote", "quando": { "marca": "luar" }, "texto": "A laje do cais bebeu o luar e contou o que sabia. Agora é com as taças." },
+    { "npc": "quatro-fontes/sacerdote", "texto": "Deixei as quatro taças vazias ao entardecer. Ao nascer da lua, uma delas transbordou. O altar anda com sede da água de Avelume." },
+    { "npc": "primeira-neve/eremita", "quando": { "marca": "sino" }, "texto": "Ouviu o vale respirar? Onde o toque passou, o ar sobe. Abra o pano por cima e deixe levar." },
+    { "npc": "primeira-neve/eremita", "texto": "Amarrei sinos aos arcos pra ouvir o degelo. O grande, lá no alto, só fala com vento. Não adianta empurrar." },
+    { "npc": "tecedeira/romeira", "texto": "Vim seguindo um fio de cobre desde o rio. Aqui ele se enfia debaixo da pedra. A Tecedeira parou no meio do pano por falta de agulha." },
+    { "npc": "agulhas/peixeira", "texto": "Abra a barriga de qualquer peixe da banca. Vai achar uma agulha preta lá dentro. A maior ficou na ponta do cais, não quis nem tocar." },
+    { "npc": "nona-lua/juiza", "quando": { "chefeVivo": "campeao" }, "texto": "Guarde a lâmina até o gongo soar. Na última disputa precisei enterrar os dois. Toque quando estiver pronto; ele vem." },
+    { "npc": "nona-lua/juiza", "texto": "O gongo já não chama ninguém. Mas o céu continua obedecendo. Bata e veja a hora mudar." }
+  ]
+}

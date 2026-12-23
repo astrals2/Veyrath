@@ -1,0 +1,136 @@
+{
+  "itens": {
+    "agua": { "nome": "Balde d'água da fonte", "uso": "O altar das Quatro Fontes aceita água, mas só depois que a lua sobe." },
+    "espiga": { "nome": "Espiga rubra", "uso": "Com quatro delas, a mó de Amália faz um pão que dá fôlego." },
+    "pao": { "nome": "Pão rubro", "uso": "Já comido. O fôlego ficou." },
+    "eixo": { "nome": "Eixo da carroça", "uso": "Ferro da torre. Brígida, a ferreira, sabe o que fazer com ele." },
+    "sal-puro": { "nome": "Sal puro", "uso": "Brígida usa sal para temperar lâminas." },
+    "anzol": { "nome": "Agulha preta", "uso": "Fina demais para peixe. Serve para quem tece." },
+    "chave": { "nome": "Chave da capitã", "uso": "Abre a gaiola e o cofre do Reduto das Raposas." },
+    "tinteiro": { "nome": "Tinta do reino", "uso": "Seu foco se refaz mais depressa." }
+  },
+  "interacoes": {
+    "avelume/avisos": { "casos": [
+      { "quando": { "sem": "avisos" }, "texto": "Três decretos, os três em branco. No canto, alguém escreveu a carvão:\n“O moinho do trigo parou. Quem ainda souber o nome da moleira, fale com Dinis.”", "efeitos": { "marca": ["avisos"], "missao": "moinho" } },
+      { "quando": { "sem": "moinho" }, "texto": "O recado a carvão continua lá: “Quem ainda souber o nome da moleira, fale com Dinis, no moinho a oeste.”", "efeitos": { "missao": "moinho" } },
+      { "quando": { "sem": "ponte" }, "texto": "Um decreto novo, já meio apagado: “Ninguém atravessa a Fenda. A ponte esqueceu metade de si.” Embaixo, a letra de Raquel, a guardiã: “Venha falar comigo.”", "efeitos": { "missao": "ponte" } },
+      { "quando": { "sem": "farol" }, "texto": "Um aviso do cais, colado torto: “Sem luz não há travessia. Procurem Baltasar.”", "efeitos": { "missao": "farol" } },
+      { "quando": { "sem": "mina" }, "texto": "Uma lista de mineiros. Um dos nomes foi raspado até furar o papel. Bento, que saiu da gaiola das Raposas, deve saber de quem era.", "efeitos": { "missao": "mina" } },
+      { "quando": { "sem": "astronomo" }, "texto": "“Procura-se o mestre das lentes.” O papel está chamuscado. Elias guarda os registros antigos no arquivo.", "efeitos": { "missao": "astronomo" } },
+      { "quando": { "sem": "fim" }, "texto": "O último decreto tem agora a primeira linha: “Que nenhum papel guarde o meu nome.”", "efeitos": { "pista": "decreto", "missao": "rei" } },
+      { "texto": "Os decretos têm letra outra vez. Alguém já pregou por cima uma receita de pão.", "efeitos": { "cura": true } }
+    ] },
+    "avelume/poco": { "casos": [
+      { "quando": { "semItem": "agua", "noite": true }, "texto": "O balde sobe com a lua dentro. Você tapa com a mão para ela não cair.", "efeitos": { "item": { "agua": 1 } } },
+      { "quando": { "semItem": "agua" }, "texto": "A primeira água vem cinza. A segunda vem limpa. Você guarda a segunda.", "efeitos": { "item": { "agua": 1 } } },
+      { "texto": "Seu balde já está cheio. Você bebe um gole direto da corda.", "efeitos": { "cura": true } }
+    ] },
+    "avelume/arquivo": { "casos": [
+      { "quando": { "semPista": "registro" }, "texto": "Prateleiras de folhas brancas. Numa delas, a tinta fugiu e o ouro ficou: a primeira letra de um nome.", "efeitos": { "pista": "registro" } },
+      { "quando": { "nomes": 5, "semPista": "decreto" }, "texto": "Com cinco nomes de volta, a tinta começa a entrar pela janela. Na mesa de Elias, um decreto se escreve sozinho.", "efeitos": { "pista": "decreto" } },
+      { "quando": { "semPista": "decreto" }, "texto": "Elias empilhou os decretos por cheiro, já que não dá para ler. “O do mestre das lentes cheira a queimado”, avisa. Você relê a folha dourada.", "efeitos": { "pista": "registro" } },
+      { "texto": "As folhas têm letra de novo. Você lê até a cabeça descansar.", "efeitos": { "cura": true } }
+    ] },
+    "coroa-partida/masmorra": { "casos": [
+      { "quando": { "nomes": 5, "sem": "selo" }, "texto": "Cinco traços no selo, cinco nomes na sua lâmina. O selo racha e escorre. Atrás dele, a madeira espera uma palavra.", "efeitos": { "marca": ["selo"], "pista": "anel", "missao": "rei", "som": "seloRompe" } },
+      { "quando": { "sem": "selo" }, "texto": "Um selo de pedra com cinco traços por preencher. Três batidas do outro lado, uma pausa, três batidas.", "efeitos": { "marca": ["viu-selo"] } },
+      { "quando": { "sem": "fim" }, "efeitos": { "escrever": "rei" } },
+      { "texto": "O nome está na porta. Ninguém bate mais do outro lado.", "efeitos": { "cura": true } }
+    ] },
+    "quatro-fontes/altar": { "casos": [
+      { "quando": { "item": "agua", "noite": true, "sem": "luar" }, "texto": "A água toca a pedra e sobe pelas paredes da taça até transbordar. Na laje do cais, linhas claras começam a aparecer.", "efeitos": { "marca": ["luar"], "gasta": { "agua": 1 }, "som": "taca" } },
+      { "quando": { "item": "agua", "sem": "luar" }, "texto": "A pedra quente bebe metade da água. Gaspar segura seu braço: “Guarde o resto. Espere a lua.”", "efeitos": { "marca": ["ofereceu-de-dia"] } },
+      { "quando": { "sem": "luar" }, "texto": "O altar está seco, com uma marca de água na altura da mão. Falta trazer água da fonte de Avelume.", "efeitos": { "marca": ["viu-altar"] } },
+      { "quando": { "noite": true }, "texto": "A taça enche sozinha com o luar. Você lava o rosto e a lâmina.", "efeitos": { "cura": true, "foco": true } },
+      { "texto": "A taça guarda um dedo de água da noite passada. É o bastante para molhar as feridas.", "efeitos": { "cura": true } }
+    ] },
+    "primeira-neve/altar": { "casos": [
+      { "quando": { "clima": "vento", "sem": "sino" }, "texto": "O vento pega o badalo e o toque desce o vale inteiro. Onde ele passa, o ar sobe: agora há correntes sobre a Fenda, o farol e o observatório.", "efeitos": { "marca": ["sino", "correntes"], "som": "sinoGrande" } },
+      { "quando": { "clima": "vento" }, "texto": "O sino responde ao vento, e o vento vai embora com ele.", "efeitos": { "tempo": "limpo", "som": "sinoGrande" } },
+      { "quando": { "sem": "sino" }, "texto": "Você empurra o badalo com a mão. Nada, nem um zumbido. Amaro contou que este sino só fala com vento.", "efeitos": { "marca": ["sino-mudo"] } },
+      { "texto": "Você puxa a corda. O sino boceja, e o vento desce da montanha para ver quem chamou.", "efeitos": { "tempo": "vento", "som": "sinoGrande" } }
+    ] },
+    "tecedeira/oferenda": { "casos": [
+      { "quando": { "item": "anzol" }, "texto": "A agulha preta corre da sua mão para a pedra. O tear trabalha sozinho até o pano ficar pronto.", "efeitos": { "gasta": { "anzol": 1 }, "marca": ["pano"], "recompensa": "pano-da-tecedeira", "som": "tear" } },
+      { "quando": { "sem": "pano" }, "texto": "O tear tem fio, mas não tem agulha. A última caiu na água, lá no Cais das Agulhas.", "efeitos": { "marca": ["viu-tear"] } },
+      { "texto": "Você deixa um fio solto da roupa. O tear prende, puxa e devolve o calor.", "efeitos": { "cura": true } }
+    ] },
+    "pavio/chama": { "casos": [
+      { "quando": { "sem": "farol" }, "efeitos": { "escrever": "farol" } },
+      { "texto": "Lucerna queima alto. Perto dela, o cansaço some.", "efeitos": { "cura": true } }
+    ] },
+    "raposas/gaiola": { "casos": [
+      { "quando": { "sem": "bento", "item": "chave" }, "texto": "A chave gira. Bento sai de costas, como quem não quer dever nada. “Eu fui mineiro. Me procure em Avelume, perto da fonte. Tem um nome que preciso devolver.”", "efeitos": { "marca": ["bento"], "som": "grade" } },
+      { "quando": { "sem": "bento" }, "texto": "Bento nem levanta a cabeça. “Sem a chave da capitã, você só está fazendo sombra.”", "efeitos": { "marca": ["viu-gaiola"] } },
+      { "texto": "A gaiola está aberta. Bento deixou no chão um odre de água fresca, cheio até a boca.", "efeitos": { "cura": true } }
+    ] },
+    "agulhas/barco": { "casos": [
+      { "quando": { "semPista": "casco" }, "texto": "O casco a mais de que Baltasar falou. Não há ninguém dentro. Na popa, uma letra teimou em ficar.", "efeitos": { "pista": "casco" } },
+      { "quando": { "sem": "farol" }, "texto": "A letra na popa continua lá. L.", "efeitos": { "pista": "casco" } },
+      { "texto": "O casco virou para o lado do farol. Damião já faz as travessias longas; é só pedir.", "efeitos": { "viagem": true } }
+    ] },
+    "agulhas/encomendas": { "casos": [
+      { "quando": { "sem": "encomendas" }, "texto": "“Uma cauda de pano para planador. Paga adiantado, nunca retirada.” Você carimba o pedido. Duarte agora pode vender.", "efeitos": { "marca": ["encomendas"] } },
+      { "texto": "Só pedidos de travessia, todos com o mesmo destino: “onde tiver luz”. Você separa um deles e recebe pelo carimbo.", "efeitos": { "mikis": 5, "porDia": "encomendas" } }
+    ] },
+    "mil-cartas/coracao": { "casos": [
+      { "quando": { "nomes": 5, "semPista": "arvore-rei" }, "texto": "Cinco nomes voltaram, e a última carta enfim lembra o envelope. Ela lê em voz alta, com a voz de uma mãe à janela.", "efeitos": { "pista": "arvore-rei", "missao": "rei" } },
+      { "quando": { "noite": true }, "texto": "A lua bate nas folhas e elas sussurram. Uma palavra volta sempre, com um tropeço no meio.", "efeitos": { "pista": "folhas" } },
+      { "texto": "De dia as flores dormem fechadas. Você encosta a testa no tronco e descansa. Íria diz que elas só leem com lua.", "efeitos": { "cura": true, "marca": ["arvore-dorme"] } }
+    ] },
+    "nona-lua/gongo": { "casos": [
+      { "quando": { "chefeVivo": "campeao" }, "texto": "O som bate nas arquibancadas vazias e volta com passos.", "efeitos": { "chefe": "campeao", "som": "gongo" } },
+      { "quando": { "noite": true }, "texto": "O gongo ainda treme quando o céu clareia.", "efeitos": { "hora": 6.5, "som": "gongo" } },
+      { "texto": "O gongo ainda treme quando a lua já está alta.", "efeitos": { "hora": 21, "som": "gongo" } }
+    ] },
+    "trigo/moinho": { "casos": [
+      { "quando": { "sem": "moinho" }, "efeitos": { "escrever": "moinho" } },
+      { "quando": { "item": { "espiga": 4 } }, "texto": "A mó de Amália engole as quatro espigas. O pão sai vermelho e quente. Você come em pé, e o fôlego cresce.", "efeitos": { "gasta": { "espiga": 4 }, "item": { "pao": 1 }, "folego": 20 } },
+      { "quando": { "semItem": "pao" }, "texto": "A mó gira vazia. Com quatro espigas rubras daria um pão. Há algumas perdidas pelas cercas do trigal.", "efeitos": { "cura": true } },
+      { "texto": "A mó de Amália gira redonda. O cheiro de pão alivia as dores.", "efeitos": { "cura": true } }
+    ] },
+    "fenda/eixo": { "casos": [ { "texto": "O eixo da última carroça. O ferro é da torre, e o dono marcou nele o nome da ponte.", "efeitos": { "item": { "eixo": 1 }, "pista": "eixo" } } ] },
+    "sal-violeta/sal-puro": { "casos": [ { "texto": "Um cristal sem uma única veia escura. Brígida vai querer ver isto.", "efeitos": { "item": { "sal-puro": 1 } } } ] },
+    "agulhas/anzol": { "casos": [ { "texto": "Uma agulha preta, igual às que Rosa tira dos peixes. É longa demais para pescar.", "efeitos": { "item": { "anzol": 1 } } } ] },
+    "trigo/espiga-1": { "casos": [ { "texto": "Uma espiga rubra. Os grãos mancham os dedos.", "efeitos": { "item": { "espiga": 1 } } } ] },
+    "trigo/espiga-2": { "casos": [ { "texto": "Uma espiga rubra, encostada na cerca.", "efeitos": { "item": { "espiga": 1 } } } ] },
+    "trigo/espiga-3": { "casos": [ { "texto": "Uma espiga rubra. Está quente, como se fosse meio-dia.", "efeitos": { "item": { "espiga": 1 } } } ] },
+    "trigo/espiga-4": { "casos": [ { "texto": "Uma espiga rubra. Alda disse que não plantou nenhuma delas.", "efeitos": { "item": { "espiga": 1 } } } ] },
+    "sal-violeta/galeria-norte": { "casos": [
+      { "quando": { "sem": "mina" }, "efeitos": { "escrever": "mina" } },
+      { "quando": { "semItem": "tinteiro" }, "texto": "O tinteiro do reino, quase cheio. Você mergulha a ponta da lâmina, e ela bebe.", "efeitos": { "item": { "tinteiro": 1 }, "som": "tintaSobe" } },
+      { "texto": "A lâmina bebe mais um pouco e fica pronta.", "efeitos": { "foco": true, "cura": true } }
+    ] },
+    "raposas/trancado": { "casos": [
+      { "quando": { "nunca": "raposas/trancado", "marcaOuItem": ["bento", "chave"] }, "efeitos": { "abrir": true } },
+      { "quando": { "nunca": "raposas/trancado" }, "texto": "A fechadura é igual à da gaiola. A chave anda no cinto da capitã, do lado da faca.", "efeitos": { "marca": ["viu-cofre"] } },
+      { "texto": "O cofre está vazio.", "efeitos": {} }
+    ] }
+  },
+  "travessias": ["agulhas", "pavio", "quatro-fontes", "coroa-partida", "primeira-neve"],
+  "baus": {
+    "trigo/celeiro": { "recompensa": "lamina-rubra", "mikis": 30 },
+    "raposas/trancado": { "mikis": 260, "pocoes": 2 },
+    "coroa-partida/cripta": { "pocoes": 2, "mikis": 90 },
+    "quatro-fontes/reliquia": { "item": { "agua": 1 }, "mikis": 60 },
+    "tecedeira/manto": { "pocoes": 1, "mikis": 70 },
+    "pavio/patamar": { "pocoes": 1, "mikis": 50 },
+    "fenda/contrabando": { "pocoes": 2, "mikis": 60 },
+    "nona-lua/premio": { "pocoes": 2, "mikis": 120 },
+    "meridiano/luneta": { "pocoes": 2, "mikis": 100 },
+    "primeira-neve/neve": { "pocoes": 1, "mikis": 80 }
+  },
+  "chefes": {
+    "capita": { "item": { "chave": 1 }, "texto": "A chave cai do cinto dela, do lado da faca." },
+    "campeao": { "pocoes": 2, "mikis": 120, "texto": "Severina risca um nome da lista e escreve o seu." },
+    "rei-de-sal": { "pocoes": 2, "mikis": 100, "texto": "O sal se desfaz. As batidas debaixo do trono ficam mais altas." },
+    "astronomo": { "recompensa": "lamina-noite", "texto": "A tinta que o prendia escorre pela sua lâmina." }
+  },
+  "trocas": [
+    { "npc": "avelume/ferreira", "quando": { "item": "eixo" }, "rotulo": "Mostrar o eixo da carroça", "texto": "“Este ferro é da torre, sim.” Ela bate três vezes e devolve a lâmina. “Segure o golpe até ela puxar sozinha. Depois solte, e saia da frente.”", "efeitos": { "gasta": { "eixo": 1 }, "marca": ["forjou-eixo"], "recompensa": "traco-longo" } },
+    { "npc": "avelume/ferreira", "quando": { "item": "sal-puro" }, "rotulo": "Entregar o sal puro", "texto": "Brígida joga o sal na água e a lâmina chia. “Agora ela corta em violeta. Não me pergunte por quê.”", "efeitos": { "gasta": { "sal-puro": 1 }, "marca": ["forjou-sal"], "recompensa": "lamina-sal" } },
+    { "npc": "avelume/mestra-ines", "quando": { "noite": false }, "rotulo": "Esperar anoitecer junto da fonte", "texto": "Inês acerta o relógio, você fecha os olhos, e a sombra dá a volta na praça.", "efeitos": { "hora": 21 } },
+    { "npc": "avelume/mestra-ines", "quando": { "noite": true }, "rotulo": "Esperar amanhecer junto da fonte", "texto": "Inês cobre a fonte com um pano. Quando tira, é manhã.", "efeitos": { "hora": 7 } },
+    { "npc": "primeira-neve/eremita", "quando": { "semClima": "vento" }, "rotulo": "Esperar o vento com Amaro", "texto": "Amaro solta uma fita no ar. Vocês esperam em silêncio até ela esticar.", "efeitos": { "tempo": "vento" } }
+  ]
+}

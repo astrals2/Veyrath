@@ -298,6 +298,9 @@ export class Terrain {
   cover(x0, z0, x1, z1, over) {
     this.forBox(x0, z0, x1, z1, (k, x, z) => { if (!this.covered[k] && this.slopeAt(x, z) < 0.35 && over(x, this.heights[k], z)) this.covered[k] = 1; });
   }
+  /** No grass in a disc (scenery that must be read: src/world/cenario.js). */
+  clearDisc(x, z, r) { this.forBox(x - r, z - r, x + r, z + r, (k, px, pz) => { if ((px - x) ** 2 + (pz - z) ** 2 < r * r) this.covered[k] = 1; }); }
+
   isCovered(x, z) { return this.covered[this.vertexIndex(x, z)] === 1; }
 
   buildRegions(regions) {

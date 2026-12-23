@@ -47,6 +47,24 @@ export class StaticCollision {
     this.build();
   }
 
+  /**
+   * Adds groups of world-space triangles that can be switched off later (doors, a missing deck). Must be the last addition:
+   * another `extend` would shuffle the vertices. Returns one handle per group for `setSolid`.
+   */
+  addSwitchable(groups) {
+    const all = groups.flat(), before = this.triangles || 0;
+    this.extend(all);
+    let at = before * 3;
+    return groups.map((g) => { const n = g.length / 3, h = { at, n, y: g.filter((_, i) => i % 3 === 1), on: true }; at += n; return h; });
+  }
+  setSolid(h, on) {
+    if (!h || h.on === on) return;
+    h.on = on;
+    const P = this.geometry.attributes.position;
+    for (let i = 0; i < h.n; i++) P.setY(h.at + i, h.y[i] - (on ? 0 : 5000));
+    this.bvh.refit();
+  }
+
   /** True when (x, z) is inside any structure footprint (expanded by margin). */
   blocked(x, z, margin = 1) {
     for (const b of this.boxes) {

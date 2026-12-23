@@ -62,6 +62,13 @@ export class SwordState {
   }
   get inSpecial() { return /^(azul|danca|solar)$/.test(this.state); }
 
+  /** Sword in hand and kept there (writing a name). */
+  empunhar() {
+    this.queued = false; this.idle = 0;
+    if (this.state === 'sheathed' || this.state === 'sheathe') this.start('draw');
+    else if (this.state !== 'ready' && this.state !== 'draw') this.ready();
+  }
+
   /** Dodge: leaves the current move at once. */
   cancel() { if (this.drawn && this.state !== 'ready') { this.queued = false; this.ready(); } }
 

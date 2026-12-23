@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { ENEMIES, ENEMY_DAMAGE} from '../src/game/catalog.js';
 import { SHAPES as HITS } from '../src/combat/moves.js';
 import { EFFECT_TYPES } from '../src/vfx/effectTypes.js';
+import { validateHistoria } from './validate-historia.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -722,6 +723,8 @@ if (MU) for (const k of ['explore', 'combat', 'boss']) {
   file(`sounds.music.${k}.file`, MU[k].file);
   num(`sounds.music.${k}.volume`, MU[k].volume, { min: 0, max: 1, required: false });
 }
+
+validateHistoria({ load, err, num, color, file, vec });
 
 // ---------- assets folder size ----------
 function dirSize(d) { let n = 0; if (!existsSync(d)) return 0; for (const e of readdirSync(d, { withFileTypes: true })) n += e.isDirectory() ? dirSize(resolve(d, e.name)) : statSync(resolve(d, e.name)).size; return n; }

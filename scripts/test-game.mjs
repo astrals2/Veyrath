@@ -13,8 +13,9 @@ import { inShape, prepareMoves } from '../src/combat/moves.js';
 import { ringSlots } from '../src/combat/steer.js';
 import { rollCoins, damageTaken, inArc, tierAt, pickWeighted } from '../src/game/rules.js';
 import { Wallet } from '../src/game/economy.js';
-import { QuestBoard } from '../src/game/quests.js';
-import { SequencePuzzle } from '../src/game/puzzles.js';
+import { Historia } from '../src/game/historia.js';
+import { Nomes, combina } from '../src/game/nomes.js';
+import { Traco } from '../src/game/traco.js';
 import { Colliders } from '../src/world/colliders.js';
 import { Nav } from '../src/world/nav.js';
 import { Governor } from '../src/render/governor.js';
@@ -28,13 +29,6 @@ import { Skirt } from '../src/character/skirt.js';
 import { VILLAGER, react, nextBeat, pauseOf } from '../src/game/villager.js';
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
-const world = {
-  enemies: Object.values(ENEMIES),
-  locations: ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, name: id.toUpperCase() })),
-  puzzles: ['b', 'c'],
-  camps: ['d'],
-  npcs: ['a/n1', 'a/n2', 'b/n3'].map((id) => ({ id, name: id, loc: id.split('/')[0] })),
-};
 
 const NPCS = JSON.parse(readFileSync(new URL('../design/game/npcs.json', import.meta.url), 'utf8'));
 test('harder enemies drop more coins, never overlapping downwards', () => {
@@ -70,50 +64,151 @@ test('wallet earns, refuses overdraft, persists', () => {
   assert.equal(new Wallet(mem).mikis, 20);
 });
 
-test('quests do not repeat type+target and alternate types', () => {
-  const board = new QuestBoard({}, world, seeded());
-  const seen = new Set();
-  let last = null;
-  for (let i = 0; i < 30; i++) {
-    const q = board.offer('a/n1');
-    const sig = `${q.type}:${q.target}`;
-    assert.ok(!seen.has(sig), `repeated ${sig}`);
-    assert.notEqual(q.type, last, 'same type twice in a row');
-    seen.add(sig); last = q.type;
-    board.accept('a/n1');
-    board.complete(q.id);
-    board.turnIn('a/n1');
-    board.state.cooldown = {};
+// ---------- story: names, places, puzzles, missions ----------
+const story = (f) => JSON.parse(readFileSync(new URL(`../design/game/${f}.json`, import.meta.url), 'utf8'));
+const STORY = Object.fromEntries(['nomes', 'interacoes', 'missoes', 'enigmas', 'recompensas'].map((f) => [f, story(f)]));
+const PLACES = JSON.parse(readFileSync(new URL('../design/world/locations.json', import.meta.url), 'utf8')).locations;
+const newStory = (save = {}, ctx = {}) => { const box = { noite: false, clima: 'limpo', ...ctx }; const h = new Historia(STORY, save, () => {}, () => box); h.box = box; return h; };
+
+test('names: every clue rules out exactly one candidate, all together leave only the right one', () => {
+  const N = STORY.nomes;
+  assert.equal(N.nomes.length, 6);
+  for (const n of N.nomes.filter((q) => !q.escolha)) {
+    assert.ok(n.pistas.length >= 3, n.id);
+    const left = (clues) => n.candidatos.filter((c) => clues.every((p) => combina(c, N.pistas[p].regra)));
+    assert.deepEqual(left(n.pistas), [n.nome], n.id);
+    for (const p of n.pistas) { assert.equal(left([p]).length, n.candidatos.length - 1, `${n.id}/${p}`); assert.ok(left(n.pistas.filter((q) => q !== p)).length > 1, `${n.id}: ${p} is needed`); }
   }
 });
 
-test('quest progress: kill, then turn in pays reward', () => {
-  const board = new QuestBoard({}, world, seeded(3));
-  board.state.offers['a/n1'] = { id: 'q1', giver: 'a/n1', type: 'kill', target: 'slime_green', count: 2, progress: 0, reward: 30, status: 'offered' };
-  board.accept('a/n1');
-  board.event('kill', 'slime_blue');
-  board.event('kill', 'slime_green');
-  assert.equal(board.turnIn('a/n1'), null);
-  board.event('kill', 'slime_green');
-  assert.equal(board.turnIn('a/n1').reward, 30);
-  assert.equal(board.offer('a/n1'), null, 'cooldown after turn in');
+test('names: reading, a wrong name dries the blade, a clue wets it, written once, kept in the save', () => {
+  const save = {}, N = new Nomes(STORY.nomes, save);
+  assert.equal(N.estado('moinho'), 'sem-pista');
+  assert.equal(N.escrever('moinho', 'Amália'), null, 'nothing is written without a clue');
+  assert.equal(N.ler('placa'), 'nova'); assert.equal(N.ler('placa'), null);
+  assert.equal(N.escrever('moinho', 'Olívia').certo, false);
+  assert.equal(N.estado('moinho'), 'seco'); assert.equal(N.escrever('moinho', 'Amália'), null);
+  assert.equal(N.ler('placa'), 'molhou');
+  assert.equal(N.escrever('moinho', 'Amália').certo, true);
+  assert.equal(N.escrever('moinho', 'Aurélia'), null, 'only once');
+  const again = new Nomes(STORY.nomes, JSON.parse(JSON.stringify(save)));
+  assert.equal(again.escrito('moinho'), 'Amália'); assert.ok(again.tem('placa')); assert.equal(again.total, 1);
 });
 
-test('never offers two active quests with the same target', () => {
-  const board = new QuestBoard({}, world, seeded(11));
-  const sigs = [];
-  for (const n of world.npcs) { board.offer(n.id); const q = board.accept(n.id); sigs.push(`${q.type}:${q.target}`); }
-  assert.equal(new Set(sigs).size, sigs.length);
+test('names: writing changes the world for good, and a named boss loses a phase', () => {
+  const save = {}, h = newStory(save);
+  for (const n of STORY.nomes.nomes.filter((q) => !q.escolha)) {
+    h.nomes.ler(n.pistas[0]);
+    assert.ok(h.escrever(n.id, n.nome).certo);
+    for (const m of [n.efeito.marca].flat()) assert.ok(newStory(JSON.parse(JSON.stringify(save))).marca(m), `${n.id} persists`);
+  }
+  assert.equal(h.semFases('astronomo'), 1); assert.equal(newStory().semFases('astronomo'), 0);
 });
 
-test('sequence puzzle resets on a wrong step', () => {
-  const p = new SequencePuzzle(['x', 'y', 'z'], seeded(5));
-  const [a, b, c] = p.order;
-  assert.equal(p.press(a), 'step');
-  assert.equal(p.press(c), 'wrong');
-  assert.equal(p.press(a), 'step');
-  assert.equal(p.press(b), 'step');
-  assert.equal(p.press(c), 'solved');
+test('the king: three names, all accepted, each with its own words and its own world', () => {
+  const rei = STORY.nomes.nomes.find((n) => n.escolha), ends = new Set();
+  for (const o of rei.opcoes) {
+    const h = newStory(); h.nomes.ler('decreto');
+    assert.ok(h.escrever('rei', o.id).certo);
+    assert.ok(h.marca('fim') && h.marca(o.marca));
+    assert.equal(h.escrever('rei', rei.opcoes[0].id), null);
+    const lines = STORY.missoes.falas.filter((f) => f.quando?.marca === o.marca);
+    assert.ok(lines.length >= 2, `${o.id}: people speak of it`);
+    ends.add(o.fala + o.mundo);
+  }
+  assert.equal(ends.size, 3);
+});
+
+test('gesture: follows the line with mouse steps or eight-way keys, smudges when the hand strays', () => {
+  for (const n of STORY.nomes.nomes) {
+    const keys = new Traco(n.gesto);
+    for (let i = 0; i < 2000 && !keys.pronto; i++) { const l = keys.lados[keys.i], a = Math.round(Math.atan2(l.dy, l.dx) / (Math.PI / 4)) * (Math.PI / 4); keys.mover(Math.cos(a) * 0.028, Math.sin(a) * 0.028); }
+    assert.ok(keys.pronto && keys.borroes === 0, `${n.id} with the keyboard`);
+  }
+  const t = new Traco([[0, 0], [1, 0], [1, 1]]);
+  t.mover(0.4, 0); assert.ok(t.progresso > 0.15);
+  let r = null; for (let i = 0; i < 30 && !r; i++) r = t.mover(0, 0.05);
+  assert.equal(r, 'borrou'); assert.equal(t.progresso, 0);
+});
+
+test('every dead point answers with an effect, whatever the state of the story', () => {
+  const points = PLACES.flatMap((l) => l.anchors.filter((a) => ['interact', 'item', 'door'].includes(a.kind)).map((a) => `${l.id}/${a.id}`));
+  assert.equal(points.length, 22);
+  for (const id of points) {
+    const I = STORY.interacoes.interacoes[id];
+    assert.ok(I, id);
+    assert.ok(I.casos.some((c) => Object.keys(c.efeitos || {}).some((k) => k !== 'som')), `${id}: more than a sound`);
+    for (const noite of [false, true]) for (const clima of ['limpo', 'vento', 'chuva']) {
+      const h = newStory({}, { noite, clima });
+      for (let i = 0; i < 6; i++) { // press it again and again: always an answer, and it changes something the first time
+        const c = h.caso(id); assert.ok(c, `${id} answers`);
+        const before = JSON.stringify(h.s), out = h.aplicar(c.efeitos);
+        const acts = Object.keys(out).some((k) => !['novas', 'som'].includes(k)) || JSON.stringify(h.s) !== before;
+        if (i === 0) assert.ok(acts, `${id} does something`);
+      }
+    }
+  }
+  // the seven things found have a use; the two doors ask for a name
+  for (const item of ['eixo', 'sal-puro', 'anzol', 'espiga', 'chave', 'agua']) assert.ok(JSON.stringify(STORY.interacoes).includes(`"gasta":{"${item}"`) || item === 'chave', item);
+  assert.ok(newStory().caso('sal-violeta/galeria-norte').efeitos.escrever === 'mina');
+});
+
+test('night and weather change clues and places', () => {
+  const day = newStory(), night = newStory({}, { noite: true }), wind = newStory({}, { clima: 'vento' });
+  assert.equal(day.caso('mil-cartas/coracao').efeitos.pista, undefined); assert.equal(night.caso('mil-cartas/coracao').efeitos.pista, 'folhas');
+  assert.equal(day.fala('pavio/faroleira').pista, undefined); assert.equal(night.fala('pavio/faroleira').pista, 'ronco');
+  for (const h of [day, night]) h.aplicar({ item: { agua: 1 } });
+  assert.ok(!day.caso('quatro-fontes/altar').efeitos.marca.includes('luar')); assert.ok(night.caso('quatro-fontes/altar').efeitos.marca.includes('luar'));
+  assert.ok(wind.caso('primeira-neve/altar').efeitos.marca.includes('sino')); assert.ok(!day.caso('primeira-neve/altar').efeitos.marca.includes('sino'));
+});
+
+test('puzzles: one fixed solution, right and wrong are told apart, reset by hand, solved for good', () => {
+  for (const [loc, P] of Object.entries(STORY.enigmas)) {
+    const ids = PLACES.find((l) => l.id === loc).anchors.filter((a) => a.kind === 'puzzle').map((a) => a.id);
+    let solved = 0;
+    const walk = (seq) => { // every sequence of that length: only one opens
+      if (seq.length === P.ordem.length) { const h = newStory(); let r; for (const k of seq) { r = h.apertar(loc, k); if (r.r === 'errado') break; } if (r.r === 'resolvido') { solved++; assert.deepEqual(seq, P.ordem); } return; }
+      for (const k of ids) walk([...seq, k]);
+    };
+    walk([]);
+    assert.equal(solved, 1, loc);
+    const save = {}, h = newStory(save);
+    assert.equal(h.apertar(loc, P.ordem[0]).r, 'certo'); assert.ok(h.recomecar(loc)); assert.equal(save.enigmas[loc], 0);
+    for (const k of P.ordem) h.apertar(loc, k);
+    assert.equal(newStory(JSON.parse(JSON.stringify(save))).apertar(loc, ids[0]).r, 'feito');
+  }
+});
+
+test('missions: a chain of written ones, each with a name, all the way to the king', () => {
+  const M = STORY.missoes.missoes, save = {}, h = newStory(save, { noite: true });
+  assert.ok(M.length >= 6); assert.equal(new Set(M.map((m) => m.nome)).size, 6); assert.equal(M.at(-1).nome, 'rei');
+  assert.equal(h.estadoMissao('ponte'), 'fechada');
+  for (const m of M) {
+    assert.equal(h.estadoMissao(m.id), 'aberta', m.id);
+    assert.ok(m.inicio.length > 80 && m.passos.length >= 2);
+    h.aceitar(m.id); assert.equal(h.estadoMissao(m.id), 'ativa');
+    for (const p of m.passos) {
+      assert.equal(h.passo(m), p, `${m.id}: ${p.texto}`);
+      if (p.conta) p.conta.forEach((c) => h.nomes.ler(c));
+      else if (p.quando.chefe) h.venceu(p.quando.chefe);
+      else if (p.quando.marca === 'bento') { h.aplicar(h.venceu('capita')); h.aplicar(h.caso('raposas/gaiola').efeitos); }
+      else if (p.quando.marca === 'selo') { assert.equal(h.nomes.total, 5); h.aplicar(h.caso('coroa-partida/masmorra').efeitos); }
+      else { const n = h.nomes.get(m.nome); assert.ok(h.escrever(n.id, n.nome || n.opcoes[2].id).certo); }
+    }
+    assert.equal(h.estadoMissao(m.id), 'pronta');
+    if (m.fim) assert.ok(m.fim.includes(h.nomes.escrito(m.nome)), `${m.id}: the last words say the name`);
+    h.aplicar(h.entregar(m.id)); assert.equal(h.estadoMissao(m.id), 'feita');
+  }
+  const again = newStory(JSON.parse(JSON.stringify(save)));
+  assert.ok(M.every((m) => again.estadoMissao(m.id) === 'feita')); assert.ok(again.s.chefes.includes('astronomo'));
+});
+
+test('rewards: at least six that are not coins, three of them for sale, put on when earned', () => {
+  const R = STORY.recompensas, all = ['golpes', 'laminas', 'planador'].flatMap((k) => Object.keys(R[k]));
+  assert.ok(all.length >= 6); assert.ok(R.loja.length >= 3);
+  const h = newStory();
+  assert.ok(h.ganhar('lamina-sal')); assert.equal(h.ganhar('lamina-sal'), false); assert.equal(h.emUso('laminas').id, 'lamina-sal');
+  h.usar('laminas', null); assert.equal(h.emUso('laminas'), null);
 });
 
 // ---------- sword ----------

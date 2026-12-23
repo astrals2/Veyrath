@@ -73,13 +73,28 @@ export class GameUI {
     setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, DROP_SECONDS * 1000);
   }
 
-  banner(title, text) {
+  banner(title, text, seconds = 2.6) {
     this.bannerEl.textContent = '';
     el('strong', '', this.bannerEl, title);
     el('small', '', this.bannerEl, text);
     this.bannerEl.classList.add('on');
     clearTimeout(this.bannerTimer);
-    this.bannerTimer = setTimeout(() => this.bannerEl.classList.remove('on'), 2600);
+    this.bannerTimer = setTimeout(() => this.bannerEl.classList.remove('on'), seconds * 1000);
+  }
+
+  hush() { this.bannerEl.classList.remove('on'); }
+
+  /** Card of a new blow, blade or glider. */
+  reward(kind, name, text, color) {
+    this.rewardEl ||= el('div', 'g-reward', this.root);
+    const e = this.rewardEl;
+    e.textContent = '';
+    e.style.setProperty('--reward', color || '#888');
+    el('i', '', e); const t = el('div', '', e);
+    el('small', '', t, kind); el('strong', '', t, name); el('span', '', t, text);
+    e.classList.add('on');
+    clearTimeout(this.rewardTimer);
+    this.rewardTimer = setTimeout(() => e.classList.remove('on'), 6500);
   }
 
   hurt() {

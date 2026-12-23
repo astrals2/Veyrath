@@ -8,7 +8,7 @@ Branch: `feature/mundo-proposito`. Diário: [design/notes/mundo-proposito.md](..
 ## Critérios de sucesso
 
 - [x] D1 a D10 confirmados ou descartados no diário, com evidência.
-- [ ] T1: trecho do Moinho do Trigo Rubro jogável do início ao fim (critérios em T1).
+- [x] T1: trecho do Moinho do Trigo Rubro jogável do início ao fim (critérios em T1).
 - [ ] T2: nenhum dos 22 pontos de interação executa só som; cada um tem efeito registrado em design/game/interacoes.json.
 - [ ] T3: enigmas com solução única e pista visível no mundo; ordem fixa, sem sorteio.
 - [ ] T4: missões escritas em design/game/missoes.json, no mínimo 6, cada uma ligada a um nome da história.

@@ -1678,29 +1678,6 @@
           }
         ]
       },
-      "lights": [
-        {
-          "position": [
-            0,
-            0
-          ],
-          "y": 28.5,
-          "color": "#ffac53",
-          "intensity": 5,
-          "distance": 14
-        }
-      ],
-      "vfx": [
-        {
-          "preset": "brasas",
-          "position": [
-            0,
-            0
-          ],
-          "y": 28.5,
-          "rate": 1
-        }
-      ],
       "ambience": {
         "file": "assets/sfx/wind_loop.ogg",
         "volume": 0.13
@@ -5165,18 +5142,7 @@
           "y": 0,
           "rotation": 0,
           "collision": "mesh",
-          "shading": "toon",
-          "spin": [
-            {
-              "node": "Pas",
-              "axis": [
-                0,
-                0,
-                1
-              ],
-              "speed": 23
-            }
-          ]
+          "shading": "toon"
         }
       ],
       "anchors": [

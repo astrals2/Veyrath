@@ -1,0 +1,44 @@
+{
+  "coroa-partida": {
+    "titulo": "As alavancas do portão", "ordem": ["nascente", "poente", "nascente"],
+    "pista": "Três sóis na pedra: um que sobe, um que desce, um que sobe outra vez.",
+    "certo": ["As correntes esticam.", "Um contrapeso desce dentro da muralha."],
+    "errado": "As correntes afrouxam. O portão volta ao começo.",
+    "resolvido": "O contrapeso assenta. Atrás da pedra havia uma folha de esgrima, e as letras dela ainda se mexem.",
+    "efeitos": { "marca": ["enigma-coroa"], "recompensa": "ponto-final" }
+  },
+  "quatro-fontes": {
+    "titulo": "As quatro taças", "ordem": ["ocaso", "cheia", "vazante", "aurora"],
+    "pista": "Desenhos feitos com água e luar: o sol que cai, a maré alta, a maré baixa, o sol que sobe.",
+    "pistaOculta": "A pedra está lisa e úmida. Parece esperar por alguma coisa que só a noite traz.",
+    "pistaQuando": { "marca": "luar" },
+    "certo": ["A taça gira e prende.", "A água muda de lado.", "O lago fica quieto."],
+    "errado": "As taças se esvaziam de uma vez. A água volta ao lago.",
+    "resolvido": "As quatro taças transbordam juntas. Um pano claro sobe do fundo do lago, seco.",
+    "efeitos": { "marca": ["enigma-fontes"], "recompensa": "vela-da-lua" }
+  },
+  "voto": {
+    "titulo": "Os cinco juramentos", "ordem": ["voto-3", "voto-5", "voto-2", "voto-1", "voto-4"],
+    "pista": "“Velamos um por vez.” Aos pés de cada vigia há velas: uma, duas, três, quatro, cinco.",
+    "certo": ["As velas do primeiro crescem.", "O segundo responde.", "Três vozes.", "Quatro vozes. Falta o que perdeu a cabeça."],
+    "errado": "Uma corrente de ar apaga as velas. Eles se calam.",
+    "resolvido": "Os cinco juram de novo, em ordem. O fogo das velas passa para o seu aço.",
+    "efeitos": { "marca": ["enigma-voto"], "recompensa": "lamina-vigilia" }
+  },
+  "mil-cartas": {
+    "titulo": "Seiva e pólen", "ordem": ["seiva", "seiva", "polen"],
+    "pista": "Uma gota, outra gota, uma flor.",
+    "certo": ["A raiz bebe.", "O galho mais alto estala."],
+    "errado": "A flor se fecha. A árvore espera você recomeçar.",
+    "resolvido": "Uma flor abre fora de época. As pétalas grudam na lâmina e não caem mais.",
+    "efeitos": { "marca": ["enigma-cartas"], "recompensa": "lamina-petala" }
+  },
+  "meridiano": {
+    "titulo": "As três lentes", "ordem": ["leste", "zenite", "oeste"],
+    "pista": "O caminho do sol sobre a torre: a ponta esquerda, o alto, a ponta direita. Embaixo, uma seta da nascente ao poente.",
+    "certo": ["A primeira lente encontra o sol.", "A luz sobe até o alto da torre."],
+    "errado": "Os fachos se cruzam e se perdem. As lentes voltam ao repouso.",
+    "resolvido": "Um facho único atravessa as três lentes e queima no céu o caminho dos ventos.",
+    "efeitos": { "marca": ["enigma-meridiano", "correntes"], "mikis": 150 }
+  }
+}

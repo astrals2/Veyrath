@@ -1,5 +1,5 @@
 {
-  "model": "assets/weapons/nichirin.glb",
+  "model": "assets/weapons/lamina-de-brasa.glb",
   "points": {
     "grip": -0.308,
     "leftGrip": -0.428,
@@ -290,6 +290,11 @@
       "distance": 5
     },
     "palettes": {
+      "tinta": {
+        "colors": ["#dff6ff", "#5fb4e8", "#2a1a6e", "#0d0722"],
+        "light": "#6fb8ff",
+        "emissive": "#5a3bd6"
+      },
       "fogo": {
         "colors": [
           "#fff6cf",
@@ -321,6 +326,14 @@
       "focus": 0.9,
       "charge": 1.6
     }
+  },
+  "writing": {
+    "grip": [-0.16, 0.2, 0.34],
+    "gripRange": [0.15, 0.19],
+    "blade": [0.02, 0.16, 1],
+    "bladeRange": [0.62, 0.55],
+    "edge": [0, -1, 0.15],
+    "palette": "tinta"
   },
   "guard": {
     "grip": [

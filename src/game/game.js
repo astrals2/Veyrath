@@ -1,14 +1,13 @@
-/** Glue of the gameplay systems: combat, enemies, loot, economy, NPC dialogs, quests, puzzles, chests, saving. */
+/** Glue of the gameplay systems: combat, enemies, loot, economy, NPC dialogs, saving. The story is in aventura.js. */
 import * as THREE from 'three';
 import { opt } from '../design/loader.js';
-import { ENEMIES, PLAYER, SHOP, MERCHANTS, NPC_GREETINGS } from './catalog.js';
+import { ENEMIES, PLAYER, SHOP, MERCHANTS } from './catalog.js';
 import { rollCoins } from './rules.js';
 import { Actor } from '../combat/actor.js';
 import { Focus } from '../combat/focus.js';
 import { inShape } from '../combat/moves.js';
 import { Wallet } from './economy.js';
-import { QuestBoard } from './quests.js';
-import { SequencePuzzle } from './puzzles.js';
+import { Aventura } from './aventura.js';
 import { EnemyManager } from './enemies.js';
 import { Npcs } from './npcs.js';
 import { GameUI } from '../ui/gameui.js';
@@ -24,7 +23,8 @@ export class Game {
     let save;
     try { save = JSON.parse(localStorage.getItem(STORE)); } catch { /* corrupt or private mode */ }
     this.save = save || {};
-    this.save.wallet ||= {}; this.save.quests ||= {}; this.save.chests ||= []; this.save.puzzles ||= {};
+    this.save.wallet ||= {};
+    delete this.save.quests; delete this.save.puzzles; delete this.save.chests; // saves from before the story
     const persist = () => this.persist();
     this.wallet = new Wallet(this.save.wallet, persist);
     this.ui = new GameUI(this.hudRoot, this.design);
@@ -34,18 +34,14 @@ export class Game {
     this.enemies = new EnemyManager({
       scene: this.scene, terrain: this.terrain, collision: this.collision, rocks: this.player.colliders, locations: this.locations, design: this.design,
       spawnPoint: this.spawnPoint, random: this.random, vfx: this.vfx, audio: this.audio, orbit: this.orbit,
-      onDeath: (e) => this.onKill(e), onHurtPlayer: (...a) => this.hurt(...a), onCampCleared: (loc) => this.progress('camp', loc),
+      onDeath: (e) => this.onKill(e), onHurtPlayer: (...a) => this.hurt(...a),
     });
     this.npcs = new Npcs({ scene: this.scene, locations: this.locations, design: this.design, world: this.enemies, vfx: this.vfx, audio: this.audio, onStrike: (n, e, H) => this.helped(n, e, H) });
 
-    const locs = this.locations.list.map((L) => ({ id: L.id, name: L.name }));
-    this.puzzleAnchors = {};
-    for (const a of this.locations.anchors) if (a.kind === 'puzzle') (this.puzzleAnchors[a.loc.id] ||= []).push(a.a.id);
-    this.puzzles = {};
-    this.quests = new QuestBoard(this.save.quests, {
-      enemies: Object.values(ENEMIES), locations: locs, puzzles: Object.keys(this.puzzleAnchors).filter((k) => this.puzzleAnchors[k].length > 1),
-      camps: this.enemies.campLocations, npcs: this.npcs.list,
-    }, Math.random, persist);
+    this.aventura = new Aventura(this);
+    this.npcs.passing = (n) => this.aventura.dePassagem(n);
+    this.enemies.gone = (id) => this.aventura.h.s.chefes.includes(id);
+    this.enemies.phaseCut = (id) => this.aventura.h.semFases(id);
 
     // the hero fights with the same Actor as the enemies: life, poise, invulnerability
     this.actor = new Actor({ hp: this.maxHp, poise: PLAYER.poise, invuln: 0.6, staggerTime: 0.45 });
@@ -57,7 +53,8 @@ export class Game {
     this.combo = 0; this.attackT = 0; this.sinceAttack = 9; this.hitIn = -1; this.calm = 99; this.dead = 0; this.saveT = 10;
     this.sinceDash = 9; this.combatT = 0;
     this.baseStamina = this.player.staminaMax;
-    this.applyUpgrades();
+    this.marks = new Map();
+    this.applyRewards();
 
     const chain = this.locations.onInteract;
     this.locations.onInteract = (ev) => { chain?.(ev); this.interact(ev); };
@@ -87,7 +84,15 @@ export class Game {
   set hp(v) { this.actor.maxHp = this.maxHp; this.actor.hp = Math.max(0, Math.min(this.maxHp, v)); }
   get attackPower() { return PLAYER.attack + this.wallet.count('attack') * 5; }
   applyUpgrades() {
-    this.player.staminaMax = this.baseStamina + this.wallet.count('stamina') * 15;
+    this.player.staminaMax = this.baseStamina + this.wallet.count('stamina') * 15 + (this.aventura?.h.s.folego || 0);
+  }
+
+  /** Puts on what the story gave: blade ink, glider cloth, breath. */
+  applyRewards() {
+    const blade = this.aventura.h.emUso('laminas'), fire = this.design.weapon?.fire;
+    if (blade && fire) (fire.palettes ||= {})[blade.id] = { ...blade.paleta, emissive: blade.paleta.light };
+    if (this.weapon) this.weapon.skin = blade?.id || null;
+    this.applyUpgrades();
   }
 
   earn(n, source) {
@@ -365,50 +370,14 @@ export class Game {
     if (e.noloot) return;
     this.earn(rollCoins(e.def), e.def.name);
     this.vfx.emit('coinDrop', e.pos.clone().setY(e.pos.y + 0.6));
-    this.progress('kill', e.def.id);
-    const wanted = this.save.quests.active.some((q) => q.type === 'gather' && q.target === e.def.id && q.status === 'active');
-    if (wanted && Math.random() < 0.7) { this.ui.drop(1, e.def.name, e.def.loot); this.progress('loot', e.def.id); }
+    if (e.camp?.boss) this.aventura.venceu(e.camp.id);
   }
 
-  // ------------------------------------------------------------------ quests / interaction
-  progress(kind, target) {
-    for (const q of this.quests.event(kind, target)) {
-      const d = this.quests.describe(q);
-      if (q.status === 'ready') { this.ui.banner('Missão cumprida', `${d.title} — volte para receber`); this.audio.event('questReady'); }
-    }
-  }
-
+  // ------------------------------------------------------------------ interaction
   interact(ev) {
-    const id = `${ev.location}/${ev.anchor}`;
-    if (ev.kind === 'npc') this.talk(this.npcs.list.find((n) => n.id === id));
-    else if (ev.kind === 'puzzle') this.press(ev.location, ev.anchor);
-    else if (ev.kind === 'chest') {
-      if (this.save.chests.includes(id)) return this.ui.banner('Baú vazio', '');
-      this.save.chests.push(id);
-      this.earn(40 + Math.floor(Math.random() * 80), 'Baú');
-    }
+    if (ev.kind === 'npc') this.talk(this.npcs.list.find((n) => n.id === `${ev.location}/${ev.anchor}`));
+    else this.aventura.tocar(ev);
   }
-
-  press(loc, anchor) {
-    const ids = this.puzzleAnchors[loc];
-    if (!ids || ids.length < 2) return;
-    if ((this.save.puzzles[loc] || 0) > this.save.quests.time && !this.questFor('puzzle', loc)) return this.ui.banner('Os mecanismos descansam', 'volte mais tarde');
-    const p = (this.puzzles[loc] ||= new SequencePuzzle(ids));
-    const r = p.press(anchor);
-    if (r === 'step') this.ui.banner('Um estalo…', `${p.step}/${p.order.length}`);
-    else if (r === 'wrong') { this.ui.banner('Tudo volta ao começo', 'ordem errada'); this.audio.event('puzzleFail'); }
-    else {
-      this.audio.event('puzzleSolved');
-      this.vfx.emit('puzzleSolved', _at(this.player, 1));
-      this.ui.banner('Enigma resolvido!', '');
-      delete this.puzzles[loc]; // a new order next time
-      this.save.puzzles[loc] = this.save.quests.time + 600;
-      this.earn(100, 'Enigma');
-      this.progress('puzzle', loc);
-    }
-  }
-
-  questFor(type, target) { return this.save.quests.active.find((q) => q.type === type && q.target === target && q.status === 'active'); }
 
   openPanel(title, text, options) {
     if (!this.modal) { this.modal = true; this.onModal(true); }
@@ -425,39 +394,8 @@ export class Game {
 
   talk(npc) {
     if (!npc) return;
-    this.progress('talk', npc.id);
-    this.npcs.talk(npc);
-    const Q = this.quests, bye = { label: 'Até logo', fn: () => this.closePanel() };
-    const greet = this.design.npcs?.npcs?.[npc.id]?.greeting || NPC_GREETINGS[[...npc.id].reduce((s, c) => s + c.charCodeAt(0), 0) % NPC_GREETINGS.length];
-    const options = [];
-    let text = greet;
-    const mine = Q.activeOf(npc.id);
-    if (mine) {
-      const d = Q.describe(mine);
-      if (mine.status === 'active') {
-        text = `E então? ${d.text} (${mine.progress}/${mine.count})`;
-        options.push({ label: 'Desistir da missão', fn: () => { Q.abandon(mine.id); this.talk(npc); } });
-      } else {
-        const done = Q.turnIn(npc.id);
-        text = done.reward ? 'Excelente trabalho! Aqui está sua recompensa.' : 'O tempo acabou… fica para a próxima.';
-        if (done.reward) this.earn(done.reward, npc.name);
-      }
-    } else {
-      const q = Q.offer(npc.id);
-      if (q) {
-        const d = Q.describe(q);
-        text = `${greet}\n\n${d.title}\n${d.text}\nRecompensa: ${q.reward} mikis`;
-        options.push({
-          label: 'Aceitar missão',
-          fn: () => {
-            if (!Q.accept(npc.id)) return this.openPanel(npc.name, 'Você já tem missões demais. Termine alguma antes.', [bye]);
-            if (q.type === 'puzzle') delete this.puzzles[q.target];
-            this.audio.event('questAccept');
-            this.closePanel();
-          },
-        }, { label: 'Recusar', fn: () => { Q.decline(npc.id); this.closePanel(); } });
-      }
-    }
+    const bye = { label: 'Até logo', fn: () => this.closePanel() };
+    let { text, options } = this.aventura.falar(npc);
     if (npc.id === this.design.boats?.licenseNpc) {
       if (this.save.license) text += '\n\nSua licença está em dia. Os barcos do cais são seus para navegar.';
       else options.push({
@@ -470,6 +408,7 @@ export class Game {
         },
       });
     }
+    if (npc.id === this.design.boats?.licenseNpc && this.aventura.h.marca('farol')) options.push({ label: 'Fazer uma travessia longa', fn: () => this.aventura.viajar('“Com a Lucerna acesa, eu levo até de olho fechado.”') });
     if (MERCHANTS.includes(npc.id)) options.push({ label: 'Comprar', fn: () => this.shop(npc) });
     options.push(bye);
     this.openPanel(npc.name, text, options);
@@ -491,45 +430,41 @@ export class Game {
   }
 
   journal() {
-    const Q = this.quests, active = this.save.quests.active;
-    const text = active.length ? active.map((q) => {
-      const d = Q.describe(q), giver = this.npcs.list.find((n) => n.id === q.giver)?.name;
-      const state = q.status === 'ready' ? `pronta — volte a ${giver}` : q.status === 'failed' ? 'falhou' : `${q.progress}/${q.count}`;
-      return `${d.title} (${state})\n${d.text} · ${q.reward} mikis · de ${giver}`;
-    }).join('\n\n') : 'Nenhuma missão ativa. Procure moradores com "!".';
-    this.openPanel(`Diário · ${this.save.quests.done} concluídas`, text, [{ label: 'Fechar', fn: () => this.closePanel() }]);
+    const H = this.aventura.h, N = H.nomes, goals = this.aventura.objetivos();
+    const known = N.list.filter((n) => N.conhecidas(n.id).length || N.escrito(n.id)).map((n) => {
+      const w = N.escrito(n.id);
+      return w ? `${n.oQue}: ${w}` : `${n.oQue}: ？\n${N.conhecidas(n.id).map((p) => `   • ${N.pistas[p].titulo}: ${N.pistas[p].resumo || N.pistas[p].texto}`).join('\n')}`;
+    });
+    const bag = Object.entries(H.s.itens).filter(([, n]) => n > 0).map(([i, n]) => `${this.aventura.item(i).nome}${n > 1 ? ` ×${n}` : ''}: ${this.aventura.item(i).uso}`);
+    const text = [`AGORA\n${goals.map((o) => `${o.titulo}: ${o.texto}`).join('\n') || 'O mundo está em ordem. Ande.'}`, `NOMES\n${known.join('\n') || 'Nenhum sinal ainda.'}`, bag.length ? `BOLSA\n${bag.join('\n')}` : ''].filter(Boolean).join('\n\n');
+    const pick = (tipo, label) => { const list = H.s.recompensas.map((i) => H.recompensa(i)).filter((r) => r.tipo === tipo); return list.length ? [{ label, fn: () => this.equip(tipo, label, list) }] : []; };
+    this.openPanel('Caderno', text, [...pick('laminas', 'Trocar a tinta da lâmina'), ...pick('planador', 'Trocar o pano do planador'), { label: 'Fechar', fn: () => this.closePanel() }]);
+  }
+  /** Which blade ink or glider cloth to use. */
+  equip(tipo, label, list) {
+    const H = this.aventura.h, use = H.emUso(tipo)?.id;
+    this.openPanel(label, list.map((r) => `${r.nome}: ${r.descricao}`).join('\n'), [
+      ...list.map((r) => ({ label: r.id === use ? `${r.nome} (em uso)` : r.nome, fn: () => { H.usar(tipo, r.id); this.applyRewards(); this.equip(tipo, label, list); } })),
+      { label: use ? 'Voltar ao de sempre' : 'O de sempre (em uso)', fn: () => { H.usar(tipo, null); this.applyRewards(); this.equip(tipo, label, list); } },
+      { label: 'Voltar', fn: () => this.journal() },
+    ]);
   }
 
   /** Keys handled before the other UI ones; true = swallow the frame. */
   handleKeys() {
+    if (this.aventura.ocupada) return true; // writing a name
     if (this.modal) {
       if (this.input.tapped('quests') || this.input.hit('Escape')) this.closePanel();
-      for (let i = 0; i < 6; i++) if (this.input.hit(`Digit${i + 1}`)) { this.ui.choose(i); break; }
+      for (let i = 0; i < 9; i++) if (this.input.hit(`Digit${i + 1}`)) { this.ui.choose(i); break; }
       return true;
     }
     if (this.input.tapped('quests')) { this.journal(); return true; }
     return false;
   }
 
-  /** Where each active quest points to (world x, z), or null. */
-  targetOf(q) {
-    const at = (x, z, glyph) => ({ x, z, glyph, color: q.status === 'ready' ? '#ffd400' : '#40e0ff' });
-    if (q.status !== 'active') { const n = this.npcs.list.find((x) => x.id === q.giver); return n && at(n.pos.x, n.pos.z, '?'); }
-    if (q.type === 'deliver') { const n = this.npcs.list.find((x) => x.id === q.target); return n && at(n.pos.x, n.pos.z, '!'); }
-    if (['visit', 'race', 'puzzle', 'camp'].includes(q.type)) {
-      const L = this.locations.list.find((x) => x.id === q.target);
-      return L && at(L.position[0], L.position[1], '!');
-    }
-    // hunting: the closest living target, if any is around
-    let best = null, bd = Infinity;
-    for (const e of this.enemies.list) {
-      const d = e.pos.distanceToSquared(this.player.pos);
-      if (e.def.id === q.target && !e.dead && d < bd) { best = e; bd = d; }
-    }
-    return best && at(best.pos.x, best.pos.z, '!');
-  }
-
-  markers() { return this.save.quests.active.map((q) => this.targetOf(q)).filter(Boolean); }
+  /** Where the missions point to (the place, never the clue). */
+  markers() { return this.goals().filter((o) => o.pos).map((o) => ({ x: o.pos.x, z: o.pos.z, glyph: o.glyph, color: o.pronta ? '#ffd400' : '#40e0ff' })); }
+  goals() { return (this._goals ||= this.aventura.objetivos()); }
 
   /** Exploration, combat or boss theme (sounds.json → music). */
   updateMusic(dt) {
@@ -558,7 +493,6 @@ export class Game {
   update(dt, active) {
     const p = this.player;
     if (dt > 0) {
-      this.quests.tick(dt);
       this.attackT -= dt; this.sinceAttack += dt; this.calm += dt;
       this.hitStop = Math.max(0, this.hitStop - dt); // the blade bites for a moment when it lands; enemies freeze with it
       const gdt = this.hitStop > 0 ? dt * 0.05 : dt;
@@ -570,6 +504,7 @@ export class Game {
       if (active) for (const n of ['azul', 'danca', 'solar']) if (this.input.tapped(n)) this.special(n);
       if (active && this.input.tapped('potion')) this.potion();
       if (this.hitIn > 0 && (this.hitIn -= dt) <= 0) this.strike();
+      this.aventura.update(dt);
       this.updateSword(dt, active);
       this.updateMusic(dt);
       if (this.dead > 0) {
@@ -578,25 +513,22 @@ export class Game {
       } else if (this.calm > PLAYER.regenDelay) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * PLAYER.regen * dt);
       p.slow = this.enemies.areas.slowAt(p.pos, 'hero');
       this.enemies.update(gdt, p, this.dead <= 0);
-      this.npcs.update(dt, p.pos);
+      this.npcs.update(dt, p.pos, this.camera.position);
       this.frame(dt);
-      const here = this.locations.current?.id;
-      if (here) this.progress('visit', here);
       if ((this.saveT -= dt) <= 0) { this.saveT = 10; this.persist(); }
     }
+    this.aventura.frame();
+    if ((this.goalT = (this.goalT || 0) - dt) <= 0 || this.goalV !== this.aventura.h.versao) { // what to do and who has something to say
+      this.goalT = 1; this.goalV = this.aventura.h.versao; this._goals = null;
+      this.marks = new Map(this.npcs.list.map((n) => [n.id, this.aventura.sinal(n)]));
+    }
     for (const n of this.npcs.list) {
-      const q = this.quests.activeOf(n.id);
-      n.mark = q ? (q.status === 'active' ? '…' : '?') : (this.save.quests.cooldown[n.id] || 0) > this.save.quests.time ? null : '!';
+      n.mark = this.marks.get(n.id) || null;
     }
     this.ui.update(dt, {
       camera: this.camera, hp: this.hp, maxHp: this.maxHp, mikis: this.wallet.mikis, potions: this.save.wallet.potions,
       potionKey: this.input.label('potion'), focus: this.focus.value, focusMax: this.focus.max, costs: PLAYER.focus.cost, specialKeys: this.specialKeys(), boss: this.boss(), enemies: this.enemies.list, npcs: this.npcs.list, playerPos: p.pos,
-      tracker: this.save.quests.active.map((q) => {
-        const t = this.targetOf(q), d = this.quests.describe(q);
-        const status = q.status === 'ready' ? 'entregar' : q.status === 'failed' ? 'falhou' : q.type === 'race' ? `${Math.max(0, Math.ceil(q.deadline - this.save.quests.time))} s`
-          : `${q.progress}/${q.count}`;
-        return { title: d.title, status, distance: t ? opt(Math.round(Math.hypot(t.x - p.pos.x, t.z - p.pos.z)), 0) : null };
-      }),
+      tracker: this.goals().map((o) => ({ title: o.titulo, status: o.texto, distance: o.pos ? Math.round(Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z)) : null })),
     });
   }
 }

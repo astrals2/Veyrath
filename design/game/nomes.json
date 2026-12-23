@@ -1,0 +1,96 @@
+{
+  "escrita": { "tamanho": 0.62, "distancia": 1.75, "altura": 1.55, "folga": 0.55, "mouse": 0.0042, "teclas": 1.7, "camera": [0.95, 1.75, -2.3], "tinta": { "cor": "#1a1038", "borda": "#7fd4ff", "guia": "#fff4d8" } },
+  "nomes": [
+    {
+      "id": "moinho", "local": "trigo", "escrita": "trigo/moinho",
+      "oQue": "A moleira que deu nome ao moinho", "nome": "Amália", "candidatos": ["Aurélia", "Amália", "Adélia", "Olívia"],
+      "pistas": ["placa", "fileira", "carta"],
+      "gesto": [[-0.8, -0.9], [0, 0.9], [0.8, -0.9], [0.4, 0], [-0.4, 0]],
+      "efeito": { "marca": ["moinho"] }, "cena": { "olho": [12, 6, 19], "alvo": [0, 8, 0], "tempo": 4.5 },
+      "efeitoTexto": "As pás voltam a girar, a farinha vermelha some e a porteira do celeiro se abre.",
+      "confirmacao": "A tinta entrou na madeira e ficou. Lá em cima, a mó gemeu e as pás pegaram o vento."
+    },
+    {
+      "id": "ponte", "local": "fenda", "escrita": "fenda/margem",
+      "oQue": "A ponte que perdeu o tablado", "nome": "Demora", "candidatos": ["Aurora", "Demanda", "Demora", "Senhora"],
+      "pistas": ["eixo", "poste", "carpinteiro"],
+      "gesto": [[-1, -0.4], [-0.5, 0.35], [0.5, 0.35], [1, -0.4]],
+      "efeito": { "marca": ["ponte"] },
+      "cena": { "olho": [-15, 8, 13], "alvo": [3, -0.5, 0], "tempo": 4.5 }, "efeitoTexto": "As tábuas voltam, uma a uma, e o vão da ponte se fecha.",
+      "confirmacao": "Cada letra puxou uma tábua do fundo do rio. A ponte lembrou do próprio peso."
+    },
+    {
+      "id": "farol", "local": "pavio", "escrita": "pavio/chama",
+      "oQue": "A chama do farol", "nome": "Lucerna", "candidatos": ["Lanterna", "Lucinda", "Estrela", "Lucerna"],
+      "pistas": ["casco", "ganchos", "ronco"],
+      "gesto": [[0, -1], [-0.6, -0.1], [0, 1], [0.6, -0.1], [0, -1]],
+      "efeito": { "marca": ["farol"] },
+      "cena": { "olho": [26, 34, 30], "alvo": [0, 27, 0], "tempo": 4.5 }, "efeitoTexto": "O farol acende. De noite, o facho mostra o caminho, e o barqueiro volta a fazer as travessias longas.",
+      "confirmacao": "A chama subiu azul, virou ouro e não apagou mais. No mar, um sino respondeu."
+    },
+    {
+      "id": "mina", "local": "sal-violeta", "escrita": "sal-violeta/galeria-norte",
+      "oQue": "O mineiro que fechou a galeria norte por dentro", "nome": "Martim", "candidatos": ["Mateus", "Miriam", "Martim", "Valentim"],
+      "pistas": ["caneca", "eco", "picaretas"],
+      "gesto": [[-0.8, -0.9], [-0.8, 0.9], [0, -0.1], [0.8, 0.9], [0.8, -0.9]],
+      "efeito": { "marca": ["mina"] },
+      "cena": { "olho": [3.5, 2.6, -31], "alvo": [0, 1.6, -39], "tempo": 4.5 }, "efeitoTexto": "A porta da galeria norte se abre. Atrás dela está o tinteiro do reino.",
+      "confirmacao": "Alguém destrancou a porta pelo lado de lá. Não havia ninguém, só um capacete pendurado no prego."
+    },
+    {
+      "id": "astronomo", "local": "meridiano", "escrita": "meridiano/degrau",
+      "oQue": "O dragão que dorme no observatório", "nome": "Cassiano", "candidatos": ["Tássio", "Cassiano", "Casimiro", "Cassandra"],
+      "pistas": ["registro", "folhas", "lente"],
+      "gesto": [[-0.9, 0.3], [0.9, 0.3], [-0.6, -0.9], [0, 1], [0.6, -0.9], [-0.9, 0.3]],
+      "efeito": { "marca": ["astronomo"] }, "chefe": "astronomo", "tiraFase": 1,
+      "cena": { "olho": [12, 5, 32], "alvo": [0, 9, -3], "tempo": 4.5 }, "efeitoTexto": "O dragão ouve o nome que tinha quando era homem. Perde a última fúria e o anel de fogo que vinha com ela.",
+      "confirmacao": "Lá em cima, alguma coisa enorme parou de respirar por um instante. Depois chorou."
+    },
+    {
+      "id": "rei", "local": "coroa-partida", "escrita": "coroa-partida/masmorra",
+      "oQue": "O rei que apagou a si mesmo", "escolha": true,
+      "pistas": ["decreto", "arvore-rei", "anel"],
+      "gesto": [[-1, 0.5], [-0.7, -0.8], [0.7, -0.8], [1, 0.5], [0.4, 0], [0, 0.9], [-0.4, 0]],
+      "opcoes": [
+        {
+          "id": "teodoro", "texto": "Teodoro", "sentido": "O nome de batismo. Ele volta a ser o homem que assinou as sentenças.",
+          "marca": "fim-teodoro",
+          "fala": "Teodoro. Era assim que minha mãe chamava da janela. Agora leia as sentenças em voz alta, uma por uma. Eu fico até a última.",
+          "mundo": "A tinta volta aos decretos. O vermelho deixa a água, o fio e o trigo, e o reino amanhece com a culpa no lugar certo."
+        },
+        {
+          "id": "ninguem", "texto": "Ninguém", "sentido": "Nenhum nome. O que ele fez não terá dono, e ele também não.",
+          "marca": "fim-ninguem",
+          "fala": "Ninguém. Então foi ninguém quem bateu no trono, e ninguém vai parar de bater. Apague a luz quando sair.",
+          "mundo": "O trono fica vazio e a noite se instala sobre a Coroa. A tinta que era dele fica na sua lâmina."
+        },
+        {
+          "id": "avelume", "texto": "Avelume", "sentido": "O nome da vila. A coroa passa a ser de quem ficou esperando.",
+          "marca": "fim-avelume",
+          "fala": "Avelume. Você deu a coroa aos tintureiros. Eles vão usá-la para medir farinha. Ótimo. Está mais leve assim.",
+          "mundo": "Os estandartes da vila sobem na Coroa. As fontes voltam a correr, e a festa atravessa a noite."
+        }
+      ]
+    }
+  ],
+  "pistas": {
+    "placa": { "titulo": "A placa lisa", "regra": { "letras": 6 }, "texto": "A tinta escorreu, mas os pregos ficaram: um por letra, seis ao todo." },
+    "fileira": { "titulo": "A fileira vermelha", "regra": { "comeca": "A" }, "texto": "Vista do poço, a fileira de trigo rubro desenha um A no capim. Foi por essa letra que o nome começou." },
+    "carta": { "titulo": "A carta sem destinatária", "regra": { "sem": "D" }, "texto": "“À moleira. Pode ler sossegada, que eu não ponho D no seu nome. Você sempre reclama.” O envelope está em branco." },
+    "eixo": { "titulo": "O eixo da carroça", "regra": { "termina": "ORA" }, "texto": "O dono marcou a ferro o nome da ponte em que passava. O fogo comeu o começo. Sobrou …ORA." },
+    "poste": { "titulo": "Os postes da amarra", "regra": { "tem": "E" }, "texto": "Entalharam uma letra do nome no poste. O limo levou quase todas. A que ainda se lê é um E." },
+    "carpinteiro": { "titulo": "O recado do carpinteiro", "regra": { "sem": "H" }, "texto": "“Letra muda não segura prego. Na minha ponte não entra H.”" },
+    "casco": { "titulo": "O casco a mais", "regra": { "comeca": "L" }, "texto": "Alguém pintou na popa o nome da luz que seguia. A água lavou tudo, menos a primeira letra: L." },
+    "ganchos": { "titulo": "Os ganchos do letreiro", "regra": { "letras": 7 }, "texto": "O nome da chama ficava pendurado aqui, letra por letra. São sete ganchos." },
+    "ronco": { "titulo": "O ronco do farol", "regra": { "tem": "R" }, "texto": "De noite, a escada ronca. Luzia jura que é o R do nome, preso entre dois degraus." },
+    "caneca": { "titulo": "A caneca do mineiro", "regra": { "comeca": "M" }, "texto": "Riscaram uma letra no estanho para ninguém trocar de caneca: M." },
+    "eco": { "titulo": "O eco da galeria", "regra": { "termina": "M" }, "texto": "A galeria engole o que você grita e devolve só o fim do nome dele: um M de boca fechada." },
+    "picaretas": { "titulo": "As duas picaretas", "regra": { "tem": "T" }, "texto": "Penduraram as ferramentas dele cruzadas, como quem guarda uma letra. Formam um T." },
+    "registro": { "titulo": "O registro do arquivo", "regra": { "comeca": "C" }, "texto": "“Ao mestre das lentes, por medir a queda da estrela.” O nome sumiu. Ficou a capitular dourada: um C." },
+    "folhas": { "titulo": "O que a árvore assobia", "regra": { "tem": "SS" }, "texto": "Sob a lua as folhas dizem o nome dele, e sempre tropeçam no mesmo lugar: dois S seguidos." },
+    "lente": { "titulo": "A lente partida", "regra": { "termina": "O" }, "texto": "Ele assinava as lentes na borda. Nesta sobrou a última letra, redonda como o vidro: O." },
+    "decreto": { "titulo": "O último decreto", "texto": "“Que nenhum papel guarde o meu nome.” A pena foi mergulhada na fonte. A tinta obedeceu e levou os outros nomes junto." },
+    "arvore-rei": { "titulo": "A carta da mãe", "texto": "“Teodoro, volte antes de escurecer.” É a primeira carta que a árvore guardou." },
+    "anel": { "titulo": "O anel no trono", "texto": "Quem bate debaixo do trono não quer sair. Quer que alguém diga por ele quem foi." }
+  }
+}

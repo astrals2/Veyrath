@@ -95,6 +95,8 @@ class Weapon extends Rig {
       this.holder.add(o);
       return o;
     };
+    this.pen = null;          // writing: {x, y} of the tip
+    this.skin = null;         // palette of weapon.fire used when the move has none
     this.sword = part('Katana');
     this.saya = part('Saya');
 
@@ -280,6 +282,14 @@ class Weapon extends Rig {
     return open;
   }
 
+  /** The blade as a pen: hand and tip follow `pen` {x, y} in -1..1, x to the right (weapon.writing, SCHEMA §39). */
+  writePose(out) {
+    const W = this.cfg.writing || {}, { x, y } = this.pen, g = W.grip || [-0.16, 0.2, 0.34], r = W.gripRange || [0.15, 0.19], b = W.blade || [0, 0.16, 1], k = W.bladeRange || [0.6, 0.55];
+    out.grip.set(g[0] - x * r[0], g[1] + y * r[1], g[2]);
+    out.quat.copy(swordQuat(_v.set(b[0] - x * k[0], b[1] + y * k[1], b[2]), V(W.edge || [0, -1, 0])));
+    out.lw = 0; out.hilt = 0; out.twist = -10 - x * 9; out.lean = 0;
+  }
+
   apply(dt, s) {
     this.setBlade();
     const T = this.T, out = this.pose;
@@ -299,7 +309,10 @@ class Weapon extends Rig {
         out.lw = this.from.lw * (1 - this.blend);
       }
     } else {
-      if (this.state === 'ready') mixPose(this.guard, this.carry, this.moving, this.target);
+      if (this.state === 'ready') {
+        mixPose(this.guard, this.carry, this.pen ? 0 : this.moving, this.target);
+        if (this.pen) this.writePose(this.target);
+      }
       else this.sample(this.state, this.t, this.target);
       this.blend = Math.min(1, this.blend + dt / (this.state === 'ready' ? opt(this.cfg.recover, 0.22) : 0.07));
       mixPose(this.from, this.target, this.blend, out);
@@ -445,17 +458,18 @@ class Weapon extends Rig {
     if (level > 0 && !this.burning) this.onFire?.('ignite', _p);
     this.burning = level > 0;
     f.tip = this.tip;
-    f.tint(m?.palette, dt);
+    const palette = this.pen ? this.cfg.writing?.palette : m?.palette || this.skin; // skin: the blade colour in use (recompensas.json)
+    f.tint(palette, dt);
     f.update(dt, _p, _q, level, cutting ? opt(m.fire, 1) : null, this.holder.getWorldPosition(_v), m?.hit !== undefined);
     // the blade itself: brighter with the focus and while energy gathers
-    const pal = F.palettes?.[m?.palette], charging = this.state === 'charge' ? 1 : m?.cast && this.t < (m.cast.until ?? 0) ? this.t / m.cast.until : 0;
+    const pal = F.palettes?.[palette], charging = this.state === 'charge' ? 1 : m?.cast && this.t < (m.cast.until ?? 0) ? this.t / m.cast.until : 0;
     const strength = opt(F.emissive.strength, 1) * (1 + opt(F.emissive.focus, 0) * (this.power || 0) + opt(F.emissive.charge, 0) * charging);
     for (const h of this.hot) h.m.emissive.copy(h.cold).lerp(_c.set(pal?.emissive || F.emissive.color || '#ffffff').multiplyScalar(strength), f.level);
     if (f.level > 0.05) {
       // sparks come off a random point of the blade, thrown by its own motion
       const x = this.P.bladeBase + (this.tip - this.P.bladeBase) * Math.random();
       _v.set(x, 0, 0).applyMatrix4(this.sword.matrixWorld);
-      this.onFire?.(cutting ? 'cut' : 'burn', _v, dt, f.level, m?.palette);
+      this.onFire?.(cutting ? 'cut' : 'burn', _v, dt, f.level, palette);
     }
   }
 

@@ -124,13 +124,14 @@ export class Npcs {
   shine(n, scale = 1) { if (n.d.effect) this.vfx?.emit(n.d.effect, _v.copy(n.pos).setY(n.pos.y + n.height * 0.55), null, scale, { life: 1.8 }); }
 
   // ------------------------------------------------------------------ conversation
-  talk(n) {
+  /** text: what the balloon says (default: the greeting). */
+  talk(n, text = null) {
     if (this.speaker === n) return;
     this.hush = 3;
     for (const o of this.list) if (o !== n) o.say = null;
     this.speaker = n;
     n.state = 'talk'; n.t = 0; n.shineT = 0; n.greetT = n.cfg.greetEvery;
-    n.say = { text: n.d.greeting || '…', t: Infinity };
+    n.say = { text: text || n.d.greeting || '…', t: Infinity };
     this.sound(n, 'npcTalk', 1, 0);
   }
 
@@ -154,13 +155,13 @@ export class Npcs {
   }
 
   // ------------------------------------------------------------------ frame
-  update(dt, playerPos) {
+  update(dt, playerPos, eye) {
     this.hush -= dt;
     if (this.speaker) this.endTalk();
     for (const n of this.list) {
       if (!n.object) continue;
       const d = Math.hypot(playerPos.x - n.pos.x, playerPos.z - n.pos.z);
-      n.object.visible = d < SHOWN;
+      n.object.visible = d < SHOWN && !(eye && d < 12 && Math.hypot(eye.x - n.pos.x, eye.z - n.pos.z) < 0.9 && eye.y - n.pos.y < 2.4); // never a back across the whole screen
       if (n.say && (n.say.t -= dt) <= 0) n.say = null;
       if (d > LIVE) continue;
       this.think(n, dt, playerPos, d);
@@ -222,7 +223,7 @@ export class Npcs {
     }
     if (seen && n.greetT <= 0 && this.hush <= 0) {
       this.hush = 6; n.greetT = cfg.greetEvery; n.state = 'greet';
-      n.t = this.play(n, 'greet'); n.say = { text: n.d.call || n.d.greeting || '…', t: 5 };
+      n.t = this.play(n, 'greet'); n.say = { text: this.passing?.(n) || n.d.call || n.d.greeting || '…', t: 5 };
       this.sound(n, 'npcGreet', 1, d); if (n.d.effect) this.shine(n, 0.6);
       return;
     }

@@ -80,7 +80,7 @@ src/
   combat/             shared combat of hero, enemies and bosses (SCHEMA §35): `actor.js` life/poise/states, `moves.js` hit shapes,
                       `brain.js` move choice and turns, `steer.js`, `focus.js`, `framing.js` fight camera (pure, tested); `fighter.js` enemy in the world,
                       `skin.js` flash/rim/dissolve shader, `projectiles.js`, `areas.js` (delayed strikes, puddles)
-  game/               hero combat glue, enemies, NPCs, quests, economy, puzzles
+  game/               hero combat glue, enemies, NPCs, story (names, missions, puzzles), economy
   world/              terrain, locations, props, collision, waves, water/sand fields, wind
   render/             materials, terrain/water shaders, grass, sky, post
   vfx/  sfx/          particles, splash, afterimages; WebAudio
@@ -111,9 +111,12 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 
 | File | Purpose | Key exports |
 |---|---|---|
-| `game.js` | Gameplay glue: combat, economy, dialogs, quests, puzzles, chests, save | `Game` |
+| `game.js` | Gameplay glue: combat, economy, dialogs, journal, save; the story itself is in `aventura.js` | `Game` |
 | `enemies.js` | Spawning, camps, bosses, world queries for the fighters (AI is in `src/combat/`) | `EnemyManager` |
-| `quests.js` | Procedural quest board (pure) | `QuestBoard`, `MAX_ACTIVE` |
+| `nomes.js` | Names to deduce and write (pure, SCHEMA §39) | `Nomes`, `combina` |
+| `historia.js` | Story state: conditions, effects, interactions, missions, puzzles, rewards (pure, §40) | `Historia` |
+| `aventura.js` | The story in the world: panels, markers, clues, rewards, trips; talks to `cenario`, `escrita`, `npcs`, `enemies` | `Aventura` |
+| `escrita.js`, `traco.js` | Writing mode (camera, blade as a pen, phases) and the gesture (pure) | `Escrita`, `Traco` |
 | `catalog.js` | Enemy/player stats, spawn groups, camps, shop, merchants, greetings | `ENEMIES`, `GROUPS`, `PLAYER`, `SHOP`, ... |
 | `swordState.js` | Draw/combo/sheathe state machine (pure) | `SwordState` |
 | `npcs.js` | NPCs: routine between stops, greeting, head look, talking, fleeing/helping in fights. `pos` is the anchor's own vector | `Npcs` |
@@ -121,7 +124,6 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `boats.js` | Moored/sailable boats, licence from an NPC (`boats.json`) | `Boats` |
 | `economy.js` | Coins and potions (pure) | `Wallet` |
 | `rules.js` | Damage, arcs, tiers, weighted pick (pure) | functions |
-| `puzzles.js` | Sequence puzzle (pure) | `SequencePuzzle` |
 
 - `Game` does `Object.assign(this, ctx)`. `Wallet` and `QuestBoard` mutate the save and call an injected `persist`.
 - Sword moves are data: `weapon.json` `moves` (SCHEMA §26). A move is keyframed (`keys`, arm IK) or a full-body `clip` (`modelHero.addMoveClips`, sword follows the right hand via `weapon.hold`). Missing moves are not offered. Guard/deflect in `Game.hurt`; attacks root the hero via `player.moveScale`.
@@ -187,6 +189,8 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `cliffs.js` | Rock meshes on steep slopes + climbable `COL_` collision (`cliffs.json`) |
 | `cliffSpots.js` | Pure placement of those rocks: grid on slopes + surface-area extras on walls; `crestHeight` keeps rock tops level with the ground behind (tested) |
 | `frame.js` | Location-local to world transform |
+| `cenario.js` | Scenery moved by the story: signs, gates, clues, switchable colliders, lighthouse beam, rising air (SCHEMA §41) | `Cenario` |
+| `pintura.js` | Signs and puzzle paintings on canvas | `pintar`, `NOMES_ICONES` |
 
 - Terrain build order: noise, shapes, edge falloff, per-location shapes/paint, fields, surface. An omitted location
   `baseHeight` is sampled at processing time, so **location order matters**.
@@ -220,6 +224,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `vfx/splashCrown.js` | Pool of 3 water sheets for big impacts |
 | `vfx/afterimage.js` | Frozen-pose skinned ghosts for dash/sprint |
 | `sfx/audio.js` | WebAudio synth recipes, file playback, ambience, zone loops |
+| `vfx/tintaNoAr.js` | Ink written in the air (one quad, SDF shader) | `TintaNoAr` |
 
 ### `src/ui/`, `src/design/`, `src/util/`
 
@@ -352,7 +357,7 @@ graph LR
 
 | Key | Owner | Content |
 |---|---|---|
-| `gn.game.v1` | `game.js` | wallet, quests, chests, puzzles |
+| `gn.game.v1` | `game.js` | wallet, chests, `historia` (marks, items, names, missions, puzzles, bosses, rewards) |
 | `gn.world.v1` | `locations.js` | discovered, waypoints |
 | `gn.bindings.v1` | `input.js` | key bindings |
 | `gn.settings.v1` | `menu.js` | sensitivity, invert Y |
@@ -366,7 +371,7 @@ HP, position, stamina and camp respawn timers are not saved.
 | `npm run dev` | Vite on 5179, opens a browser |
 | `npm run build` / `preview` | Production build / serve |
 | `npm run validate:design` | Types, ranges, references, assets, budgets |
-| `npm test` | Pure logic: sword, IK, rules, economy, quests, puzzles |
+| `npm test` | Pure logic: sword, IK, rules, economy, story (names, points, puzzles, missions) |
 
 ```bash
 node scripts/shot.mjs "http://localhost:5179/?autotest=2.3&mode=run&cam=90" out.png
@@ -416,7 +421,6 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 
 ### Risks
 
-- A saved kill/gather quest with a removed enemy id would throw every frame (`quests.describe`).
 - Enemies keep acting while the cursor is freed or before the first click.
 - Race timer freezes with the map open; abandoning a quest has no cooldown.
 - `GameUI` probably draws over the map and pause menu (not checked in a browser).
@@ -446,7 +450,9 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 | To add or change | Touch |
 |---|---|
 | Enemy type | `catalog.ENEMIES` + `GROUPS`/`CAMP_BY_TYPE`/`BOSS_BY_ANCHOR`; moves, AI and look in `enemies.json` (§35), damage in `catalog.ENEMY_DAMAGE`; behaviour code in `src/combat/fighter.js` |
-| Quest type | `quests.candidates`, `build`, `event`, `describe`; `Game.targetOf`; `progress()` calls |
+| Mission, line, point effect, puzzle | `design/game/{missoes,interacoes,enigmas}.json` only; new condition or effect: `historia.js` + `scripts/validate-historia.mjs` + SCHEMA §40 |
+| New name to deduce | `design/game/nomes.json` + clues in `design/world/cenario.json` (validator checks that each clue drops exactly one candidate) |
+| Thing in the world that the story shows, hides, opens | `design/world/cenario.json` (`src/world/cenario.js`), models in `design/blender/tinta.py` |
 | Shop item / merchant | `catalog.SHOP` / `MERCHANTS`; apply in `Game`, `Wallet.buy` |
 | Anchor interaction | `Game.interact`; `PROMPT` and `DEBUG_COLOR` in `world/locations.js` |
 | Key binding | `input.ACTIONS`, `PAD`, `HUD.setHints`, consumer |

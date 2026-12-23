@@ -34,6 +34,7 @@ import { Game } from './game/game.js';
 import { Boats } from './game/boats.js';
 import { createGlider } from './character/glider.js';
 import { buildCliffs } from './world/cliffs.js';
+import { Cenario } from './world/cenario.js';
 import './ui/theme.js'; // keep last: the designer's theme must come after every base stylesheet
 
 
@@ -100,7 +101,7 @@ function skyReflections(sky) {
 
 const T0 = performance.now();
 const stage = (n) => console.log(`[load] ${n} ${(performance.now() - T0).toFixed(0)}ms`);
-let hero, player, animator, chains = null, terrain, water = null, props, grass, wind, waves, collision, locations, cliffs = null, waterField = null, sandField = null;
+let hero, player, animator, chains = null, terrain, water = null, props, grass, wind, waves, collision, locations, cliffs = null, waterField = null, sandField = null, cenario = null;
 try {
   // ---------- world ----------
   const materials = new MaterialLibrary(design.materials);
@@ -119,12 +120,16 @@ try {
   await frameYield();
   collision = new StaticCollision();
   locations = new Locations(design, terrain, collision, { debug: DEBUG.includes('anchors'), envMap: skyReflections(sky) });
+  cenario = new Cenario(design.cenario, { locations, collision, terrain, fonte: design.hud?.font });
   await locations.build((id) => stage(`location ${id}`));
   scene.add(locations.group);
   stage(`locations (${collision.triangles || 0} collision tris)`);
   cliffs = await buildCliffs(design.cliffs, terrain, collision);
   scene.add(cliffs);
   stage('cliffs');
+  await cenario.build(); // last to touch the collision world: its pieces can be switched off
+  scene.add(cenario.group);
+  stage('cenario');
   sandField = new SandField(map, terrain);
   const tm = await createTerrainMaterial(map, terrain, design.materials, sandField);
   scene.add(terrain.buildRenderer(tm.material, tm.depthMaterial));
@@ -142,7 +147,7 @@ try {
   const colliders = new Colliders();
   props = new Props(design, terrain, materials, colliders, {
     ground: (x, z) => locations.ground(x, z),
-    blocked: (x, z) => collision.blocked(x, z, 1.5) || !!cliffs?.userData.covers?.(x, z),
+    blocked: (x, z) => collision.blocked(x, z, 1.5) || cenario.livre(x, z) || !!cliffs?.userData.covers?.(x, z),
   });
   await props.build((n) => stage(`prop ${n}`));
   scene.add(props.group);
@@ -349,7 +354,8 @@ canvas.addEventListener('click', () => {
   if (started && !input.locked && !mapOpen && !menu.visible && !game.modal) { cursorFree = false; hud.cursorHint(false); input.lock(); }
 });
 document.addEventListener('pointerlockchange', () => {
-  if (input.locked) { hud.showOverlay(false); menu.show(false); hud.cursorHint(false); game.closePanel(); return; }
+  if (input.locked) { hud.showOverlay(false); menu.show(false); hud.cursorHint(false); game.closePanel(); if (!AUTOTEST) game.aventura.comecar(); return; }
+  game.aventura.escrita.cancelar();
   if (!started) { hud.showOverlay(true); return; }
   if (mapOpen || game.modal) return;
   if (cursorFree) hud.cursorHint(true);
@@ -382,12 +388,14 @@ addEventListener('resize', () => {
 
 // ---------- enemies, combat, quests, economy ----------
 const game = new Game({
-  design, scene, camera, orbit, hud, hudRoot, hero, animator, player, terrain, collision, locations, vfx, audio, input,
+  design, scene, camera, orbit, hud, hudRoot, hero, animator, player, terrain, collision, locations, vfx, audio, input, cenario,
   spawnPoint: map.spawn?.position || [0, 0], random: !AUTOTEST || params.has('spawn'),
   onModal: (open) => { if (open) input.unlock(); else input.lock(); },
   onRespawn: (wp) => { if (wp) teleport(wp); else { player.spawn(...(map.spawn?.position || [0, 0]), map.spawn?.rotation); orbit.snap(player.pos, player.yaw); } },
 });
 await game.load();
+game.applyRewards();
+game.onTravel = (id) => { const wp = locations.waypoints.find((w) => w.loc.id === id); if (wp) teleport(wp); };
 worldMap.markers = () => game.markers();
 
 const boats = new Boats({ scene, terrain, waves, design, player });
@@ -446,7 +454,7 @@ function update(dt) {
   if (water) water.material.uniforms.uTime.value = t;
 
   handleUIKeys();
-  const active = started && input.locked && !mapOpen && !(game.dead > 0);
+  const active = started && input.locked && !mapOpen && !(game.dead > 0) && !game.aventura.ocupada;
   const basis = orbit.basis();
   player.strokePulse = animator.strokePulse || 0;
   player.climbPace = animator.climbPace || 1;
@@ -508,6 +516,8 @@ function update(dt) {
     sprinting: player.sprinting, moving: player.speed > 0.5, playerYaw: player.yaw, dashing: player.dashing, dashProgress: player.dashProgress,
   });
 
+  game.aventura.escrita.camera(camera);
+
   // continuous effects
   vfx.stream('dashTrail', chestPos(), dt, player.dashing);
   vfx.stream('sprintTrail', player.pos, dt, player.sprinting && player.grounded && player.speed > 4);
@@ -553,7 +563,8 @@ function update(dt) {
 
   const focus = locations.update(dt, player.pos, camera.position, { vfx, audio });
   const boatPrompt = boats.active ? 'Sair do barco' : boats.near() ? 'Navegar' : null;
-  hud.prompt(active ? boatPrompt || focus?.label || null : null, input.label('interact'));
+  const note = game.aventura.aviso;
+  hud.prompt(note ? note.text : active ? boatPrompt || focus?.label || null : null, note ? note.key : input.label('interact'));
   game.update(mapOpen || menu.visible || game.modal ? 0 : dt, active);
   if (game.modal) game.npcs.updateTalk(dt, player.pos);
   // the dialog panel takes the lower half: the picture slides up so that who speaks stays in view

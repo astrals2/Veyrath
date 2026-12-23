@@ -1255,3 +1255,86 @@ Camada de vida em `src/character/life.js` (respiração, olhar, humor, pés no t
 | `clips.<reação>.hold` | bool, default false: segura o último quadro até o jogo soltar |
 
 Vitrine: `?demo` (↑↓ escolhe, Enter repete, ←→ gira, +/- zoom, S lento).
+
+## 39. Nomes e escrita — `design/game/nomes.json`
+
+A camada da história: o jogador deduz um nome por pistas, escolhe entre candidatos e o traça com a espada. Código: `src/game/nomes.js`
+(regras puras), `traco.js` (o gesto), `escrita.js` (o modo de escrita), `src/vfx/tintaNoAr.js` (a tinta).
+
+```jsonc
+"escrita": { "tamanho": 0.62, "distancia": 1.75, "altura": 1.55,  // m: meia largura do gesto, distância e altura à frente de quem escreve
+  "folga": 0.55,                    // 0–1: quanto a mão pode sair do traço antes de borrar
+  "mouse": 0.0042, "teclas": 1.7,   // unidades do gesto por pixel; por segundo com WASD/direcional
+  "camera": [0.95, 1.75, -2.3],     // direita, cima, frente de quem escreve (m)
+  "tinta": { "cor": "#...", "borda": "#...", "guia": "#..." } },
+"nomes": [{ "id", "local", "escrita": "<local>/<âncora>", "oQue": "título", "nome": "Amália", "candidatos": ["…"], "pistas": ["…"],
+  "gesto": [[x, y], …],             // 3 a 12 pontos entre -1 e 1
+  "efeito": { "marca": ["moinho"] },// permanente
+  "cena": { "olho": [x, y, z], "alvo": [x, y, z], "tempo": 4.5 }, // opcional: a câmera mostra o que mudou (m do local, s)
+  "efeitoTexto", "confirmacao", "chefe": "<âncora>", "tiraFase": 1, // opcionais: o chefe com nome perde fases (e o golpe delas)
+  "escolha": true, "opcoes": [{ "id", "texto", "sentido", "marca", "fala", "mundo" }] }], // só o rei: três respostas, todas aceitas
+"pistas": { "<id>": { "titulo", "texto", "resumo"?, "regra": { "letras": 6 } } } // letras | comeca | termina | tem | sem
+```
+
+O validador exige: ao menos 3 pistas por nome, **cada pista elimina exatamente um candidato errado**, todas juntas deixam só o certo e
+cada pista aparece em algum lugar do mundo. Um nome errado seca a lâmina até reler um sinal. `weapon.json → writing` dá a pose.
+
+## 40. História — `interacoes.json`, `missoes.json`, `enigmas.json`
+
+As mesmas **condições** (`quando`) e **efeitos** valem em todos os arquivos, no cenário e na loja (`src/game/historia.js`).
+
+| Condição | Verdadeira quando |
+|---|---|
+| `marca` / `sem` | todas as marcas dadas / nenhuma delas (texto ou lista) |
+| `item` / `semItem` | tem o item (`"agua"` ou `{ "espiga": 4 }`) / não tem |
+| `pista` / `semPista`, `nomes` | pista lida / não lida; nomes já escritos ≥ n |
+| `noite`, `clima` / `semClima` | bool; `limpo`, `vento` ou `chuva` |
+| `chefe` / `chefeVivo` | chefe vencido / ainda vivo |
+| `nunca`, `semPego`, `marcaOuItem`, `missao` | âncora nunca usada; item ainda no chão; `[marca, item]`; missão ativa |
+
+| Efeito | Faz |
+|---|---|
+| `marca`, `item`, `gasta`, `pista`, `recompensa`, `missao` | guarda no save |
+| `mikis`, `pocoes`, `folego`, `cura`, `foco` | dá ao jogador (`folego`: aumenta o vigor para sempre) |
+| `hora` (0–24), `tempo` (clima) | muda o mundo (§43) |
+| `escrever`, `abrir`, `viagem`, `chefe`, `som` | escreve um nome; abre o baú; oferece travessias; chama o chefe; toca um evento de som |
+| `porDia` | chave: o resto só vale uma vez por dia do jogo |
+
+- `interacoes.json`: `itens` (nome e uso), `interacoes["<local>/<âncora>"].casos` (o primeiro caso cujo `quando` vale responde; o último não
+  tem condição), `baus`, `chefes`, `trocas` (opções extras na conversa), `travessias` (portos do barqueiro). Todo ponto `interact`, `item` ou `door` precisa estar aqui.
+- `missoes.json`: `missoes[] { id, nome, de, local, depois, titulo, inicio, passos: [{ texto, conta: [pistas] | quando, local? }], fim, efeitos }`,
+  `prologo`, `falas[] { npc, quando, texto, pista? }` (a última que vale substitui a fala de costume), `moradas` (personagens que mudam de lugar).
+- `enigmas.json`: por local, `ordem` fixa dos mecanismos, `pista`, `certo[]`, `errado`, `resolvido`, `efeitos` e, opcional, `pistaQuando` +
+  `pistaOculta`. O desenho da pista é uma peça do cenário com `acao.enigma`; tocar nela também recomeça o enigma.
+
+## 41. Cenário que a história move — `design/world/cenario.json`
+
+`pecas[]`, cada uma um nó de `modelo` (padrão do arquivo, gerado por `design/blender/tinta.py`) ou de uma estrutura já no mundo (`estrutura` + `no`,
+separado por `design/blender/separar.py`). `COL_<nó>` vira colisão que liga e desliga.
+
+| Campo | Significado |
+|---|---|
+| `local`, `posicao` [x, z], `y`, `rotacao`, `inclinacao`, `escala`, `ancora` | lugar em m e graus do local; sem `y` assenta no chão; `ancora` copia a posição de uma âncora |
+| `quando` | a peça só existe quando vale; aparece crescendo (nó de estrutura: sobe 5 m) |
+| `limpar`, `centro` | raio sem vegetação (m) |
+| `copias` | `{ pontos: [[x, z, giro, escala]] }` ou `{ linhas, passo, escala: [min, max] }` |
+| `abre` | `{ giro, quando }`: gira na própria origem e deixa de bloquear |
+| `gira` | `{ eixo, velocidade (graus/s), quando }` |
+| `letreiro` / `desenho` | `{ y, z, largura, altura, cor, texto, icones, passos, textos: [{ quando, texto, icones }] }`; `{moinho}` vira o nome escrito |
+| `luz`, `vfx` | `{ y, cor, intensidade, distancia, quando }`; `{ preset, y, rate, quando }` |
+| `facho`, `corrente` | luz giratória do farol; coluna de ar que levanta o planador `{ altura, raio, forca (m/s) }` |
+| `acao` | ponto de interação `{ id, texto, raio, frente, quando, pista | escrever | enigma | efeitos, depois, cena }` |
+
+Ícones: `sol`, `solSobe`, `solDesce`, `mareCheia`, `mareBaixa`, `gota`, `gancho`, `flor`, `caminhoDoSol`.
+
+## 42. Recompensas — `design/game/recompensas.json`
+
+`golpes`, `laminas` e `planador`: `{ nome, descricao, … }`. Golpes ganhos valem sempre; lâmina e planador são escolhidos no caderno (J).
+
+| Campo | Significado |
+|---|---|
+| `laminas.<id>.paleta` | `{ colors: [4 cores], light }`, como em `weapon.json → fire.palettes` |
+| `planador.<id>.queda`, `cansaco` | multiplicadores (padrão 1) da velocidade de queda e do vigor gasto |
+| `planador.<id>.impulso` | m/s para cima, uma vez por voo, ao apertar atacar no ar (padrão 0) |
+| `planador.<id>.cor` | cor do pano |
+| `loja[]` | `{ id, preco, em: [npc], quando? }` |

@@ -23,8 +23,8 @@ Ajuste por causa de D9: o T1 precisa construir a fileira vermelha, o poço e a p
 
 ## Decisões criativas
 
-- **Os nomes são deduzidos, não achados.** Cada nome tem 4 candidatos e 3 pistas. Cada pista deixa dois candidatos de pé; só as três juntas
-  deixam um. Errar seca a lâmina: é preciso reler uma pista para colher tinta de novo. Assim não dá para acertar no chute.
+- **Os nomes são deduzidos, não achados.** Cada nome tem 4 candidatos e 3 pistas. Cada pista elimina exatamente um
+  candidato; só as três juntas deixam o certo (o validador e um teste provam). Errar seca a lâmina: é preciso reler uma pista para colher tinta de novo. Assim não dá para acertar no chute.
 - **A espada é uma pena de escrever.** A lâmina passa a ter o canal e o olhal de uma pena, e a tinta corre nela (T9).
 - **Ponte, farol, mina:** usam a geometria que já existe (vão no meio do tablado, cristal da lanterna, porta lacrada, trono).
 - **Os vídeos de referência** não abrem neste ambiente (rede restrita); vale a descrição do pedido.
@@ -38,8 +38,18 @@ Nenhum.
 
 ## Críticas
 
+### T1, Moinho do Trigo Rubro
+
+- **O que confunde:** a lista completa de controles ocupa um terço da tela e disputa atenção com a pista (`src/ui/hud.js`, `setHints`); um
+  personagem ou carroça entre a câmera e a heroína tapa a placa (`src/game/npcs.js`); a faixa “A tinta escorre” ficava sobre o traço seguinte.
+- **O que não se entende sem explicação:** por que o poço serve de mirante. A fala de Alda manda olhar de lá, e a câmera sobe sozinha.
+- **O que parece sem propósito:** as quatro espigas soltas, até a mó pedir por elas depois do nome.
+- **Correções:** placa movida para fora da rota da carroça (`cenario.json → placa-moinho`); personagem colado na câmera some; a faixa é
+  recolhida ao começar um traço. A lista de controles sai no T8, que é onde ela é refeita.
+
 ## Progresso
 
 | Data | O que mudou | O que passou | O que falhou |
 |---|---|---|---|
 | 2026-12-23 | M1: objetivo, diário e diagnóstico | D1 a D10 verificados | D8 estava desatualizado; D9 tem falas sobre coisas que não existem na cena |
+| 2026-12-23 | M2: nomes, escrita com a espada, cenário que muda, Moinho completo | 48 testes, validador (cada pista elimina um candidato), 12 capturas do Moinho, estado ao recarregar | a placa ficava atrás da carroça; o roteiro de captura parava longe do moleiro |

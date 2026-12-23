@@ -68,7 +68,7 @@ export class EnemyManager {
         byLoc.get(an.loc.id).push(an);
       } else if (an.kind === 'boss') {
         const type = BOSS_BY_ANCHOR[an.a.id] || BOSS_BY_ANCHOR.default;
-        this.camps.push({ loc: an.loc.id, boss: true, slots: [{ type, pos: an.pos }], alive: [], wait: 0, active: false });
+        this.camps.push({ loc: an.loc.id, boss: true, id: an.a.id, slots: [{ type, pos: an.pos }], alive: [], wait: 0, active: false });
       }
     }
     for (const [loc, anchors] of byLoc) {
@@ -160,7 +160,10 @@ export class EnemyManager {
 
   /** small: { scale, hp, damage } for the pieces of a split slime. */
   spawn(type, x, y, z, camp = null, small = null) {
-    const e = new Fighter(this, ENEMIES[type], this.design.enemies?.[type] || {}, this.models[type], this.moves[type], x, y, z, camp, small);
+    let D = this.design.enemies?.[type] || {};
+    const cut = camp?.boss && D.phases ? this.phaseCut?.(camp.id) || 0 : 0; // its name was written: the last phases are gone
+    if (cut) D = { ...D, phases: D.phases.slice(0, Math.max(1, D.phases.length - cut)) };
+    const e = new Fighter(this, ENEMIES[type], D, this.models[type], this.moves[type], x, y, z, camp, small);
     this.group.add(e.object);
     this.list.push(e);
     return e;
@@ -259,6 +262,21 @@ export class EnemyManager {
     });
   }
 
+  /** The named boss forgets the fight: it comes back without what the name took from it. */
+  resetBoss(id) {
+    const c = this.camps.find((q) => q.id === id);
+    if (!c) return;
+    for (const e of c.alive) if (this.list.includes(e)) this.remove(e);
+    c.alive.length = 0; c.active = false; c.wait = 0;
+  }
+  /** Calls a boss to the fight at once. */
+  summon(id) {
+    const c = this.camps.find((q) => q.id === id);
+    if (!c) return;
+    if (!c.active) { c.wait = 0; c.active = true; c.alive = c.slots.map((s) => this.spawn(s.type, s.pos.x, s.pos.y, s.pos.z, c)); }
+    for (const e of c.alive) e.wakeUp();
+  }
+
   updateSpawning(dt, player) {
     const px = player.pos.x, pz = player.pos.z;
     for (const c of this.camps) {
@@ -273,7 +291,7 @@ export class EnemyManager {
           for (const e of left) this.remove(e);
           c.active = false; c.alive.length = 0;
         }
-      } else if (near && c.wait <= 0 && this.random) {
+      } else if (near && c.wait <= 0 && this.random && !(c.boss && this.gone?.(c.id))) { // a defeated boss stays defeated (Game.gone)
         c.active = true;
         c.alive = c.slots.map((s) => this.spawn(s.type, s.pos.x, s.pos.y, s.pos.z, c));
       }

@@ -1,0 +1,25 @@
+{
+  "golpes": {
+    "traco-longo": { "nome": "Traço Longo", "descricao": "O golpe carregado solta um risco de tinta que corta a doze metros.", "onda": { "move": "charged", "effect": "laminaAzul", "distance": 12, "speed": 22, "radius": 2.2, "lift": 0.9, "power": 0.7 } },
+    "ponto-final": { "nome": "Ponto Final", "descricao": "A queda com a espada abre um anel de tinta no chão, com o dobro do alcance.", "impacto": { "radius": 5, "power": 0.6, "poise": 60, "burst": "anelDeTinta" } },
+    "virgula": { "nome": "Vírgula", "descricao": "O corte em corrida deixa uma marca de tinta que estoura meio segundo depois.", "marca": { "move": "dashcut", "delay": 0.5, "radius": 2.6, "power": 1.1, "burst": "virgula" } }
+  },
+  "laminas": {
+    "lamina-rubra": { "nome": "Tinta Rubra", "descricao": "O vermelho do trigo de Amália corre pelo fio.", "paleta": { "colors": ["#fff1e2", "#ff9c8a", "#e02b3c", "#6e0a2b"], "light": "#ff6a5c" }, "rastro": "#ff4a52" },
+    "lamina-sal": { "nome": "Sal Violeta", "descricao": "Brígida temperou o fio com o sal mais puro da mina.", "paleta": { "colors": ["#ffffff", "#e3ccff", "#a274ff", "#4a1fa8"], "light": "#b48cff" }, "rastro": "#a77dff" },
+    "lamina-vigilia": { "nome": "Vigília", "descricao": "Fogo de vela, baixo e firme. Os cinco vigias mandaram.", "paleta": { "colors": ["#fffbe6", "#ffe08a", "#ffb02e", "#8a4a08"], "light": "#ffc95c" }, "rastro": "#ffc44d" },
+    "lamina-petala": { "nome": "Pétala", "descricao": "Um rosa que cheira a carta guardada.", "paleta": { "colors": ["#ffffff", "#ffd3e6", "#ff7fb4", "#9c2f6c"], "light": "#ff9cc8" }, "rastro": "#ff8fc0" },
+    "lamina-cobre": { "nome": "Fio de Cobre", "descricao": "Verde de pátina velha. Quem passa pela Tecedeira reconhece.", "paleta": { "colors": ["#f2fff6", "#a8f0cf", "#2fb98c", "#0f5a4c"], "light": "#6fe0b4" }, "rastro": "#52d6a4" },
+    "lamina-noite": { "nome": "Tinta do Rei", "descricao": "Preta por dentro, com a borda acesa. É a tinta que fugiu.", "paleta": { "colors": ["#fff3d6", "#ffb066", "#6a2f7a", "#120d2a"], "light": "#c88cff" }, "rastro": "#8a5cd6" }
+  },
+  "planador": {
+    "pano-da-tecedeira": { "nome": "Pano da Tecedeira", "descricao": "Um tecido fechado, que cai mais devagar.", "cor": "#7fe6d2", "queda": 0.72 },
+    "cauda-longa": { "nome": "Cauda Longa", "descricao": "Fitas de equilíbrio. O voo cansa pouco mais que a metade.", "cor": "#ffc58a", "cansaco": 0.55 },
+    "vela-da-lua": { "nome": "Vela da Lua", "descricao": "Uma vez por voo, o ataque puxa o pano e sobe quatro metros.", "cor": "#cfdcff", "impulso": 8.5 }
+  },
+  "loja": [
+    { "id": "virgula", "preco": 260, "em": ["avelume/ferreira"] },
+    { "id": "lamina-cobre", "preco": 140, "em": ["avelume/feirante", "avelume/ferreira"] },
+    { "id": "cauda-longa", "preco": 220, "em": ["agulhas/mercador"], "quando": { "marca": "encomendas" } }
+  ]
+}
