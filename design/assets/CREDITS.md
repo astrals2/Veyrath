@@ -212,4 +212,4 @@ Arquivo | Fonte local | Autor | Licença | Bytes
 `enemies/slime_green.glb` | [Modelagem e animação](../blender/feras.py) | Codex · GameNew | Criação própria (§10) | 142436
 `enemies/slime_red.glb` | [Modelagem e animação](../blender/feras.py) | Codex · GameNew | Criação própria (§10) | 211236
 `enemies/wolf.glb` | [Modelagem e animação](../blender/feras.py) | Codex · GameNew | Criação própria (§10) | 418520
-| weapons/nichirin.glb | arquivo do usuário `Nichirin.glb` ("Nichirin Studio"), malha reduzida; bainha modelada em `design/blender/nichirin.py`, ajuste de comprimento em `design/blender/ajuste_saya.py` | usuário | desenho inspirado em obra de terceiros (Demon Slayer): uso pessoal; trocar antes de publicar | 2030104 |
+| weapons/lamina-de-brasa.glb | malha própria: `design/blender/lamina.py` (lâmina em forma de pena, guarda, cabo e bainha) | Claude | própria, livre para o jogo; nada vem do modelo anterior | 499280 |

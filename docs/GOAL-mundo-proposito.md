@@ -13,12 +13,12 @@ Branch: `feature/mundo-proposito`. Diário: [design/notes/mundo-proposito.md](..
 - [x] T3: enigmas com solução única e pista visível no mundo; ordem fixa, sem sorteio.
 - [x] T4: missões escritas em design/game/missoes.json, no mínimo 6, cada uma ligada a um nome da história.
 - [x] T5: história com 6 nomes, o último é o rei, com 3 opções de nome e finais que mudam.
-- [ ] T6: pelo menos 6 recompensas não monetárias com efeito visível ou jogável, e a loja vende pelo menos 3 delas.
-- [ ] T7: dia, noite e clima alteram pelo menos uma pista e uma interação; chefes derrotados não renascem após recarregar.
-- [ ] T8: dicas de controle aparecem em etapas; trava de mira funciona contra inimigos e bosses, sem atravessar paredes.
-- [ ] T9: nenhum texto, nome ou arquivo do projeto cita "nichirin" ou Demon Slayer (busca no projeto inteiro confirma); a lâmina e o especial têm nomes e visual originais.
+- [x] T6: pelo menos 6 recompensas não monetárias com efeito visível ou jogável, e a loja vende pelo menos 3 delas.
+- [x] T7: dia, noite e clima alteram pelo menos uma pista e uma interação; chefes derrotados não renascem após recarregar.
+- [x] T8: dicas de controle aparecem em etapas; trava de mira funciona contra inimigos e bosses, sem atravessar paredes.
+- [x] T9: nenhum texto, nome ou arquivo do projeto cita "nichirin" ou Demon Slayer (busca no projeto inteiro confirma); a lâmina e o especial têm nomes e visual originais.
 - [ ] T10: músicas comprimidas, pasta final de até 90 MB, tamanho antes e depois registrado no diário, som testado no navegador.
-- [ ] Testes: test-game.mjs com novos testes para nomes (descoberta, escrita, persistência), interações (cada uma com efeito), enigmas (solução única) e cadeia de missões até o rei.
+- [x] Testes: test-game.mjs com novos testes para nomes (descoberta, escrita, persistência), interações (cada uma com efeito), enigmas (solução única) e cadeia de missões até o rei.
 - [ ] validate:design sem erros novos; npm run build sem erros.
 - [ ] Capturas em design/notes/capturas-mundo/ cobrindo: pista, escrita do nome, efeito no mundo, missão, trava de mira, dica em etapas, recompensa na loja.
 - [ ] Duas críticas seguidas sem problema grave.

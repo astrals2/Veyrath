@@ -1329,7 +1329,7 @@ separado por `design/blender/separar.py`). `COL_<nó>` vira colisão que liga e 
 
 ## 42. Recompensas — `design/game/recompensas.json`
 
-`golpes`, `laminas` e `planador`: `{ nome, descricao, … }`. Golpes ganhos valem sempre; lâmina e planador são escolhidos no caderno (J).
+`golpes`, `laminas` e `planador`: `{ nome, descricao, cor?, … }`; `cor` é a do cartão de recompensa e, no planador, a do pano. Golpes ganhos valem sempre; lâmina e planador são escolhidos no caderno (J).
 
 | Campo | Significado |
 |---|---|
@@ -1364,7 +1364,7 @@ Nas capturas (`?autotest`), o relógio fica parado às 10 h com céu limpo; `&ho
 
 ## 44. Dicas em etapas e trava de mira — `design/ui/dicas.json`, `feel.json → camera.lock`
 
-`dicas.json`: `tempo` (s que uma dica espera, padrão 12), `vezes` (quantas vezes volta se for ignorada, padrão 3) e `etapas[]`, em ordem de prioridade:
+`dicas.json`: `tempo` (s que uma dica espera, padrão 12), `vezes` (quantas vezes volta se for ignorada, padrão 3) e `etapas[]`, em ordem de prioridade (`ferida`, `inimigo`, `foco` e `caindo` passam na frente das outras):
 
 | Campo | Significado |
 |---|---|

@@ -9,10 +9,13 @@ export function escolherDica(etapas, contexto, seen, vezes, now = 0, later = {})
   return etapas.find((e) => contexto[e.quando] && seen[e.id] !== 'feito' && (seen[e.id] || 0) < vezes && !(later[e.id] > now)) || null;
 }
 
+const URGENTE = ['ferida', 'inimigo', 'foco', 'caindo'];
+
 export class Dicas {
   constructor(root, cfg, input, save, persist) {
     this.C = cfg || { etapas: [] };
     Object.assign(this, { input, save, persist });
+    this.urgentes = this.C.etapas.filter((e) => URGENTE.includes(e.quando));
     this.el = document.createElement('div');
     this.el.className = 'hud-dica';
     root.appendChild(this.el);
@@ -43,6 +46,10 @@ export class Dicas {
     if (this.cur) {
       this.t += dt;
       const gone = !contexto[this.cur.quando] && this.t > 3;
+      if (livre && !URGENTE.includes(this.cur.quando)) { // a fight does not wait for the walking lesson
+        const u = escolherDica(this.urgentes, contexto, this.save, opt(this.C.vezes, 3), this.clock, this.later);
+        if (u) return this.show(u);
+      }
       if (gone || this.t > opt(this.C.tempo, 12) || !livre) {
         if (livre) this.save[this.cur.id] = (this.save[this.cur.id] || 0) + 1;
         this.later[this.cur.id] = this.clock + (gone ? 4 : 25);
@@ -51,7 +58,7 @@ export class Dicas {
       return;
     }
     if (!livre || (this.rest -= dt) > 0) return;
-    const e = escolherDica(this.C.etapas, contexto, this.save, opt(this.C.vezes, 3), this.clock, this.later);
+    const e = escolherDica(this.urgentes, contexto, this.save, opt(this.C.vezes, 3), this.clock, this.later) || escolherDica(this.C.etapas, contexto, this.save, opt(this.C.vezes, 3), this.clock, this.later);
     if (e) this.show(e);
   }
 }

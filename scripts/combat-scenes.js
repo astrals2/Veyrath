@@ -200,7 +200,7 @@
     duel('goblin', ahead, v); return sheet(times.map((t, i) => [`${name} ${t.toFixed(2)}s`, () => { if (!i) G.special(name); T(t, name)(); }]), 4, 480, 360);
   };
   S.lamina_azul = special('azul', [0.2, 0.7, 1.15, 1.26, 1.32, 1.42, 1.55, 1.8], [7.5, 2.4, 1.2, 0.9], 7);
-  S.danca_fogo = special('danca', [0.14, 0.2, 0.42, 0.56, 0.84, 1.18, 1.5, 1.68, 1.76, 1.9], [6.2, 2.6, 1.15, 0.9], 2.6);
+  S.circulo = special('danca', [0.14, 0.2, 0.42, 0.56, 0.84, 1.18, 1.5, 1.68, 1.76, 1.9], [6.2, 2.6, 1.15, 0.9], 2.6);
   S.investida_solar = special('solar', [0.14, 0.26, 0.36, 0.48, 0.55, 0.64, 0.74, 0.95], [7, 2.4, 1.2, 0.9], 6);
   S.carga = () => { // energy on the blade, from three sides
     const F = [], info = {}; for (const [n, t] of [['azul', 0.8], ['solar', 0.3]]) for (const y of [0, 1.6, 3.6]) F.push([`${n} ${y}`, () => { duel(null, 0, [3.4, 1.7, y, 1]); G.special(n); T(t, n)(); info[n + y] = [G.weapon.bladePoint(0, p.pos.clone()).sub(p.pos).toArray().map((v) => +v.toFixed(2)), G.weapon.bladePoint(1, p.pos.clone()).sub(p.pos).toArray().map((v) => +v.toFixed(2)), g.vfx.fx.live.map((h) => h.def.type)]; }]);

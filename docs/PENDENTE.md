@@ -108,10 +108,7 @@ greatsword, ela deve poder ficar em uma bainha nas costas da protagonista."
   osso da bainha; não edite o `iara.vrm`.
 - Nós do `.glb`: nomeie como quiser e declare em `weapon.nodes` (§35). Contrato §25: lâmina em +X, fio para −Y,
   `points` medidos no espaço da espada. O morph de lâmina curta (§33) é opcional.
-- Remova `design/assets/weapons/nichirin.glb` e a linha dele em `CREDITS.md` (era uso pessoal; o novo modelo é CC-BY).
-  Os scripts antigos (`nichirin.py`, `ajuste_saya.py`, `alongar.py`, `espada.py`) ficam, marcados no topo como
-  substituídos; crie `design/blender/montante.py` (modelo + bainha + exportação) e `design/blender/montante_golpes.py`
-  (clipes + `weapon.json`), determinísticos, que regeram tudo do zero.
+- Feito em outra direção: a espada atual é a Lâmina de Brasa, modelo próprio gerado por `design/blender/lamina.py`.
 
 ### Estilo de luta
 

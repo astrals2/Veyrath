@@ -318,8 +318,8 @@
     },
     "emissive": {
       "materials": [
-        "Aço negro • hamon",
-        "Fio polido"
+        "Tinta viva",
+        "Fio claro"
       ],
       "color": "#5fbcff",
       "strength": 0.75,

@@ -14,7 +14,7 @@ bones={h:vrm['nodes'][b['node']]['name'] for h,b in vrm['extensions']['VRMC_vrm'
 rigs=[o for o in sc.objects if o.type=='ARMATURE']
 body=[o for o in sc.objects if o.type=='MESH' and o.find_armature()]
 assert len(body)==4
-bpy.ops.import_scene.gltf(filepath=str(OUT/'weapons/nichirin.glb'))
+bpy.ops.import_scene.gltf(filepath=str(OUT/'weapons/lamina-de-brasa.glb'))
 sword,saya=[bpy.data.objects[n] for n in ['Katana','Saya']]
 for o in [*body,sword,saya]:o.hide_render=True
 basis=Matrix.Rotation(pi/2,3,'X')

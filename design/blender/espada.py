@@ -7,7 +7,7 @@ from gesto import *
 import punho
 GRIP=punho.setup()
 HOLD=punho.hold(GRIP)
-cfg=dict(model='assets/weapons/nichirin.glb',
+cfg=dict(model='assets/weapons/lamina-de-brasa.glb',
     points=dict(grip=-.308,leftGrip=-.428,mouth=-.228,bladeBase=-.2,tip=.62697,tipSheathed=.34455,sayaHold=-.186),
     sheath=dict(position=[.171,.141,.079],direction=[.195,-.52,-.832],up=[.72,.75,0],
                 biki=dict(position=[.214,.027,-.104],direction=[.195,-.52,-.832])),
@@ -21,7 +21,7 @@ cfg=dict(model='assets/weapons/nichirin.glb',
         # azul-gelo é a cor da lâmina; fogo e sol só entram nos golpes que os pedem
         palettes=dict(fogo=dict(colors=['#fff6cf','#ffb52e','#ff5a14','#a81203'],light='#ff8a3c',emissive='#ff7a35'),
             sol=dict(colors=['#fffbe0','#ffe07a','#ffb52e','#c9640c'],light='#ffd36a',emissive='#ffc04a')),
-        emissive=dict(materials=['Aço negro • hamon','Fio polido'],color='#5fbcff',strength=.75,focus=.9,charge=1.6)),
+        emissive=dict(materials=['Tinta viva','Fio claro'],color='#5fbcff',strength=.75,focus=.9,charge=1.6)),
     guard=dict(grip=[-.085,.105,.3],blade=[.13,.4,.9],edge=[.06,-.9,.4],left='hilt',twist=-14,lean=8,
         hips=[0,-.085,0],footL=[.045,.2],footR=[-.05,-.2]),
     carry=dict(grip=[-.292,.015,.094],blade=[-.271,-.532,-.802],edge=[.162,-.846,.509]),moves={})

@@ -1,35 +1,10 @@
-# Substituído por montante.py. Arquivo histórico.
-"""Ajuste de comprimento e talabarte. Executar depois de espada.py.
+"""Talabarte: as duas tiras que prendem a bainha ao quadril da Iara.
 Preserva o rig e o restante do arquivo VRM, inclusive as texturas autorais.
 """
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
 from atelier import *
-
-def fit_sword():
-    path=OUT/'weapons/nichirin.glb'
-    j,d=load(path)
-    if j['asset'].get('extras',{}).get('ajusteIara'):return
-    # Encurtar a lâmina e a saya pelo mesmo fator, preservando o perfil
-    # transversal e a tangente do dorso. A guarda e o colar ficam intactos.
-    seen=set()
-    for mesh in j['meshes']:
-        for prim in mesh['primitives']:
-            a=prim['attributes']
-            if a['POSITION'] in seen:continue
-            seen.add(a['POSITION'])
-            v=arr(j,d,a['POSITION'])
-            n=arr(j,d,a['NORMAL'])
-            s=np.maximum(0,v[:,0]+.228)
-            u=np.minimum(0,v[:,0]+.266)
-            v[:,0]-=.25*s+.16*u
-            v[:,1]-=.25*(s*s/15.8+.003*s)
-            n[:,0]=(n[:,0]+.25*(s>0)*(s/7.9+.003)*n[:,1]) / np.where(s>0,.75,np.where(u<0,.84,1))
-            n[:]/=np.maximum(1e-8,np.linalg.norm(n,axis=1)[:,None])
-            limits(j['accessors'][a['POSITION']],v)
-    j['asset'].setdefault('extras',{})['ajusteIara']=1
-    save(path,j,d)
 
 def suspension(hips,add,gold,hide,suede):
     def cord(mat,points,r,b,axis):
@@ -74,5 +49,4 @@ def fit_belt():
     save(path,j,d)
 
 if __name__=='__main__':
-    fit_sword()
     fit_belt()

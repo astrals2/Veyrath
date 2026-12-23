@@ -98,7 +98,7 @@ for s in (-1,1):
         center=P[root+k]+vec([s*.006,.008,0])
         cord(bronze,[center+vec([0,.002*cos(a),.006*sin(a)])for a in np.linspace(-1.47,1.47,7)],.0015,root+k,(1,0,0),5)
 # Suspensão de duas tiras da bainha no quadril esquerdo.
-from ajuste_saya import suspension
+from talabarte import suspension
 suspension(P[3],add,gold,hide,suede)
 def patina(mat,v):
     x,y,z=v.T

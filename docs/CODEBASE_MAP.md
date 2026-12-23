@@ -306,7 +306,7 @@ Characters: `cortejo.py -- bestiario povo` rebuilds enemies and NPCs and updates
 | `mirante.py` | pillar, sunDial, waymark, log; `water_normal.png` |
 | `movimento.py`, `mare.py` | `anims/iara.glb`, `anims/mare.glb` |
 | `iara.py` | `characters/iara.vrm` |
-| `nichirin.py` | `weapons/nichirin.glb` |
+| `lamina.py` (plain Python + numpy) | `weapons/lamina-de-brasa.glb`: blade, guard, grip, sheath, short-blade morph |
 | `vertente.py`, `deslize.py` | `anims/vertente.glb` (climb), `anims/deslize.glb` (slide) |
 | `estratos.py` (uses `costao.py`) | `props/penhascos.glb` (6 stratified rock variants + `COL_*`) and `world/cliffs.json` |
 | `coplanares.py`, `controle_v5.py` | Read-only audits |
@@ -314,7 +314,6 @@ Characters: `cortejo.py -- bestiario povo` rebuilds enemies and NPCs and updates
 
 Source inputs for several scripts live in `%TEMP%\iara-art-v2`, outside the repo. No script produces
 `textures/marulho_n.png`, the OGG sounds or the SVG icons. `design/blender/_antes_v5/` is a ~27 MB untracked backup.
-`nichirin.glb` is marked personal use only in `CREDITS.md`: replace before publishing.
 
 ## Data Flow
 
@@ -388,7 +387,7 @@ SHOT_EVAL="$(cat scripts/audit-sounds.js)" node scripts/shot.mjs "http://localho
 `scripts/sword-sheet.js` (SHOT_EVAL) renders a contact sheet of sword moves in the real game (`window.__moves=[...]` first).
 `SHOT_GPU=1` makes `shot.mjs` use the real GPU (seconds instead of minutes).
 
-The blade is longer than the arm can draw: `design/blender/alongar.py` stretches `nichirin.glb` and stores the short blade as
+The blade is longer than the arm can draw: `design/blender/lamina.py` stores the short blade of `lamina-de-brasa.glb` as
 a morph target; `Weapon.setBlade` switches between them (`moves.*.extend`, `points.tipSheathed`, SCHEMA §33). `espada.py`
 exports the clips and `weapon.json`; `twirl` (SCHEMA §34) spins the sword on the palm; the fist comes from `punho.py` (its `fit` argument refits it to the glove).
 

@@ -64,6 +64,21 @@ Nenhum.
 - **O que não se entende sem explicação:** nada grave. O caderno guarda cada pista lida, então dá para voltar dias depois.
 - **O que parece sem propósito:** o final “Avelume” entardecia tão escuro que os estandartes sumiam (`tempo.json → finais.avelume.hora`). Clareado.
 
+### T6 e T7, recompensas e mundo que muda
+
+- **O que confunde:** os três panos de planador pareciam iguais; a tinta multiplicava a estampa colorida e sumia (`glider.js → tingir`). Agora
+  o pano perde a cor antes de receber a nova.
+- **O que não se entende sem explicação:** a Vela da Lua usa o botão de atacar no ar. A descrição diz, e o cartão mostra a descrição ao ganhar.
+- **O que parece sem propósito:** o cartão dos golpes tinha uma barra cinza, como coisa por fazer (`recompensas.json → golpes.*.cor`). Corrigido.
+
+### T8 e T9, ensino, mira e espada
+
+- **O que confunde:** a dica “correr” ficava na tela com um goblin na frente. Dicas de luta, de ferida e de queda passam na frente.
+- **O que não se entende sem explicação:** nada grave. A mira solta sozinha 1,4 s depois que uma parede entra na frente.
+- **O que parece sem propósito:** a espada tinha nome novo e o modelo antigo, desenhado a partir de obra de terceiros. O modelo saiu; a
+  Lâmina de Brasa é malha própria: bico de pena, olhal, canal por onde corre a tinta, guarda de cinco pétalas (cinco nomes) e pomo de tinteiro.
+- **Exceção na busca de nomes:** o próprio texto do critério T9, que o pedido manda copiar sem mudar em `docs/GOAL-mundo-proposito.md`.
+
 ## Progresso
 
 | Data | O que mudou | O que passou | O que falhou |
@@ -72,3 +87,5 @@ Nenhum.
 | 2026-12-23 | M2: nomes, escrita com a espada, cenário que muda, Moinho completo | 48 testes, validador (cada pista elimina um candidato), 12 capturas do Moinho, estado ao recarregar | a placa ficava atrás da carroça; o roteiro de captura parava longe do moleiro |
 | 2026-12-23 | M3: 22 pontos com efeito, 5 enigmas com luz e pista, relógio do mundo (base de T7) | 51 testes; roteiro automático alcançou e usou os 22 pontos; 5 enigmas resolvidos e 1 errado de propósito | o selo ficava atrás do trono; a noite nasceu escura demais |
 | 2026-12-23 | M4: 6 missões em cadeia, 6 nomes, 3 finais | cadeia inteira em teste e no navegador; “Ninguém” deixa a Coroa em noite ao meio-dia | o entardecer do final “Avelume” escondia os estandartes |
+| 2026-12-23 | M5: 3 golpes, 6 tintas, 3 panos de planador, loja; dia, noite, vento e chuva; chefes não voltam | queda 2,8 → 2,1 m, vigor 7,8 → 4,3, puxão de 4,4 m, corrente +2,9 m; chefe ausente após recarregar | o pano não mudava de cor |
+| 2026-12-23 | M6: dicas em etapas, trava de mira, espada e especial próprios | trava em inimigo e chefe, recusa através do moinho, solta em 1,45 s; busca de nomes limpa | dica de andar atrapalhava a luta; um script importava arquivo removido |
