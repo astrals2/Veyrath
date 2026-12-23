@@ -78,7 +78,7 @@ export class Projectiles {
       p.vel.y -= p.gravity * dt;
       const step = p.vel.length() * dt;
       _w.copy(p.vel).normalize();
-      const wall = !p.ghost && M.collision.raycast(p.pos, _w, step + 0.1) < step + 0.1;
+      const wall = !p.ghost && (M.collision.raycast(p.pos, _w, step + 0.1) < step + 0.1 || !!M.rocks?.inside(p.pos.x, p.pos.y, p.pos.z));
       p.pos.addScaledVector(p.vel, dt);
       p.life -= dt;
       p.body.position.copy(p.pos);

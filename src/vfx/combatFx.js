@@ -141,11 +141,11 @@ const TYPES = {
   // half moon that flies: white line on the leading edge, streaks torn behind it
   crescent: {
     geo: () => gridGeo(48, 8, (p, k, u, v) => { p[k] = u * 2 - 1; p[k + 1] = v; p[k + 2] = 0; }),
-    uniforms: { uRadius: { value: 1.5 }, uWidth: { value: 0.6 }, uSpan: { value: 1.4 }, uBody: { value: 1 } },
-    vert: `uniform float uRadius, uWidth, uSpan; varying vec2 vC;
+    uniforms: { uRadius: { value: 1.5 }, uWidth: { value: 0.6 }, uSpan: { value: 1.4 }, uBody: { value: 1 }, uBack: { value: 0.55 } },
+    vert: `uniform float uRadius, uWidth, uSpan, uBack; varying vec2 vC;
       void main() { float a = position.x * uSpan, w = uWidth * pow(max(0.0001, cos(position.x * 1.5708)), 0.75);
         float r = uRadius - w * (1.0 - position.y); vC = vec2(position.x, position.y);
-        vec4 wp = modelMatrix * vec4(sin(a) * r, 0.0, cos(a) * r - uRadius * 0.55, 1.0); ${VERT_END} }`,
+        vec4 wp = modelMatrix * vec4(sin(a) * r, 0.0, cos(a) * r - uRadius * uBack, 1.0); ${VERT_END} }`,
     frag: `varying vec2 vC; uniform float uRadius, uBody;
       void main() {
         float tip = 1.0 - abs(vC.x), r = vC.y;
@@ -154,12 +154,13 @@ const TYPES = {
         float body = pow(max(0.0001, r), 1.5) * (0.35 + 0.9 * n) * smoothstep(0.0, 0.3, tip) * (1.0 - smoothstep(0.93, 1.0, r)) * uBody;
         float tear = smoothstep(0.5, 0.85, n2) * r * 0.5;
         float h = clamp(line + min(body / max(0.5, uBody), 1.0) * 0.62 + tear * 0.25, 0.0, 1.0);
+        h *= mix(1.0, 0.45, smoothstep(0.35, 0.95, uAge / uLife)); // cools to its deep colour instead of fading to grey
         put(ramp(h), (line + body + tear * body) * env() * soft(0.12));
         #include <colorspace_fragment>
       }`,
     place(fx, o, h) {
       const U = h.mat.uniforms;
-      U.uRadius.value = opt(o.radius, h.def.radius ?? 1.5); U.uWidth.value = opt(h.def.width, 0.6); U.uBody.value = opt(h.def.body, 1); U.uSpan.value = (opt(o.angle, h.def.angle ?? 160) * Math.PI) / 360;
+      U.uRadius.value = opt(o.radius, h.def.radius ?? 1.5); U.uWidth.value = opt(h.def.width, 0.6); U.uBody.value = opt(h.def.body, 1); U.uBack.value = opt(h.def.back, 0.55); U.uSpan.value = (opt(o.angle, h.def.angle ?? 160) * Math.PI) / 360;
       _q.setFromAxisAngle(UP, o.yaw || 0); h.mesh.quaternion.copy(_q).multiply(_tilt.setFromAxisAngle(FWD, (opt(o.roll, h.def.roll ?? 0) * Math.PI) / 180));
     },
   },
@@ -180,8 +181,8 @@ const TYPES = {
         vec2 c = vec2(sin(vC.x * 6.2831853), cos(vC.x * 6.2831853)) * vR * 0.9;
         float n = fbm(c * 1.5 + vec2(uSeed, v * 1.6 - uTime * 2.6)), t = fbm(c * 0.8 + vec2(-uTime * 0.9, uSeed + v));
         float y = v / (0.35 + 0.75 * t);
-        float h = clamp(1.05 - y * 0.95 + (n - 0.5) * 1.5, 0.0, 1.0);
-        put(ramp(h), smoothstep(0.12, 0.42, h) * (1.0 - smoothstep(0.8, 1.0, v)) * env());
+        float h = clamp(0.8 - y * 0.72 + (n - 0.5) * 1.8, 0.0, 1.0); // white only in a few tongues
+        put(ramp(h), smoothstep(0.1, 0.4, h) * smoothstep(0.0, 0.07, v) * (1.0 - smoothstep(0.8, 1.0, v)) * env());
         #include <colorspace_fragment>
       }`,
     place(fx, o, h) {
@@ -279,6 +280,23 @@ const TYPES = {
     place(fx, o, h) { const U = h.mat.uniforms; for (const [k, d] of [['Radius', 0.7], ['Height', 1.8], ['Width', 0.09], ['Turns', 1.2], ['Speed', 1.6]]) U[`u${k}`].value = opt(o[k.toLowerCase()], h.def[k.toLowerCase()] ?? d); },
   },
   // ribbon left by something that flies
+  /** Glow over a line: o.line(a, b) writes its ends every frame (guard and tip of the blade). */
+  blade: {
+    geo: () => gridGeo(12, 2, (p, k, u, v) => { p[k] = u; p[k + 1] = v * 2 - 1; p[k + 2] = 0; }),
+    uniforms: { uWidth: { value: 0.3 }, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() } },
+    vert: `uniform float uWidth; uniform vec3 uA, uB; varying vec2 vC;
+      void main() { vC = position.xy; vec3 d = uB - uA, p = uA + d * (position.x * 1.3 - 0.12), s = normalize(cross(d, cameraPosition - p) + 1e-5);
+        vec4 wp = vec4(p + s * position.y * uWidth, 1.0); ${VERT_END} }`,
+    frag: `varying vec2 vC;
+      void main() { float d = abs(vC.y), along = smoothstep(0.0, 0.18, vC.x) * (1.0 - smoothstep(0.72, 1.0, vC.x));
+        float n = fbm(vec2(vC.x * 5.0 - uTime * 3.5, vC.y * 2.0 + uSeed)), beat = 0.85 + 0.15 * sin(uTime * 22.0);
+        float core = exp(-d * d * 60.0), halo = pow(max(0.0, 1.0 - d), 2.2) * (0.35 + 0.9 * n);
+        put(ramp(clamp(core + halo * 0.6, 0.0, 1.0)), (core + halo) * along * beat * smoothstep(0.0, 0.35, uAge) * uFade);
+        #include <colorspace_fragment>
+      }`,
+    place(fx, o, h) { h.world = true; h.mesh.position.set(0, 0, 0); h.end = (h.end || new THREE.Vector3()).copy(h.pos); h.mat.uniforms.uWidth.value = opt(h.def.width, 0.3); },
+    move(h) { h.o.line?.(h.pos, h.end); h.mat.uniforms.uA.value.copy(h.pos); h.mat.uniforms.uB.value.copy(h.end); },
+  },
   tail: {
     geo: () => {
       const g = gridGeo(TAIL, 2, () => {});
@@ -318,11 +336,12 @@ const TYPES = {
       return g;
     },
     uniforms: { uCard: { value: 0.8 }, uSize: { value: new THREE.Vector2(0.3, 2.2) }, uSmoke: { value: new THREE.Color('#222222') }, uLiftV: { value: 1 }, uDragV: { value: 1.2 } },
-    vert: `attribute vec4 aBorn, aVel; uniform float uCard, uTime, uLiftV, uDragV; uniform vec2 uSize; varying vec2 vUv2; varying float vU, vS;
+    vert: `attribute vec4 aBorn, aVel; uniform float uFloor, uCard, uTime, uLiftV, uDragV; uniform vec2 uSize; varying vec2 vUv2; varying float vU, vS;
       void main() { float age = uTime - aBorn.w, u = age / uCard; vU = u; vS = aVel.w; vUv2 = uv;
         if (u < 0.0 || u > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vW = vec3(0.0); return; }
         vec3 p = aBorn.xyz + aVel.xyz * (1.0 - exp(-uDragV * age)) / uDragV + vec3(0.0, uLiftV * age * age, 0.0);
         float a = aVel.w * 6.28 + age * (aVel.w - 0.5) * 4.0, s = mix(uSize.x, uSize.y, sqrt(u)) * (0.75 + 0.5 * fract(aVel.w * 7.3));
+        p.y = max(p.y, uFloor + s * (0.18 + 0.25 * aVel.w)); // rolls along the ground it meets
         vec4 mv = viewMatrix * vec4(p, 1.0); mv.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * position.xy * s;
         vW = p + vec3(0.0, position.y * s, 0.0); gl_Position = projectionMatrix * mv; }`,
     frag: `uniform vec3 uSmoke; varying vec2 vUv2; varying float vU, vS;

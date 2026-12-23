@@ -172,7 +172,8 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 |---|---|
 | `terrain.js` | Heightfield, surface/region/path fields, data textures, chunked LOD, map image |
 | `locations.js` | Points of interest: structures, anchors, waypoints, discovery, lights, ambient VFX |
-| `props.js` | Placed and scattered instanced props, cylinder colliders |
+| `props.js` | Placed and scattered instanced props; registers their cylinders in `Colliders` |
+| `colliders.js` | `Colliders`: rocks and trunks as cylinders (pure, tested). Hero, enemies, NPCs and projectiles ask here; buildings are in `collision.js` |
 | `collision.js` | BVH triangle collision for structures (three-mesh-bvh) |
 | `waves.js` | Gerstner waves: GLSL + CPU height |
 | `waterField.js` | Wave-equation grid (192²) around the player |
@@ -400,7 +401,6 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 | `world/sandField.js` | `avalanche()` writes blocks never marked, so they never recover |
 | `world/sandField.js:108` | Recovery speed depends on frame rate |
 | `vfx/particles.js:195` | Player `floorY` applies to all colliding particles on the map |
-| `world/props.js:272` | Colliders read only the player-centre cell; misses at cell borders |
 | `world/locations.js:183-213` | Structure sway wrong when `scale != 1` (latent) |
 | `character/modelHero.js:127-130` | Non-VRM GLB hero gets null bones (latent) |
 | `Locations.update` + `sfx/audio.js` | Zone ambience at spawn stays silent (called before audio context exists) |

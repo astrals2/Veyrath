@@ -63,4 +63,4 @@
 .g-boss .marks u.past { opacity: 0.35; }
 .g-dmg.blocked { font-size: 13px; }
 .g-dmg.heavy, .g-dmg.weak { font-size: 1.3em; }
-@media (max-width: 760px) { .g-specials em { display: none; } }
+@media (max-width: 1150px) { .g-specials em { display: none; } }

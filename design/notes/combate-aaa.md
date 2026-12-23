@@ -1,7 +1,7 @@
 # Diário do combate AAA
 
 Estado: EM ANDAMENTO
-Próximo passo: M8 (polimento)
+Próximo passo: nenhum obrigatório. M1 a M9 prontos; ver "Limites conhecidos" para o que pode melhorar
 
 ## Marcos
 - [x] M1. Diagnóstico e plano
@@ -11,8 +11,8 @@ Próximo passo: M8 (polimento)
 - [x] M5. 12 tipos de inimigos
 - [x] M6. 28 NPCs
 - [x] M7. Câmera, feel, sons e HUD
-- [ ] M8. Polimento
-- [ ] M9. Crítica final
+- [x] M8. Polimento
+- [x] M9. Crítica final
 
 ## M1. Diagnóstico (2026-12-23)
 
@@ -96,6 +96,26 @@ Decisão: durante a conversa o painel é o texto do diálogo; o balão aparece n
 5. Marcas da barra de chefe: 3 fases = 2 losangos internos + o losango da ponta direita (início da fase 1). Mantido.
 Hit stop: 0,04 nos cortes 1 a 3, 0,05 no 4, 0,08 no 5 e no carregado, 0,12 no fim dos especiais.
 
+### M8 (polimento)
+1. Meia-lua azul no meio da Investida Solar: `presets.luaX2` dourada. Corrigido.
+2. Lâmina sem brilho na carga: tipo de efeito `blade`, efeitos `brilho*` em `weapon.json`. Corrigido.
+3. Parede de fogo estourada em branco: `wall` em `combatFx.js` e limiar do bloom 1,0 em `map.json`. Corrigido.
+4. Meias-luas terminavam cinza: `crescent` esfria para a cor funda, campo `back`. Corrigido.
+5. Sopro do Ancião estreito e antes de a cabeça descer: `soproDeFogo` maior, rola no chão, clipe `Sopro` refeito. Corrigido.
+
+### M9 (crítica final)
+Rodada 1, com problema grave: dragão que desistia da luta voltava para casa voando e nunca pousava (`fighter.js`, `updateFlight`). Corrigido; em casa ele também volta à fase 1.
+Rodada 2, com problema grave: inimigos e NPCs atravessavam pedras e troncos, porque só a heroína consultava `Colliders`. Corrigido em `EnemyManager.moveBody`, `open` e projéteis. Medida `dentro_da_pedra` (60 s por tipo): antes, lobo 568, slime vermelho 800, goblin 979 e dragonete 89 quadros dentro da pedra; depois, 0. Também: nomes dos especiais cortados em tela estreita (`gameui.css`).
+Rodada 3, sem problema grave: lutas completas contra os 12 tipos vencidas, todas as fases, sem NaN; NPCs, grupo, câmera e HUD olhados.
+Rodada 4, sem problema grave: golpes refeitos com o código final, reações, volta para casa e pedras em 0.
+
+### Limites conhecidos (leves)
+- Não há busca de caminho: inimigo e guarda param na cerca em vez de contornar.
+- Avental dobra seco na corrida; espiral da aura atrasa um quadro no avanço.
+- A captura `npc-guarda-em-luta` termina com a câmera dentro de uma parede (só na cena de teste).
+- Auditoria de pisos: fight 0, poke 0, grassInside 2 em `orbe.glb` (-118, -408), terreno que esta branch não alterou.
+- fps em placa de vídeo real não foi medido. Medido: 0,11 ms de simulação por quadro com 6 inimigos (pior quadro 6,4 ms), 458 chamadas de desenho.
+
 ## Progresso (uma linha por iteração: data | mudou | passou | falhou)
 - 2026-12-23 | M1: diagnóstico, decisões, skill de apoio, captura em lote no Linux | validate, testes 27/27, captura | nada
 - 2026-12-23 | M2: `src/combat/`, golpes por dados dos 12 inimigos, efeitos com shader, HUD de foco e chefe | validate, testes 34/34, cenas sem erro de console | clipes próprios de cada golpe ainda não existem (usam `Attack`) até o M5
@@ -104,3 +124,5 @@ Hit stop: 0,04 nos cortes 1 a 3, 0,05 no 4, 0,08 no 5 e no carregado, 0,12 no fi
 - 2026-12-23 | M5: clipe por golpe em 10 inimigos, escudo e carapaça que quebram, pedra do golem | validate, testes 34/34, build, capturas olhadas | nada
 - 2026-12-23 | M6: pernas, 10+ clipes e gesto próprio nos 28 NPCs, rotina, saudação, fuga, guarda que luta | validate, testes 36/36, build, rotina de 60 s sem NaN | nada
 - 2026-12-23 | M7: câmera de luta, 18 sons, vozes de reação, HUD conferido | validate, testes 38/38, build, medidas 12 inimigos sem NaN | nada
+- 2026-12-23 | M8: brilho da lâmina, meias-luas, fogo, sopro do Ancião, bloom | validate, testes 38/38, build, medidas dos 12 inimigos | nada
+- 2026-12-23 | M9: dragão pousa ao voltar, corpos e projéteis respeitam pedras e troncos, HUD estreito | validate, testes 39/39, build, 12 lutas completas, rotina dos NPCs, 2 rodadas limpas | grassInside 2 em orbe.glb, fora do escopo

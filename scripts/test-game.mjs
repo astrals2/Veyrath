@@ -15,6 +15,7 @@ import { rollCoins, damageTaken, inArc, tierAt, pickWeighted } from '../src/game
 import { Wallet } from '../src/game/economy.js';
 import { QuestBoard } from '../src/game/quests.js';
 import { SequencePuzzle } from '../src/game/puzzles.js';
+import { Colliders } from '../src/world/colliders.js';
 import { cliffSpots, crestHeight } from '../src/world/cliffSpots.js';
 import { inWindows, keyAt, paceCurve, MANTLE_PATH } from '../src/player/climbPath.js';
 import { slideNormal, slideVelocity } from '../src/player/ground.js';
@@ -435,4 +436,11 @@ test('every sound of a move, reaction or villager exists and lasts 2 s or less',
     const s = J.sounds[J.events[ev]]; assert.ok(s, ev);
     for (const l of s.layers || []) assert.ok((l.delay || 0) + (l.attack || 0) + (l.hold || 0) + (l.decay || 0) + (l.release || 0) <= 2.01, ev);
   }
+});
+
+test('rocks hold every body, also across the border of a grid cell', () => {
+  const C = new Colliders(8), o = {}; C.add(7.5, 4, 0.4, 0, 2); // the rock ends before x = 8, the next cell
+  assert.ok(C.inside(7.5, 1, 4)); assert.ok(!C.inside(7.5, 2.5, 4)); assert.ok(!C.inside(9, 1, 4));
+  for (const x of [7.4, 7.6, 8.1, 8.6]) { C.resolve(x, 4, 1.2, 0, o); assert.ok(Math.hypot(o.x - 7.5, o.z - 4) >= 1.599, `x ${x}`); }
+  C.resolve(7.6, 4, 1.2, 2.1, o); assert.equal(o.x, 7.6); // above the rock nothing pushes
 });

@@ -8,16 +8,16 @@ Refazer o combate e a vida de todos os inimigos (12 tipos) e NPCs (28), e levar 
 e os dragões ao padrão AAA, com a mesma lógica de combate para jogador, inimigos e bosses.
 
 ## Critérios de sucesso (mensuráveis; todos devem passar)
-- [ ] `npm run validate:design` sem erros novos.
-- [ ] `node scripts/test-game.mjs` passa (12/12 ou mais).
-- [ ] `npm run build` sem erros.
-- [ ] Os 12 inimigos têm pelo menos 3 golpes em `design/game/enemies.json` (campo `moves`).
-- [ ] Os 28 NPCs têm `animations` com idle, walk, talk, gesture, flee, greet em `design/game/npcs.json`.
-- [ ] O dragão (dragon) tem 3 fases; o dragon_young tem 2.
-- [ ] A espada tem combo de 5 golpes e 3 especiais (Lâmina Azul, Dança de Fogo, Investida Solar) com medidor de foco.
-- [ ] Capturas em `design/notes/capturas-combate/` cobrindo: combo da espada, cada especial, sopro e mergulho do dragão,
+- [x] `npm run validate:design` sem erros novos.
+- [x] `node scripts/test-game.mjs` passa (12/12 ou mais).
+- [x] `npm run build` sem erros.
+- [x] Os 12 inimigos têm pelo menos 3 golpes em `design/game/enemies.json` (campo `moves`).
+- [x] Os 28 NPCs têm `animations` com idle, walk, talk, gesture, flee, greet em `design/game/npcs.json`.
+- [x] O dragão (dragon) tem 3 fases; o dragon_young tem 2.
+- [x] A espada tem combo de 5 golpes e 3 especiais (Lâmina Azul, Dança de Fogo, Investida Solar) com medidor de foco.
+- [x] Capturas em `design/notes/capturas-combate/` cobrindo: combo da espada, cada especial, sopro e mergulho do dragão,
       fase 3, morte do boss, os 12 inimigos atacando e reagindo, 6 NPCs (um por papel), barra de boss, medidor de foco.
-- [ ] Duas rodadas de crítica seguidas sem problema grave (crítica registrada em `design/notes/combate-aaa.md`).
+- [x] Duas rodadas de crítica seguidas sem problema grave (crítica registrada em `design/notes/combate-aaa.md`).
 
 ## Regras de continuação (equivalente ao modo persistente)
 1. Trabalhe em ciclos: escolha o próximo item não marcado -> implemente -> rode os checks -> capture -> critique.

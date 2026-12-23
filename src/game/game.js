@@ -32,7 +32,7 @@ export class Game {
     this.modal = false;
 
     this.enemies = new EnemyManager({
-      scene: this.scene, terrain: this.terrain, collision: this.collision, locations: this.locations, design: this.design,
+      scene: this.scene, terrain: this.terrain, collision: this.collision, rocks: this.player.colliders, locations: this.locations, design: this.design,
       spawnPoint: this.spawnPoint, random: this.random, vfx: this.vfx, audio: this.audio, orbit: this.orbit,
       onDeath: (e) => this.onKill(e), onHurtPlayer: (...a) => this.hurt(...a), onCampCleared: (loc) => this.progress('camp', loc),
     });
@@ -50,6 +50,7 @@ export class Game {
     // the hero fights with the same Actor as the enemies: life, poise, invulnerability
     this.actor = new Actor({ hp: this.maxHp, poise: PLAYER.poise, invuln: 0.6, staggerTime: 0.45 });
     this.focus = new Focus(PLAYER.focus);
+    this.bladeLine = (a, b) => { this.weapon.bladePoint(0, a); this.weapon.bladePoint(1, b); };
     this.fightCam = { ...FIGHT, ...this.design.feel?.camera?.fight };
     this.hitStop = 0; this.guardT = 0; this.plunge = null;
     this.enemies.onDeflected = (e, dmg, dx, dz) => this.damage(e, { damage: dmg, dx, dz, knock: 6, poise: 30, kind: 'sword', reach: 9 });
@@ -181,13 +182,13 @@ export class Game {
     const m = this.design.weapon.moves[name], C = m.cast;
     if (name !== 'charge') { this.aimAssist(5); this.audio.event(name); }
     if (!C) return;
-    this.casting = { until: C.until ?? m.duration, list: (C.effects || []).map((n) => { const h = this.vfx.fx.play(n, { pos: this.player.pos, hold: true }); return { h, id: h?.id, blade: !!this.vfx.fx.presets[n]?.blade }; }) };
+    this.casting = { until: C.until ?? m.duration, list: (C.effects || []).map((n) => { const h = this.vfx.fx.play(n, { pos: this.player.pos, hold: true, line: this.bladeLine }); return { h, id: h?.id }; }) };
   }
   updateCast() {
     const C = this.casting;
     if (!C) return;
     if (this.sword.t >= C.until) return this.endCast();
-    for (const e of C.list) if (e.h?.id === e.id) { if (e.blade) this.weapon.bladePoint(0.7, e.h.pos); else e.h.pos.copy(this.player.pos); }
+    for (const e of C.list) if (e.h?.id === e.id) { e.h.pos.copy(this.player.pos); }
   }
   endCast() { for (const e of this.casting?.list || []) if (e.h?.id === e.id) this.vfx.fx.stop(e.h, 0.18); this.casting = null; }
 

@@ -1197,13 +1197,14 @@ Comuns: `type`, `colors` (4, do mais quente ao mais frio), `glow` (acima de 1 en
 
 | `type` | O que é | Campos próprios |
 |---|---|---|
-| `crescent` | meia-lua que avança | `width`, `angle`, `roll`, `speed`, `body` (corpo da meia-lua atrás do fio) |
+| `crescent` | meia-lua que avança | `width`, `angle`, `roll`, `speed`, `body` (corpo da meia-lua atrás do fio), `back` (0,55: fração do raio que o arco recua; perto de 0 o fio fica no alcance do golpe) |
 | `wall` | anel de chama que abre | `height`, `inner`, `ease` |
 | `blast` | explosão: núcleo branco, anel laranja, fumaça | `rise`, `smoke`, `fit` (fração do raio do golpe) |
 | `bolt` | raio entre dois pontos | `width`, `rough`, `rate`, `arch` |
 | `aura` | espiral de energia em volta do corpo | `height`, `width`, `turns`, `speed` |
 | `tail` | fita atrás de um projétil | `width` |
-| `breath` | jato de cartões de chama | `card`, `speed`, `spread`, `rate` (até 200), `size`, `rise`, `drag`, `smoke` |
+| `blade` | brilho ao longo da lâmina enquanto a energia junta (`cast.effects`) | `width` |
+| `breath` | jato de cartões de chama, que rola pelo chão ao tocá-lo | `card`, `speed`, `spread`, `rate` (até 200), `size`, `rise`, `drag`, `smoke` |
 | `light` | clarão (4 luzes reservadas) | `color`, `intensity`, `distance` |
 | `aviso`, `onda`, `racha`, `poca`, `queimado`, `luz` | desenhos no chão, moldados ao terreno | `detail` (na `onda`, força da linha) |
 

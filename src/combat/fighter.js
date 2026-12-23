@@ -192,7 +192,7 @@ export class Fighter {
     M.say(m.sound || 'enemySwing', this);
     if (m.lunge) {
       if (!m.lunge.aim) this.land.set(this.pos.x + Math.sin(this.yaw) * m.lunge.distance, 0, this.pos.z + Math.cos(this.yaw) * m.lunge.distance);
-      this.from.copy(this.pos); this.leap = m.lunge; this.leapAlt = this.alt;
+      this.from.copy(this.pos); this.leap = m.lunge; this.leapK = 0; this.leapAlt = this.alt;
     }
     if (m.stream) this.marks.push({ h: M.fx.play(m.stream, { pos: this.bone(m.bone, _v), hold: true, yaw: this.yaw }), bone: m.bone || true, tilt: opt(m.tilt, 0) });
     if (m.swing) M.fx.play(m.swing, { pos: _v.copy(this.pos).setY(this.pos.y + this.alt + this.height * opt(m.swingAt, 0.5)), yaw: this.yaw, radius: reachOf(m.hit), angle: m.hit?.angle, roll: m.roll, still: true });
@@ -349,11 +349,17 @@ export class Fighter {
     return true;
   }
 
+  /** Rested at home: the fight starts over, unless the phases tore pieces off the body. */
+  calmDown() {
+    if (!this.D.phases || this.D.phases.some((p) => p.hide) || this.actor.hp < this.actor.maxHp) return;
+    this.actor.phase = 0; this.M.fx.stop(this.auraFx); this.auraFx = null;
+  }
+
   roam(dt) {
     const A = this.actor, home = Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z), back = Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z);
     if (A.state === 'return') {
       A.hp = Math.min(A.maxHp, A.hp + A.maxHp * 0.3 * dt);
-      if (home < 2) A.set('idle');
+      if (home < 2) { A.set('idle'); this.calmDown(); }
       return [back, this.def.speed];
     }
     if (this.dist < this.def.aggro && Math.abs(this.dy) < 8 && this.M.hero.alive) { this.notice(); return [null, 0]; }
@@ -445,8 +451,9 @@ export class Fighter {
 
   /** Leap, charge or dive: covers the ground between take off and landing during the active time. */
   fly(u) {
-    const L = this.leap, k = L.dash ? u : u * u * (3 - 2 * u), x = this.from.x + (this.land.x - this.from.x) * k, z = this.from.z + (this.land.z - this.from.z) * k;
-    this.M.moveBody(this, x, z);
+    const L = this.leap, k = L.dash ? u : u * u * (3 - 2 * u), d = k - this.leapK; // by steps from where the body is, so that a wall holds it
+    this.leapK = k;
+    this.M.moveBody(this, this.pos.x + (this.land.x - this.from.x) * d, this.pos.z + (this.land.z - this.from.z) * d);
     if (L.dive) this.alt = this.leapAlt * (1 - u * u);
     else this.alt = opt(L.height, 0) * 4 * u * (1 - u) + (this.leapAlt && !this.flight ? 0 : this.leapAlt);
     if (L.trail) this.M.vfx?.stream(L.trail, this.pos, this.dt, true);
@@ -457,6 +464,7 @@ export class Fighter {
     F.k = C.height;
     if (A.busy && A.state !== 'recover') { if (A.state === 'stagger' && this.alt > 0) this.alt = Math.max(0, this.alt - 9 * dt); if (A.state === 'active' && A.move?.lunge?.dive && A.t >= A.end * 0.98) { F.up = false; F.t = C.ground; } return; }
     if (this.engaged) F.t -= dt;
+    else if (F.up && A.state !== 'return') { F.up = false; F.t = C.ground; } // back home: comes down
     if (F.t <= 0 && A.state === 'aggro') {
       F.up = !F.up && A.phase + 1 >= opt(C.phase, 1);
       F.t = F.up ? C.air : C.ground;

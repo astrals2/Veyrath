@@ -191,6 +191,14 @@
   S.lamina_azul = special('azul', [0.2, 0.7, 1.15, 1.26, 1.32, 1.42, 1.55, 1.8], [7.5, 2.4, 1.2, 0.9], 7);
   S.danca_fogo = special('danca', [0.14, 0.2, 0.42, 0.56, 0.84, 1.18, 1.5, 1.68, 1.76, 1.9], [6.2, 2.6, 1.15, 0.9], 2.6);
   S.investida_solar = special('solar', [0.14, 0.26, 0.36, 0.48, 0.55, 0.64, 0.74, 0.95], [7, 2.4, 1.2, 0.9], 6);
+  S.carga = () => { // energy on the blade, from three sides
+    const F = [], info = {}; for (const [n, t] of [['azul', 0.8], ['solar', 0.3]]) for (const y of [0, 1.6, 3.6]) F.push([`${n} ${y}`, () => { duel(null, 0, [3.4, 1.7, y, 1]); G.special(n); T(t, n)(); info[n + y] = [G.weapon.bladePoint(0, p.pos.clone()).sub(p.pos).toArray().map((v) => +v.toFixed(2)), G.weapon.bladePoint(1, p.pos.clone()).sub(p.pos).toArray().map((v) => +v.toFixed(2)), g.vfx.fx.live.map((h) => h.def.type)]; }]);
+    return sheet(F, 3, 480, 400, info);
+  };
+  for (const t of ['dragon', 'dragon_young']) S[`sopro_${t}`] = () => { // the breath as it leaves, sweeps and dies
+    stage(); const e = puppet(t, t === 'dragon' ? 9 : 6.5); step(0.2); view(13, 3.6, 1.35, 1.2, mid(e, 0.45), 46); e.begin(e.moves.sopro); until(() => e.state === 'active', 3);
+    return sheet([0.25, 0.4, 0.5, 0.5, 0.35, 0.4].map((d, i) => [`${i + 1}`, () => { step(d); heal(); }]), 3, 640, 400);
+  };
   S.queda = () => {
     duel('goblin', 1.6, [6, 2, 1.15, 1.4]); p.vel.y = 9; p.grounded = false; let t0;
     return sheet([['salto', () => step(0.35)], ['preso no ar', () => { G.sword.press({ air: true }); step(0.14); }], ['giro', () => step(0.12)], ['queda', () => step(0.1)], ['impacto', () => { until(() => p.grounded, 3); step(0.04); }], ['+0.1', () => step(0.1)], ['+0.25', () => step(0.15)], ['+0.5', () => step(0.25)]], 4, 480, 360);
@@ -227,6 +235,67 @@
     ], 3, 640, 400, info);
   };
   /** Free fights with a hero that only stands: how often each enemy attacks and hits, any NaN or body stuck. */
+  /** Cost of a crowded fight: simulated and drawn frame, draw calls, live effects, growth of the scene. */
+  S.custo = () => {
+    stage(); for (const [t, a, b] of [['dragon', 10, 0], ['wolf', 6, -3], ['wolf', 6, 3], ['goblin', 5, -1], ['goblin_archer', 11, 5], ['skeleton', 7, 1]]) spawn(t, a, b);
+    let sim = 0, worst = 0, fx = 0, calls = 0, tris = 0, n = 0; const count = () => { let c = 0; g.scene.traverse(() => c++); return c; };
+    step(4, heal); const c0 = count(), m0 = g.renderer.info.memory.geometries;
+    for (let i = 0; i < 900; i++) { heal(); const t = performance.now(); G.actor.update(DT); G.enemies.update(DT, p); g.vfx.fx.update(DT); const d = performance.now() - t; sim += d; worst = Math.max(worst, d); fx = Math.max(fx, g.vfx.fx.live.length);
+      if (i % 180 === 0) { g.renderer.info.autoReset = false; g.renderer.info.reset(); g.composer.render(); calls = Math.max(calls, g.renderer.info.render.calls); tris = Math.max(tris, g.renderer.info.render.triangles); n++; } }
+    const out = { simMedioMs: +(sim / 900).toFixed(3), simPiorMs: +worst.toFixed(2), efeitosVivos: fx, drawCalls: calls, triangulos: tris, objetos: [c0, count()], geometrias: [m0, g.renderer.info.memory.geometries] };
+    stage(); return { out };
+  };
+  /** Lowest point of each body lying down or dead, metres from the ground (0 = touches). */
+  S.caidos = () => {
+    const out = {}, box = new p.pos.constructor(), low = (e) => { let y = 1e9; e.object.updateMatrixWorld(true); e.object.traverse((o) => { if (!o.isSkinnedMesh || !o.visible) return; const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i += 3) { o.getVertexPosition(i, box).applyMatrix4(o.matrixWorld); y = Math.min(y, box.y - g.terrain.heightAt(box.x, box.z)); } }); return +y.toFixed(2); };
+    for (const t of ALL.filter((t) => !/dragon|golem|chief/.test(t))) {
+      stage(); const e = puppet(t, 5); step(0.2); const r = [low(e)]; G.enemies.hit(e, { damage: 1, poise: 0, dx: 0, dz: 1, knock: 14, kind: 'sword', reach: 20, heavy: true });
+      for (const d of [0.3, 0.35, 0.15, 0.15]) { step(d); r.push([low(e), +e.alt.toFixed(2), e.actor.state]); }
+      out[t] = r;
+    }
+    stage(); return { out };
+  };
+  /** Whole fights through the real inputs: the hero walks up, cuts, casts and dashes until somebody falls. */
+  /** The boss gives up, goes home, lands and is whole again. */
+  S.volta = () => {
+    stage(); const e = spawn('dragon', 20); step(0.5); G.enemies.hit(e, { damage: e.maxHp * 0.5, poise: 0, dx: 0, dz: 1, knock: 0, kind: 'sword', reach: 30 }); step(1);
+    e.flight.up = true; e.alt = 5; e.home.set(e.pos.x + 25, e.pos.y, e.pos.z); const fase = e.actor.phase; p.spawnAt(-60, null, 60, 0); step(16);
+    const out = { faseAntes: fase, fase: e.actor.phase, estado: e.state, alt: +e.alt.toFixed(2), vida: e.actor.hp / e.actor.maxHp, casa: +e.pos.distanceTo(e.home).toFixed(1) }; stage(); return { out };
+  };
+  /** Frames in which a body stands inside a rock: groups that leap and bosses that dive at a hero with rocks behind. */
+  S.dentro_da_pedra = () => {
+    const out = {};
+    for (const t of ['wolf', 'slime_red', 'goblin', 'golem', 'dragon_young']) {
+      stage(); const home = p.pos.clone(), n = BIG[t] ? 1 : 4; for (let i = 0; i < n; i++) spawn(t, 8 + i, i * 2 - 3);
+      let dentro = 0, total = 0; const onde = [];
+      for (let i = 0; i < 60 * 60; i++) {
+        if (i % 180 === 0) { const a = i / 180 * 1.3; p.spawnAt(home.x + Math.sin(a) * 5, null, home.z + Math.cos(a) * 5, 0); }
+        heal(); G.actor.update(DT); G.enemies.update(DT, p);
+        for (const e of G.enemies.list) { total++; if (p.colliders.inside(e.pos.x, e.pos.y + 0.3, e.pos.z)) { dentro++; if (onde.length < 3) onde.push([+e.pos.x.toFixed(1), +e.pos.z.toFixed(1), e.state]); } }
+      }
+      out[t] = { dentro, total, onde };
+    }
+    stage(); return { out };
+  };
+  S.luta_completa = () => {
+    const out = {};
+    for (const [t, lim] of [...ALL.filter((t) => !/dragon|golem|chief/.test(t)).map((t) => [t, 60]), ['golem', 90], ['goblin_chief', 100], ['dragon_young', 200], ['dragon', 200]]) {
+      stage(); G.focus.value = 0; const e = spawn(t, 8), seen = new Set(), used = {}, bar = { on: 0 }; let time = 0, mortes = 0, nan = 0, far = 0, press = null; const hp0 = G.dead;
+      g.input.tapped = (a) => a === press; const V = p.pos.constructor, basis = g.orbit.basis; g.orbit.basis = () => { const y = Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z); return { forward: new V(Math.sin(y), 0, Math.cos(y)), right: new V(-Math.cos(y), 0, Math.sin(y)) }; };
+      window.__auto.axes = () => ({ x: 0, y: Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) > e.radius + 1.6 ? 1 : 0 });
+      for (let i = 0; i < lim * 60 && !e.dead; i++) {
+        press = null; const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
+        if (G.dead > 0) { mortes++; G.dead = 0; G.hp = G.maxHp; G.actor.set('idle'); }
+        if (i % 9 === 0 && d < e.radius + 3) { press = G.focus.value >= 60 ? ['danca', 'azul', 'solar'][(i / 9) % 3] : 'attack'; }
+        if (i % 9 === 4 && ['active'].includes(e.state)) press = 'dash';
+        const f0 = G.focus.value; g.step(DT); time += DT; if (G.focus.value < f0 - 20) used[G.sword.state] = (used[G.sword.state] || 0) + 1;
+        seen.add(e.actor.phase); if (G.bossNow === e) bar.on++; far = Math.max(far, e.pos.distanceTo(p.pos)); if (!Number.isFinite(p.pos.x + e.pos.x + g.camera.position.x)) nan++;
+      }
+      const dead = e.dead; g.input.tapped = () => false; window.__auto.axes = () => ({ x: 0, y: 0 }); g.orbit.basis = basis; step(4);
+      out[t] = { venceu: dead, vida: Math.round(e.actor.hp), tempo: +time.toFixed(1), quedas: mortes, fases: [...seen], especiais: used, barra: bar.on > 0, barraDepois: !!G.boss(), sumiu: !G.enemies.list.includes(e), distMax: +far.toFixed(1), nan };
+    }
+    stage(); return { out };
+  };
   S.medidas = () => { // only the fight is simulated, not the world: 25 s per enemy in a blink
     const out = {};
     for (const t of ALL) {

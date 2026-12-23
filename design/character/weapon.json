@@ -579,7 +579,8 @@
       "cast": {
         "until": 9,
         "effects": [
-          "espiralCarga"
+          "espiralCarga",
+          "brilhoAzul"
         ]
       }
     },
@@ -754,7 +755,8 @@
       "cast": {
         "until": 1.2,
         "effects": [
-          "espiralAzul"
+          "espiralAzul",
+          "brilhoAzul"
         ]
       },
       "wave": {
@@ -871,7 +873,8 @@
       "cast": {
         "until": 1.472,
         "effects": [
-          "espiralFogo"
+          "espiralFogo",
+          "brilhoFogo"
         ]
       }
     },
@@ -946,7 +949,8 @@
       "cast": {
         "until": 0.5,
         "effects": [
-          "espiralSolar"
+          "espiralSolar",
+          "brilhoSolar"
         ]
       }
     },

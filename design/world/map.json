@@ -2151,9 +2151,9 @@
   },
   "post": {
     "bloom": {
-      "strength": 0.16,
+      "strength": 0.2,
       "radius": 0.34,
-      "threshold": 0.92
+      "threshold": 1.0
     },
     "saturation": 1.075,
     "contrast": 1.045,

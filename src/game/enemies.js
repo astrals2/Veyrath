@@ -26,8 +26,8 @@ const GEO = { capsule: new THREE.CapsuleGeometry(0.5, 1, 6, 14), blob: new THREE
 const HIT_FX = { sword: 'enemyHit', energy: 'energyHit', fire: 'fireHit' };
 
 export class EnemyManager {
-  constructor({ scene, terrain, collision, locations, design, spawnPoint, random = true, onDeath, onHurtPlayer, onCampCleared, vfx, audio, orbit }) {
-    Object.assign(this, { scene, terrain, collision, locations, spawnPoint, random, onDeath, onHurtPlayer, onCampCleared, vfx, audio, orbit });
+  constructor({ scene, terrain, collision, rocks, locations, design, spawnPoint, random = true, onDeath, onHurtPlayer, onCampCleared, vfx, audio, orbit }) {
+    Object.assign(this, { scene, terrain, collision, rocks, locations, spawnPoint, random, onDeath, onHurtPlayer, onCampCleared, vfx, audio, orbit });
     this.fx = vfx.fx;
     this.design = design.enemies || {};
     this.look = this.design.look || {};
@@ -88,17 +88,19 @@ export class EnemyManager {
   open(e, yaw, d) {
     const x = e.pos.x + Math.sin(yaw) * d, z = e.pos.z + Math.cos(yaw) * d;
     if (e.alt > 1) return true;
+    if (this.rocks?.inside(x, e.pos.y + 0.5, z)) return false;
     const h = this.terrain.heightAt(x, z);
     if (h < this.terrain.waterLevel - 0.1 || h - e.pos.y > d * 1.1) return false;
     return this.collision.raycast(_v.copy(e.pos).setY(e.pos.y + Math.min(1, e.height * 0.6)), _w.set(Math.sin(yaw), 0, Math.cos(yaw)), d) >= d;
   }
 
-  /** Moves a body, never into water nor through walls. */
+  /** Moves a body, never into water nor through walls, rocks and trunks. In the air too: whoever leaps into a rock would land inside it. */
   moveBody(e, nx, nz) {
     const h = this.ground(nx, nz, e.pos.y);
     if (e.alt <= 1 && !(h > this.terrain.waterLevel - 0.2 && h - e.pos.y < 1)) return false;
     _v.set(nx, e.pos.y, nz);
-    if (e.alt < 1) this.collision.pushOut(_v, e.radius, e.height);
+    this.collision.pushOut(_v, e.radius, e.height);
+    if (this.rocks) this.rocks.resolve(_v.x, _v.z, Math.min(e.radius, 1.2), e.pos.y, _v); // rocks and trunks
     e.pos.x = _v.x; e.pos.z = _v.z;
     return true;
   }
