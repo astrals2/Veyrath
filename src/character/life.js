@@ -31,12 +31,14 @@ export class Life {
     this.drop = 0;
     this.side = 0;            // m the hips stand over one leg while idle
     this.ikWeight = 0;
-    this.plant = [0, 1].map(() => ({ on: false, x: 0, z: 0, dx: 0, dz: 0, step: 0, sx: 0, sz: 0, up: 0 })); // world point where each sole is standing
+    this.plant = [0, 1].map(() => ({ on: false, x: 0, z: 0, dx: 0, dz: 0, step: 0, sx: 0, sz: 0, up: 0, fx: 0, fz: 0, rise: 0 })); // world point where each sole is standing
   }
 
-  update(dt, s) {
+  /** inercia: smooths the pose between two clips. It runs before the feet, so the soles are held on the pose that is really shown. */
+  update(dt, s, inercia) {
     this.time += dt;
     this.breathe(dt, s);
+    inercia?.update(dt);
     this.feet(dt, s);
     this.expression(dt);
   }
@@ -67,17 +69,22 @@ export class Life {
   lock(P, foot, toes, ground, dt, free) {
     foot.getWorldPosition(_v); toes.getWorldPosition(_w);
     const low = !free && Math.min(_v.y - ground - SOLE[0], _w.y - ground - SOLE[1]) < 0.014;
+    // turning round, a sole that brushes the ground while still travelling is not standing: it is lifted, not locked
+    const brush = low && !P.on && dt > 0 && this.turning && (_v.x - P.fx) ** 2 + (_v.z - P.fz) ** 2 > (opt(this.cfg.footBrush, 4) * dt) ** 2;
+    P.fx = _v.x; P.fz = _v.z;
+    P.rise = free ? 0 : clamp(Math.max(SOLE[1] - 0.004 - _w.y + ground, SOLE[0] - 0.034 - _v.y + ground), 0, 0.12); // a sole never sinks
+    if (brush && !(P.step > 0)) { P.up = 0.025; P.dx = damp(P.dx, 0, 14, dt); P.dz = damp(P.dz, 0, 14, dt); return; }
     if (P.step > 0) {
       P.step = Math.max(0, P.step - dt / 0.17);
       const u = P.step * P.step * (3 - 2 * P.step);
-      P.dx = P.sx * u; P.dz = P.sz * u; P.up = low ? Math.sin(Math.PI * P.step) * 0.045 : damp(P.up, 0, 14, dt);
+      P.dx = P.sx * u; P.dz = P.sz * u; P.up = low ? Math.min(1, 6 * (1 - P.step), 5 * P.step) * 0.045 : damp(P.up, 0, 14, dt); // leaves the ground before it travels
       return;
     }
     P.up = 0;
     if (low) {
       if (!P.on) { P.on = true; P.x = _v.x + P.dx; P.z = _v.z + P.dz; }
       P.dx = P.x - _v.x; P.dz = P.z - _v.z;
-      if (Math.hypot(P.dx, P.dz) > opt(this.cfg.footLock, 0.12)) { P.on = false; P.step = 1; P.sx = P.dx; P.sz = P.dz; }
+      if (P.dx * P.dx + P.dz * P.dz > opt(this.cfg.footLock, 0.12) ** 2) { P.on = false; P.step = 1; P.sx = P.dx; P.sz = P.dz; }
     } else { P.on = false; P.dx = damp(P.dx, 0, 14, dt); P.dz = damp(P.dz, 0, 14, dt); }
   }
 
@@ -85,18 +92,22 @@ export class Life {
   feet(dt, s) {
     const T = this.a.target;
     const on = opt(this.cfg.footIk, true) && s.ground && s.grounded && !s.swimming && !s.climbing && !s.sliding && !s.boating && !s.dashing;
+    // touching down: the soles hold from the first frame, they do not slide while the weight fades in
+    if (on && this.airborne) { this.ikWeight = 1; for (const P of this.plant) { P.on = false; P.dx = P.dz = P.step = P.up = 0; } }
+    this.airborne = !s.grounded;
     this.ikWeight = damp(this.ikWeight, on ? 1 : 0, on ? 22 : 9, dt);
     if (this.ikWeight < 0.01 || !T.hips || !T.leftFoot || !T.rightFoot) return;
     this.a.holder.updateWorldMatrix(true, true);
     const base = this.a.holder.getWorldPosition(_v).y;
     const at = this.at, keep = this.keep;
+    this.turning = !!this.a.leading?.startsWith?.('turn');
     for (let i = 0; i < 2; i++) {
       const foot = LEGS[i][2];
       T[foot].getWorldPosition(_v);
       const g = s.ground ? s.ground(_v.x, _v.z) : base;
       const want = Number.isFinite(g) && Math.abs(g - base) < 0.45 ? g - base : 0;
-      this.off[i] = damp(this.off[i], want, 16, dt);
-      this.lock(this.plant[i], T[foot], T[LEGS[i][3]] || T[foot], base + this.off[i], dt, !opt(this.cfg.footIk, true));
+      this.off[i] = damp(this.off[i], want, 40, dt);
+      this.lock(this.plant[i], T[foot], T[LEGS[i][3]] || T[foot], base + want, dt, !opt(this.cfg.footIk, true));
       this.rig.pos(T[foot], at[i]);
       this.rig.quat(T[foot], keep[i]);
     }
@@ -115,11 +126,11 @@ export class Life {
     T.hips.updateWorldMatrix(true, true);
     for (let i = 0; i < 2; i++) {
       const [up, low, foot] = LEGS[i], P = this.plant[i];
-      if (!T[up] || !T[low] || (Math.abs(this.side) < 1e-4 && Math.abs(this.off[i] - this.drop) < 0.004 && Math.abs(P.dx) + Math.abs(P.dz) + P.up < 0.002)) continue;
+      if (!T[up] || !T[low] || (Math.abs(this.side) < 1e-4 && Math.abs(this.off[i] - this.drop) < 0.004 && Math.abs(P.dx) + Math.abs(P.dz) + P.up + P.rise < 0.002)) continue;
       const goal = at[i];
       this.a.holder.getWorldQuaternion(_q).invert();
       goal.add(_v.set(P.dx, 0, P.dz).applyQuaternion(_q));
-      goal.y += this.off[i] + P.up;
+      goal.y += this.off[i] + P.up + P.rise;
       // the knee keeps pointing where the clip pointed it
       const pole = this.rig.pos(T[low], _p).sub(this.rig.pos(T[up], _w));
       pole.z += 0.25;

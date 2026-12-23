@@ -6,12 +6,12 @@ Ciclo: um movimento por vez, mudar, folha e medidas, OLHAR, escrever 3 defeitos,
 
 ## Critérios
 - [x] Inventário, folhas de "antes" e medidas prontos; causa do giro estranho encontrada e corrigida
-- [ ] Zero salto de quatérnio, punho nos limites, mãos a até 2 cm do cabo, lâmina fora do corpo em todos os golpes. *Parcial:* saltos e punho resolvidos; a mão passa de 2 cm por um quadro na dança (3,7) e ao armar o aéreo (4,0), e a lâmina do aéreo encosta 1 a 2 cm no cabelo e no chão
-- [ ] Fio alinhado a até 20° na fase de golpe. *Parcial:* média de 3 a 6° em todos; o combo tem um quadro a 25°
+- [ ] Zero salto de quatérnio, punho nos limites, mãos a até 2 cm do cabo, lâmina fora do corpo em todos os golpes. *Parcial:* saltos, punho e mãos (1,8 cm no pior quadro) resolvidos; a lâmina do aéreo ainda encosta 1 a 2 cm no cabelo
+- [ ] Fio alinhado a até 20° na fase de golpe. *Quase:* média de 3 a 6° e pior quadro de 13° no combo; na dança um quadro ficou entre 15 e 21° conforme a medição. No golpe 2 e no 3 o rastro passou a acender quando a lâmina já está cortando, então os quadros de armação saíram da janela medida
 - [x] 5 golpes encadeados, especiais, carregado, aéreo e corte na esquiva com 4 fases legíveis e hit stop
-- [ ] Pé desliza menos de 3 cm por passada; transições sem salto visível. *Parcial:* andar, correr, parar e golpes abaixo de 3; curva 4,0 e meia-volta 6,4
+- [ ] Pé desliza menos de 3 cm por passada; transições sem salto visível. *Parcial:* andar, correr, disparar, parar, curva e meia-volta em 0,1 ou menos e golpes do combo em 0,3; passam de 3 a saída da esquiva (14), degraus (10), 1º passo na rampa (8), toque do pulo (9), saque emendado no combo (3,8) e o quadro do impacto na dor (6 a 23)
 - [x] Inimigos, chefes e NPCs revisados. Avisos abaixo de 0,35 s só em golpe emendado (`corte2` do goblin) e em recuos, que não atacam
-- [ ] 60 fps, zero alocação por frame, `validate:design`, `test-game.mjs` e build passando. *Parcial:* validação, testes e build passam e a CPU não subiu; 60 fps não dá para medir aqui (renderização por software) e o código da espada ainda cria vetores
+- [ ] 60 fps, zero alocação por frame, `validate:design`, `test-game.mjs` e build passando. *Parcial:* validação, testes e build passam; 60 fps não dá para medir aqui (renderização por software); no código de animação saíram as listas e textos criados por quadro, mas o perfil ainda mostra números temporários, a maior parte dentro da Three.js
 - [x] Folhas de "depois" e GIF/MP4 comparando antes e depois em `design/notes/capturas-animacao/`
-- [x] Duas críticas visuais seguidas sem defeito grave (2ª e 3ª)
+- [x] Duas críticas visuais seguidas sem defeito grave (2ª, 3ª e 4ª)
 - [x] `?demo` mostra todos os movimentos

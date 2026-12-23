@@ -445,8 +445,8 @@ def grupos(quais):
 AMBAS=[-1,9]
 TEMPOS=dict(
     slash1=dict(hit=.165,cancel=.31,trail=[.12,.215],twoHanded=AMBAS,hitStop=.05),
-    slash2=dict(hit=.155,cancel=.30,trail=[.112,.205],twoHanded=None,hitStop=.05),
-    slash3=dict(hit=.2,cancel=.365,trail=[.155,.255],twoHanded=None,hitStop=.07),
+    slash2=dict(hit=.155,cancel=.30,trail=[.125,.205],twoHanded=None,hitStop=.05),
+    slash3=dict(hit=.2,cancel=.365,trail=[.19,.255],twoHanded=None,hitStop=.07),
     slash4=dict(hit=.285,cancel=.44,trail=[.238,.335],twoHanded=[.12,9],hitStop=.07),
     slash5=dict(hit=.34,cancel=.60,trail=[.285,.39],twoHanded=AMBAS,hitStop=.12),
     charge=dict(twoHanded=AMBAS),

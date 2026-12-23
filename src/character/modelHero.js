@@ -33,6 +33,14 @@ const MIXAMO = {
 const SWIM_STROKES = [{ phase: 0, hand: 'L' }, { phase: 0.5, hand: 'R' }];
 const firstOf = (spec, has) => (spec ? spec.split('|').find(has) || null : null);
 
+const ROLE_NAMES = new Map();
+const wrap = (v) => ((v % 1) + 1) % 1;
+/** 'move:<name>' without building the text every frame. */
+function moveRole(name, kind = 'move:') {
+  let of = ROLE_NAMES.get(kind); if (!of) ROLE_NAMES.set(kind, (of = new Map()));
+  let r = of.get(name); if (!r) of.set(name, (r = kind + name));
+  return r;
+}
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 
@@ -413,60 +421,62 @@ class LocomotionAnimator {
       shots: ['jump', 'land', 'dash', ...EXTRA_SHOTS, ...ATTACK_ROLES, ...REACTIONS, ...this.variants].filter((r) => R[r]) });
   }
 
+  /** Seconds a role lasts at its own speed, 0 without the clip. */
+  len(r) { const x = this.roles[r]; return x ? x.duration / x.speed : 0; }
+
   targetWeights(s) {
     const T = (this.goal ||= {});
     for (const r of this.table().names) T[r] = 0;
     const R = this.roles;
-    const dur = (r) => (R[r] ? R[r].duration / R[r].speed : 0);
     if (this.demo && R[this.demo]) { T[this.demo] = 1; return T; }
     if (this.reaction) { T[this.reaction.name] = 1; return T; }
     // `mask`: share of the legs that stays with the locomotion (drawing and sheathing on the move)
-    const move = this.move && R[`move:${this.move.name}`] ? `move:${this.move.name}` : null;
+    const move = this.move && R[moveRole(this.move.name)] ? moveRole(this.move.name) : null;
     if (move && !(this.move.mask > 0.01)) { T[move] = 1; return T; }
     if (s.boating) { T.helm = 1; return T; }
     if (s.mantling && R.mantle) { T.mantle = 1; return T; }
     if (s.climbing) {
-      if (R.climbGrab && this.shotT.climbGrab < dur('climbGrab') * 0.9) { T.climbGrab = 1; return T; }
-      if (R.climbJump && this.shotT.climbJump < dur('climbJump') * 0.9) { T.climbJump = 1; return T; }
+      if (R.climbGrab && this.shotT.climbGrab < this.len('climbGrab') * 0.9) { T.climbGrab = 1; return T; }
+      if (R.climbJump && this.shotT.climbJump < this.len('climbJump') * 0.9) { T.climbJump = 1; return T; }
       const k = clamp(s.climbSpeed / Math.max(0.1, opt(this.M.climb?.speed, 1.8) * 0.4), 0, 1);
       const a = Math.abs(s.climbUp), b = Math.abs(s.climbSide), side = R.climbSide?.alias || a + b < 1e-3 ? 0 : b / (a + b);
       T.climb = k * (1 - side); T.climbSide = k * side; T.climbIdle = 1 - k; return T;
     }
     if (s.sliding) { T.slide = 1; return T; }
     if (s.gliding) { T.glide = 1; return T; }
-    if (R.leap && !s.grounded && !s.swimming && this.shotT.leap < dur('leap') * 0.9) { T.leap = 1; return T; }
+    if (R.leap && !s.grounded && !s.swimming && this.shotT.leap < this.len('leap') * 0.9) { T.leap = 1; return T; }
     if (s.swimming) {
       const k = clamp(s.speed / Math.max(0.3, opt(this.M.swimSpeed, 2.5) * 0.6), 0, 1);
       this.swimFast = damp(this.swimFast || 0, s.swimSprinting ? 1 : 0, 4, this.dt);
       const q = R.swimSprint && !R.swimSprint.alias ? this.swimFast : 0;
       T.swim = k * (1 - q); T.swimSprint = k * q; T.swimIdle = 1 - k;
-    } else if (s.dashing && R.dash && this.dashT < dur('dash')) {
+    } else if (s.dashing && R.dash && this.dashT < this.len('dash')) {
       T.dash = 1;
     } else if (!s.grounded) {
       // a long drop leaves the jump clip and spreads the body against the wind
       const k = R.plummet ? clamp((-s.vy - 11) / 4, 0, 1) : 0;
       if (k > 0) T.plummet = k;
       if (R.air) T.air = 1 - k;
-      else if (R.jump && this.jumpT < dur('jump') * 0.9 && s.vy > -2) T.jump = 1;
+      else if (R.jump && this.jumpT < this.len('jump') * 0.9 && s.vy > -2) T.jump = 1;
       else T.fall = 1;
     } else {
       const walk = opt(this.M.walkSpeed, 2), run = opt(this.M.runSpeed, 5), sprint = opt(this.M.sprintSpeed, 8);
       const v = s.speed;
-      const shot = FOOTWORK.find((r) => R[r] && this.shotT[r] < dur(r) * 0.92);
+      let shot; for (const r of FOOTWORK) if (!shot && R[r] && this.shotT[r] < this.len(r) * 0.92) shot = r;
       if (shot && (shot !== 'stop' || !s.wishing)) { T[shot] = 1; return T; }
-      if (R.landHard && this.shotT.landHard < dur('landHard') * (v < 1.5 ? 0.92 : 0.3)) { T.landHard = 1; return T; }
+      if (R.landHard && this.shotT.landHard < this.len('landHard') * (v < 1.5 ? 0.92 : 0.3)) { T.landHard = 1; return T; }
       if (v < 0.1) T.idle = 1;
       else if (v < walk) { const k = v / walk; T.idle = 1 - k; T.walk = k; }
       else if (v < run) { const k = (v - walk) / (run - walk); T.walk = 1 - k; T.run = k; }
       else { const k = clamp((v - run) / Math.max(0.1, sprint - run), 0, 1); T.run = 1 - k; T.sprint = k; }
-      if (R.land && this.landT < dur('land') * 0.85) {
+      if (R.land && this.landT < this.len('land') * 0.85) {
         const w = v < 1 ? 1 : 0.35 * (this.landImpact || 0.5);
         for (const r in T) T[r] *= 1 - w;
         T.land = w;
       }
     }
     const swing = this.attackRole && R[this.attackRole];
-    if (swing && !s.swimming && !s.dashing && this.attackT < dur(this.attackRole) * 0.85) {
+    if (swing && !s.swimming && !s.dashing && this.attackT < this.len(this.attackRole) * 0.85) {
       for (const r in T) T[r] = 0;
       T[this.attackRole] = 1;
     }
@@ -477,9 +487,9 @@ class LocomotionAnimator {
 
   /** What is leading the pose. When it changes, the new clip starts at once and the inertia absorbs the difference. */
   lead(s) {
-    if (this.demo) return `demo:${this.demo}`;
+    if (this.demo) return moveRole(this.demo, 'demo:');
     if (this.reaction) return this.reaction.name;
-    if (this.move) return `move:${this.move.name}`;
+    if (this.move) return moveRole(this.move.name);
     if (s.boating) return 'helm';
     if (s.mantling) return 'mantle';
     if (s.climbing) return 'climb';
@@ -550,8 +560,9 @@ class LocomotionAnimator {
     // shared locomotion phase: distance / blended stride
     const R = this.roles;
     let stride = 0, sw = 0;
-    for (const r of ['walk', 'run', 'sprint']) if (R[r] && this.weights[r] > 0.001) { stride += R[r].stride * this.weights[r]; sw += this.weights[r]; }
+    for (const r of GAITS) if (R[r] && this.weights[r] > 0.001) { stride += R[r].stride * this.weights[r]; sw += this.weights[r]; }
     stride = sw > 0 ? stride / sw : 2;
+    if (s.speed < 0.05) this.phase = opt(this.AN.startPhase, 0); // always leaves with the same foot, the one the idle pose has free
     this.phase = (this.phase + (s.speed * dt) / Math.max(0.3, stride)) % 1;
     this.advanceSwim(dt, s);
     // whole-jump clip: posed by the vertical speed, so rise, apex and fall always match the actual flight
@@ -594,7 +605,7 @@ class LocomotionAnimator {
     if (climb && !climb.alias) { climb.action.timeScale = 0; climb.action.time = climb.t0 + this.climbPhase * climb.duration; }
     if (R.climbSide && !R.climbSide.alias) { R.climbSide.action.timeScale = 0; R.climbSide.action.time = R.climbSide.t0 + this.sidePhase * R.climbSide.duration; }
     if (this.move) {
-      const info = R[`move:${this.move.name}`];
+      const info = R[moveRole(this.move.name)];
       if (info) { info.action.timeScale = 0; info.action.time = info.t0 + (this.move.loop ? (this.move.t * info.speed) % info.duration : Math.min(info.duration * 0.999, this.move.t * info.speed)); }
     }
     for (const r of tab.shots) {
@@ -661,8 +672,7 @@ class LocomotionAnimator {
 
     this.climbLimbs?.apply(dt, this.climbClip(s), s.climbHold);
     // breathing, sway and feet on the ground first: the sword is placed on the final hands, or it drifts off the palms
-    this.life?.update(dt, s);
-    this.inercia?.update(dt);
+    this.life?.update(dt, s, this.inercia);
     this.overlay?.(dt, s); // the sword rides the final hands
     this.updateBlink(dt);
     if (this.vrm) {
@@ -686,7 +696,7 @@ class LocomotionAnimator {
 
   /** Climb cycles follow the distance on the wall: down and left play them backwards. */
   advanceClimb(dt, s) {
-    const { climb, climbSide } = this.roles, wrap = (v) => ((v % 1) + 1) % 1;
+    const { climb, climbSide } = this.roles;
     const onlyUp = !climbSide || climbSide.alias;
     let pace = 1;
     if (climb && !climb.alias) {
@@ -833,7 +843,7 @@ class LocomotionAnimator {
   retarget() {
     const world = (this.wq ||= Object.fromEntries(HUMANOID.map(([h]) => [h, new THREE.Quaternion()])));
     const plan = (this.plan ||= this.makePlan()), list = this.sources, C = this.stance?.carry, cw = C ? this.stance.w : 0;
-    const mask = this.move?.mask > 0.01 ? this.roles[`move:${this.move.name}`]?.src : null;
+    const mask = this.move?.mask > 0.01 ? this.roles[moveRole(this.move.name)]?.src : null;
     for (const { h, node, parent, rest } of plan) {
       const parentW = parent ? world[parent] : h === 'hips' ? this.tgtHipsParentQ : IDENT, acc = world[h];
       let accW = 0;

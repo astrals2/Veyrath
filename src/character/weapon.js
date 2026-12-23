@@ -238,9 +238,17 @@ class Weapon extends Rig {
   leftToHilt(grip, axis, w) {
     const T = this.T, up = T.leftUpperArm, low = T.leftLowerArm, hand = T.leftHand;
     const q = this.quat(hand, _lq), wrist = this.pos(hand, _lw), at = _lo.copy(this.holdLeft).applyQuaternion(q);
-    const along = clamp(_v.copy(wrist).add(at).sub(grip).dot(axis), this.P.leftGrip - this.P.grip - 0.04, this.P.leftGrip - this.P.grip + 0.04);
+    const along = clamp(_v.copy(wrist).add(at).sub(grip).dot(axis), this.P.leftGrip - this.P.grip - 0.018, this.P.leftGrip - this.P.grip + 0.018);
     const goal = _go.copy(grip).addScaledVector(axis, along).sub(at);
-    const shoulder = this.pos(up, _sp), pole = _po.copy(this.pos(low, _v)).sub(shoulder);
+    const shoulder = this.pos(up, _sp), girdle = T.leftShoulder;
+    const pole = _po.copy(this.pos(low, _v)).sub(shoulder); // read before the shoulder moves, or the elbow flips
+    const over = _v.copy(goal).sub(shoulder).length() - (low.position.length() + hand.position.length()) * 0.985;
+    if (over > 0 && girdle) { // out of reach: the shoulder blade follows, as in a real two-handed cut
+      const root = this.pos(girdle, _cl), from = _fr.copy(shoulder).sub(root), arm = from.length();
+      _v.setLength(Math.min(over * w * 1.4, arm * 0.45)).add(from).normalize(); from.normalize();
+      this.setWorld(girdle, _gq.setFromUnitVectors(from, _v).multiply(this.quat(girdle, _gr)), 1);
+      this.pos(up, shoulder);
+    }
     pole.addScaledVector(_v.copy(goal).sub(shoulder).normalize(), -pole.dot(_v)); // where the elbow already points
     this.limb(up, low, hand, goal, pole, FWD, w);
     this.setWorld(hand, q, 1);
@@ -351,3 +359,4 @@ const _hq = new THREE.Quaternion(), _rq = new THREE.Quaternion(), _sq = new THRE
 const _hp = new THREE.Vector3(), _g = new THREE.Vector3(), _ax = new THREE.Vector3(), _lw = new THREE.Vector3(), _lo = new THREE.Vector3(), _go = new THREE.Vector3(), _sp = new THREE.Vector3(), _po = new THREE.Vector3();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3();
+const _cl = new THREE.Vector3(), _fr = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gr = new THREE.Quaternion();

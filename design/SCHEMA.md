@@ -1399,6 +1399,8 @@ ombro). O gerador grava `assets/anims/espada.glb` e só os campos de tempo de `w
 | Campo | Significado |
 |---|---|
 | `animation.footLock` | m que um pé apoiado aguenta parado enquanto a pose escorrega (padrão 0,12). Passou disso, ele dá um passo curto |
+| `animation.footBrush` | m/s: na meia-volta, sola que roça o chão mais rápido que isto não trava; é erguida (padrão 4) |
+| `animation.startPhase` | 0..1, fase do ciclo de andar/correr em que toda largada começa (padrão 0), para sair sempre com o pé que a parada deixa livre |
 | `animation.weightShift` | m que o quadril vai para cima de uma perna e depois da outra com ela parada; os pés não saem do lugar (padrão 0) |
 | `clips.plummet` | laço da queda longa: entra quando a velocidade de queda passa de 11 m/s |
 | `clips.landHard` | pouso forte (queda longa); some no primeiro terço se a personagem já estiver correndo |

@@ -41,7 +41,7 @@ export async function abrir(url, { espera = /\[autotest\] ready/, limite = 12000
   if (!(await Promise.race([espera1.then(() => true), sleep(limite).then(() => false)]))) throw new Error('o jogo não carregou a tempo');
   const fechar = () => { ws.close(); chrome.kill('SIGKILL'); setTimeout(() => { try { rmSync(perfil, { recursive: true, force: true }); } catch {} }, 300); };
   return {
-    fechar,
+    fechar, send,
     async eval(expression) {
       const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
