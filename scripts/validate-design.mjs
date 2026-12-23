@@ -172,6 +172,7 @@ if (hero) {
     const A = hero.animations || {};
     (A.sources || []).forEach((src, i) => {
       file(`hero.animations.sources[${i}].file`, src.file);
+      for (const k of ['posed', 'rootXZ']) if (src[k] !== undefined && typeof src[k] !== 'boolean') err(`hero.animations.sources[${i}].${k}`, 'true ou false');
       if (src.rig && !['vrm', 'mixamo', 'custom'].includes(src.rig)) err(`hero.animations.sources[${i}].rig`, `inválido "${src.rig}"`);
     });
     const clips = A.clips || {};
@@ -179,6 +180,8 @@ if (hero) {
     for (const [role, c] of Object.entries(clips)) {
       const list = Array.isArray(c) ? c : [c];
       list.forEach((cl) => { if (!(A.sources || [])[cl.source ?? 0]) err(`hero.animations.clips.${role}`, `source ${cl.source} não existe`); if (!cl.clip) err(`hero.animations.clips.${role}.clip`, 'nome do clipe obrigatório');
+        if (cl.push) { num(`hero.animations.clips.${role}.push.distance`, cl.push.distance, { min: 0, max: 6 }); num(`hero.animations.clips.${role}.push.duration`, cl.push.duration, { min: 0.05, max: 2 }); } // SCHEMA §37
+        if (cl.hold !== undefined && typeof cl.hold !== 'boolean') err(`hero.animations.clips.${role}.hold`, 'true ou false');
         num(`hero.animations.clips.${role}.apex`, cl.apex, { min: 0.05, max: 0.95, required: false });
         if (cl.cadence !== undefined) vec(`hero.animations.clips.${role}.cadence`, cl.cadence, 2, true);
         (cl.strokes || []).forEach((st, i) => { num(`hero.animations.clips.${role}.strokes[${i}].phase`, st.phase, { min: 0, max: 1 }); if (!['L', 'R'].includes(st.hand)) err(`hero.animations.clips.${role}.strokes[${i}].hand`, 'L ou R'); });
@@ -541,7 +544,7 @@ if (WP) {
   };
   key('weapon.guard', WP.guard || {});
   key('weapon.carry', WP.carry || {});
-  const MOVES = /^(iai|draw|slash\d+|charge|charged|air|dashcut|block|deflect|sheathe|tackle)$/;
+  const MOVES = /^(iai|draw|slash\d+|charge|charged|air|dashcut|block|deflect|sheathe|tackle|guard|flourish|spin|counter|special)$/;
   for (const name of ['draw', 'slash1', 'sheathe']) if (!WP.moves?.[name]) err(`weapon.moves.${name}`, 'movimento obrigatório');
   let clips = false;
   const sources = load('design/character/hero.json', false)?.animations?.sources || [];
@@ -550,9 +553,9 @@ if (WP) {
     if (!MOVES.test(name)) err(p, 'movimento desconhecido (SCHEMA §26)');
     num(`${p}.duration`, m.duration, { min: 0.1, max: 4 });
     for (const h of [m.hit].flat()) if (h !== undefined) num(`${p}.hit`, h, { min: 0, max: m.duration });
-    if (/^(slash|iai|charged|air|dashcut|tackle)/.test(name) && m.hit === undefined) err(`${p}.hit`, 'golpe sem momento de impacto');
+    if (/^(slash|iai|charged|air|dashcut|tackle|spin|counter|special)/.test(name) && m.hit === undefined) err(`${p}.hit`, 'golpe sem momento de impacto');
     num(`${p}.attach`, m.attach, { min: 0, max: m.duration, required: false });
-    vec(`${p}.twoHanded`, m.twoHanded, 2);
+    for (const w of Array.isArray(m.twoHanded?.[0]) ? m.twoHanded : [m.twoHanded]) vec(`${p}.twoHanded`, w, 2);
     vec(`${p}.extend`, m.extend, 2);
     if (m.twirl) { // SCHEMA §34
       vec(`${p}.twirl.t`, m.twirl.t, 2, true);
@@ -575,15 +578,28 @@ if (WP) {
   num('weapon.deflectWindow', WP.deflectWindow, { min: 0.08, max: 0.5, required: false });
   // SCHEMA §32
   const n = (p, v, min, max) => num(p, v, { min, max, required: false });
-  n('weapon.recover', WP.recover, 0.05, 1); n('weapon.hitStop', WP.hitStop, 0, 0.2);
+  n('weapon.recover', WP.recover, 0.05, 1); n('weapon.flourishAfter', WP.flourishAfter, 0.5, 60); n('weapon.hitStop', WP.hitStop, 0, 0.2);
   for (const [name, m] of Object.entries(WP.moves || {})) {
     const p = `weapon.moves.${name}`;
     n(`${p}.hitStop`, m.hitStop, 0, 0.2); n(`${p}.shake`, m.shake, 0, 1); n(`${p}.fire`, m.fire, 0, 3); n(`${p}.knock`, m.knock, 0, 30); n(`${p}.burstAt`, m.burstAt, 0, 4);
     if (m.burst !== undefined && !vfx?.events?.[m.burst]) err(`${p}.burst`, `evento "${m.burst}" não existe em presets.json`);
-    if (m.lunge) {
-      n(`${p}.lunge.distance`, m.lunge.distance, 0, 6); n(`${p}.lunge.duration`, m.lunge.duration, 0.03, 1);
-      if (m.lunge.distance === undefined && m.lunge.speed === undefined) err(`${p}.lunge`, 'use distance (com duration) ou speed');
+    for (const L of [m.lunge].flat()) if (L) {
+      n(`${p}.lunge.t`, L.t, 0, m.duration); n(`${p}.lunge.distance`, L.distance, 0, 6); n(`${p}.lunge.duration`, L.duration, 0.03, 1);
+      if (L.distance === undefined && L.speed === undefined) err(`${p}.lunge`, 'use distance (com duration) ou speed');
     }
+    // SCHEMA §37
+    if (m.loop !== undefined && typeof m.loop !== 'boolean') err(`${p}.loop`, 'true ou false');
+    if (m.brace) {
+      for (const w of Array.isArray(m.brace.t?.[0]) ? m.brace.t : [m.brace.t]) vec(`${p}.brace.t`, w, 2, true);
+      for (const k of ['lean', 'bend', 'thumb']) n(`${p}.brace.${k}`, m.brace[k], -45, 60);
+      n(`${p}.brace.x`, m.brace.x, 0, 2); n(`${p}.brace.reach`, m.brace.reach, 0, 0.2); n(`${p}.brace.gap`, m.brace.gap, 0, 0.1); n(`${p}.brace.fingers`, m.brace.fingers, -90, 90);
+      if (m.brace.side !== undefined && ![1, -1].includes(m.brace.side)) err(`${p}.brace.side`, '1 ou -1');
+    }
+    (m.camera || []).forEach((c, i, a) => {
+      const q = `${p}.camera[${i}]`;
+      if (!isNum(c.t) || (i && c.t <= a[i - 1].t)) err(`${q}.t`, 'tempos crescentes (s)');
+      n(`${q}.dist`, c.dist, -2.5, 4); n(`${q}.yaw`, c.yaw, -60, 60); n(`${q}.pitch`, c.pitch, -45, 45); n(`${q}.height`, c.height, -1, 2); n(`${q}.fov`, c.fov, -25, 25); n(`${q}.roll`, c.roll, -15, 15);
+    });
   }
   for (const hand of ['right', 'left', 'relaxed']) for (const [f, segs] of Object.entries(WP.grip?.[hand] || {})) {
     const ok = { Thumb: ['Metacarpal', 'Proximal', 'Distal'] }[f] || (['Index', 'Middle', 'Ring', 'Little'].includes(f) ? ['Proximal', 'Intermediate', 'Distal'] : []);

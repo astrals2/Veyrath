@@ -94,7 +94,8 @@ class Source {
       const c = firstOf(childSpec, has);
       if (c) this.restDir[h] = wp(c).sub(wp(h)).applyQuaternion(this.align).normalize();
     }
-    this.hipsRestY = has('hips') ? wp('hips').applyQuaternion(this.align).y : 1;
+    this.hipsRest = has('hips') ? wp('hips').applyQuaternion(this.align) : new THREE.Vector3(0, 1, 0);
+    this.hipsRestY = this.hipsRest.y;
     this.feetY = has('leftFoot') ? wp('leftFoot').applyQuaternion(this.align).y : 0;
     this.hipsHeight = Math.max(0.01, this.hipsRestY - Math.min(this.feetY, this.hipsRestY - 0.01));
   }
@@ -149,9 +150,12 @@ export async function buildModelHero(hero, feel) {
 
 const LOOP_ROLES = ['idle', 'walk', 'run', 'sprint', 'fall', 'air', 'swimIdle', 'swim', 'swimSprint', 'glide', 'climbIdle', 'climb', 'climbSide', 'slide', 'helm'];
 const ATTACK_ROLES = ['attack1', 'attack2', 'attack3'];
-const EXTRA_SHOTS = ['mantle', 'leap', 'climbGrab', 'climbJump'];
+const EXTRA_SHOTS = ['mantle', 'leap', 'climbGrab', 'climbJump', 'stop', 'turnL', 'turnR'];
+/** Whole-body reactions (SCHEMA §37): the game picks one with `react()`; the last frame holds until the next one or `react(null)`. */
+const REACTIONS = ['hurt', 'hurtBack', 'knockdown', 'getup', 'death'];
 const CLIMB_ROLES = ['climbIdle', 'climb', 'climbSide', 'climbGrab', 'climbJump', 'mantle'];
-const ONESHOT = ['jump', 'land', 'dash', 'idleVariant', ...EXTRA_SHOTS, ...ATTACK_ROLES];
+const ONESHOT = ['jump', 'land', 'dash', ...EXTRA_SHOTS, ...ATTACK_ROLES, ...REACTIONS];
+const isShot = (r) => ONESHOT.includes(r) || r.startsWith('move:') || r.startsWith('idle:');
 
 class LocomotionAnimator {
   constructor({ hero, feel, vrm, gltf, holder, target, height, hipsHeight }) {
@@ -171,7 +175,9 @@ class LocomotionAnimator {
     this.onStep = null;
     this.feet = ['L', 'R'].map((side) => ({ side, y: 0, top: 0, down: false }));
     this.time = 0;
-    this.jumpT = 99; this.landT = 99; this.dashT = 99; this.varT = 99;
+    this.jumpT = 99; this.landT = 99; this.dashT = 99;
+    this.reaction = null;    // { name, t }: hurt, knockdown, getup, death
+    this.wasWishing = false; this.turnCool = 0;
     this.attackT = 99; this.attackRole = null;
     this.move = null;        // { name, t }: full-body sword clip, driven by the weapon
     this.shotT = Object.fromEntries(EXTRA_SHOTS.map((r) => [r, 99]));
@@ -223,17 +229,18 @@ class LocomotionAnimator {
         speed: opt(spec.speed, 1), duration: t1 - t0, t0, phaseOffset: opt(spec.phaseOffset, 0),
         blendIn: spec.blendIn, blendOut: spec.blendOut, apex: opt(spec.apex, 0.5),
         cadence: Array.isArray(spec.cadence) ? spec.cadence : [0.2, 1], strokes: spec.strokes || null,
-        contacts: spec.contacts || null, pace: paceCurve(spec.pace),
+        contacts: spec.contacts || null, pace: paceCurve(spec.pace), push: spec.push || null, hold: !!spec.hold,
       };
     };
     this.mk = mk;
-    for (const role of [...LOOP_ROLES, 'jump', 'land', 'dash', ...EXTRA_SHOTS, ...ATTACK_ROLES]) this.roles[role] = mk(clips[role]);
-    this.variants = (clips.idleVariants || []).map(mk).filter(Boolean);
-    for (const r of ['jump', 'land', 'dash', ...EXTRA_SHOTS, ...ATTACK_ROLES]) {
+    for (const role of [...LOOP_ROLES, 'jump', 'land', 'dash', ...EXTRA_SHOTS, ...ATTACK_ROLES, ...REACTIONS]) this.roles[role] = mk(clips[role]);
+    // idle gestures are ordinary one-shot roles named idle:<clip>
+    this.variants = [];
+    for (const v of clips.idleVariants || []) { const info = mk(v); if (info) { this.roles[`idle:${v.clip}`] = info; this.variants.push(`idle:${v.clip}`); } }
+    for (const r of ['jump', 'land', 'dash', ...EXTRA_SHOTS, ...ATTACK_ROLES, ...REACTIONS, ...this.variants]) {
       const R = this.roles[r];
       if (R) { R.action.setLoop(THREE.LoopOnce, 1); R.action.clampWhenFinished = true; }
     }
-    for (const v of this.variants) { v.action.setLoop(THREE.LoopOnce, 1); v.action.clampWhenFinished = true; }
     // fallbacks for missing roles
     const fb = { walk: 'run', sprint: 'run', fall: 'idle', swim: 'run', swimIdle: 'idle', run: 'idle', swimSprint: 'swim', glide: 'fall', climb: 'idle', climbSide: 'climb', climbIdle: 'idle', slide: 'fall', helm: 'idle' };
     for (const [r, alt] of Object.entries(fb)) if (!this.roles[r] && this.roles[alt]) this.roles[r] = { ...this.roles[alt], alias: true };
@@ -335,6 +342,13 @@ class LocomotionAnimator {
     }
     return done;
   }
+  /** Plays a reaction over everything else (null = back to normal). Returns its length in seconds, 0 when the clip is missing. */
+  react(name) {
+    if (!name || !this.roles[name]) { this.reaction = null; return 0; }
+    this.reaction = { name, t: 0 };
+    this.start(name);
+    return this.seconds(name);
+  }
   /** Seconds a role takes to play (0 when the clip does not exist). */
   seconds(role) { const R = this.roles[role]; return R && !R.alias ? R.duration / R.speed : 0; }
   shot(role) { if (this.roles[role]) { this.shotT[role] = 0; this.start(role); } }
@@ -360,6 +374,7 @@ class LocomotionAnimator {
     const R = this.roles;
     const dur = (r) => (R[r] ? R[r].duration / R[r].speed : 0);
     if (this.demo && R[this.demo]) { T[this.demo] = 1; return T; }
+    if (this.reaction) { T[this.reaction.name] = 1; return T; }
     if (this.move && R[`move:${this.move.name}`]) { T[`move:${this.move.name}`] = 1; return T; }
     if (s.boating) { T.helm = 1; return T; }
     if (s.mantling && R.mantle) { T.mantle = 1; return T; }
@@ -387,6 +402,8 @@ class LocomotionAnimator {
     } else {
       const walk = opt(this.M.walkSpeed, 2), run = opt(this.M.runSpeed, 5), sprint = opt(this.M.sprintSpeed, 8);
       const v = s.speed;
+      const shot = ['stop', 'turnL', 'turnR'].find((r) => R[r] && this.shotT[r] < dur(r) * 0.92);
+      if (shot && (shot !== 'stop' || !s.wishing)) { T[shot] = 1; return T; }
       if (v < 0.1) T.idle = 1;
       else if (v < walk) { const k = v / walk; T.idle = 1 - k; T.walk = k; }
       else if (v < run) { const k = (v - walk) / (run - walk); T.walk = 1 - k; T.run = k; }
@@ -408,7 +425,8 @@ class LocomotionAnimator {
   update(dt, s) {
     this.dt = dt;
     this.time += dt;
-    this.jumpT += dt; this.landT += dt; this.dashT += dt; this.varT += dt; this.attackT += dt;
+    this.jumpT += dt; this.landT += dt; this.dashT += dt; this.attackT += dt;
+    if (this.reaction && (this.reaction.t += dt) >= this.seconds(this.reaction.name) && !this.roles[this.reaction.name].hold) this.reaction = null;
     for (const r of EXTRA_SHOTS) this.shotT[r] += dt;
     if (s.mantled) this.shot('mantle');
     if (s.grabbed) { this.shot('climbGrab'); this.climbPhase = 0; this.sidePhase = 0; }
@@ -416,22 +434,24 @@ class LocomotionAnimator {
     if (s.leapt) this.shot('leap');
     if (s.jumped) this.jump();
     if (s.dashStarted) this.dash();
+    this.footwork(dt, s);
     const T = this.targetWeights(s);
 
     // idle variants
     if (T.idle > 0.95 && this.variants.length) {
       this.idleTimer -= dt;
       if (this.idleTimer <= 0 && !this.curVariant) {
-        this.curVariant = this.variants[Math.floor(Math.random() * this.variants.length)];
-        this.curVariant.action.reset().play();
+        // never the same gesture twice in a row
+        const pool = this.variants.filter((v) => v !== this.lastVariant);
+        this.curVariant = this.lastVariant = pool[Math.floor(Math.random() * pool.length)] || this.variants[0];
         this.varT = 0;
+        this.start(this.curVariant);
       }
     } else this.idleTimer = 8 + Math.random() * 7;
-    let varW = 0;
     if (this.curVariant) {
-      const d = this.curVariant.duration;
-      varW = T.idle > 0.9 ? clamp(Math.min(this.varT, d - this.varT) / 0.35, 0, 1) : 0;
-      if (this.varT >= d || T.idle < 0.5) { this.curVariant.action.setEffectiveWeight(0); this.curVariant = null; this.idleTimer = 10 + Math.random() * 8; varW = 0; }
+      this.varT += dt;
+      if (T.idle > 0.9 && this.varT < this.seconds(this.curVariant) - 0.25) { T[this.curVariant] = T.idle; T.idle = 0; }
+      else { this.curVariant = null; this.idleTimer = 10 + Math.random() * 8; }
     }
 
     // crossfade weights (one-shots may define their own blendIn / blendOut)
@@ -441,13 +461,13 @@ class LocomotionAnimator {
     for (const r of Object.keys(T)) {
       const info = this.roles[r];
       const cur = this.weights[r] || 0;
-      const shot = ONESHOT.includes(r) || r.startsWith('move:');
-      const t = cur < T[r] ? (leaving && r === 'idle' ? this.recover : info?.blendIn) ?? (shot ? 0.07 : null) : (r.startsWith('move:') && !this.move ? Math.max(info?.blendOut ?? 0.15, this.recover || 0) : info?.blendOut ?? (shot ? 0.15 : null));
+      const shot = isShot(r);
+      let t = cur < T[r] ? (leaving && r === 'idle' ? this.recover : info?.blendIn) ?? (shot ? 0.07 : null) : (r.startsWith('move:') && !this.move ? Math.max(info?.blendOut ?? 0.15, this.recover || 0) : info?.blendOut ?? (shot ? 0.15 : null));
+      if (this.move && r.startsWith('move:')) t = Math.max(t, this.moveBlend || 0); // a cut started late in the recovery of the last one
       const rr = t !== null && t !== undefined ? 2.2 / Math.max(0.02, t) : rate;
       this.weights[r] = damp(cur, T[r], rr, dt);
       sum += this.weights[r];
     }
-    sum += varW;
     // shared locomotion phase: distance / blended stride
     const R = this.roles;
     let stride = 0, sw = 0;
@@ -472,14 +492,13 @@ class LocomotionAnimator {
       if (!info) continue;
       actionW.set(info.action, (actionW.get(info.action) || 0) + (this.weights[r] || 0) / Math.max(sum, 1e-4));
     }
-    if (this.curVariant) actionW.set(this.curVariant.action, varW / Math.max(sum, 1e-4));
     // Each file has its own mixer, and a mixer whose weights add up to less than 1 fills the rest with its bind pose
     // (arms flung out in a T). So weights are normalised inside the file, and `mix` blends the files in retarget().
     const perFile = !this.direct;
     if (perFile) {
       for (const src of this.sources) if (src) src.mix = 0;
       const owner = new Map();
-      for (const info of [...Object.values(R), this.curVariant]) if (info && !owner.has(info.action)) { owner.set(info.action, info.src); info.src.mix += actionW.get(info.action) || 0; }
+      for (const info of Object.values(R)) if (info && !owner.has(info.action)) { owner.set(info.action, info.src); info.src.mix += actionW.get(info.action) || 0; }
       for (const [action, w] of actionW) { const m = owner.get(action).mix; action.setEffectiveWeight(m > 1e-4 ? w / m : 0); }
     } else for (const [action, w] of actionW) action.setEffectiveWeight(w);
     for (const r of ['swim', 'swimSprint']) {
@@ -501,9 +520,9 @@ class LocomotionAnimator {
     if (R.climbSide && !R.climbSide.alias) { R.climbSide.action.timeScale = 0; R.climbSide.action.time = R.climbSide.t0 + this.sidePhase * R.climbSide.duration; }
     if (this.move) {
       const info = R[`move:${this.move.name}`];
-      if (info) { info.action.timeScale = 0; info.action.time = info.t0 + Math.min(info.duration * 0.999, this.move.t * info.speed); }
+      if (info) { info.action.timeScale = 0; info.action.time = info.t0 + (this.move.loop ? (this.move.t * info.speed) % info.duration : Math.min(info.duration * 0.999, this.move.t * info.speed)); }
     }
-    for (const r of ['jump', 'land', 'dash', ...EXTRA_SHOTS, ...ATTACK_ROLES]) {
+    for (const r of ['jump', 'land', 'dash', ...EXTRA_SHOTS, ...ATTACK_ROLES, ...REACTIONS, ...this.variants]) {
       const info = R[r];
       if (!info) continue;
       info.action.timeScale = info.speed;
@@ -514,7 +533,7 @@ class LocomotionAnimator {
     // vitrine (?demo): o clipe escolhido roda sozinho, em repetição
     const dm = this.demo && R[this.demo];
     if (dm) {
-      const loop = !ONESHOT.includes(this.demo);
+      const loop = !isShot(this.demo);
       dm.action.timeScale = 0;
       dm.action.time = dm.t0 + (loop ? (this.demoT * dm.speed) % dm.duration : Math.min(dm.duration * 0.999, (this.demoT * dm.speed) % (dm.duration + 0.6)));
     }
@@ -561,14 +580,27 @@ class LocomotionAnimator {
     }
 
     this.climbLimbs?.apply(dt, this.climbClip(s), s.climbHold);
-    this.overlay?.(dt, s); // equipped weapon poses arms, torso and legs on top
+    // breathing, sway and feet on the ground first: the sword is placed on the final hands, or it drifts off the palms
     this.life?.update(dt, s);
+    this.overlay?.(dt, s); // equipped weapon poses arms, torso and legs on top
     this.updateBlink(dt);
     if (this.vrm) {
       this.applyWind(s.wind);
       this.vrm.update(dt);
     }
     this.stepContacts(s, sw);
+  }
+
+  /** Braking and turning back while running: the controller already changes the velocity, these clips give it weight. */
+  footwork(dt, s) {
+    this.turnCool -= dt;
+    const free = s.grounded && !s.swimming && !s.dashing && !s.sliding && !s.climbing && !s.boating && !s.busy && !this.move && !this.reaction;
+    const run = opt(this.M.runSpeed, 5);
+    if (free && s.wishing && s.speed > run * 0.6 && Math.abs(s.wishTurn || 0) > deg(125) && this.turnCool <= 0) {
+      this.shot(s.wishTurn > 0 ? 'turnL' : 'turnR'); this.turnCool = 0.7; this.phase = 0;
+    } else if (free && this.wasWishing && !s.wishing && s.speed > run * 0.75) this.shot('stop');
+    if (!free) { this.shotT.stop = 99; this.shotT.turnL = 99; this.shotT.turnR = 99; }
+    this.wasWishing = !!s.wishing;
   }
 
   /** Climb cycles follow the distance on the wall: down and left play them backwards. */
@@ -696,7 +728,7 @@ class LocomotionAnimator {
     // arms held clear of the outfit (hero.model.armOut)
     // sword, climb and glide clips already pose the arms: fades with them, a switch would make the arms jump
     let posed = 0, all = 0;
-    for (const [r, w] of Object.entries(this.weights)) { all += w; if (r.startsWith('move:') || r === 'glide' || CLIMB_ROLES.includes(r)) posed += w; }
+    for (const [r, w] of Object.entries(this.weights)) { all += w; if (r.startsWith('move:') || r === 'glide' || CLIMB_ROLES.includes(r) || this.roles[r]?.src?.def?.posed) posed += w; }
     const out = deg(opt(this.hero.model?.armOut, 0)) * (1 - posed / Math.max(all, 1e-4));
     if (out > 1e-4) {
       T.leftUpperArm?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), out));
@@ -743,15 +775,17 @@ class LocomotionAnimator {
       node.quaternion.copy(parentW).invert().multiply(w);
       if (h === 'hips') {
         // vertical hips motion only (in-place), scaled to the target size
-        let dy = 0, dw = 0;
+        // sources with `rootXZ` also shift the weight sideways and forwards (their feet are planted around it)
+        let dy = 0, dw = 0, dx = 0, dz = 0;
         active.forEach((src, i) => {
           const b = src.bones.hips;
           if (!b || sw[i] <= 1e-4) return;
-          const y = b.getWorldPosition(_v2).applyQuaternion(src.align).y;
-          dy += (y - src.hipsRestY) * src.hipsRatio * sw[i]; dw += sw[i];
+          const p = b.getWorldPosition(_v2).applyQuaternion(src.align).sub(src.hipsRest).multiplyScalar(src.hipsRatio * sw[i]);
+          dy += p.y; dw += sw[i];
+          if (src.def.rootXZ) { dx += p.x; dz += p.z; }
         });
         node.position.copy(this.tgtRestLocalPos.hips);
-        if (dw > 0) node.position.y += dy / dw;
+        if (dw > 0) { node.position.x += dx / dw; node.position.y += dy / dw; node.position.z += dz / dw; }
       }
     }
   }

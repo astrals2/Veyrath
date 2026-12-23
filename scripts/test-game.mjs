@@ -234,7 +234,10 @@ test('attack step reports its distance', () => {
   s.ready(); s.press();
   const ev = [];
   for (let i = 0; i < 12; i++) ev.push(...s.update(0.0167));
-  assert.deepEqual(ev.filter((e) => e.type === 'lunge'), [{ t: 0.1, distance: 1.4, duration: 0.2, type: 'lunge' }]);
+  const [e, ...rest] = ev.filter((x) => x.type === 'lunge');
+  assert.equal(rest.length, 0);
+  assert.equal(e.distance, 1.4); assert.equal(e.duration, 0.2);
+  assert.ok(e.from <= 0 && e.from > -0.02); // announced one frame early (SCHEMA §37)
 });
 
 test('the crest behind a rock is the plateau, or the slope itself on a tall hill', () => {
@@ -370,6 +373,55 @@ test('a tackle during the charge keeps the level, and holding resumes the charge
   assert.equal(s.state, 'charge');
   const more = hold(s, 0.6, true);
   assert.deepEqual(more.filter((e) => e.type === 'chargeLevel').map((e) => e.level), [2]);
+});
+
+test('attack while guarding spins; attack during a deflect counters', () => {
+  const s = new SwordState(weaponFile);
+  s.ready(); s.block(true);
+  s.press();
+  assert.equal(s.state, 'spin');
+  const c = new SwordState(weaponFile);
+  c.ready(); c.block(true);
+  assert.equal(c.guard(), 'deflect');
+  c.press();
+  hold(c, weaponFile.moves.deflect.cancel + 0.05, false);
+  assert.equal(c.state, 'counter');
+});
+
+test('the special draws first when the sword is on the back', () => {
+  const s = new SwordState(weaponFile);
+  s.chain('special');
+  assert.equal(s.state, 'draw');
+  hold(s, (weaponFile.moves.draw.cancel ?? weaponFile.moves.draw.duration) + 0.05, false);
+  assert.equal(s.state, 'special');
+  const hits = hold(s, weaponFile.moves.special.duration, false).filter((e) => e.type === 'hit');
+  assert.ok(hits.length && hits.every((e) => e.move === 'special'));
+});
+
+test('the flourish waits for calm, plays once, and an attack leaves it', () => {
+  const s = new SwordState(weaponFile), wait = (weaponFile.flourishAfter ?? 2.2) + 0.1;
+  s.ready(); hold(s, wait, false);
+  assert.equal(s.state, 'ready');
+  s.calm = true; hold(s, 0.1, false);
+  assert.equal(s.state, 'flourish');
+  s.press();
+  assert.equal(s.state, 'slash1');
+});
+
+test('a hit taken drops the combo and the buffered attack', () => {
+  const s = new SwordState(weaponFile);
+  s.ready(); s.press(); hold(s, 0.1, false); s.press();
+  s.interrupt();
+  assert.equal(s.state, 'ready');
+  hold(s, 1, false);
+  assert.equal(s.state, 'ready');
+});
+
+test('a list of lunges gives one step each', () => {
+  const s = new SwordState(weaponFile), L = [weaponFile.moves.slash1.lunge].flat();
+  s.ready(); s.press();
+  const steps = hold(s, weaponFile.moves.slash1.duration - 0.05, false).filter((e) => e.type === 'lunge');
+  assert.deepEqual(steps.map((e) => e.distance), L.map((x) => x.distance));
 });
 
 test('a slam (arc 360) hits all around', () => {

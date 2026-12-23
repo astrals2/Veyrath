@@ -5,6 +5,9 @@ Refs e capturas (fora do repo): `C:\Users\gusta\Downloads\refs\gamenew-v7\`.
 
 ## 1. Montante (parcial)
 
+> 2026-12-23: golpes refeitos em `design/blender/montante_golpes.py` (ver [progresso.md](progresso.md)). O texto abaixo descreve o estado
+> anterior; falta a avaliação do usuário.
+
 Feito: lâmina maior, combo de 3 golpes, bainha nas costas. Defeitos vistos no jogo: embainhada, a lâmina desce até
 quase o tornozelo; `tackle` ergue a espada no alto em vez de ombro à frente com a lâmina de escudo. Conferir o resto
 item a item. Estado atual: `golpes_parcial_3.png`, `bainha_parcial_3.png`.

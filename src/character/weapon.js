@@ -412,7 +412,7 @@ class Weapon extends Rig {
     const lw = this.leftHold = want ? Math.min(1, this.leftHold + dt / 0.08) : Math.max(0, this.leftHold - dt / 0.3);
     if (lw > 0) this.hand('left', grip.clone().addScaledVector(_v.copy(RIGHTX).applyQuaternion(quat), this.P.leftGrip - this.P.grip), quat, lw);
     else this.curl('L', this.free);
-    this.brace(m, t, grip, quat);
+    this.brace(m, t, grip, quat, dt);
 
     const p = this.pose;
     p.grip.copy(grip).sub(this.hipsRest);
@@ -426,21 +426,26 @@ class Weapon extends Rig {
    * Open palm resting on the flat of the blade (`brace`, SCHEMA §37): { t: [from, to], x, side, fingers }. The clip brings the
    * hand close; here it lands exactly on the face, whatever the size of the model, with the fingers stretched.
    */
-  brace(m, t, grip, quat) {
-    const B = m.brace;
-    if (!B) return;
-    const w = clamp((t - B.t[0]) / 0.09, 0, 1) * clamp((B.t[1] - t) / 0.09, 0, 1);
-    if (w <= 0) return;
+  brace(m, t, grip, quat, dt) {
+    const on = m.brace && [m.brace.t[0]].flat().length > 1 ? m.brace.t.some((x) => t >= x[0] && t <= x[1]) : m.brace && t >= m.brace.t[0] && t <= m.brace.t[1];
+    if (on) this.braceOn = m.brace;
+    const w = this.braceW = clamp((this.braceW || 0) + (on ? dt / 0.09 : -dt / 0.11), 0, 1), B = this.braceOn;
+    if (w <= 0 || !B) return;
     const T = this.T, k = w * w * (3 - 2 * w), side = opt(B.side, -1);
     const X = RIGHTX.clone().applyQuaternion(quat), Y = UP.clone().applyQuaternion(quat), Z = FWD.clone().applyQuaternion(quat);
     // fingers across the blade (they may lean along it), back of the hand looking away from the face
     const a = rad(opt(B.fingers, 0));
     const along = Y.clone().multiplyScalar(Math.cos(a)).addScaledVector(X, Math.sin(a)), back = Z.multiplyScalar(side);
-    const q = basis(along, new THREE.Vector3().crossVectors(along, back));
     const wrist = grip.clone().addScaledVector(X, opt(B.x, 0.43)).addScaledVector(along, -opt(B.reach, 0.075)).addScaledVector(back, opt(B.gap, 0.026));
+    // the palm leans onto the face and the fingers bend back by the same amount, flat on the blade
+    const lean = rad(opt(B.lean, 0)), flat = along.clone().multiplyScalar(Math.cos(lean)).addScaledVector(back, -Math.sin(lean));
+    const q = basis(flat, new THREE.Vector3().crossVectors(flat, back).normalize());
     this.limb(T.leftUpperArm, T.leftLowerArm, T.leftHand, wrist, new THREE.Vector3(0.75, -0.55, -0.4), FWD, k);
     this.setWorld(T.leftHand, q, k);
-    for (const [n] of this.fingers.L) n.quaternion.slerp(IDENTITY, k);
+    _bend.setFromAxisAngle(FWD, rad(opt(B.bend, 0)));
+    _thumb.setFromAxisAngle(FWD, rad(opt(B.thumb, 0)));
+    // three bones per finger, the thumb last
+    this.fingers.L.forEach(([n], i) => n.quaternion.slerp(i === 12 ? _thumb : i % 3 ? IDENTITY : _bend, k));
   }
 
   /** Back in the sheath at once (water, death, climbing, gliding, boat). */
@@ -536,7 +541,7 @@ class Weapon extends Rig {
     P.needsUpdate = C.needsUpdate = true;
   }
 }
-const NONE = {};
+const NONE = {}, _bend = new THREE.Quaternion(), _thumb = new THREE.Quaternion();
 const _tw = new THREE.Quaternion(), _tv = new THREE.Vector3();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const _bob = new THREE.Vector3();

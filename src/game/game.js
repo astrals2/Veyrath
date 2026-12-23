@@ -56,6 +56,8 @@ export class Game {
     this.pendingCast = null;
     this.dashPuff = 0;
     this.hurtT = 0;
+    this.stun = 0;         // s without control after a blow
+    this.down = null;      // { t, rise }: knocked down, gets up at `rise`
 
     const chain = this.locations.onInteract;
     this.locations.onInteract = (ev) => { chain?.(ev); this.interact(ev); };
@@ -94,7 +96,7 @@ export class Game {
   // ------------------------------------------------------------------ combat
   attack() {
     const p = this.player;
-    if (this.dead > 0 || p.swimming || p.climbing || p.gliding || p.boating) return;
+    if (this.dead > 0 || this.stun > 0 || p.swimming || p.climbing || p.gliding || p.boating) return;
     // draw / next slash / special, timed by the animation
     if (this.sword) return this.sword.press({ air: !p.grounded && p.airTime > 0.15, dash: this.sinceDash < 0.35 });
     if (this.attackT > 0 || p.dashing) return;
@@ -123,20 +125,24 @@ export class Game {
     }
     if (best) p.yaw = Math.atan2(best.pos.x - p.pos.x, best.pos.z - p.pos.z);
     this.animator.attack?.(this.combo);
-    this.audio.event({ charged: 'chargedAttack', tackle: 'tackle' }[move] || 'attack');
+    this.audio.event({ charged: 'chargedAttack', tackle: 'tackle', counter: 'chargedAttack', special: 'charge' }[move] || 'attack');
     const big = move === 'charged' ? 0.8 + 0.2 * Math.max(1, this.sword?.chargeLevel || 1) : 1; // bigger arc per charge level
-    this.vfx.emit({ iai: 'iai', charged: 'charged', air: 'airSlash', tackle: 'tackle' }[move] || `attack${this.combo + 1}`, _at(p, 1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)], big);
+    if (move === 'special') return; // its light is the fire of the cast and the crater
+    this.vfx.emit({ iai: 'iai', charged: 'charged', air: 'airSlash', tackle: 'tackle', counter: 'iai', spin: 'attack2' }[move] || `attack${this.combo + 1}`, _at(p, 1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)], big);
   }
 
   updateSword(dt, active) {
     if (!this.sword) return;
     const p = this.player, W = this.weapon, moving = p.speed > 0.6;
-    const canFight = active && this.dead <= 0 && !p.swimming && !p.climbing && !p.gliding && !p.boating;
+    const canFight = active && this.dead <= 0 && this.stun <= 0 && !p.swimming && !p.climbing && !p.gliding && !p.boating;
     this.sword.block(canFight && this.input.held('block'));
+    // idle flourish: only when nothing is happening
+    this.sword.calm = !moving && this.dead <= 0 && this.combatT <= 0 && this.stun <= 0 && !this.enemies.list.some((e) => e.state !== 'dead' && e.pos.distanceToSquared(p.pos) < 324);
     // a sheathe that only exists as a full-body clip waits for the hero to stand still
     if (moving && this.sword.state === 'ready' && W.clips.has('sheathe') && !this.design.weapon.moves.sheathe.keys) this.sword.idle = Math.min(this.sword.idle, this.design.weapon.sheatheAfter - 0.1);
     // hit-stop: the blade bites for a moment when it lands
     this.hitStop = Math.max(0, (this.hitStop || 0) - dt);
+    p.driveRate = this.hitStop > 0 ? 0.05 : 1;
     const ax = this.input.axes(), away = active && Math.hypot(ax.x, ax.y) > 0.3;
     for (const ev of this.sword.update(this.hitStop > 0 ? dt * 0.05 : dt, canFight && this.input.held('attack'), away)) {
       if (ev.type === 'move') {
@@ -144,9 +150,10 @@ export class Game {
         const M = this.design.weapon.moves[ev.name];
         if (ev.name === 'air' && M.slam && !p.grounded) p.vel.y = Math.min(p.vel.y, -opt(M.slam.fall, 18)); // plunging slam
         if (/^slash/.test(ev.name)) { this.combo = this.sword.combo; this.swing(ev.name); }
-        else if (/^(iai|charged|air|dashcut|tackle)$/.test(ev.name)) { this.combo = 0; this.swing(ev.name); }
+        else if (/^(iai|charged|air|dashcut|tackle|spin|counter|special)$/.test(ev.name)) { this.combo = 0; this.swing(ev.name); }
         else if (ev.name === 'draw' || ev.name === 'sheathe') this.audio.event(ev.name === 'draw' ? 'swordDraw' : 'swordSheathe');
         else if (ev.name === 'charge') this.audio.event('charge');
+        if (ev.name === 'special') { this.fire.ring(p.pos, 2.4, 0.4); this.audio.event('spiritAwaken'); }
       } else if (ev.type === 'chargeLevel') {
         this.audio.event('chargeLevel', { pitch: 1 + 0.12 * (ev.level - 1) }); // each level a little higher
         this.vfx.emit(`chargeLevel${ev.level}`, _at(p, 1.1), [Math.sin(p.yaw), 0, Math.cos(p.yaw)]);
@@ -163,14 +170,18 @@ export class Game {
     }
     if (this.slam && (p.grounded || (this.slam.t -= dt) <= 0 || p.swimming)) { const m = this.slam.move; this.slam = null; if (!p.swimming) this.strike(m); }
     W.sync(this.sword.state, this.sword.t);
+    if (this.orbit) this.orbit.actTo = cameraAt(this.design.weapon.moves[this.sword.state]?.camera, this.sword.t);
     // attacks and guard root the hero; a full-body clip would otherwise slide; a drawn greatsword slows the walk
     const st = this.sword.state;
-    p.moveScale = st === 'block' || st === 'charge' || st === 'deflect' ? 0 : W.an.move && st !== 'draw' && st !== 'sheathe' ? 0.12
+    const M = this.design.weapon.moves[st];
+    // after `cancel` the cut is over: a dodge may leave it
+    const done = this.sword.attacking && M?.cancel !== undefined && this.sword.t >= M.cancel;
+    p.moveScale = this.stun > 0 || this.dead > 0 ? 0 : done || st === 'flourish' ? 0.6 : st === 'block' || st === 'charge' || st === 'deflect' ? 0 : W.an.move && st !== 'ready' && st !== 'draw' && st !== 'sheathe' ? 0.12
       : st === 'ready' ? opt(this.design.weapon.carrySpeed, 1) : 1;
   }
 
   /** Attack step of a fixed distance, cut short in front of the enemy so the blade, not the body, reaches it. */
-  step({ distance, duration = 0.15 }) {
+  step({ distance, duration = 0.15, from = 0 }) {
     const p = this.player, sx = Math.sin(p.yaw), sz = Math.cos(p.yaw);
     let d = distance;
     for (const e of this.enemies.list) {
@@ -178,7 +189,7 @@ export class Game {
       const ex = e.pos.x - p.pos.x, ez = e.pos.z - p.pos.z, ahead = ex * sx + ez * sz;
       if (ahead > 0 && Math.abs(ex * sz - ez * sx) < e.radius + 0.4) d = Math.min(d, Math.max(0, ahead - e.radius - 0.9));
     }
-    p.drive = { x: sx, z: sz, t: 0, T: duration, d };
+    p.drive = { x: sx, z: sz, t: from, T: duration, d };
   }
 
   strike(move) {
@@ -200,12 +211,14 @@ export class Game {
       const dmg = this.enemies.hit(e, raw, (e.pos.x - p.pos.x) / d, (e.pos.z - p.pos.z) / d, M?.knock, poise);
       if (!dmg) continue;
       landed = true;
+      e.freeze = opt(M?.hitStop, opt(this.design.weapon?.hitStop, 0)) * (wide ? power : 1);
       this.spirit.hit();
       this.fire.puff(_v.copy(e.pos).setY(e.pos.y + e.height * 0.3), 0.3 * power, 1.1 * power, 0.35);
       this.ui.damage(e.pos.x, e.pos.y + e.height, e.pos.z, dmg);
       if (this.weapon?.fire) this.vfx.emit('fireHit', _v.copy(e.pos).setY(e.pos.y + e.height * 0.55), [(e.pos.x - p.pos.x) / d, 0.5, (e.pos.z - p.pos.z) / d]);
     }
     if (landed) this.hitStop = opt(M?.hitStop, opt(this.design.weapon?.hitStop, 0)) * (wide ? power : 1);
+    if (this.orbit && M?.shake && (landed || M.burst)) this.orbit.hit?.(M.shake * (landed ? 1 : 0.6), Math.sin(p.yaw), Math.cos(p.yaw));
     if (this.orbit && M?.shake && (landed || M.burst)) this.orbit.shake = Math.max(this.orbit.shake, Math.min(1, M.shake * (wide ? power : 1)));
   }
 
@@ -215,11 +228,12 @@ export class Game {
     const p = this.player, S = this.sword;
     if (!S || this.dead > 0 || p.swimming || p.climbing || p.gliding || p.boating || S.attacking || this.pendingCast) return false;
     if (kind === 'eruption' ? !this.spirit.ultimate() : !this.spirit.skill()) return false;
-    const move = !S.drawn && S.has('iai') ? 'iai' : kind === 'eruption' ? 'charged' : S.combos[Math.min(2, S.combos.length - 1)];
+    const special = kind === 'eruption' && S.has('special');
+    const move = special ? 'special' : !S.drawn && S.has('iai') ? 'iai' : kind === 'eruption' ? 'charged' : S.combos[Math.min(2, S.combos.length - 1)];
     this.pendingCast = kind;
     S.combo = -1; S.queued = false; S.idle = 0;
     if (kind === 'eruption') { S.chargeLevel = S.levels.length; this.ui.banner('Despertar', 'a chama azul responde'); }
-    S.start(move);
+    if (special) S.chain(move); else S.start(move);
     this.fire.ring(p.pos, kind === 'eruption' ? 2.4 : 1.2, 0.4); // anticipation
     this.audio.event(kind === 'eruption' ? 'spiritAwaken' : 'spiritCast');
     return true;
@@ -377,15 +391,53 @@ export class Game {
     this.invuln = armored ? 0.3 : 0.6;
     this.calm = 0;
     const dx = p.pos.x - from.x, dz = p.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
-    if (!armored) { p.vel.x += (dx / d) * 5; p.vel.z += (dz / d) * 5; }
+    if (this.hp > 0 && !armored) this.flinch(dmg, dx / d, dz / d, guard, attacker);
     this.ui.hurt();
     this.audio.event('playerHurt');
     this.vfx.emit('playerHurt', _at(p, 1));
     if (this.hp <= 0) {
-      this.hp = 0; this.dead = 3;
+      this.hp = 0;
+      this.dead = Math.max(3, this.react('death', dx / d, dz / d) + 0.9);
       this.ui.banner('Você caiu', 'voltando ao último ponto seguro…');
       this.audio.event('playerDeath');
     }
+  }
+
+  /** Whole-body reaction to a blow that pushes along (x, z). The clip's `push` moves the hero, so the feet stay planted. */
+  react(role, x, z, facing = -1) {
+    const p = this.player, secs = this.animator.react?.(role) || 0;
+    this.sword?.interrupt(); this.pendingCast = null; this.slam = null;
+    if (!secs) return 0;
+    p.yaw = Math.atan2(x * facing, z * facing);
+    const push = this.animator.roles[role].push;
+    if (push && p.grounded) p.drive = { x, z, t: 0, T: push.duration, d: push.distance };
+    return secs;
+  }
+
+  /** Not armored: a short stagger, or thrown to the ground by the heavy blows. */
+  flinch(dmg, x, z, guard, attacker) {
+    const p = this.player;
+    this.orbit?.hit?.(guard ? 0.3 : 0.55, x, z);
+    if (guard) { if (p.grounded) p.drive = { x, z, t: 0, T: 0.16, d: 0.3 }; return; }
+    const heavy = dmg >= this.maxHp * PLAYER.knockdownAt || attacker?.def.boss || attacker?.state === 'rush';
+    const front = Math.cos(Math.atan2(-x, -z) - p.yaw) > -0.2;
+    const can = !p.swimming && !p.climbing && !p.gliding && !p.boating;
+    const secs = can ? this.react(heavy ? 'knockdown' : front ? 'hurt' : 'hurtBack', x, z, heavy || front ? -1 : 1) : 0;
+    if (!secs) { p.vel.x += x * 5; p.vel.z += z * 5; return; }
+    if (heavy && this.animator.seconds('getup')) {
+      this.down = { t: 0, rise: secs };
+      this.stun = secs + PLAYER.riseAt;
+      this.invuln = secs + this.animator.seconds('getup') + 0.25;
+      if (this.orbit) this.orbit.shake = Math.max(this.orbit.shake, 0.6);
+    } else this.stun = PLAYER.stunHurt;
+  }
+
+  updateReaction(dt) {
+    const p = this.player, A = this.animator;
+    this.stun = Math.max(0, this.stun - dt);
+    if (this.down && (this.down.t += dt) >= this.down.rise) { this.down = null; if (this.dead <= 0) { A.react('getup'); this.stun = PLAYER.riseAt; } }
+    // control is back: moving, dodging or fighting takes over from the end of the clip
+    if (A.reaction && this.stun <= 0 && this.dead <= 0 && (p.speed > 0.6 || p.dashing || !p.grounded || this.sword?.attacking || this.sword?.guarding)) A.react(null);
   }
 
   respawn() {
@@ -393,6 +445,7 @@ export class Game {
     const wp = this.locations.waypoints.filter((w) => w.active)
       .sort((a, b) => a.pos.distanceToSquared(p) - b.pos.distanceToSquared(p))[0];
     this.enemies.clearAll();
+    this.animator.react?.(null); this.stun = 0; this.down = null;
     this.weapon?.stow();
     this.spirit.reset();
     this.pendingCast = null;
@@ -596,6 +649,7 @@ export class Game {
       if (active && this.input.tapped('skill')) this.cast('wave');
       if (active && this.input.tapped('ultimate')) this.cast('eruption');
       if (this.hitIn > 0 && (this.hitIn -= dt) <= 0) this.strike();
+      this.updateReaction(dt);
       this.updateSword(dt, active);
       this.updateMusic(dt);
       this.updateSpirit(dt);
@@ -625,6 +679,16 @@ export class Game {
       }),
     });
   }
+}
+
+/** Camera offsets of a move at time t: keys { t, dist, yaw, pitch, height, fov, roll }, eased between them (SCHEMA §37). */
+export function cameraAt(keys, t) {
+  if (!keys?.length || t > keys[keys.length - 1].t) return null;
+  let i = keys.findIndex((k) => k.t >= t);
+  if (i < 1) return keys[0];
+  const a = keys[i - 1], b = keys[i], u = (t - a.t) / (b.t - a.t), e = u * u * (3 - 2 * u), out = {};
+  for (const k of ['dist', 'yaw', 'pitch', 'height', 'fov', 'roll']) out[k] = (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * e;
+  return out;
 }
 
 const _v = new THREE.Vector3(), _h = new THREE.Vector3(), _f = new THREE.Vector3(), _lean = new THREE.Vector3();

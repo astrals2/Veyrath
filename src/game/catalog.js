@@ -65,9 +65,11 @@ export const BOSS_BY_ANCHOR = { 'rei-de-sal': 'golem', capita: 'goblin_chief', c
  */
 export const PLAYER = {
   hp: 100, attack: 22, range: 2.5, arc: 130, comboDamage: [1.15, 1.25, 1.4, 1.55, 1.9],
-  moveDamage: { iai: 1.4, dashcut: 1.4, air: 1.6, charged: 2.4, tackle: 0.6 }, chargeDamage: [1.8, 2.6, 3.6],
-  movePoise: { slash: 12, iai: 16, dashcut: 16, air: 35, tackle: 25 }, chargePoise: [30, 50, 85], armorReduction: 0.4,
+  moveDamage: { iai: 1.4, dashcut: 1.4, air: 1.6, charged: 2.4, tackle: 0.6, spin: 1.5, counter: 2.6, special: 2.8 }, chargeDamage: [1.8, 2.6, 3.6],
+  movePoise: { slash: 12, iai: 16, dashcut: 16, air: 35, tackle: 25, spin: 22, counter: 60, special: 100 }, chargePoise: [30, 50, 85], armorReduction: 0.4,
   blockReduction: 0.75, comboTime: [0.36, 0.36, 0.62], hitAt: 0.14, comboReset: 0.9, regen: 0.04, regenDelay: 6,
+  // a blow of this fraction of the life (or any boss blow, or a charge) knocks the hero down; times in s without control
+  knockdownAt: 0.24, stunHurt: 0.3, riseAt: 0.62,
 };
 
 export const SHOP = [

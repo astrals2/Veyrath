@@ -100,4 +100,8 @@ def encode(q,root):
     ratio=(align@(rest['hips']-rest['leftFoot'])).y/(rest['hips']-rest['leftFoot']).y
     pos=off['hips'].copy();pos.y+=(root.y-pos.y)*ratio/(align@V((0,1,0))).y
     return {h:(src[parent[h]].inverted()@src[h] if h in parent else src[h])for h in names},pos
-
+def carry3(q,root):
+    """Como `encode`, com a pelve também de lado e para a frente (`rootXZ` na fonte do hero.json)."""
+    qs,_=encode(q,root)
+    ratio=(align@(rest['hips']-rest['leftFoot'])).y/(rest['hips']-rest['leftFoot']).y
+    return qs,off['hips']+align.inverted()@((root-off['hips'])*ratio)

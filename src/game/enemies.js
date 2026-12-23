@@ -254,6 +254,7 @@ export class EnemyManager {
 
   updateEnemy(e, dt, player) {
     const def = e.def;
+    if (e.freeze > 0) { e.freeze -= dt; dt *= 0.06; } // hit-stop: the one that was hit stops with the blade
     e.t -= dt;
     e.mixer?.update(dt);
     if (e.state === 'dead') {

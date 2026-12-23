@@ -1201,3 +1201,41 @@ Arte e sons: `design/blender/fogo_azul.py`.
 parado, default 1.4), `footIk` (bool, default true: pés no relevo, quadril desce até o pé mais baixo).
 **Marcas no modelo:** nós `ChamaBroche` e `ChamaLanterna` no `.vrm` (`design/blender/iara_v8.py`) recebem chamas
 permanentes.
+
+## 37. Atuação da protagonista: golpes, reações e câmera
+
+### `weapon.json → moves`
+
+| Movimento | Quando toca |
+|---|---|
+| `guard` (`loop: true`) | parada com a espada na mão. Sem ele vale a pose fixa `guard` do §25. Começa e termina na pose em que todo golpe acaba |
+| `flourish` | uma vez, depois de `flourishAfter` s (raiz do arquivo, default 2.2) parada, sem inimigo a 18 m; atacar, andar ou defender interrompe |
+| `spin` | atacar com a defesa levantada |
+| `counter` | atacar durante um `deflect` |
+| `special` | golpe do `ultimate` (sem ele, `charged`). Com a espada guardada, sai depois do `draw` |
+
+| Campo | Significado |
+|---|---|
+| `loop` | bool, default false: o clipe repete |
+| `lunge` | aceita também uma **lista** de passos `{ t, distance, duration }`; os pés do clipe contam com cada um deles |
+| `twoHanded` | aceita também uma lista de janelas `[[de, até], ...]` em ordem |
+| `brace` | `{ t: [de, até], x, side, reach, gap, fingers, lean, bend, thumb }`: palma esquerda aberta na face da lâmina. `x` = m a partir do cabo ao longo da lâmina (0.43); `side` = face (1 ou −1, default −1); `reach` = m do pulso ao centro da lâmina (0.075); `gap` = m da face ao osso do pulso (0.026); `fingers` = graus dos dedos em direção à ponta (0); `lean` = graus que a palma se inclina para a face (0); `bend` = graus que a base dos dedos dobra para trás, para ficarem rente à lâmina (0); `thumb` = graus do polegar (0). `t` também aceita uma lista de janelas `[[de, até], ...]` |
+| `camera` | lista de `{ t, dist, yaw, pitch, height, fov, roll }`: deslocamentos somados à câmera (m e graus; ausente = 0), interpolados entre as chaves no relógio do golpe, que para no `hitStop`. Depois da última chave voltam a 0 |
+
+Durante o `hitStop` param a espada, o passo e o inimigo atingido.
+
+### `hero.json → animations`
+
+| Campo | Significado |
+|---|---|
+| `sources[].rootXZ` | bool, default false: a pelve do clipe também anda para os lados e para a frente (transferência de peso). Os clipes seguem "no lugar": o deslocamento é do jogo |
+| `sources[].posed` | bool, default false: braços já ajustados à roupa; `model.armOut` não se soma |
+| `clips.idleVariants` | gestos do idle; nunca o mesmo duas vezes seguidas |
+| `clips.stop`, `turnL`, `turnR` | frear da corrida; inverter a direção correndo (mais de 125°) pela esquerda e pela direita |
+| `clips.hurt`, `hurtBack` | golpe leve de frente e pelas costas |
+| `clips.knockdown`, `getup`, `death` | golpe forte (números em `src/game/catalog.js → PLAYER`), levantar e morrer |
+| `clips.<reação>.push` | `{ distance, duration }`: quanto o golpe empurra (m, s). É o mesmo valor usado no clipe, para o pé não escorregar |
+| `clips.<reação>.hold` | bool, default false: segura o último quadro até o jogo soltar |
+
+Os clipes saem de `design/blender/montante_golpes.py` (`espada.glb` e o bloco `moves`) e
+`design/blender/protagonista_gestos.py` (`gestos.glb`). `?demo` mostra todos.

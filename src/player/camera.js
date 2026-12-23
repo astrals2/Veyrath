@@ -19,6 +19,10 @@ export class OrbitCamera {
     camera.fov = this.fov;
     camera.updateProjectionMatrix();
     this.shake = 0;
+    this.act = { dist: 0, yaw: 0, pitch: 0, height: 0, fov: 0, roll: 0 }; // offsets of the current move (weapon.json `camera`)
+    this.actTo = null;       // where they are heading (null = back to 0)
+    this.punch = 0;          // 1 on a heavy hit: the view closes in and settles
+    this.kick = new THREE.Vector3(); // m, pushed by a blow, springs back
     this.world = null;       // StaticCollision (structures) for camera pull-in
     this.sensitivityMul = 1; // player settings
     this.invertY = false;
@@ -27,6 +31,12 @@ export class OrbitCamera {
   snap(target, yaw) {
     this.yaw = yaw + Math.PI;
     this.focus.copy(target);
+  }
+
+  /** A blow landed: `power` 0..1, along the horizontal direction (x, z). */
+  hit(power, x = 0, z = 0) {
+    this.punch = Math.max(this.punch, power);
+    this.kick.set(x * 0.13 * power, -0.07 * power, z * 0.13 * power);
   }
 
   update(dt, input, target, { sprinting, moving, playerYaw, dashing = false, dashProgress = 1 }) {
@@ -46,19 +56,25 @@ export class OrbitCamera {
       this.yaw += d * (1 - Math.exp(-recenter * dt));
     }
 
+    const A = this.act, to = this.actTo;
+    for (const k in A) A[k] = damp(A[k], to?.[k] || 0, to ? 13 : 5, dt);
+    this.punch = damp(this.punch, 0, 9, dt);
+    this.kick.multiplyScalar(Math.exp(-11 * dt));
+
     const smooth = opt(C.followSmoothing, 12);
     const goal = _t.copy(target);
-    goal.y += opt(C.height, 1.5);
+    goal.y += opt(C.height, 1.5) + A.height;
     this.focus.x = damp(this.focus.x, goal.x, smooth, dt);
     this.focus.z = damp(this.focus.z, goal.z, smooth, dt);
     this.focus.y = damp(this.focus.y, goal.y, smooth * 0.6, dt);
 
-    const cp = Math.cos(this.pitch);
-    const dir = _d.set(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
-    const right = _r.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const yaw = this.yaw + deg(A.yaw), pitch = clamp(this.pitch + deg(A.pitch), deg(lim[0]), deg(lim[1]));
+    const cp = Math.cos(pitch);
+    const dir = _d.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
+    const right = _r.set(Math.cos(yaw), 0, -Math.sin(yaw));
     const focus = _f.copy(this.focus).addScaledVector(right, -opt(C.shoulderOffset, 0));
     // dash: the camera lags back for a moment
-    let dist = this.distance + (dashing ? opt(C.dashKick, 0) * Math.sin(Math.PI * dashProgress) : 0);
+    let dist = Math.max(1.4, this.distance + A.dist) + (dashing ? opt(C.dashKick, 0) * Math.sin(Math.PI * dashProgress) : 0);
     // pull in if terrain blocks the view
     for (let i = 1; i <= 8; i++) {
       const t = (i / 8) * dist;
@@ -89,10 +105,13 @@ export class OrbitCamera {
       const s = this.shake * this.shake * 0.12;
       pos.x += (Math.random() - 0.5) * s; pos.y += (Math.random() - 0.5) * s; pos.z += (Math.random() - 0.5) * s;
     }
+    pos.add(this.kick);
     this.camera.lookAt(focus);
+    if (A.roll) this.camera.rotateZ(deg(A.roll));
 
     const targetFov = (sprinting ? opt(C.sprintFov, this.fov + 6) : this.fov) + (dashing ? opt(C.dashFov, 0) : 0);
-    this.camera.fov = damp(this.camera.fov, targetFov, dashing ? 10 : 4, dt);
+    this.baseFov = damp(this.baseFov ?? this.camera.fov, targetFov, dashing ? 10 : 4, dt);
+    this.camera.fov = clamp(this.baseFov + A.fov - this.punch * 3.2, 20, 100);
     this.camera.updateProjectionMatrix();
   }
 

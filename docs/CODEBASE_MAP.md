@@ -109,7 +109,7 @@ Cliffs must be built before `Props` (scatter avoids them) and before the `WorldM
 | `quests.js` | Procedural quest board (pure) | `QuestBoard`, `MAX_ACTIVE` |
 | `spirit.js` | Blue-fire energy, skill, ultimate, awakened state (pure, numbers in `SPIRIT`) | `Spirit`, `SPIRIT` |
 | `catalog.js` | Enemy/player stats, spawn groups, camps, shop, merchants, greetings | `ENEMIES`, `GROUPS`, `PLAYER`, `SHOP`, ... |
-| `swordState.js` | Draw/combo/sheathe state machine, charge levels, tackle (pure) | `SwordState` |
+| `swordState.js` | Draw/combo/sheathe state machine, charge levels, tackle, spin, counter, special, flourish (pure) | `SwordState` |
 | `npcs.js` | NPC bodies at `npc` anchors: .glb/.vrm, shared clip `library`, talk/greet/idle variants, head look-at, blink | `Npcs` |
 | `boats.js` | Moored/sailable boats, licence from an NPC (`boats.json`) | `Boats` |
 | `economy.js` | Coins and potions (pure) | `Wallet` |
@@ -117,7 +117,7 @@ Cliffs must be built before `Props` (scatter avoids them) and before the `WorldM
 | `puzzles.js` | Sequence puzzle (pure) | `SequencePuzzle` |
 
 - `Game` does `Object.assign(this, ctx)`. `Wallet` and `QuestBoard` mutate the save and call an injected `persist`.
-- Sword moves are data: `weapon.json` `moves` (SCHEMA §26). A move is keyframed (`keys`, arm IK) or a full-body `clip` (`modelHero.addMoveClips`, sword follows the right hand via `weapon.hold`). Missing moves are not offered. Guard/deflect in `Game.hurt`; attacks root the hero via `player.moveScale`.
+- Sword moves are data: `weapon.json` `moves` (SCHEMA §26). A move is keyframed (`keys`, arm IK) or a full-body `clip` (`modelHero.addMoveClips`, sword follows the right hand via `weapon.hold`). Missing moves are not offered. Guard/deflect in `Game.hurt`; reactions (SCHEMA §37) in `Game.flinch`/`react`/`updateReaction`: `stun` takes the controls away, `animator.react(role)` plays the clip and its `push` becomes `player.drive`; attacks root the hero via `player.moveScale`.
 - A cut may end in its follow-through: the engine blends to `guard` (`weapon.recover`), walking after `cancel` leaves it early. Attack steps use `player.drive` (exact distance); `hitStop`, `shake` and `burst` are applied in `Game.strike`.
 - With a weapon, attack timing comes from `SwordState` events; without one, from `PLAYER.comboTime` / `hitAt`.
 - Enemy states: `idle, wander, chase, return, windup, rush, recover, hurt, dead`; leash 40 m. Behaviors: `melee`, `ranged`,
@@ -316,7 +316,9 @@ prefab 25 parts; scatter 60k instances (6k trees); structure 60k tris (one ancho
 | `barqueiro.py` | `npcs/barqueiro.glb`, WAVs; edits `npcs.json`, `locations.json`, `props.json` |
 | `cortejo.py` (`bestiario`, `povo`) | `enemies.json`, `npcs.json` and their GLBs (via `vigilia`, `feras`, `sentinelas`, `romaria`) |
 | `cantigas.py`, `foley_brisa.py` | `music/*.wav`, `sfx/*.wav` |
-| `passos.py`, `brisa.py`, `espada.py` (lib `gesto.py`) | `anims/passos.glb`, `brisa.glb`, `espada.glb` (+ `weapon.json`) |
+| `passos.py`, `brisa.py` (lib `gesto.py`) | `anims/passos.glb`, `brisa.glb` |
+| `montante_golpes.py` (libs `gesto.py`, `punho.py`) | `anims/espada.glb` and **only** the `moves` block of `weapon.json` (edit the moves in the script, not in the JSON) |
+| `protagonista_gestos.py` | `anims/gestos.glb`: idle gestures, stop, turns, hurt, knockdown, getup, death |
 | `pipa.py`, `tsuru.py` | `glider/pipa.glb` and its print |
 | `ajuste_saya.py`, then `alongar.py` | patch `nichirin.glb` / `iara.vrm` after `espada.py` |
 | `aurora.py`, `filigrana.py`, `luvas.py`, `punho.py` | hero texture, glove and fist adjustments |
@@ -399,6 +401,8 @@ SHOT_EVAL="$(cat scripts/audit-floors.js)" node scripts/shot.mjs "http://localho
 `scripts/sword-sheet.js` (SHOT_EVAL) renders a contact sheet of sword moves in the real game (`window.__moves=[...]` first).
 `SHOT_GPU=1` makes `shot.mjs` use the real GPU (seconds instead of minutes). It also reads `CHROME` and
 `SHOT_EVAL_MS`. `sword-sheet.js` also takes `__az`, `__chain`, `__nofire`.
+With `?demo`: `scripts/demo-sheet.js` (contact sheet, `__labels=['hurt','espada: slash1']`) and `scripts/audit-moves.js` (blade
+against ground and body, sliding feet; cm).
 
 The blade is longer than the arm can draw: `design/blender/alongar.py` stretches `nichirin.glb` and stores the short blade as
 a morph target; `Weapon.setBlade` switches between them (`moves.*.extend`, `points.tipSheathed`, SCHEMA §33). `espada.py`
@@ -482,9 +486,9 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `boats.js`, `npcs.js`,
 | Key binding | `input.ACTIONS`, `PAD`, `HUD.setHints`, consumer |
 | Sound/VFX event | `audio.event` / `vfx.emit` call; SCHEMA + validator + mapping in `sounds.json` / `presets.json` |
 | Movement ability | `controller.update` + event, state object in `main.js`, `modelHero.targetWeights` (the fallback `Animator` has no climb/glide/slide/boat) |
-| Animation role | `modelHero` `LOOP_ROLES`/`ONESHOT`/`EXTRA_SHOTS`/`CLIMB_ROLES`, fallback table, `targetWeights`; clips in `hero.json` |
+| Animation role | `modelHero` `LOOP_ROLES`/`ONESHOT`/`EXTRA_SHOTS`/`CLIMB_ROLES`/`REACTIONS`, fallback table, `targetWeights`; clips in `hero.json` |
 | Climbing feel | Clips, `contacts`, `pace` in `hero.json`; `feel.movement.climb`; `controller.updateClimb`, `climbLimbs.js` |
-| Weapon move | `weapon.json` `moves`, `swordState.js` order, `weapon.js` special cases |
+| Weapon move | `design/blender/montante_golpes.py` (writes `weapon.json` `moves`), `swordState.js` order, `weapon.js` special cases |
 | Blue-fire ability | `Game.cast/release/launch/erupt/updateSpirit`, `spirit.js`, `spiritFire.js`, `presets.json → spirit` (cast is delivered on a sword move's `hit`) |
 | Sword fire, grip | `weapon.fire` / `weapon.grip`; `vfx/bladeFire.js`, `weapon.js` `curl`/`hand` |
 | Pausing UI | Paused expression and pointer-lock handler in `main.js` |
@@ -500,5 +504,7 @@ files in `retarget()`. A file whose weights add up to less than 1 would mix in i
 `vertente.py` bakes `feel.movement.climb.jumpDistance` into `climbJump`: re-export it after changing that value.
 
 ## Vitrine e arte da protagonista
-- `?demo` → `src/dev/demo.js`: toca cada papel de animação (`animator.demo`) e cada golpe do montante.
+- `?demo` → `src/dev/demo.js`: toca cada papel de animação (`animator.demo`) e cada golpe do montante, com avanço, parada de impacto, tremor e câmera. `__demo.select('espada: slash1')`, `__demo.list`.
+- Ordem no fim de `modelHero.update`: clipes → camadas → `life` → arma. A arma vem por último; o que mexer no braço depois dela descola a mão do cabo.
+- Clipes de `rootXZ` têm os pés cravados contra o `lunge`/`push` do JSON: mudou distância ou tempo no JSON sem reassar o clipe, o pé escorrega.
 - Cabelo: `design/blender/cabelo.py` (mechas/textura) + `iara_v9.py` (monta o VRM). Revisão: `design/blender/estudio.py`.

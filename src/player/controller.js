@@ -68,6 +68,7 @@ export class PlayerController {
     this.grabOff = new THREE.Vector3(); this.grabT = 1;
     this.snapOff = new THREE.Vector3(); // visual: what is left to absorb of a sideways step of the proxy
     this.boating = false;     // the boat owns the position while true
+    this.driveRate = 1;       // 0.05 during hit-stop: the step waits for the blade
     this.drive = null;        // { x, z, t, T, d }: attack step, covers d metres in T seconds whatever the friction
     this.moveScale = 1;       // 0..1: rooted by attacks and guard
     this.pushT = 0; this.noClimbT = 0; this.climbBoost = 0; this.leapT = 0;
@@ -125,6 +126,10 @@ export class PlayerController {
       .addScaledVector(camBasis.right, ax.x);
     const wishLen = Math.min(1, wish.length()) * this.moveScale;
     if (wish.lengthSq() > 1e-4) wish.normalize();
+    // for the animation: is the player steering, and how far that is from the way the hero moves now (rad, left positive)
+    this.wishing = wishLen > 0.05;
+    const turn = this.wishing && this.speed > 0.5 ? Math.atan2(wish.x, wish.z) - Math.atan2(this.vel.x, this.vel.z) : 0;
+    this.wishTurn = Math.atan2(Math.sin(turn), Math.cos(turn));
 
     if (this.boating) return; // moved by the boat
     if (this.mantling) return this.updateMantle(dt);
@@ -198,7 +203,7 @@ export class PlayerController {
       this.vel.z = this.dashDir.z * v;
     } else if (this.drive && this.grounded && !this.swimming) {
       // starts fast and settles, integrating to the exact distance
-      const D = this.drive, u0 = D.t / D.T, u1 = Math.min(1, (D.t += dt) / D.T);
+      const D = this.drive, u0 = Math.max(0, D.t / D.T), u1 = clamp((D.t += dt * this.driveRate) / D.T, 0, 1);
       const v = (D.d * ((1 - u0) ** 2 - (1 - u1) ** 2)) / Math.max(dt, 1e-5);
       this.vel.x = D.x * v; this.vel.z = D.z * v;
       if (u1 >= 1) this.drive = null;

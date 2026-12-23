@@ -13,10 +13,16 @@
 - Fase 5 (parcial): arco do golpe com caminho em curva (Hermite) e paleta azul-violeta. Sequência em
   `personagem/v9_golpe.jpg`. Lâmina continua jade (arquivo da espada não alterado).
 
+- Fase 4, animações: golpes refeitos (passos cravados, quadril que transfere peso, assentamento depois do impacto,
+  recuperação pesada) e novos `guard`, `flourish`, `spin`, `counter` e `special`; gestos de idle, parar, virar, levar dano,
+  cair, levantar e morrer (`protagonista_gestos.py`). Câmera por golpe, parada de impacto também no inimigo e no passo.
+  Mãos: a espada é posicionada depois da respiração, então não descola mais da palma; na defesa a palma encosta na lâmina.
+  Folhas em `personagem/anim_golpes.jpg`, `anim_especiais.jpg`, `anim_reacoes.jpg`, `anim_idle.jpg`, `anim_defesa.jpg` e `anim_camera.jpg`.
+
 ## Falta
 - Modelo: roupa e acessórios novos, mãos.
 - Materiais: pele, olhos, tecido/couro/metal, mapas de normal e rugosidade.
-- Animações: as antigas continuam em uso; só serão removidas quando houver substituta (o jogo depende delas).
+- Animações: caminhada, corrida, natação e escalada ainda são as antigas. As reações não se ajustam à inclinação do terreno.
 - VFX: intensidade por tipo de golpe, ondas de impacto novas; a aura segue a antiga.
 
 ## Decisões

@@ -868,6 +868,8 @@
     "jadeSlam": ["jadePoeira","jadeCascalho","jadeFaíscaBaixa"],
     "jadeNova": ["jadePoeira","jadeCascalho","jadeAbalo","jadeFaíscaBaixa","jadeEstilhaço"],
     "jadeQuake": ["jadePoeira","jadeCascalho","jadeAbalo","jadeFaíscaBaixa"],
+    "jadeRiposte": ["jadeImpulso","jadeChoque","jadeEstilhaço"],
+    "auroraQueda": ["jadePoeira","jadePoeira","jadeCascalho","jadeAbalo","jadeFaíscaBaixa","jadeEstilhaço","jadeChoque"],
     "armorHit": ["jadeMetal","jadePulso"],
     "tackle": "jadeImpulso",
     "chargeLevel1": ["jadeCarga1","jadeClarão1"],
