@@ -1,8 +1,7 @@
 # CLAUDE.md — Papel: PROGRAMADOR + DESIGNER VISUAL (Claude faz tudo)
 
-> Atualização (2026-12-23): o Astra (Codex) foi desativado neste projeto. O Claude faz **código e visual**
-> (modelos, animações, efeitos, shaders, cores, mapa, HUD, sons e os JSON de `design/`). Não existe mais
-> pedido ao Astra nem `MODELO PRONTO`/`FALHA`. As regras abaixo foram atualizadas para isso.
+> Atualização (2026-12-23): o papel Astra (só visual) acabou. O Claude faz **código e visual**; o ChatGPT/Codex
+> também pode fazer os dois (ver `AGENTS.md`). Não existe mais `MODELO PRONTO`/`FALHA`.
 
 ## REGRA OBRIGATÓRIA: ler o mapa antes de editar
 
@@ -14,7 +13,7 @@ Ao mudar a estrutura do projeto (módulos, fluxos, papéis, onde mexer), atualiz
 ## Papéis
 
 Este projeto é um jogo 3D de ação/aventura em mundo aberto, estilo anime (cel-shading), rodando no navegador
-(Three.js + Vite). O Claude é o único responsável por código **e** visual.
+(Three.js + Vite). O Claude faz código **e** visual; o ChatGPT/Codex também trabalha no projeto, seguindo `AGENTS.md`.
 
 | Papel | Faz | Escreve |
 |---|---|---|

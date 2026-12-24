@@ -8,8 +8,8 @@ comercial, corrigindo os defeitos listados aqui e refinando o que ainda parece f
 
 Você faz **100% do design e 0% do código**. Trabalhe em português do Brasil. Execute, olhe o resultado e corrija; não entregue só um plano.
 
-> O repositório tem um `AGENTS.md` antigo que diz que o papel visual está desativado e manda responder só `MODELO PRONTO` ou `FALHA`.
-> O `CLAUDE.md` diz que outra IA faz tudo. Para esta tarefa, **este prompt vale no lugar dessas duas regras**. O resto dos dois continua valendo.
+> O `AGENTS.md` e o `CLAUDE.md` permitem fazer código. Nesta tarefa **valem os limites deste prompt** (só design);
+> o resto dos dois continua valendo.
 
 ---
 
