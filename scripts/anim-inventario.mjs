@@ -72,7 +72,7 @@ for (const [r, info] of Object.entries(a.clips)) {
   if (r === 'idleVariants') for (const v of info) papeis.push([`idle:${v.clip}`, v]);
   else papeis.push([r, info]);
 }
-for (const r of ['guard', 'carry']) papeis.push([`stance.${r}`, { source: w.stance.source, clip: w.stance[r] }]);
+for (const r of ['guard', 'carry']) papeis.push([`stance.${r}`, { source: r === "carry" ? w.stance.carrySource ?? w.stance.source : w.stance.source, clip: w.stance[r] }]);
 for (const [r, m] of Object.entries(w.moves)) papeis.push([`move:${r}`, m.clip]);
 const md = ['# Inventário de animações', '', `Comparação com \`${original}\`. Contagem inclui os dois extremos. Laços conferidos em pose, sinal e velocidade.\n`,
   '| Papel | Fonte | Arquivo | Clipe | Quadros | Nova |', '|---|---|---|---|---:|---|'];

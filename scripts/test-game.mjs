@@ -260,17 +260,27 @@ test('two-bone IK keeps bone lengths and reaches what it can', () => {
   assert.ok(solveTwoBone(root, new THREE.Vector3(2, 0, 0), 0.22, 0.21, pole).end.x < 0.431);
 });
 
-test('every move of the weapon file is a clip of the sword file, as long as the move', () => {
-  const file = new URL(`../design/${heroFile.animations.sources[weaponFile.stance.source].file}`, import.meta.url), b = readFileSync(file);
-  const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
-  const dur = Object.fromEntries(g.animations.map((a) => [a.name, g.accessors[a.samplers[0].input].max[0]]));
+test('each weapon move exists in its declared source and lasts as long as the move', () => {
+  const sources = new Map();
+  function durations(index) {
+    if (!sources.has(index)) {
+      const file = new URL(`../design/${heroFile.animations.sources[index].file}`, import.meta.url);
+      const b = readFileSync(file);
+      const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
+      sources.set(index, Object.fromEntries(g.animations.map((a) => [a.name, g.accessors[a.samplers[0].input].max[0]])));
+    }
+    return sources.get(index);
+  }
   for (const [name, m] of Object.entries(weaponFile.moves)) {
+    const dur = durations(m.clip.source);
     assert.ok(Math.abs(dur[m.clip.clip] - m.duration) < 0.02, `${name}: ${dur[m.clip.clip]} s`);
     // the damage falls inside the window in which the blade cuts
     const cuts = [m.trail].flat(typeof m.trail?.[0] === 'number' ? 0 : 1).filter(Boolean);
     [m.hit].flat().forEach((h) => { if (h !== undefined) assert.ok(cuts.some((w) => h >= w[0] && h <= w[1]), `${name} hit ${h}`); });
   }
-  assert.ok(dur[weaponFile.stance.guard] > 1 && dur[weaponFile.stance.carry] > 0);
+  const S = weaponFile.stance;
+  assert.ok(durations(S.source)[S.guard] > 1);
+  assert.ok(durations(S.carrySource ?? S.source)[S.carry] > 0);
 });
 
 test('inertia: no jump when the clip changes, and it lands exactly on the new clip', () => {

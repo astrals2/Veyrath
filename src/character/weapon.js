@@ -325,7 +325,7 @@ class Weapon extends Rig {
       this.pos(up, shoulder);
     }
     pole.addScaledVector(_v.copy(goal).sub(shoulder).normalize(), -pole.dot(_v)); // where the elbow already points
-    this.limb(up, low, hand, goal, pole, FWD, w);
+    this.reach(up, low, hand, goal, q, w, pole);
     this.setWorld(hand, q, 1);
   }
 

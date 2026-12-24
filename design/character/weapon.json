@@ -379,16 +379,16 @@
     "slash1": {
       "duration": 0.68,
       "clip": {
-        "source": 2,
+        "source": 8,
         "clip": "slash1",
         "speed": 1
       },
       "hit": 0.165,
       "cancel": 0.31,
       "lunge": {
-        "t": 0.08,
-        "distance": 0.95,
-        "duration": 0.17
+        "t": 0.066,
+        "distance": 0.46,
+        "duration": 0.1
       },
       "trail": [
         0.12,
@@ -1065,7 +1065,8 @@
     }
   },
   "stance": {
-    "source": 2,
+    "source": 7,
+    "carrySource": 2,
     "guard": "guarda",
     "carry": "porte"
   }

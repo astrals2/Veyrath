@@ -1414,6 +1414,7 @@ ombro). O gerador grava `assets/anims/espada.glb` e só os campos de tempo de `w
 |---|---|
 | `weapon.stance.source` | índice em `hero.animations.sources` |
 | `weapon.stance.guard` | clipe em laço da guarda parada, no lugar do `idle` enquanto a espada está na mão |
+| `weapon.stance.carrySource` | índice opcional da fonte de porte, padrão `stance.source` |
 | `weapon.stance.carry` | clipe só do braço direito, sobre a locomoção; toca pela fase da passada |
 | `weapon.stance.phase` | deslocamento da fase do `carry`, 0 a 1 (padrão 0) |
 | `hero.animations.inertia` | s para absorver a troca de pose. O clipe novo entra no primeiro quadro e a diferença (com a velocidade) some como mola amortecida. Chaves, da mais específica para a mais geral: `"de>para"`, `"para"`, `"de>"`, `default` (0,2). Estados: `move:<golpe>` (ou só `move:`), `demo:`, reações, `armed`, `ground`, `air`, `dash`, `stop`, `turnL`, `turnR`, `swim`, `climb`, `mantle`, `slide`, `glide`, `helm` |

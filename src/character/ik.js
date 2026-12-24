@@ -65,11 +65,11 @@ export class Rig {
 
   /** Reach a nearby point without discarding the clip's forearm roll. The elbow
    *  follows the current bend plane. Interpolate the wrist goal before solving. */
-  reach(up, low, hand, goal, orientation, weight) {
+  reach(up, low, hand, goal, orientation, weight, elbow) {
     const root = this.pos(up, _root), pole = this.pos(low, _u).sub(root);
     const wrist = this.pos(hand, _end).lerp(goal, weight);
     const facing = this.quat(hand, _face).slerp(orientation, weight);
-    solveTwoBone(root, wrist, low.position.length(), hand.position.length(), pole, _sol);
+    solveTwoBone(root, wrist, low.position.length(), hand.position.length(), elbow ?? pole, _sol);
     _qu.setFromUnitVectors(pole.normalize(), _l.subVectors(_sol.joint, root).normalize());
     this.setWorld(up, _qu.multiply(this.quat(up, _qr)), 1);
     _u.copy(this.pos(hand, _end)).sub(_sol.joint).normalize();

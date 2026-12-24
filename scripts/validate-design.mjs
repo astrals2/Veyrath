@@ -637,6 +637,8 @@ if (WP) {
     if (typeof m.clip.clip !== 'string') err(`${p}.clip.clip`, 'nome do clipe (string)');
   }
   if (WP.stance) {
+    num('weapon.stance.carrySource', WP.stance.carrySource, { min: 0, max: sources.length - 1, required: false });
+    if (WP.stance.carrySource !== undefined && !Number.isInteger(WP.stance.carrySource)) err('weapon.stance.carrySource', 'índice inteiro');
     num('weapon.stance.source', WP.stance.source, { min: 0, max: sources.length - 1 }); num('weapon.stance.phase', WP.stance.phase, { min: 0, max: 1, required: false });
     if (typeof WP.stance.guard !== 'string') err('weapon.stance.guard', 'nome do clipe (string)');
     if (WP.stance.carry !== undefined && typeof WP.stance.carry !== 'string') err('weapon.stance.carry', 'nome do clipe (string)');

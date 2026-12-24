@@ -214,3 +214,7 @@ Arquivo | Fonte local | Autor | Licença | Bytes
 `enemies/wolf.glb` | [Modelagem e animação](../blender/feras.py) | Codex · GameNew | Criação própria (§10) | 418520
 | weapons/v2_pena.glb | [Pena, empunhadura e bainha](../blender/animacoes_v2/ferraria.py) | Codex · GameNew | Criação própria (§10) | 1183900 |
 | weapons/lamina-de-brasa.glb | malha própria: `design/blender/lamina.py` (lâmina em forma de pena, guarda, cabo e bainha) | Claude | própria, livre para o jogo; nada vem do modelo anterior | 499280 |
+
+- `assets/anims/v2_guarda.glb` · Codex · GameNew · criação própria em [Blender](../blender/animacoes_v2/guarda.py) · 60828 bytes.
+
+- `assets/anims/v2_slash1.glb` · Codex · GameNew · criação própria em [Blender](../blender/animacoes_v2/slash1.py) · 27276 bytes.

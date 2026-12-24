@@ -353,7 +353,7 @@ class LocomotionAnimator {
     this.tab = null;
     this.roles['stance:guard'] = g; this.weights['stance:guard'] = 0;
     this.stance = { guard: 'stance:guard', carry: null, w: 0 };
-    const src = this.sources[S.source], clip = src?.clips.find((c) => c.name === S.carry);
+    const src = this.sources[S.carrySource ?? S.source], clip = src?.clips.find((c) => c.name === S.carry);
     if (clip) { // its own skeleton: it is laid over whatever the legs are doing
       const own = new Source(src.def, { scene: src.scene.clone(true), animations: src.clips }, this.vrm, this.holder);
       own.corr = src.corr;

@@ -76,6 +76,15 @@ export class Life {
     if (brush && !(P.step > 0)) { P.up = 0.025; P.dx = damp(P.dx, 0, 14, dt); P.dz = damp(P.dz, 0, 14, dt); return; }
     if (P.step > 0) {
       P.step = Math.max(0, P.step - dt / 0.17);
+      if (!free && (this.a.guarding > 0 || this.a.weights['move:slash1'] > 0)) {
+        // Leave the anchor before travelling. Land at the current clip position.
+        const t = clamp((P.step - 0.15) / 0.7, 0, 1), k = t*t*(3-2*t);
+        P.dx = (P.x - _v.x)*k; P.dz = (P.z - _v.z)*k;
+        const gap = Math.min(_v.y - ground - SOLE[0], _w.y - ground - SOLE[1]);
+        P.up = Math.max(0, 0.072 * Math.sin(Math.PI * P.step) - gap - P.rise);
+        if (!P.step && low) { P.on = true; P.x = _v.x; P.z = _v.z; }
+        return;
+      }
       const u = P.step * P.step * (3 - 2 * P.step);
       P.dx = P.sx * u; P.dz = P.sz * u; P.up = low ? Math.min(1, 6 * (1 - P.step), 5 * P.step) * 0.045 : damp(P.up, 0, 14, dt); // leaves the ground before it travels
       return;
@@ -134,7 +143,8 @@ export class Life {
       // the knee keeps pointing where the clip pointed it
       const pole = this.rig.pos(T[low], _p).sub(this.rig.pos(T[up], _w));
       pole.z += 0.25;
-      this.rig.limb(T[up], T[low], T[foot], goal, pole, _back, this.ikWeight);
+      if (this.a.guarding > 0 || this.a.weights['move:slash1'] > 0) this.rig.reach(T[up], T[low], T[foot], goal, keep[i], this.ikWeight);
+      else this.rig.limb(T[up], T[low], T[foot], goal, pole, _back, this.ikWeight);
       this.rig.setWorld(T[foot], keep[i], 1);
     }
   }
