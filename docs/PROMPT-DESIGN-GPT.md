@@ -307,7 +307,7 @@ Você pode sugerir as poses e os valores que gostaria de ver. Não crie clipes p
 6. **Pare quando** a medida passar e a crítica não achar defeito grave. Depois de três tentativas sem avanço no mesmo ponto, anote e siga.
 
 ```bash
-npm run dev -- --port 5179 --strictPort                             # deixe rodando
+npm run dev                                                         # deixe rodando, porta 5179
 node scripts/anim-metrics.mjs guarda,hurtArmada,hurtBackArmada      # medidas
 node scripts/anim-sheet.mjs <pasta> hurtArmada --video --gif        # folha e filme
 node scripts/anim-criaturas.mjs <pasta> golem,skeleton --medidas    # criaturas

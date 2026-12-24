@@ -16,7 +16,7 @@ A protagonista é a Iara, que luta com espada. Visual, som e sensação de jogo 
 **Limites da etapa de animação:** não mexer em mapa, história, interface, modelos de NPC, dano ou vida. Não copiar personagens nem marcas de
 jogos comerciais. Clipe de terceiros só com licença que permita redistribuir, anotada em `design/assets/CREDITS.md`.
 
-**Comandos** (`npm run dev -- --port 5179 --strictPort` precisa estar rodando para os quatro últimos):
+**Comandos** (`npm run dev` precisa estar rodando na porta 5179 para os quatro últimos):
 
 ```bash
 npm run validate:design && npm test && npm run build
