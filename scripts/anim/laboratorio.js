@@ -61,6 +61,7 @@
     A.landT = A.dashT = A.jumpT = 99;
     p.walking = false; p.vel.set(0, 0, 0); p.drive = null; p.dashing = false;
     p.spawnAt(0, Y0, 0, 0); p.yaw = 0;
+    g.orbit.snap(p.pos, 0); g.orbit.pitch = 15 * D;
     for (let i = 0; i < 45; i++) passo();
     p.pos.set(0, Y0, 0); p.yaw = 0; p.vel.set(0, 0, 0);
   }

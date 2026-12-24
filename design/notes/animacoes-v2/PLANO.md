@@ -2,7 +2,7 @@
 
 ## Agora
 
-M0. Rig verificado. Fechar a amostra da base `58d976d` e conferir o preview. A seguir, três conceitos na mão da Iara. O contrato é [PROMPT-CODEX-ANIMACOES](../../../docs/PROMPT-CODEX-ANIMACOES.md). Retomar lendo as partes 1 e 2, o mapa e `git log -5`. Usar a branch `design/animacoes-v2`. Nunca enviar para master.
+M1. Comparar três perfis em guarda e no combo, escolher um, conferir as duas mãos e testar a escrita. Base e preview conferidos. O contrato é [PROMPT-CODEX-ANIMACOES](../../../docs/PROMPT-CODEX-ANIMACOES.md). Retomar lendo as partes 1 e 2, o mapa e `git log -5`. Usar a branch `design/animacoes-v2`. Nunca enviar para master.
 
 ## Progresso
 
@@ -10,7 +10,7 @@ A aprovação exige rever o filme inteiro, listar três defeitos por quadro, cor
 
 | Marco | Papel ou estudo | Estado | Notas | Medidas | Commit |
 |---|---|---|---|---|---|
-| M0 | Rig, base e ida e volta | no jogo | técnico | 22 × 67 rotações, erro ≤ 0,000031° | — |
+| M0 | Rig, base e ida e volta | aprovado | técnico | 22 × 67 rotações, erro ≤ 0,000031°. 58 cenas | 782fa28 |
 | M1 | Pena, Compasso, Brasa | intenção | — | — | — |
 | M2 | stance.guard | intenção | — | — | — |
 | M2 | run | intenção | — | — | — |
@@ -150,4 +150,4 @@ As consultas a Quaternius, itch.io e às referências externas receberam 403. N�
 
 ## Resultado
 
-M0 em curso. As provas vão para [capturas-animacao/v2](../capturas-animacao/v2/).
+M0 concluído. [Provas e limitações](../capturas-animacao/v2/M0/README.md) e [58 vídeos](../capturas-animacao/v2/M0/base/README.md). A revisão independente revelou joelhos invertidos e mão sobre o cabo na saudação. O rig corrigido alimenta os estudos. O ensaio não é um clipe jogável. Validação sem avisos, testes 53/53, build e preview sem erros após a linha de ícone autorizada pelo dono.

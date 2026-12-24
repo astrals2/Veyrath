@@ -47,7 +47,7 @@ export async function abrir(url, { espera = /\[autotest\] ready/, limite = 30000
       erros.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
       console.log('[exceção]', erros.at(-1));
     }
-    if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') erros.push(m.params.entry.text);
+    if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') erros.push([m.params.entry.source, m.params.entry.url, m.params.entry.text].join(' '));
   });
   const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
   await send('Log.enable'); await send('Runtime.enable'); await send('Page.enable'); await send('Page.navigate', { url });

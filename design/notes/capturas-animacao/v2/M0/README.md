@@ -42,3 +42,11 @@ A checagem do cabo é uma pose adicional com IK dos dois braços. Ela solta a es
 - Na tomada de perfil a crítica ainda via a mão sobre o cabo nos Q9–11 e Q50–52, a cauda do cabelo um pouco rígida nos Q25–33 e os dois pés quase sobrepostos. Incluí a vista frontal para distinguir as distâncias. A física original do cabelo continua em uso.
 
 No perfil final, a crítica independente deu 3 em leitura, força do gesto, ritmo, contato, personagem e emenda, 2 em peso e vida. Resposta a comando não se aplica a este ensaio. O ensaio comprova a transferência do rig e fica fora das aprovações de movimentos jogáveis.
+
+## Base completa
+
+[Índice dos 58 vídeos](base/README.md) · [Um quadro de cada cena](indice.jpg) · [Build no Chromium](preview.png)
+
+Os 3.724 quadros de referência foram capturados no jogo de `58d976d` com os instrumentos desta branch, azimute de 25°, fogo ativo, na ordem dos lotes. A segunda leva inclui o chão inclinado, degraus, superfície d'água e parede nas coordenadas usadas pelo controlador. A grade é uma referência de escala. A câmera segue a altura da personagem. Algumas pontas de efeito e parte da asa do planador saem do recorte vertical. Nos estudos, conferir também o plano aberto e o perfil.
+
+Na bateria de M0, `npm run validate:design` registrou zero avisos, `npm test` passou 53/53 e `npm run build` terminou. O primeiro preview acusou um pedido automático de `/favicon.ico` com status 404. O dono autorizou uma linha em `index.html` para o ícone `pena.svg`. Repeti a bateria. Em `npx vite preview`, `node scripts/anim-preview.mjs /tmp/preview.png http://127.0.0.1:4173` encontrou 7 fontes, 17 movimentos, a arma original, contexto WebGL válido e zero erros de console ou rede.
