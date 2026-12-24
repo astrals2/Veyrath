@@ -24,7 +24,7 @@ graph TB
         JSON[JSON files]
         Assets[assets: VRM, GLB, textures, OGG]
     end
-    subgraph Engine["src/ (programmer)"]
+    subgraph Engine["src/ (code)"]
         Loader[design/loader + assets]
         Main[main.js: boot and frame loop]
         World[world/]
@@ -55,16 +55,12 @@ graph TB
 
 ## Ownership
 
-Sources: `CLAUDE.md` (Claude), the only active role. `AGENTS.md` (Astra / Codex) is **disabled**.
-Rule (2026-12-23): **Claude writes code and visuals.** Astra no longer works on this project.
+Two agents work on this project: Claude (`CLAUDE.md`) and ChatGPT / Codex (`AGENTS.md`). Both may write code and
+design. The former Astra role (visual only) no longer exists. `docs/PROMPT-DESIGN-GPT.md` is an optional design-only
+task prompt: while following it, its limits apply.
 
-| Path | Writer |
-|---|---|
-| `design/**` (JSON: map, colours, particles, lighting, HUD, feel, sounds; assets; animations; Blender scripts; notes) | Claude |
-| `src/**`, `scripts/**`, `index.html`, `package.json`, configs, shaders, `design/SCHEMA.md`, `docs/**` | Claude |
-
-New data fields: Claude extends `design/SCHEMA.md` and `scripts/validate-design.mjs`, then fills the values in the
-JSON. Code fallbacks stay neutral (grey or magenta).
+New data fields: extend `design/SCHEMA.md` and `scripts/validate-design.mjs`, then fill the values in the JSON. Code
+fallbacks stay neutral (grey or magenta).
 
 ## Directory Structure
 
@@ -93,7 +89,7 @@ design/
   blender/            asset generation scripts (Blender 5.3)
   notes/  reference/  design log, engine requests, proofs, reference images
 scripts/              validator, tests, headless screenshot, floor audit
-docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/specs/
+docs/                 this map, pedidos/ (old design requests), superpowers/specs/
 ```
 
 ## Module Guide
@@ -262,7 +258,7 @@ docs/                 this map, pedidos/ (Astra requests + run.sh), superpowers/
 | `vfx/presets.json` | Particle presets and events | `vfx/*`, `main.js`, `game.js` |
 | `sfx/sounds.json` | Sounds, events, ambience | `sfx/audio.js`, `main.js`, `game.js` |
 | `ui/hud.json` | HUD, map, menu, `game` colours/logo | `ui/*` |
-| `ui/theme.css` | Optional UI theme of Astra, loaded after `src/ui/*.css` (imported last by `main.js`) | `src/ui/theme.js` |
+| `ui/theme.css` | Optional UI theme, loaded after `src/ui/*.css` (imported last by `main.js`) | `src/ui/theme.js` |
 | `character/glider.json`, `world/cliffs.json`, `world/boats.json` | Optional, SCHEMA §27-29 | `glider.js`, `cliffs.js`, `boats.js` |
 | `sfx/sounds.json → music` | explore / combat / boss loops (§31) | `audio.music`, `game.updateMusic` |
 
@@ -467,12 +463,12 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 | Shop item / merchant | `catalog.SHOP` / `MERCHANTS`; apply in `Game`, `Wallet.buy` |
 | Anchor interaction | `Game.interact`; `PROMPT` and `DEBUG_COLOR` in `world/locations.js` |
 | Key binding | `input.ACTIONS`, `PAD`, `HUD.setHints`, consumer |
-| Sound/VFX event | `audio.event` / `vfx.emit` call; SCHEMA + validator; Astra adds the mapping in `sounds.json` / `presets.json` |
+| Sound/VFX event | `audio.event` / `vfx.emit` call; SCHEMA + validator + mapping in `sounds.json` / `presets.json` |
 | Movement ability | `controller.update` + event, wire in `main.js`, both animators |
 | Animation role | `modelHero` `LOOP_ROLES`/`ONESHOT`, `targetWeights`; clips in `hero.json` |
-| Climbing feel | Clips, `contacts`, `pace` in `hero.json`; `feel.movement.climb` (Astra); `controller.updateClimb`, `climbLimbs.js` |
-| Weapon move | `weapon.json` `moves` (Astra), `swordState.js` order, `weapon.js` special cases |
-| Sword fire, grip | `weapon.fire` / `weapon.grip` (Astra); `vfx/bladeFire.js`, `weapon.js` `curl`/`hand` |
+| Climbing feel | Clips, `contacts`, `pace` in `hero.json`; `feel.movement.climb`; `controller.updateClimb`, `climbLimbs.js` |
+| Weapon move | `weapon.json` `moves`, `swordState.js` order, `weapon.js` special cases |
+| Sword fire, grip | `weapon.fire` / `weapon.grip`; `vfx/bladeFire.js`, `weapon.js` `curl`/`hand` |
 | Pausing UI | Paused expression and pointer-lock handler in `main.js` |
 | Terrain shape | `Terrain.applyShape`, SCHEMA |
 | Surface/color layer | `SURFACE`, `COLOR_LAYERS`, `buildSurface`, `mapImage`, `terrainMaterial.js` (sampler budget), `FOOT_SOUND` |
