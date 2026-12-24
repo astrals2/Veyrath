@@ -1,0 +1,149 @@
+# Iara · Animações v2
+
+## Agora
+
+M0. Medir e filmar a base `58d976d` na mesma máquina que vai testar a revisão. Próximo passo é passar uma chave no rig pelo GLB e comparar os ossos no Three.js. O contrato é [PROMPT-CODEX-ANIMACOES](../../../docs/PROMPT-CODEX-ANIMACOES.md). Retomar lendo as partes 1 e 2, o mapa e `git log -5`. Usar a branch `design/animacoes-v2`. Nunca enviar para master.
+
+## Progresso
+
+A aprovação exige rever o filme inteiro, listar três defeitos por quadro, corrigir o principal e repetir. Notas de 0 a 4 na ordem leitura, peso, força, ritmo, resposta, contato, vida, personagem, emenda. Travessão significa que falta prova. Medidas em cm, graus e segundos. Comandos e caminhos de prova entram em cada marco. Conferir também sequências na mesma página.
+
+| Marco | Papel ou estudo | Estado | Notas | Medidas | Commit |
+|---|---|---|---|---|---|
+| M0 | Rig, base e ida e volta | intenção | — | — | — |
+| M1 | Pena, Compasso, Brasa | intenção | — | — | — |
+| M2 | stance.guard | intenção | — | — | — |
+| M2 | run | intenção | — | — | — |
+| M2 | slash1 | intenção | — | — | — |
+| M2 | hurtArmada | intenção | — | — | — |
+| M3 | slash2 | intenção | — | — | — |
+| M3 | slash3 | intenção | — | — | — |
+| M3 | slash4 | intenção | — | — | — |
+| M3 | slash5 | intenção | — | — | — |
+| M4 | charge | intenção | — | — | — |
+| M4 | charged | intenção | — | — | — |
+| M4 | dashcut | intenção | — | — | — |
+| M4 | air | intenção | — | — | — |
+| M4 | iai | intenção | — | — | — |
+| M4 | draw | intenção | — | — | — |
+| M4 | sheathe | intenção | — | — | — |
+| M4 | block | intenção | — | — | — |
+| M4 | deflect | intenção | — | — | — |
+| M4 | azul | intenção | — | — | — |
+| M4 | danca | intenção | — | — | — |
+| M4 | solar | intenção | — | — | — |
+| M5 | stance.carry | intenção | — | — | — |
+| M5 | walk | intenção | — | — | — |
+| M5 | sprint | intenção | — | — | — |
+| M5 | stop | intenção | — | — | — |
+| M5 | turnL | intenção | — | — | — |
+| M5 | turnR | intenção | — | — | — |
+| M5 | dash | intenção | — | — | — |
+| M5 | jump | intenção | — | — | — |
+| M5 | fall | intenção | — | — | — |
+| M5 | air(salto) | intenção | — | — | — |
+| M5 | plummet | intenção | — | — | — |
+| M5 | land | intenção | — | — | — |
+| M5 | landHard | intenção | — | — | — |
+| M6 | hurt | intenção | — | — | — |
+| M6 | hurtBack | intenção | — | — | — |
+| M6 | hurtBackArmada | intenção | — | — | — |
+| M6 | hurtLeft | intenção | — | — | — |
+| M6 | hurtRight | intenção | — | — | — |
+| M6 | hurtLeftArmada | intenção | — | — | — |
+| M6 | hurtRightArmada | intenção | — | — | — |
+| M6 | intensidades | intenção | — | — | — |
+| M6 | knockdown | intenção | — | — | — |
+| M6 | getup | intenção | — | — | — |
+| M6 | death | intenção | — | — | — |
+| M6 | idle | intenção | — | — | — |
+| M6 | cabelo | intenção | — | — | — |
+| M6 | horizonte | intenção | — | — | — |
+| M6 | lanterna | intenção | — | — | — |
+| M6 | luva | intenção | — | — | — |
+| M6 | ombro | intenção | — | — | — |
+| M6 | solo | intenção | — | — | — |
+| M7 | climbIdle | intenção | — | — | — |
+| M7 | climb | intenção | — | — | — |
+| M7 | climbSide | intenção | — | — | — |
+| M7 | climbGrab | intenção | — | — | — |
+| M7 | climbJump | intenção | — | — | — |
+| M7 | mantle | intenção | — | — | — |
+| M7 | swimIdle | intenção | — | — | — |
+| M7 | swim | intenção | — | — | — |
+| M7 | swimSprint | intenção | — | — | — |
+| M7 | leap | intenção | — | — | — |
+| M7 | glide | intenção | — | — | — |
+| M7 | helm | intenção | — | — | — |
+| M7 | slide | intenção | — | — | — |
+| M8 | dragon | intenção | — | — | — |
+| M8 | dragon_young | intenção | — | — | — |
+| M8 | goblin | intenção | — | — | — |
+| M8 | goblin_archer | intenção | — | — | — |
+| M8 | goblin_armored | intenção | — | — | — |
+| M8 | goblin_chief | intenção | — | — | — |
+| M8 | golem | intenção | — | — | — |
+| M8 | skeleton | intenção | — | — | — |
+| M8 | slime_blue | intenção | — | — | — |
+| M8 | slime_green | intenção | — | — | — |
+| M8 | slime_red | intenção | — | — | — |
+| M8 | wolf | intenção | — | — | — |
+| M9 | aprendiz | intenção | — | — | — |
+| M9 | arquivista | intenção | — | — | — |
+| M9 | barqueira | intenção | — | — | — |
+| M9 | barqueiro | intenção | — | — | — |
+| M9 | batedora | intenção | — | — | — |
+| M9 | caseiro | intenção | — | — | — |
+| M9 | druida | intenção | — | — | — |
+| M9 | eremita | intenção | — | — | — |
+| M9 | espectro | intenção | — | — | — |
+| M9 | espirito | intenção | — | — | — |
+| M9 | faroleira | intenção | — | — | — |
+| M9 | feirante | intenção | — | — | — |
+| M9 | ferreira | intenção | — | — | — |
+| M9 | guardia | intenção | — | — | — |
+| M9 | juiza | intenção | — | — | — |
+| M9 | lavradora | intenção | — | — | — |
+| M9 | lia | intenção | — | — | — |
+| M9 | mercador | intenção | — | — | — |
+| M9 | mestra-ines | intenção | — | — | — |
+| M9 | mestre | intenção | — | — | — |
+| M9 | moleiro | intenção | — | — | — |
+| M9 | nilo | intenção | — | — | — |
+| M9 | oleiro | intenção | — | — | — |
+| M9 | peixeira | intenção | — | — | — |
+| M9 | prisioneiro | intenção | — | — | — |
+| M9 | romeira | intenção | — | — | — |
+| M9 | sacerdote | intenção | — | — | — |
+| M9 | tomas | intenção | — | — | — |
+
+## Decisões
+
+- Separar a base em uma árvore de trabalho em `58d976d` na porta 5180. A versão em criação usa 5179. Câmeras, escala e velocidades iguais na comparação. Capturas provisórias fora das pastas vigiadas pelo Vite.
+- A espada guia a coreografia. Estudar três perfis na mão antes de escolher. Manter o número de impactos, janelas de controle, comandos e regras de combate.
+- Partir do esqueleto de 22 ossos. Chaves próprias a 60 Hz e deslocamento pelo controlador. Conservar o VRM, os materiais dos personagens e a física do mundo.
+- O ambiente tem quatro CPUs efetivas e não expõe GPU. Chromium com SwiftShader. Comparar tempo de simulação e desenho em separado e não inferir desempenho de GPU integrada.
+
+## Descobertas
+
+- O anexo é idêntico ao prompt na revisão atualizada. A árvore inicial estava em `29f1056`, antes de o prompt entrar no repositório.
+- A base CC0 de Quaternius 1 já está em `design/assets/anims/iara.glb`, com autor e licença em CREDITS. Nenhum download de movimento.
+- O laboratório original não inclui travessia. O estado de uma cena pode influenciar a seguinte. Não descartar os quadros de emissão de comando, cancelamento e pouso.
+
+### Cinco critérios práticos
+
+A rede recusou as páginas da parte 12 com HTTP 403. Estes critérios vêm das cartas do projeto e do diário local.
+
+1. Conferir preparo e contato em silhueta na câmera do jogador e de lado, sem brilho.
+2. Dar de dois a quatro quadros de dianteira ao quadril. A ponta ganha velocidade no fim da aproximação.
+3. Pousar com o impacto. Medir o fio durante todo o corte.
+4. Variar a parada de impacto conforme o peso. Devolver controle antes de concluir a recuperação.
+5. Aplicar inércia antes de assentar o pé. Repetir cada transição após outras cenas.
+
+## Bloqueios
+
+As consultas a Quaternius, itch.io e às referências externas receberam 403. Não incorporar arquivos cuja origem ou licença não seja verificável. Não há exceção de medida aprovada.
+
+## Resultado
+
+M0 em curso. As provas vão para [capturas-animacao/v2](../capturas-animacao/v2/).
