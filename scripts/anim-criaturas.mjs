@@ -4,14 +4,14 @@ import { mkdirSync, writeFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { abrir } from './anim/navegador.mjs';
+import { abrir, paginasLab } from './anim/navegador.mjs';
 
 const args = process.argv.slice(2), op = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => { const [k, v = true] = a.slice(2).split('='); return [k, v === true ? v : Number(v)]; }));
 const [pasta, quem = 'inimigos', cenas] = args.filter((a) => !a.startsWith('--'));
 mkdirSync(pasta, { recursive: true });
 const abre = () => abrir(`${process.env.ANIM_URL || 'http://localhost:5179'}/scripts/anim/criaturas.html`, { espera: /\[palco\] pronto/, limite: 30000 });
 const primeira = await abre(), ids = await primeira.eval('__palco.ids'), fila = ids[quem] ? [...ids[quem]] : quem.split(','), J = JSON.stringify;
-const paginas = [primeira, ...(await Promise.all(Array.from({ length: Math.min(3, fila.length) - 1 }, abre)))];
+const paginas = [primeira, ...(await Promise.all(Array.from({ length: paginasLab(fila.length) - 1 }, abre)))];
 await Promise.all(paginas.map(async (n) => {
   for (let id; (id = fila.shift());) {
     const nome = join(pasta, id.split('/').pop());

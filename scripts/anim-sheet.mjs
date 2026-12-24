@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync, rmSync, mkdtempSync } from 'nod
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { abrir, URL_LAB } from './anim/navegador.mjs';
+import { abrir, URL_LAB, paginasLab } from './anim/navegador.mjs';
 
 const [pasta, lista = 'tudo', ...resto] = process.argv.slice(2);
 if (!pasta) { console.log('uso: node scripts/anim-sheet.mjs <pasta> [cenas] [opções]'); process.exit(1); }
@@ -20,7 +20,7 @@ const todas = await nav.eval('Object.keys(__lab.cenas)');
 if (lista === 'lista') { console.log(todas.join('\n')); nav.fechar(); process.exit(0); }
 const nomes = lista === 'tudo' ? todas : lista.split(',');
 // em paralelo: cada página do navegador cuida de uma parte da fila
-const paginas = [nav, ...(await Promise.all(Array.from({ length: Math.min(3, nomes.length) - 1 }, abre)))];
+const paginas = [nav, ...(await Promise.all(Array.from({ length: paginasLab(nomes.length) - 1 }, abre)))];
 const fila = [...nomes];
 await Promise.all(paginas.map(async (n) => {
   for (let nome; (nome = fila.shift());) {
@@ -30,7 +30,7 @@ await Promise.all(paginas.map(async (n) => {
         const q = await n.eval(`__lab.video(${JSON.stringify(nome)}, ${JSON.stringify({ az: num(op.az, 45), lento: num(op.lento, 1), dist: num(op.dist, 3.6), fps: num(op.fps, 30), w: num(op.w, 480), h: num(op.h, 540), fogo: !op['sem-fogo'] })})`);
         const tmp = mkdtempSync(join(tmpdir(), 'quadros-'));
         q.forEach((b, i) => writeFileSync(join(tmp, `${String(i).padStart(4, '0')}.jpg`), Buffer.from(b, 'base64')));
-        const r = String(num(op.fps, 30)), ff = (...a) => { const s = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', r, '-i', join(tmp, '%04d.jpg'), ...a]); if (s.status) console.log(String(s.stderr)); };
+        const r = String(num(op.fps, 30)), ff = (...a) => { const s = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', r, '-i', join(tmp, '%04d.jpg'), ...a]); if (s.status !== 0) throw s.error || new Error(String(s.stderr)); };
         ff('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', `${arq}.mp4`);
         if (op.gif) ff('-vf', 'fps=20,scale=320:-1,split[a][b];[a]palettegen=64[p];[b][p]paletteuse', `${arq}.gif`);
         rmSync(tmp, { recursive: true, force: true });
@@ -40,8 +40,8 @@ await Promise.all(paginas.map(async (n) => {
         writeFileSync(`${arq}.jpg`, Buffer.from(url.slice(23), 'base64'));
       }
       console.log(arq);
-    } catch (e) { console.log(`${nome}: ${e.message}`); }
+    } catch (e) { console.error(`${nome}: ${e.message}`); process.exitCode = 1; }
   }
 }));
 paginas.forEach((n) => n.fechar());
-process.exit(0);
+process.exit(process.exitCode || 0);

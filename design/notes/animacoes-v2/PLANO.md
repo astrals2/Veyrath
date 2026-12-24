@@ -2,7 +2,7 @@
 
 ## Agora
 
-M0. Medir e filmar a base `58d976d` na mesma máquina que vai testar a revisão. Próximo passo é passar uma chave no rig pelo GLB e comparar os ossos no Three.js. O contrato é [PROMPT-CODEX-ANIMACOES](../../../docs/PROMPT-CODEX-ANIMACOES.md). Retomar lendo as partes 1 e 2, o mapa e `git log -5`. Usar a branch `design/animacoes-v2`. Nunca enviar para master.
+M0. Rig verificado. Fechar a amostra da base `58d976d` e conferir o preview. A seguir, três conceitos na mão da Iara. O contrato é [PROMPT-CODEX-ANIMACOES](../../../docs/PROMPT-CODEX-ANIMACOES.md). Retomar lendo as partes 1 e 2, o mapa e `git log -5`. Usar a branch `design/animacoes-v2`. Nunca enviar para master.
 
 ## Progresso
 
@@ -10,7 +10,7 @@ A aprovação exige rever o filme inteiro, listar três defeitos por quadro, cor
 
 | Marco | Papel ou estudo | Estado | Notas | Medidas | Commit |
 |---|---|---|---|---|---|
-| M0 | Rig, base e ida e volta | intenção | — | — | — |
+| M0 | Rig, base e ida e volta | no jogo | técnico | 22 × 67 rotações, erro ≤ 0,000031° | — |
 | M1 | Pena, Compasso, Brasa | intenção | — | — | — |
 | M2 | stance.guard | intenção | — | — | — |
 | M2 | run | intenção | — | — | — |
@@ -122,13 +122,17 @@ A aprovação exige rever o filme inteiro, listar três defeitos por quadro, cor
 - Separar a base em uma árvore de trabalho em `58d976d` na porta 5180. A versão em criação usa 5179. Câmeras, escala e velocidades iguais na comparação. Capturas provisórias fora das pastas vigiadas pelo Vite.
 - A espada guia a coreografia. Estudar três perfis na mão antes de escolher. Manter o número de impactos, janelas de controle, comandos e regras de combate.
 - Partir do esqueleto de 22 ossos. Chaves próprias a 60 Hz e deslocamento pelo controlador. Conservar o VRM, os materiais dos personagens e a física do mundo.
-- O ambiente tem quatro CPUs efetivas e não expõe GPU. Chromium com SwiftShader. Comparar tempo de simulação e desenho em separado e não inferir desempenho de GPU integrada.
+- O ambiente tem quatro CPUs efetivas e não expõe GPU. Chromium com SwiftShader ou Mesa llvmpipe. Fixar o mesmo renderizador nas duas versões do teste de custo. Comparar tempo de simulação e desenho em separado e não inferir desempenho de GPU integrada.
 
 ## Descobertas
 
 - O anexo é idêntico ao prompt na revisão atualizada. A árvore inicial estava em `29f1056`, antes de o prompt entrar no repositório.
 - A base CC0 de Quaternius 1 já está em `design/assets/anims/iara.glb`, com autor e licença em CREDITS. Nenhum download de movimento.
 - O laboratório original não inclui travessia. O estado de uma cena pode influenciar a seguinte. Não descartar os quadros de emissão de comando, cancelamento e pouso.
+
+- [Amostra técnica e revisão independente](../capturas-animacao/v2/M0/README.md). Os polos de IK iniciais dobravam os joelhos para trás, embora o erro nos pés ficasse abaixo de 0,1 mm. Conferir direção das articulações além da posição dos extremos.
+- Em 58d976d, `hurtArmada` torce o pulso direito em 97° e desliza 9,2 cm. A flexão de 94° ocorre em `hurtBackArmada`. O primeiro golpe chega a 79° de torção esquerda. O [inventário inicial](../capturas-animacao/v2/M0/inventario.md) registra 53 referências da Iara, 12 inimigos e 28 habitantes.
+- No teste com o controlador, as cenas de parede acionaram `climbGrab`, `climbIdle`, `climb`, `climbSide`, `climbJump` e `mantle`. As cenas de água acionaram as duas velocidades, o repouso, o salto e o leme. A curva aérea manteve `glide` em 172 quadros. O declive de 55° acionou `slide`.
 
 ### Cinco critérios práticos
 

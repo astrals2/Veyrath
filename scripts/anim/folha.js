@@ -42,6 +42,7 @@
     scene.overrideMaterial = m; R.autoClear = auto; R.setScissorTest(false);
     return R.domElement;
   }
+  L.foto = foto; L.isolar = isolar;
   const _origem = new V();
   /** Folha: linhas = vistas (graus: 0 frente, 90 lado esquerdo, 180 costas), colunas = quadros. */
   L.folha = async (nome, { cols = 16, vistas = [0, 45, 90, 180], w = 180, h = 230, de = 0, ate = null, fogo = true, dist = 3.6, preto = false } = {}) => {

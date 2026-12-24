@@ -15,10 +15,18 @@
   const pontos = ['leftHand', 'rightHand', 'leftFoot', 'rightFoot', 'head', 'hips'];
   const bate = (r, k, v, t) => { if (v > r[k][0]) r[k] = [v, t]; };
   const baixo = (r, k, v, t) => { if (v < r[k][0]) r[k] = [v, t]; };
+  // Cápsulas do VRM animado, com o raio de colisão de cada mecha publicado no avatar.
+  const cabelo = [];
+  g.hero.root.traverse((o) => {
+    if (!o.isBone || !o.name || !o.parent?.isBone || /Normalized/.test(o.name)) return;
+    const raio = /^Trança_/.test(o.name) ? 0.044 : /^Maré_/.test(o.name) ? 0.023
+      : /^(Têmpora|Nuca)/.test(o.name) ? 0.006 : /^HairJoint-/.test(o.name) ? 0.004 : 0;
+    if (raio && /^(Trança_|Maré_|Têmpora|Nuca|HairJoint-)/.test(o.parent.name)) cabelo.push([o.parent, o, raio]);
+  });
   L.medir = async (nome) => {
     const C = L.cenas[nome];
     const r = { giro: [0, 0], virada: [0, 0], fio: [0, 0], fioMedio: 0, torcaoD: [0, 0], torcaoE: [0, 0], flexaoD: [0, 0], flexaoE: [0, 0], cabo: [0, 0], solta: 0,
-      corpo: [99, 0], cabeca: [99, 0], pernas: [99, 0], chao: [99, 0], salto: [0, 0], osso: [0, 0], pe: [0, 0], deslize: [0, 0], nan: false, fases: {} };
+      cabelo: [99, 0], mechas: cabelo.length, rocha: [0, 0], amostrasFio: 0, corpo: [99, 0], cabeca: [99, 0], pernas: [99, 0], chao: [99, 0], salto: [0, 0], osso: [0, 0], pe: [0, 0], deslize: [0, 0], nan: false, fases: {} };
     let qA = null, wA = null, tipA = null, nFio = 0, sFio = 0, voltas = 0; const jA = {}, pA = {}, vA = {}, pes = { left: null, right: null }, passada = { left: 0, right: 0 };
     const v1 = new V(), q1 = new Q(), qs = new Q(), inv = new Q();
     const HQ = new Q();
@@ -46,6 +54,13 @@
         pes[lado] = { f, o, apoiado };
         r.enterra = Math.min(r.enterra ?? 0, alto * 100);
       }
+      for (const l of A.climbLimbs?.limbs || []) {
+        if (l.locked && l.w >= 0.99) {
+          const erro = pos(l.end).distanceTo(l.hold) * 100;
+          if (erro > r.rocha[0]) r.rocha = [erro, t, l.name];
+        }
+      }
+      for (const [papel, peso] of Object.entries(A.weights)) if (peso > 0.1) r.fases[papel] = (r.fases[papel] || 0) + 1;
       if (!naMao) { qA = null; wA = null; tipA = null; return; }
       W.sword.updateWorldMatrix(true, false); quat(W.sword, qs);
       const m = W.cfg.moves[S.state], corta = !!m?.trail && m.hit !== undefined && janela(m.trail, S.t);
@@ -79,12 +94,14 @@
       // lâmina contra o corpo e o chão
       const H = pos(T.head), U = new V(0, 1, 0).applyQuaternion(quat(T.head));
       baixo(r, 'cabeca', (seg(base, ponta, H.clone().addScaledVector(U, 0.05), H.clone().addScaledVector(U, 0.17)) - 0.11) * 100, t);
+      for (const [a, b, raio] of cabelo) baixo(r, 'cabelo', (seg(base, ponta, pos(a), pos(b)) - raio) * 100, t);
       baixo(r, 'corpo', (seg(base, ponta, pos(T.hips), pos(T.neck)) - 0.12) * 100, t);
       for (const s of ['left', 'right']) { baixo(r, 'pernas', (seg(base, ponta, pos(T[`${s}UpperLeg`]), pos(T[`${s}LowerLeg`])) - 0.075) * 100, t); baixo(r, 'pernas', (seg(base, ponta, pos(T[`${s}LowerLeg`]), pos(T[`${s}Foot`])) - 0.055) * 100, t); }
       baixo(r, 'chao', Math.min(base.y - L.chao(base.x, base.z), ponta.y - L.chao(ponta.x, ponta.z)) * 100, t);
     });
     r.fioMedio = nFio ? sFio / nFio : 0; r.voltas = voltas / 360; r.vPonta = vPico;
-    delete r.fases;
+    r.amostrasFio = nFio;
+    r.impactos = L.impactos.slice();
     return r;
   };
 })();
