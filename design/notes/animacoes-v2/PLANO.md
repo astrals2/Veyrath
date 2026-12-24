@@ -2,9 +2,7 @@
 
 ## Agora
 
-Execução completa suspensa pelo dono. Entrega limitada à bainha, guarda e slash1. Após duas rodadas por cena, registrar falhas e encerrar. Demais movimentos, inimigos e habitantes adiados. Branch design/animacoes-v2.
-
-Ponto salvo. Pena integrada e guia de saque corrigida em ensaio de 304 quadros. Falta confirmar no jogo, integrar guarda e primeiro golpe, comparar com 58d976d e repetir testes.
+Execução completa suspensa por pedido do dono. [Entrega curta e provas](../capturas-animacao/v2/curta/README.md) encerrada. Ponto salvo em a6cf3b5. A guarda passou nas medidas e a lâmina saiu e voltou sem atravessar a bainha em 237 quadros. O primeiro golpe está integrado para avaliação e reprovado após duas rodadas. Não continuar sem novo pedido. Demais movimentos, inimigos e habitantes adiados.
 
 ## Progresso
 
@@ -13,10 +11,10 @@ A aprovação exige rever o filme inteiro, listar três defeitos por quadro, cor
 | Marco | Papel ou estudo | Estado | Notas | Medidas | Commit |
 |---|---|---|---|---|---|
 | M0 | Rig, base e ida e volta | aprovado | técnico | 22 × 67 rotações, erro ≤ 0,000031°. 58 cenas | 782fa28, 0b40c10 |
-| M1 | Pena, Compasso, Brasa | poses | 19, 16, 14 de 20 | 3.388, 4.836, 2.916 triângulos | — |
-| M2 | stance.guard | intenção | — | — | — |
+| M1 | Pena, Compasso, Brasa | poses | 19, 16, 14 de 20 | 3.388, 4.836, 2.916 triângulos | ce0d72d |
+| M2 | stance.guard | no jogo | medidas OK | apoio < 0,01 cm, cabo 0,17 cm | 752a116 |
 | M2 | run | intenção | — | — | — |
-| M2 | slash1 | intenção | — | — | — |
+| M2 | slash1 | no jogo | reprovado | 0,167 s, apoio 0,484 cm | 752a116 |
 | M2 | hurtArmada | intenção | — | — | — |
 | M3 | slash2 | intenção | — | — | — |
 | M3 | slash3 | intenção | — | — | — |
@@ -155,3 +153,8 @@ As consultas a Quaternius, itch.io e às referências externas receberam 403. N�
 ## Resultado
 
 M0 concluído. [Provas e limitações](../capturas-animacao/v2/M0/README.md) e [58 vídeos](../capturas-animacao/v2/M0/base/README.md). A revisão independente revelou joelhos invertidos e mão sobre o cabo na saudação. O rig corrigido alimenta os estudos. O ensaio não é um clipe jogável. Validação sem avisos, testes 53/53, build e preview sem erros após a linha de ícone autorizada pelo dono.
+
+
+### Fecho da entrega curta
+
+Avanço de slash1 reduzido de 95 para 46 cm para pousar no contato. Comando, dano, hit e cancel mantidos. A flexão direita ainda chega a 141,78° no quadro 10 e o fio se desvia 117° no quadro 12. Ao guardar, o pé direito arrasta 7,54 cm no quadro 5. Não há terceira rodada. Validação limpa, 56 testes, build e preview sem erros.
