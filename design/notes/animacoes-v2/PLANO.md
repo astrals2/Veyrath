@@ -2,7 +2,7 @@
 
 ## Agora
 
-M1. Comparar três perfis em guarda e no combo, escolher um, conferir as duas mãos e testar a escrita. Base e preview conferidos. O contrato é [PROMPT-CODEX-ANIMACOES](../../../docs/PROMPT-CODEX-ANIMACOES.md). Retomar lendo as partes 1 e 2, o mapa e `git log -5`. Usar a branch `design/animacoes-v2`. Nunca enviar para master.
+M1. Pena escolhida. Ajustar o cabo à malha das luvas. Conferir saque, corrida, guarda e escrita no ar. Base e preview conferidos. O contrato é [PROMPT-CODEX-ANIMACOES](../../../docs/PROMPT-CODEX-ANIMACOES.md). Retomar lendo as partes 1 e 2, o mapa e `git log -5`. Usar a branch `design/animacoes-v2`. Nunca enviar para master.
 
 ## Progresso
 
@@ -10,8 +10,8 @@ A aprovação exige rever o filme inteiro, listar três defeitos por quadro, cor
 
 | Marco | Papel ou estudo | Estado | Notas | Medidas | Commit |
 |---|---|---|---|---|---|
-| M0 | Rig, base e ida e volta | aprovado | técnico | 22 × 67 rotações, erro ≤ 0,000031°. 58 cenas | 782fa28 |
-| M1 | Pena, Compasso, Brasa | intenção | — | — | — |
+| M0 | Rig, base e ida e volta | aprovado | técnico | 22 × 67 rotações, erro ≤ 0,000031°. 58 cenas | 782fa28, 0b40c10 |
+| M1 | Pena, Compasso, Brasa | poses | 19, 16, 14 de 20 | 3.388, 4.836, 2.916 triângulos | — |
 | M2 | stance.guard | intenção | — | — | — |
 | M2 | run | intenção | — | — | — |
 | M2 | slash1 | intenção | — | — | — |
@@ -118,6 +118,8 @@ A aprovação exige rever o filme inteiro, listar três defeitos por quadro, cor
 | M9 | tomas | intenção | — | — | — |
 
 ## Decisões
+
+- [Escolha da Pena](espada/README.md). A fenda do bico e o canal de tinta permanecem no combo. O Compasso sugeriu a rosa dos ventos da bainha. A Brasa promete uma inércia excessiva para o primeiro par de cortes.
 
 - Separar a base em uma árvore de trabalho em `58d976d` na porta 5180. A versão em criação usa 5179. Câmeras, escala e velocidades iguais na comparação. Capturas provisórias fora das pastas vigiadas pelo Vite.
 - A espada guia a coreografia. Estudar três perfis na mão antes de escolher. Manter o número de impactos, janelas de controle, comandos e regras de combate.

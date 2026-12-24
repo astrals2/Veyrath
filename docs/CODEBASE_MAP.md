@@ -316,6 +316,7 @@ Source inputs for several scripts live in `%TEMP%\iara-art-v2`, outside the repo
 ### Animation v2 tools
 
 - `design/blender/animacoes_v2/rig.py` builds the 22-joint rig from Iara's VRM and bakes evaluated poses at 60 Hz. Run in Blender with `-- <folder> --salvar` for the editable proof.
+- `design/blender/animacoes_v2/ferraria.py` builds the three original weapon studies. Pass `-- <folder> --modelo pena --detalhe` for the finished sword and scabbard. Inspect both hands with `scripts/anim-espada.mjs <folder> <model.glb>`.
 - `scripts/anim-rig.mjs <folder>` uses `scripts/anim/estudio.html` to compare the exported clip with the real VRM after retargeting. Proofs and milestone notes are in `design/notes/capturas-animacao/v2` and `design/notes/animacoes-v2/PLANO.md`.
 - `scripts/anim-inventario.mjs` compares animation tracks and mesh data against Git revision `58d976d`. Use `--md=<path>` to save the table, `--exigir-v2` for final checks.
 - `scripts/anim-metrics.mjs tudo` and `scripts/anim-sheet.mjs <folder> <scenes> --video` run `scripts/anim/laboratorio.js` on the actual game. The test stage supplies flat ground, ramps, stairs, a cliff and water. Set `ANIM_URL` to the Vite host and `CHROME` to the browser executable. A single page is the default for sequential measurements, `ANIM_JOBS` allows up to three.

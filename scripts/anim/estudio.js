@@ -14,11 +14,11 @@ const r = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: fals
 r.setPixelRatio(1);
 r.setClearColor(0xd8dfdf);
 document.body.appendChild(r.domElement);
-const sol = new THREE.DirectionalLight(0xffefd9, 2.3);
+const sol = new THREE.DirectionalLight(0xffefd9, 1.65);
 sol.position.set(-2.5, 4, 2);
-const recorte = new THREE.DirectionalLight(0xb5dffc, 1.2);
+const recorte = new THREE.DirectionalLight(0xb5dffc, 0.85);
 recorte.position.set(2, 1, -2);
-cena.add(new THREE.HemisphereLight(0xfff9f5, 0xb6c8d6, 1.7), sol, recorte, hero.root);
+cena.add(new THREE.HemisphereLight(0xfff9f5, 0xb6c8d6, 1.25), sol, recorte, hero.root);
 const grade = new THREE.Group();
 for (const x of [-0.05, 0.05]) {
   const o = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: 0x879499, opacity: 0.48, transparent: true }));
@@ -31,11 +31,13 @@ cena.add(grade);
 const preto = new THREE.MeshBasicMaterial({ color: 0x15222f });
 const alvo = new THREE.Vector3();
 
-function foto({ az = 35, dist = 3.7, centro = [0, 0.89, 0], elev = 0.13, largura = 480, altura = 540, silhueta = false } = {}) {
+function foto({ az = 35, dist = 3.7, centro = [0, 0.89, 0], elev = 0.13, largura = 480, altura = 540, silhueta = false, direcao, cima } = {}) {
   const rad = THREE.MathUtils.degToRad(az);
   alvo.fromArray(centro);
   camera.aspect = largura / altura;
   camera.position.set(Math.sin(rad) * dist, elev * dist, Math.cos(rad) * dist).add(alvo);
+  if (direcao) camera.position.copy(alvo).addScaledVector(direcao, dist);
+  camera.up.copy(cima || new THREE.Vector3(0, 1, 0));
   camera.lookAt(alvo);
   camera.updateProjectionMatrix();
   if (r.domElement.width !== largura || r.domElement.height !== altura) r.setSize(largura, altura, false);
@@ -84,5 +86,46 @@ async function provar(b64, esperado) {
   return { imagens, medidas: { quadros: imagens.length, ossos: ossos.length, maiorErroGraus, erroRaizM, pior, piorQuadro } };
 }
 
-window.estudio = { THREE, a, w, hero, cena, carregar, design, foto, provar };
+// O estúdio não muda as regras do jogo. Apenas posiciona os mesmos clipes para estudar o acessório.
+let atual = w;
+async function montarArma(bytes, op = {}) {
+  const gltf = await carregar(bytes);
+  for (const o of [atual.sword, atual.saya, atual.trail, atual.fire?.group]) o?.removeFromParent();
+  atual = new w.constructor({ ...design.weapon, ...op }, hero, gltf);
+  window.estudio.w = atual;
+  return atual;
+}
+
+function posar(papel, quadro, aquecer = 1) {
+  const { src, action, t0 } = a.roles[papel];
+  for (const s of a.sources) if (s) { s.mix = s === src ? 1 : 0; s.mixer?.stopAllAction(); }
+  action.reset().play().setEffectiveWeight(1);
+  action.time = Math.min(action.getClip().duration - 1e-6, t0 + quadro / 60);
+  src.mixer.update(0);
+  src.root.updateMatrixWorld(true);
+  const segura = papel === 'stance:guard';
+  const estado = segura ? 'ready' : papel.startsWith('move:') ? papel.slice(5) : 'sheathed';
+  atual.play(estado);
+  atual.sync(estado, quadro / 60);
+  a.guarding = segura ? 1 : 0;
+  for (let i = 0; i < aquecer; i++) {
+    a.retarget();
+    atual.apply(1 / 60, { speed: 0 });
+    atual.trail.visible = false;
+    if (atual.fire) atual.fire.group.visible = false; // avaliar só a malha e suas cores
+    hero.root.updateMatrixWorld(true);
+    a.vrm.update(1 / 60);
+  }
+  return atual;
+}
+
+function perfil(arma, { angulo = 0, elevacao = 0, x = 0.055, y = 0, dist = 1.04, largura = 1080, altura = 434, bainha = false } = {}) {
+  const obj = bainha ? arma.saya : arma.sword, q = obj.getWorldQuaternion(new THREE.Quaternion());
+  const centro = obj.localToWorld(new THREE.Vector3(x, y, 0)).toArray();
+  const direcao = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(-elevacao, angulo, 0, 'YXZ')).applyQuaternion(q);
+  const cima = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+  return foto({ dist, largura, altura, direcao, cima, centro });
+}
+
+window.estudio = { THREE, a, w, hero, cena, carregar, design, foto, provar, montarArma, posar, perfil };
 console.log('[estudio] pronto');
