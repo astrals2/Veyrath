@@ -3,7 +3,7 @@
 Escrito em 2026-12-24 para quem vai continuar o trabalho (pessoa ou IA). Não supõe conhecimento anterior.
 A parte 1 trata das animações, a última etapa feita. A parte 2 junta as outras pendências registradas no projeto, sem nova conferência.
 
-Para a parte de design, há um prompt pronto: [PROMPT-DESIGN-GPT.md](PROMPT-DESIGN-GPT.md).
+Para a parte de design, há um prompt pronto: [PROMPT-DESIGN-GPT.md](PROMPT-DESIGN-GPT.md). Para refazer do zero as animações, os ataques e a espada: [PROMPT-CODEX-ANIMACOES.md](PROMPT-CODEX-ANIMACOES.md).
 
 ## 0. Antes de começar
 
@@ -16,7 +16,7 @@ A protagonista é a Iara, que luta com espada. Visual, som e sensação de jogo 
 **Limites da etapa de animação:** não mexer em mapa, história, interface, modelos de NPC, dano ou vida. Não copiar personagens nem marcas de
 jogos comerciais. Clipe de terceiros só com licença que permita redistribuir, anotada em `design/assets/CREDITS.md`.
 
-**Comandos** (`npm run dev` precisa estar rodando na porta 5179 para os quatro últimos):
+**Comandos** (`npm run dev -- --port 5179 --strictPort` precisa estar rodando para os quatro últimos):
 
 ```bash
 npm run validate:design && npm test && npm run build

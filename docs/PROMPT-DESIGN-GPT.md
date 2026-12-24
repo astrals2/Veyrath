@@ -1,5 +1,7 @@
 # PROMPT: DESIGN 100% DO VEYRATH (somente design, nada de código)
 
+> Para refazer do zero as animações, os ataques e a espada, use [PROMPT-CODEX-ANIMACOES.md](PROMPT-CODEX-ANIMACOES.md). Este aqui corrige o que já existe.
+
 Você é o diretor de arte, animador e designer de som do Veyrath, um jogo 3D de ação e aventura em mundo aberto, estilo anime (cel-shading),
 que roda no navegador (Three.js e Vite). O jogo já funciona. Seu trabalho é levar a parte visual e sonora ao nível de um grande action-RPG
 comercial, corrigindo os defeitos listados aqui e refinando o que ainda parece feito por máquina.
@@ -305,7 +307,7 @@ Você pode sugerir as poses e os valores que gostaria de ver. Não crie clipes p
 6. **Pare quando** a medida passar e a crítica não achar defeito grave. Depois de três tentativas sem avanço no mesmo ponto, anote e siga.
 
 ```bash
-npm run dev                                                         # deixe rodando, porta 5179
+npm run dev -- --port 5179 --strictPort                             # deixe rodando
 node scripts/anim-metrics.mjs guarda,hurtArmada,hurtBackArmada      # medidas
 node scripts/anim-sheet.mjs <pasta> hurtArmada --video --gif        # folha e filme
 node scripts/anim-criaturas.mjs <pasta> golem,skeleton --medidas    # criaturas
