@@ -6,8 +6,8 @@ espada, e chegar o mais perto possível de um action-RPG de grande estúdio.
 
 Trabalhe em português do Brasil. Execute, olhe o resultado, critique e refaça. Não entregue só um plano.
 
-> **Vale este prompt** no lugar do `AGENTS.md` antigo (que diz que o papel visual está desativado) e da parte do `CLAUDE.md` que dá todo o trabalho
-> a outra IA. Vale também no lugar das partes de animação, golpes e espada de `docs/FALTA.md` e `docs/PROMPT-DESIGN-GPT.md`.
+> Siga o `AGENTS.md`. Este prompt acrescenta a tarefa e os limites dela. Nas partes de animação, golpes e espada, ele vale no lugar de
+> `docs/FALTA.md` e `docs/PROMPT-DESIGN-GPT.md`.
 
 ---
 
@@ -39,19 +39,25 @@ Fora dessas paradas, não pergunte: escolha a opção mais segura, anote e conti
 
 ## 2. O que você pode mexer
 
-**Pode:** `design/blender/**`, `design/assets/**`, `design/**/*.json`, `design/notes/**` e `design/assets/CREDITS.md`.
+**Arte e dados:** `design/blender/**`, `design/assets/**`, `design/**/*.json`, `design/notes/**`, `design/assets/CREDITS.md`.
 
-**Não pode:** `src/**`, `scripts/**`, `index.html`, `package.json`, configurações, shaders, testes, `design/SCHEMA.md`, `src/game/catalog.js`.
-Também ficam fora: dano, vida, custo dos especiais, IA e fases dos inimigos, mapa, história, missões, interface, corpo e rosto dos personagens.
+**Código, só o que faz a animação e a espada funcionarem:**
+- `src/character/**`: tocar clipes, transições, pés, rosto, mãos, espada.
+- `src/vfx/**`: efeitos ligados ao golpe.
+- `src/combat/fighter.js`: só a escolha e a mistura dos clipes de inimigos.
+- `src/game/game.js` e `src/game/swordState.js`: só para escolher a animação certa ou aceitar um golpe novo aprovado pelo dono.
+- `scripts/anim*`, `scripts/validate-design.mjs`, testes novos em `scripts/test-game.mjs` e `design/SCHEMA.md`.
+
+Campo novo no JSON exige SCHEMA e validador no mesmo commit, com valor padrão que mantém o comportamento atual. Nada novo alocado por quadro.
+
+**Não mexa:** dano, vida e custo dos especiais (`src/game/catalog.js`), IA e fases dos inimigos, mapa, história, missões, interface, corpo e rosto
+dos personagens. Se achar que o combate precisa mudar nesses pontos, sugira ao dono na parada.
 
 **Nos ataques da Iara, em `design/character/weapon.json`:**
 
 | Livre para redesenhar | Só com ajuste pequeno, registrado no diário | Não mude |
 |---|---|---|
 | `clip`, `trail`, `twoHanded`, `lunge`, `swing`, `burst`, `burstAt`, `fire`, `palette`, `cast.effects`, `hitStop`, `shake`, `attach`, `extend` | `duration`, `hit`, `cancel`, `box` (deve cobrir o desenho do golpe), `knock` | `poise`, `kind`, `heavy`, `safe`, quantidade de impactos de cada golpe |
-
-Se algo só se resolve com código, escreva em `design/notes/requests.md` o que quer ver, por que o formato atual não permite, qual dado resolveria e
-a prova. Depois siga. Não contorne.
 
 ---
 
@@ -60,9 +66,14 @@ a prova. Depois siga. Não contorne.
 **Leia:** `docs/CODEBASE_MAP.md` inteiro (obrigatório no projeto); `design/SCHEMA.md` §11, §20, §25, §26, §32, §33, §35, §36, §38 e §46;
 `docs/personagem.md`; `design/notes/animacoes.md`, para saber o que já deu errado; `docs/FALTA.md`, para as medidas atuais.
 
-**Ferramentas:** Blender 5.3 (ou Python com `bpy`), Node e `ffmpeg`. Se faltar alguma e você não puder instalar, avise antes de começar.
+**Use as skills do repositório** em `.agents/skills/3d-skill/library/`: `blender-animation`, `blender-character-rigging`, `blender-hardsurface-modeling`,
+`blender-stylized-npr`, `blender-export-pipelines` e `blender-asset-qa`. Se uma skill contrariar as regras da seção 4, a seção 4 vale.
 
-**Branch:** `design/animacoes-v2`, um commit por movimento aprovado. Não envie para a `master`.
+**Ferramentas:** Blender 5.3 (ou Python com `bpy`), Node e `ffmpeg`. No Windows, `uv run python` no lugar de `python`. Se faltar
+alguma e você não puder instalar, avise antes de começar.
+
+**Branch:** `design/animacoes-v2`, um commit por movimento aprovado. Envie só para essa branch, nunca para a `master`.
+O dono autoriza esses commits e envios. O repositório é público: nada de dado pessoal nem arquivo sem licença de redistribuição.
 
 **Guarde a versão atual.** Crie arquivos novos (`design/assets/anims/v2_*.glb` e um nome novo para a espada) e acrescente-os ao fim de
 `hero.json → animations.sources`. Troque os clipes um a um, conferindo cada troca. O jogo tem de continuar funcionando a cada commit. Só apague os
@@ -91,7 +102,7 @@ de jeito nenhum: ele regrava os tempos de `weapon.json` por cima dos seus. Você
 - Metros e segundos; graus nos JSON. Y para cima, frente +Z, origem no chão entre os pés. Do ponto de vista dela, +X é a esquerda.
 - Os clipes usam o esqueleto de 22 ossos dos arquivos atuais, com os mesmos nomes e o mesmo `boneMap`. Copie de uma entrada existente de `sources`,
   com `rig: "custom"`. Leia no SCHEMA o que fazem `rootXZ` e `posed`, e copie o valor da fonte que tem a mesma função.
-- **Os clipes não têm dedos nem rosto.** A forma da mão no cabo vem de `weapon.grip`.
+- **Hoje os clipes não têm dedos nem rosto.** A forma da mão no cabo vem de `weapon.grip`. A seção 9 pede para mudar isso.
 - Exporte a 60 quadros por segundo, com quaternions contínuos. Laços: último quadro igual ao primeiro, também em velocidade.
 - **A espada é rígida no punho direito.** `weapon.hold` diz como. Para apontar a lâmina, mova o corpo. Não anime a espada separada.
 - **O deslocamento é do jogo.** `lunge` leva os golpes; `push` leva dor, queda e morte. O clipe mostra o corpo andando essa mesma distância no mesmo
@@ -145,7 +156,7 @@ Para cada um: três quartos, de lado, na mão em guarda, na bainha pelas costas 
 - A malha `Katana` é a lâmina inteira. O primeiro morph target a encurta para caber no saque.
 - Entre 10 e 20 mil triângulos, bordas chanfradas, materiais separados para aço, fio, metal nobre, cabo e parte que brilha.
 - Atualize `points`, `hold`, `grip`, `sheath`, `fire.emissive.materials` e as cores de `fire`, pelo tamanho e pelos nomes novos.
-- A bainha continua no quadril. Levá-la às costas depende de código: peça em `requests.md` se o conceito escolhido precisar.
+- A bainha continua no quadril. Só leve às costas se o dono escolher um conceito que peça: exige código, saque e guardar novos.
 - Dedos fechados no cabo sem atravessar, com e sem a mão esquerda. Confira de perto nos dois lados.
 - A escrita no ar (`weapon.writing`) precisa continuar bonita: ajuste ao tamanho novo.
 
@@ -155,7 +166,7 @@ Para cada um: três quartos, de lado, na mão em guarda, na bainha pelas costas 
 
 ## 7. Os ataques
 
-Os nomes abaixo são fixos, porque os comandos do jogo os usam. O que acontece dentro deles é seu. O combo aceita de `slash1` a `slash5`, na ordem.
+Mantenha os nomes abaixo, porque os comandos do jogo os usam. O que acontece dentro deles é seu. O combo aceita de `slash1` a `slash5`, na ordem.
 Mantenha cinco, a menos que o dono peça outro número: com menos golpes o dano total do combo cai.
 
 **Proposta de partida.** Melhore se tiver ideia mais forte, mantendo a variedade de plano, lado, altura e ritmo:
@@ -200,7 +211,7 @@ Refaça tudo, nesta ordem de importância:
 1. **Guarda e transporte da espada** (`stance.guard`, `stance.carry`): baixa, viva, pronta. Vista por mais tempo que qualquer outra.
 2. **Correr, andar, disparar.** Andar solto; correr leve, com impulso claro da ponta do pé; disparar baixo e urgente.
 3. **Parar, virar para os dois lados, esquiva.** A freada mostra o peso indo para a perna da frente.
-4. **Dor** (`hurt`, `hurtBack`): peito primeiro, cabeça atrasada, um passo de verdade. Os mesmos clipes tocam com e sem espada. Hoje o pulso torce
+4. **Dor** (`hurt`, `hurtBack`): peito primeiro, cabeça atrasada, um passo de verdade. Faça versões próprias para quando ela está armada (seção 9). Hoje o pulso torce
    97° e dobra 94° com a espada na mão: é o pior defeito do jogo.
 5. **Derrubada, levantar, morte.** O corpo bate em partes: quadril, costas, braço. Levanta apoiando mão, joelho e pé, nessa ordem.
 6. **Pulo, queda, pouso leve e forte.** O pouso desce por ponta do pé, calcanhar, joelho, quadril e cabeça.
@@ -227,7 +238,23 @@ Use a troca de clipes de `design/blender/clipes.py` como modelo para não altera
 
 ---
 
-## 9. Ciclo de trabalho, para cada movimento
+## 9. O que falta no código para a animação brilhar
+
+Faça cada parte junto com o movimento que precisa dela, com teste, e sem piorar o que já funciona. Leia primeiro os comentários de `life.js` e
+`inercia.js`: a ordem é inércia, depois pés, e invertê-la traz o deslize de volta.
+
+| O que criar | Hoje | Onde |
+|---|---|---|
+| Dor própria com a espada na mão, dor pelos dois lados, dor leve e forte | só `hurt` e `hurtBack`, iguais com e sem espada | `modelHero.js`, chamada em `game.js` |
+| Pés na saída da esquiva, nos degraus e no primeiro passo da rampa | deslizam 14,4, 9,7 e 8,3 cm | `lock()` e `feet()` em `life.js` |
+| Pé que ainda está chegando pousa no lugar final, em pulo, queda e dor | trava no meio do caminho | `life.js` |
+| Dedos com poses: relaxada, punho, apoio no chão, segurar pedra, apontar | só aberta e fechada | `weapon.js` e `modelHero.js`, valores no JSON |
+| Expressões por golpe e reação: esforço, dor, alívio, foco | humores fixos em `MOODS` | `life.js`, valores no JSON |
+| Corpo que acompanha a inclinação do chão na dor, queda e morte | não existe | `modelHero.js` ou `life.js` |
+
+---
+
+## 10. Ciclo de trabalho, para cada movimento
 
 1. **Intenção** em uma frase: o que o jogador deve sentir.
 2. **Poses:** preparo, contato, passagem, assentamento. Renderize as quatro em silhueta. Se não der para entender o golpe, refaça agora.
@@ -256,11 +283,11 @@ hurtBackArmada, derrubada, morte, idle:<clipe>`. `?demo` no endereço mostra as 
 - Escalada, nado, planador e barco não têm cena de medição: grave no próprio jogo.
 - Não salve em `design/` durante uma captura: a página recarrega. Use até 3 navegadores ao mesmo tempo.
 - A medida muda com a cena anterior. Compare sempre a mesma lista de cenas.
-- Nunca altere, pule ou afrouxe um teste ou o validador. Se um teste falhar por causa de um tempo novo, ajuste o tempo ou registre o pedido.
+- Nunca pule, apague ou afrouxe um teste ou o validador para passar. Acrescentar teste e campo novo é bem-vindo.
 
 ---
 
-## 10. Limites mínimos
+## 11. Limites mínimos
 
 | Medida | Limite |
 |---|---|
@@ -273,19 +300,18 @@ hurtBackArmada, derrubada, morte, idle:<clipe>`. `?demo` no endereço mostra as 
 | Lâmina e corpo, cabelo, chão | sem atravessar, folga de 2 cm |
 | Laços | sem estalo na volta |
 
-Estes casos dependem de código e não contam contra você: pé na saída da esquiva, nos degraus e no primeiro passo da rampa; dor pelos lados; dor só
-para quando está armada; dedos com pose própria; expressão de esforço; corpo ajustado à inclinação do chão. Registre o que gostaria de ver.
+Se um caso não couber no limite depois de três tentativas, registre a medida e a causa. Não esconda.
 
 **Fps:** se tiver placa de vídeo, abra com `?bench` e anote antes e depois. Se não tiver, diga que não mediu.
 
 ---
 
-## 11. Entrega
+## 12. Entrega
 
 1. A branch, com um commit por movimento e o jogo funcionando em todos.
 2. `design/notes/animacoes-v2.md`: intenção, críticas, medidas antes e depois e o que não ficou bom.
 3. `design/notes/capturas-animacao/v2/`: vídeo de cada movimento e um vídeo lado a lado, versão atual e nova.
-4. Fontes que recriam cada `.glb`, `CREDITS.md` atualizado e `design/notes/requests.md` com os pedidos de código.
+4. Fontes que recriam cada `.glb`, `CREDITS.md`, SCHEMA e `docs/CODEBASE_MAP.md` atualizados.
 5. Mensagem final curta: o que está pronto, o que falta e o que **não** foi conferido. Não escreva "nível AAA": mostre o vídeo e deixe o dono julgar.
 
 **Comece agora:** leia os arquivos da seção 3, prepare o rig de controle e entregue os três conceitos de espada da Parada 1.
