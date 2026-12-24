@@ -3,6 +3,8 @@
 Escrito em 2026-12-24 para quem vai continuar o trabalho (pessoa ou IA). Não supõe conhecimento anterior.
 A parte 1 trata das animações, a última etapa feita. A parte 2 junta as outras pendências registradas no projeto, sem nova conferência.
 
+Para a parte de design, há um prompt pronto: [PROMPT-DESIGN-GPT.md](PROMPT-DESIGN-GPT.md).
+
 ## 0. Antes de começar
 
 **O projeto:** jogo 3D de ação e aventura em mundo aberto, estilo anime (cel-shading), no navegador, com Three.js e Vite.
