@@ -7,10 +7,10 @@
  */
 import * as THREE from 'three';
 import { loadModel } from '../design/assets.js';
-import { Rig, basis, orth } from './ik.js';
-import { clamp, damp } from '../util/noise.js';
+import { Rig, basis, orth, penDirection, SheathGuide } from './ik.js';
+import { clamp, damp, smoothstep } from '../util/noise.js';
 import { BladeFire } from '../vfx/bladeFire.js';
-import { opt } from '../design/loader.js';
+import { loadDesign, opt } from '../design/loader.js';
 
 const V = (a) => new THREE.Vector3(...a);
 const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), RIGHTX = new THREE.Vector3(1, 0, 0);
@@ -81,6 +81,12 @@ class Weapon extends Rig {
       return o;
     };
     this.pen = null;          // writing: {x, y} of the tip
+    const page = cfg.writing?.projectTip ? loadDesign().design.nomes?.escrita : null;
+    if (page?.camera && page.tamanho && page.distancia && page.altura) {
+      // Local +X is the character's left. The writing camera counts to the right.
+      this.paper = { eye: V(page.camera).setX(-page.camera[0]), size: page.tamanho, z: page.distancia, y: page.altura };
+    }
+    this.lastPen = null;
     this.skin = null;         // palette of weapon.fire used when the move has none
     this.sword = part('Katana');
     this.saya = part('Saya');
@@ -89,6 +95,7 @@ class Weapon extends Rig {
     this.hipsRest = this.holder.worldToLocal(this.T.hips.getWorldPosition(new THREE.Vector3()));
     // each finger bone goes from `relaxed` (free hand) to closed around the hilt
     this.fingers = {};
+    this.receiving = [];
     const G = cfg.grip || {};
     for (const [side, S] of [['right', 'R'], ['left', 'L']]) {
       this.fingers[S] = [];
@@ -97,7 +104,10 @@ class Weapon extends Rig {
         const n = this.an.vrm?.humanoid.getNormalizedBoneNode(`${side}${finger}${seg}`);
         if (!n) return;
         const a = closed?.[finger]?.[seg], r = G.relaxed?.[finger]?.[seg];
-        this.fingers[S].push([n, r ? fingerQuat(r, mirror) : IDENTITY, a ? fingerQuat(a, mirror) : fallback ? fingerQuat(fallback, mirror) : IDENTITY]);
+        const end = a ? fingerQuat(a, mirror) : fallback ? fingerQuat(fallback, mirror) : IDENTITY;
+        this.fingers[S].push([n, r ? fingerQuat(r, mirror) : IDENTITY, end]);
+        const receive = !mirror && G.receive?.[finger]?.[seg];
+        if (receive) this.receiving.push([n, fingerQuat(receive, false), end]);
       };
       for (const f of FINGERS) for (const seg of Object.keys(CURL)) add(f, seg, [0, 0, CURL[seg]]);
       for (const seg of THUMB) add('Thumb', seg, seg === 'Metacarpal' ? null : [0, 32, 0]);
@@ -111,7 +121,7 @@ class Weapon extends Rig {
     this.t = 0;
     this.moving = 0;
     this.penW = 0;            // 0-1: the right hand obeys `pen`
-    this.penPose = { grip: new THREE.Vector3(), quat: new THREE.Quaternion() };
+    this.penPose = { grip: new THREE.Vector3(), quat: new THREE.Quaternion(), last: new THREE.Vector2() };
     this.buildTrail();
     this.an.overlay = (dt, s) => this.apply(dt, s);
     this.clips = this.an.addMoveClips?.(cfg.moves) || new Set();
@@ -119,8 +129,11 @@ class Weapon extends Rig {
     const H = cfg.hold;
     this.holdOffset = V(H?.offset || [0, 0, 0]);
     this.holdQuat = swordQuat(V(H?.blade || [0, 0, 1]), V(H?.edge || [0, -1, 0]));
+    this.leftAxis = G.alignLeft ? V(H.blade).normalize() : null;
+    if (this.leftAxis) this.leftAxis.x *= -1;
     this.holdLeft = this.holdOffset.clone().setX(-this.holdOffset.x); // same point of the other fist
     this.sheathRest = this.sheathPose({});
+    this.guide = cfg.sheath.guide ? new SheathGuide(P, cfg.sheath.guide) : null;
     if (cfg.fire) this.fire = new BladeFire(cfg.fire, P, this.holder.getWorldScale(new THREE.Vector3()).x);
   }
 
@@ -190,10 +203,24 @@ class Weapon extends Rig {
   }
 
   /** The blade as a pen: hand and tip follow `pen` {x, y} in -1..1, x to the right (weapon.writing, SCHEMA §39). */
-  writePose(out) {
-    const W = this.cfg.writing || {}, { x, y } = this.pen, g = W.grip || [-0.16, 0.2, 0.34], r = W.gripRange || [0.15, 0.19], b = W.blade || [0, 0.16, 1], k = W.bladeRange || [0.6, 0.55];
+  writePose(out, dt) {
+    const W = this.cfg.writing || {}, g = W.grip || [-0.16, 0.2, 0.34], r = W.gripRange || [0.15, 0.19], b = W.blade || [0, 0.16, 1], k = W.bladeRange || [0.6, 0.55];
+    let { x, y } = this.pen;
+    if (this.lastPen && dt > 0 && W.lead) {
+      // The gesture cursor is smoothed. Recover only a short, bounded part of its travel.
+      const lead = W.lead / dt;
+      x = clamp(x + (x - this.lastPen.x) * lead, -1, 1);
+      y = clamp(y + (y - this.lastPen.y) * lead, -1, 1);
+    }
+    this.lastPen = this.penPose.last.set(this.pen.x, this.pen.y);
     out.grip.set(g[0] - x * r[0], g[1] + y * r[1], g[2]);
-    out.quat.copy(swordQuat(_v.set(b[0] - x * k[0], b[1] + y * k[1], b[2]), V(W.edge || [0, -1, 0])));
+    const page = this.paper;
+    if (page) {
+      const scale = 1 / this.holder.scale.x;
+      const mark = _p.set(-x * page.size, page.y + y * page.size, page.z).multiplyScalar(scale);
+      penDirection(_ax.copy(page.eye).multiplyScalar(scale), mark, _g.copy(out.grip).add(this.hipsRest), this.tip - this.P.grip, _v);
+    } else _v.set(b[0] - x * k[0], b[1] + y * k[1], b[2]);
+    out.quat.copy(swordQuat(_v, V(W.edge || [0, -1, 0])));
   }
 
   apply(dt, s) {
@@ -213,7 +240,8 @@ class Weapon extends Rig {
     else if (this.state === 'iai' || this.state === 'draw') held = clamp((t - (m.attach ?? 0.1)) / 0.08 + 0.5, 0, 1);
 
     this.penW = damp(this.penW, this.pen && this.state === 'ready' ? 1 : 0, 9, dt);
-    if (this.pen && this.penW > 0.01) this.writePose(this.penPose);
+    if (this.pen && this.penW > 0.01) this.writePose(this.penPose, dt);
+    else this.lastPen = null;
     if (this.penW > 0.01 && held) this.hand('right', _g.copy(this.penPose.grip).add(this.hipsRest), this.penPose.quat, this.penW);
 
     // the blade is rigid in the fist
@@ -223,7 +251,24 @@ class Weapon extends Rig {
     const axis = _ax.copy(RIGHTX).applyQuaternion(quat);
     this.sword.position.copy(this.saya.position).lerp(_v.copy(grip).addScaledVector(axis, -this.P.grip), held);
     this.sword.quaternion.copy(this.saya.quaternion).slerp(quat, held);
+    if (held && this.guide) {
+      const guide = this.guide.fit(this.sword, this.saya, this.state, t);
+      if (guide && held === 1) {
+        // The arm owns the grip even at maximum extension. Give the sheath
+        // the same residual translation, keeping the blade inside its walls.
+        const facing = _fit.copy(this.holdQuat).invert().premultiply(this.sword.quaternion);
+        const target = _go.copy(this.guide.grip).sub(_v.copy(this.holdOffset).applyQuaternion(facing));
+        this.reach(T.rightUpperArm, T.rightLowerArm, T.rightHand, target, facing, 1);
+        const miss = this.pos(T.rightHand, _v).sub(target);
+        this.sword.position.add(miss);
+        this.saya.position.addScaledVector(miss, guide);
+      }
+    }
     this.curl('R', this.state === 'sheathed' ? 0 : Math.max(held, 0.3));
+    if (this.receiving.length && held < 1 && m?.attach !== undefined &&
+        (this.state === 'draw' || this.state === 'iai' || this.state === 'sheathe')) {
+      this.receiveHilt(m.attach, held);
+    }
 
     // the clip already brings the left hand to the hilt; this closes the last centimetres
     const two = m ? m.twoHanded : this.state === 'ready' && !this.pen && this.an.guarding > 0.6 ? ALWAYS : null;
@@ -234,10 +279,40 @@ class Weapon extends Rig {
     this.updateTrail(dt);
   }
 
+  /** The fingers part before the handle arrives. Follow the moving socket until
+   *  the fist takes over. Moving only the sword cuts through the thumb. */
+  receiveHilt(attach, held) {
+    const release = this.state === 'sheathe', t = this.t;
+    const gap = release ? t - attach - 0.05 : attach - 0.04 - t;
+    if (gap >= 0.178) return;
+    // Let the clip choose which way to turn a palm facing away from the hilt.
+    const frame = t * 60;
+    const start = release ? 1 : clamp((frame - 1) / 4 + 0.16 * smoothstep(3, 4, frame), 0, 1);
+    const weight = start * smoothstep(0.178, 0.073, gap);
+    const open = Math.min(1, 2 * start) * smoothstep(0.156, 0.076, gap);
+    for (const [node, ready, closed] of this.receiving) {
+      node.quaternion.slerp(_adjust.slerpQuaternions(ready, closed, held), open);
+    }
+    if (!weight) return;
+    const q = _fit.copy(this.holdQuat).invert().premultiply(this.sword.quaternion);
+    const clearance = 0.102 * smoothstep(-0.012, 0.079, gap) + 0.0018 * (1 - held);
+    const goal = _go.set(this.P.grip, 0, 0).applyQuaternion(this.sword.quaternion).add(this.sword.position);
+    goal.add(_v.set(0, clearance, 0).sub(this.holdOffset).applyQuaternion(q));
+    const T = this.T;
+    this.reach(T.rightUpperArm, T.rightLowerArm, T.rightHand, goal, q, weight);
+  }
+
   /** Slides the left fist along the shortest way to the hilt, keeping the elbow and the hand angle of the clip. */
   leftToHilt(grip, axis, w) {
     const T = this.T, up = T.leftUpperArm, low = T.leftLowerArm, hand = T.leftHand;
-    const q = this.quat(hand, _lq), wrist = this.pos(hand, _lw), at = _lo.copy(this.holdLeft).applyQuaternion(q);
+    const q = this.quat(hand, _lq), wrist = this.pos(hand, _lw);
+    // Keep the authored roll around the handle. Remove just the angle between
+    // the hilt and its axis through the fist before computing the wrist goal.
+    if (this.leftAxis) {
+      _fit.setFromUnitVectors(_lo.copy(this.leftAxis).applyQuaternion(q).normalize(), axis);
+      q.premultiply(_adjust.identity().slerp(_fit, w));
+    }
+    const at = _lo.copy(this.holdLeft).applyQuaternion(q);
     const along = clamp(_v.copy(wrist).add(at).sub(grip).dot(axis), this.P.leftGrip - this.P.grip - 0.018, this.P.leftGrip - this.P.grip + 0.018);
     const goal = _go.copy(grip).addScaledVector(axis, along).sub(at);
     const shoulder = this.pos(up, _sp), girdle = T.leftShoulder;
@@ -359,4 +434,5 @@ const _hq = new THREE.Quaternion(), _rq = new THREE.Quaternion(), _sq = new THRE
 const _hp = new THREE.Vector3(), _g = new THREE.Vector3(), _ax = new THREE.Vector3(), _lw = new THREE.Vector3(), _lo = new THREE.Vector3(), _go = new THREE.Vector3(), _sp = new THREE.Vector3(), _po = new THREE.Vector3();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3();
+const _fit = new THREE.Quaternion(), _adjust = new THREE.Quaternion();
 const _cl = new THREE.Vector3(), _fr = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gr = new THREE.Quaternion();

@@ -212,4 +212,5 @@ Arquivo | Fonte local | Autor | Licença | Bytes
 `enemies/slime_green.glb` | [Modelagem e animação](../blender/feras.py) | Codex · GameNew | Criação própria (§10) | 142436
 `enemies/slime_red.glb` | [Modelagem e animação](../blender/feras.py) | Codex · GameNew | Criação própria (§10) | 211236
 `enemies/wolf.glb` | [Modelagem e animação](../blender/feras.py) | Codex · GameNew | Criação própria (§10) | 418520
+| weapons/v2_pena.glb | [Pena, empunhadura e bainha](../blender/animacoes_v2/ferraria.py) | Codex · GameNew | Criação própria (§10) | 1183900 |
 | weapons/lamina-de-brasa.glb | malha própria: `design/blender/lamina.py` (lâmina em forma de pena, guarda, cabo e bainha) | Claude | própria, livre para o jogo; nada vem do modelo anterior | 499280 |

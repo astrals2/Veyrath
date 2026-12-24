@@ -588,6 +588,28 @@ if (WP) {
   for (const k of ['grip', 'leftGrip', 'mouth', 'bladeBase', 'tip', 'sayaHold']) num(`weapon.points.${k}`, WP.points?.[k], { min: -3, max: 3 });
   num('weapon.points.tipSheathed', WP.points?.tipSheathed, { min: -3, max: 3, required: false }); // SCHEMA §33
   for (const k of ['position', 'direction', 'up']) vec(`weapon.sheath.${k}`, WP.sheath?.[k], 3, true);
+  const guide = WP.sheath?.guide;
+  if (guide !== undefined) {
+    const p = 'weapon.sheath.guide', pts = WP.points;
+    if (!guide || typeof guide !== 'object' || Array.isArray(guide)) err(p, 'esperado objeto');
+    if (!(pts?.grip < pts?.mouth && pts.mouth < pts.bladeBase && pts.bladeBase < pts.tipSheathed && pts.tipSheathed <= pts.tip)) {
+      err(p, 'ordem esperada grip < mouth < bladeBase < tipSheathed ≤ tip');
+    }
+    num(p + '.sag', guide?.sag, { min: 0.0001, max: (pts?.tipSheathed - pts?.bladeBase) * 0.25 });
+    num(p + '.clearance', guide?.clearance, { min: 0, max: 0.2 });
+    num(p + '.pivot', guide?.pivot, { min: 0.001, max: 1 });
+    for (const name of ['draw', 'iai', 'sheathe']) {
+      const a = guide?.[name], m = WP.moves?.[name], path = p + '.' + name;
+      if (a === undefined) continue;
+      if (!isVec(a)) { err(path, 'esperados três tempos'); continue; }
+      const [clear, free, lead] = a;
+      if (!(Math.min(clear, free) >= 0 && Math.max(clear, free) <= m?.duration && lead > 0 &&
+            (name === 'sheathe' ? free < clear && clear + lead <= m.attach : free > clear && clear - lead >= m.attach))) {
+        err(path, 'intervalo incompatível com attach ou duração');
+      }
+      if (!isVec(m?.extend, 2) || (name === 'sheathe' ? m.extend[0] > clear : m.extend[0] < clear)) err(path, 'o bico deve atravessar a boca com a lâmina curta');
+    }
+  }
   num('weapon.sheatheAfter', WP.sheatheAfter, { min: 1, max: 120 });
   num('weapon.comboReset', WP.comboReset, { min: 0, max: 5 });
   for (const k of ['color', 'coreColor']) color(`weapon.trail.${k}`, WP.trail?.[k]);
@@ -641,14 +663,31 @@ if (WP) {
       if (m.lunge.distance === undefined && m.lunge.speed === undefined) err(`${p}.lunge`, 'use distance (com duration) ou speed');
     }
   }
-  for (const hand of ['right', 'left', 'relaxed']) for (const [f, segs] of Object.entries(WP.grip?.[hand] || {})) {
+  for (const hand of ['right', 'left', 'relaxed', 'receive']) for (const [f, segs] of Object.entries(WP.grip?.[hand] || {})) {
     const ok = { Thumb: ['Metacarpal', 'Proximal', 'Distal'] }[f] || (['Index', 'Middle', 'Ring', 'Little'].includes(f) ? ['Proximal', 'Intermediate', 'Distal'] : []);
+    if (!segs || typeof segs !== 'object' || !ok.length) { err(`weapon.grip.${hand}.${f}`, 'dedo desconhecido ou sem dados'); continue; }
     for (const [seg, a] of Object.entries(segs)) {
       if (!ok.includes(seg)) err(`weapon.grip.${hand}.${f}.${seg}`, 'osso de dedo desconhecido');
       vec(`weapon.grip.${hand}.${f}.${seg}`, a, 3, true);
     }
   }
   vec('weapon.grip.palm', WP.grip?.palm, 2); n('weapon.grip.tilt', WP.grip?.tilt, -45, 45); n('weapon.grip.free', WP.grip?.free, 0, 1);
+  if (WP.grip?.alignLeft !== undefined && typeof WP.grip.alignLeft !== 'boolean') err('weapon.grip.alignLeft', 'esperado booleano');
+  if (WP.grip?.alignLeft && !isVec(WP.hold?.blade)) err('weapon.hold.blade', 'obrigatório para alignLeft');
+  if (WP.grip?.receive !== undefined) {
+    const recv = WP.grip.receive;
+    if (!recv || typeof recv !== 'object' || Array.isArray(recv) || !Object.values(recv).some((f) => f && Object.keys(f).length)) {
+      err('weapon.grip.receive', 'esperada uma pose com pelo menos uma falange');
+    }
+    if (!isVec(WP.hold?.offset) || !isVec(WP.hold?.blade) || !isVec(WP.hold?.edge)) err('weapon.hold', 'obrigatório para receive');
+  }
+  const writing = WP.writing;
+  if (writing) {
+    for (const k of ['grip', 'blade', 'edge']) vec('weapon.writing.' + k, writing[k], 3);
+    for (const k of ['gripRange', 'bladeRange']) vec('weapon.writing.' + k, writing[k], 2);
+    if (writing.projectTip !== undefined && typeof writing.projectTip !== 'boolean') err('weapon.writing.projectTip', 'esperado booleano');
+    n('weapon.writing.lead', writing.lead, 0, 0.12);
+  }
   const F = WP.fire;
   if (F) {
     n('weapon.fire.drift', F.drift, 0, 1); vec('weapon.fire.stretch', F.stretch, 2);

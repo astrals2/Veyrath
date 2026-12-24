@@ -91,7 +91,7 @@ def guarda(m, nome, detalhe):
                 caminho.append((x, y, 0, 9.9*(1-u**1.75)+1.6, 9.6*(1-u**2)+1.2))
             m.friso(caminho, OURO)
         for s in [-1, 1]:
-            m.selo(-242, 0, s*16, 18, 24, 4, OURO, 4)
+            m.selo(-242, 0, s*16, 13.7 if detalhe else 18, 24, 4, OURO, 4)
             if not detalhe:
                 m.selo(-242, 0, s*20, 10, 16, 3, LUZ, 4)
     elif nome == 'compasso':
@@ -148,11 +148,14 @@ def bainha(m, nome, detalhe):
     aro(351, 0, a+1, b+2, LACA)
     ts = intervalo(0, 1, 24 if detalhe else 14)
     for t in reversed(ts):
-        aro(INICIO+t*(CURTA-INICIO), guia(nome, t)[0], a+2.6, b+3, LACA)
-    aro(-224, 0, a+2.6, b+3, OURO)
-    aro(-227, 0, a+4, b+5, OURO)
-    aro(-227, 0, a+8, b+9, OURO)
-    aro(-224, 0, a+10, b+11, OURO)
+        # A boca acolhe o colar e o primeiro trecho dá folga ao relevo da rosa.
+        h = (6 if t == 0 else 2.55 if t < .057 else 0) if detalhe else 0
+        aro(INICIO+t*(CURTA-INICIO), guia(nome, t)[0], a+2.6, b+3+h, LACA)
+    f = 6 if detalhe else 0
+    aro(-224, 0, a+2.6, b+3+f, OURO)
+    aro(-227, 0, a+4, b+5+f, OURO)
+    aro(-227, 0, a+8, b+9+f*.67, OURO)
+    aro(-224, 0, a+10, b+11+f*.62, OURO)
     aro(-206, guia(nome, .026)[0], a+10, b+11, OURO)
     aro(-203, guia(nome, .032)[0], a+6, b+7, LACA)
     for t in ts:

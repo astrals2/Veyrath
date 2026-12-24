@@ -1098,6 +1098,14 @@ entra em `cancel` e começa da pose em que o anterior estiver: alinhe o início 
 Ângulos em graus (Euler XYZ) no osso humanoide normalizado, escritos para a mão **direita** (a engine espelha a
 esquerda). Fechar um dedo da direita = Z positivo. Nos clipes a mão direita usa `weapon.hold`.
 
+`weapon.grip.alignLeft` (booleano opcional, padrão falso) alinha o eixo espelhado de `hold.blade` na mão esquerda
+com o cabo durante a janela de duas mãos. Preserva o giro do clipe ao redor do cabo. A correção acompanha o peso da IK.
+
+`weapon.grip.receive` (opcional) descreve os dedos que abrem para receber o cabo, no mesmo formato de `right`.
+Ativa a aproximação da palma direita à empunhadura em `draw`, `iai` e `sheathe` com `attach` definido.
+Exige `hold` completo. O cotovelo segue o plano do clipe e o antebraço conserva a pronação.
+Sem o campo, a mão usa a pose do clipe e os dedos passam diretamente de `relaxed` a `right`.
+
 **Fogo** — `weapon.fire` (sem ele, vale o `trail` simples):
 
 | Campo | Significado |
@@ -1128,6 +1136,15 @@ Tudo opcional. O braço só consegue tirar da cintura uma lâmina curta; a espad
 | `moves.*.extend` | `[de, até]` s: a lâmina cresce de `tipSheathed` até `tip` nesse intervalo. Com `de` maior que `até` ela encolhe (`sheathe`). Fora desses movimentos: inteira na mão, curta na bainha |
 | `moves.*.knock` | m/s do empurrão no inimigo comum (padrão 4; ele desliza cerca de `knock`/8 m). Chefes ignoram |
 | `grip.free` | 0–1, quanto a mão que não segura nada se fecha enquanto a espada está fora (padrão 0) |
+
+`sheath.guide` opcional restringe a lâmina ao arco da bainha durante a transferência. Sem ele vale a transição
+direta entre as poses. A mão governa a extração. A bainha pode girar ao redor da boca e recuar no fim do alcance.
+Exige `points.tipSheathed` e três medidas em metros, `sag` (flecha da curva entre a base e a ponta curta),
+`clearance` (folga para o bico sair antes da virada) e `pivot` (percurso até liberar todo o giro da bainha).
+Cada movimento participante (`draw`, `iai`, `sheathe`) recebe em `guide` um vetor de segundos
+`[ponta livre da boca, fim da influência, duração do recuo]`. No retorno, os dois primeiros tempos são decrescentes.
+O recuo ocorre pelo lado do intervalo em que a ponta ainda está junto à boca. A lâmina deve estar curta até a saída
+e novamente curta antes do encaixe. A rotação acompanha o perfil circular aproximado da malha encurtada.
 
 No `.glb`, a malha `Katana` é a lâmina longa e o **primeiro morph target** a leva ao comprimento curto.
 `twoHanded` com início negativo significa duas mãos desde o primeiro quadro: a mão esquerda não solta o cabo entre um golpe
@@ -1275,6 +1292,13 @@ A camada da história: o jogador deduz um nome por pistas, escolhe entre candida
 
 O validador exige: ao menos 3 pistas por nome, **cada pista elimina exatamente um candidato errado**, todas juntas deixam só o certo e
 cada pista aparece em algum lugar do mundo. Um nome errado seca a lâmina até reler um sinal. `weapon.json → writing` dá a pose.
+
+Em `weapon.writing`, `grip` é a posição da mão relativa ao quadril e `gripRange` dá o alcance X/Y em metros.
+`blade`, `bladeRange` e `edge` orientam a lâmina e o fio. Com `projectTip` (booleano opcional, padrão falso), o punho
+orienta a ponta pela interseção entre o raio da câmera de escrita que passa pela tinta e a esfera de alcance da
+espada. Usa `nomes.escrita.camera`, `tamanho`, `altura` e `distancia`. Na ausência dessa configuração, permanece
+a direção de `blade`. `lead` (opcional, 0 a 0,12 s, padrão zero) antecipa o cursor filtrado pelo deslocamento recente,
+sem ultrapassar a área de escrita. Não altera o gesto validado por `Traco`.
 
 ## 40. História — `interacoes.json`, `missoes.json`, `enigmas.json`
 

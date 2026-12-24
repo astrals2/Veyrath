@@ -2,7 +2,9 @@
 
 ## Agora
 
-M1. Pena escolhida. Ajustar o cabo à malha das luvas. Conferir saque, corrida, guarda e escrita no ar. Base e preview conferidos. O contrato é [PROMPT-CODEX-ANIMACOES](../../../docs/PROMPT-CODEX-ANIMACOES.md). Retomar lendo as partes 1 e 2, o mapa e `git log -5`. Usar a branch `design/animacoes-v2`. Nunca enviar para master.
+Execução completa suspensa pelo dono. Entrega limitada à bainha, guarda e slash1. Após duas rodadas por cena, registrar falhas e encerrar. Demais movimentos, inimigos e habitantes adiados. Branch design/animacoes-v2.
+
+Ponto salvo. Pena integrada e guia de saque corrigida em ensaio de 304 quadros. Falta confirmar no jogo, integrar guarda e primeiro golpe, comparar com 58d976d e repetir testes.
 
 ## Progresso
 

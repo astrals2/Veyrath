@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { SwordState } from '../src/game/swordState.js';
-import { solveTwoBone } from '../src/character/ik.js';
+import { solveTwoBone, penDirection, Rig, SheathGuide } from '../src/character/ik.js';
 import { ENEMIES, ENEMY_DAMAGE, GROUPS, PLAYER } from '../src/game/catalog.js';
 import { Actor } from '../src/combat/actor.js';
 import { Brain, Turns } from '../src/combat/brain.js';
@@ -649,4 +649,71 @@ test('the clock: night falls, waiting jumps ahead, the king without a name keeps
   assert.ok(T.local < 0.05, 'day everywhere else');
   const again = make(JSON.parse(JSON.stringify(save)));
   assert.equal(again.dia, T.dia); assert.equal(again.save.final, 'ninguem');
+});
+
+
+test('Pena · a ponta rígida se projeta sobre a tinta nos quatro cantos', () => {
+  const eye = new THREE.Vector3(-0.95, 1.75, -2.3), grip = new THREE.Vector3(-0.16, 1.21, 0.35);
+  const out = new THREE.Vector3(), len = 0.955;
+  for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) {
+    const mark = new THREE.Vector3(x, 1.55 + y, 1.75);
+    const base = grip.clone().addScaledVector(penDirection(eye, mark, grip, len, out), len);
+    assert.ok(Math.abs(base.distanceTo(grip) - len) < 1e-8);
+    assert.ok(base.sub(eye).normalize().distanceTo(mark.sub(eye).normalize()) < 1e-8);
+  }
+  for (const mark of [eye, new THREE.Vector3(8, 99, -2), grip]) {
+    assert.ok(Math.abs(penDirection(eye, mark, grip, 0.001, out).length() - 1) < 1e-8);
+  }
+});
+
+test('Pena · a troca de apoio conserva a rotação do antebraço e o tamanho dos ossos', () => {
+  const origin = new THREE.Group(), a = new THREE.Bone(), b = new THREE.Bone(), c = new THREE.Bone();
+  origin.add(a); a.add(b); b.add(c);
+  origin.rotation.y = -1.75;
+  origin.position.set(4, 1, -14);
+  origin.scale.setScalar(1.3);
+  a.position.set(-0.12, 1.34, 0);
+  b.position.x = -0.225; c.position.x = -0.21;
+  b.rotation.set(0.5, 1, 0.35);
+  c.rotation.y = 0.24;
+  const rig = new Rig(origin), point = rig.pos(c), facing = rig.quat(c), roll = b.quaternion.clone();
+  rig.reach(a, b, c, point, facing, 1);
+  assert.ok(b.quaternion.angleTo(roll) < 1e-6);
+  const closer = new THREE.Vector3(0.03, 1.2, 0.24), turn = new THREE.Quaternion();
+  rig.reach(a, b, c, closer, turn, 0.5);
+  assert.ok(rig.pos(c).distanceTo(point.lerp(closer, 0.5)) < 1e-6);
+  assert.ok(rig.quat(c).angleTo(facing.slerp(turn, 0.5)) < 1e-6);
+  rig.reach(a, b, c, closer, turn, 1);
+  assert.ok(rig.pos(c).distanceTo(closer) < 1e-6);
+  assert.equal(b.position.length(), 0.225);
+  assert.equal(c.position.length(), 0.21);
+});
+
+test('Pena · o bico percorre o arco da bainha antes de o pulso girar', () => {
+  const P = { grip: -0.310, mouth: -0.227, tipSheathed: 0.346, bladeBase: -0.213 };
+  const guide = new SheathGuide(P, { sag: 0.019, clearance: 0.025, pivot: 0.115, draw: [0.55, 0.637, 0.085], sheathe: [1.192, 1.05, 0.141] });
+  const sword = new THREE.Object3D(), saya = new THREE.Object3D();
+  const relative = (x) => new THREE.Vector3(x, 0, 0).applyQuaternion(sword.quaternion).add(sword.position)
+    .sub(saya.position).applyQuaternion(saya.quaternion.clone().invert());
+  for (const state of ['draw', 'sheathe']) {
+    let last = Infinity;
+    for (let f = 0; f <= 60; ++f) {
+      const u = f / 60;
+      saya.position.set(2.7, 1.5, 0.54);
+      saya.rotation.set(-0.12, 1.42, 0.46);
+      sword.quaternion.copy(saya.quaternion);
+      sword.position.set(-u * 0.57, 0.03, 0.025).applyQuaternion(saya.quaternion).add(saya.position);
+      const t = state === 'draw' ? 0.28 + u * 0.27 : 1.92 - u * 0.728;
+      assert.ok(guide.fit(sword, saya, state, t) > 0.999);
+      const tip = relative(P.tipSheathed), fraction = (tip.x - P.bladeBase) / (P.tipSheathed - P.bladeBase);
+      assert.ok(tip.x <= last + 1e-6 && Math.abs(tip.z) < 1e-7);
+      if (fraction >= 0) assert.ok(Math.abs(tip.y + 0.019 * Math.sin(Math.PI * fraction)) < 0.002);
+      last = tip.x;
+    }
+    assert.ok(last < P.mouth - 0.02);
+  }
+  const q = sword.quaternion.clone();
+  assert.equal(guide.fit(sword, saya, 'draw', 0.7), 0);
+  assert.equal(guide.fit(sword, saya, 'slash1', 0), 0);
+  assert.ok(q.angleTo(sword.quaternion) < 1e-6);
 });
