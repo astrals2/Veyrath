@@ -26,6 +26,8 @@ const DISPLACE = /* glsl */ `
  * smooth normal come from texture arrays built by Terrain; optional detail textures per layer (rock triplanar),
  * caustics under water. Returns { material, depthMaterial } (the depth one casts displaced shadows).
  */
+/** Linear luminance of a mean color. */
+const lum = ([r, g, b]) => { const c = new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace); return Math.max(0.02, c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722); };
 /** Mean sRGB color of an image as [r, g, b] in 0..1 (white when unavailable). */
 function meanColor(image) {
   try {
@@ -85,6 +87,9 @@ export async function createTerrainMaterial(map, terrain, materialsDef, sand) {
       uCausticScale: { value: opt(caustics?.scale, 2.5) },
       uWetness: { value: opt(water.shore?.wetness, 1) },
       uSandRipples: { value: opt(tex.sand?.ripples, 1) },
+      uLum: { value: new THREE.Vector4(...terrain.layerTints.slice(0, 4).map(lum)) },
+      uEdge: { value: new THREE.Vector2(opt(t.edge?.width, 1), opt(t.edge?.relief, 0)) },
+      uFar: { value: new THREE.Vector4(...(tex.rock?.far?.distance || [1e5, 1e6]), opt(tex.rock?.far?.scale, 4), opt(tex.rock?.far?.tone, 0)) },
       uSandTex: { value: sand.texture },
       uSandInfo: { value: new THREE.Vector3(sand.cell, 0, sand.size) },
       uSandSun: sandSun,
@@ -118,7 +123,7 @@ export async function createTerrainMaterial(map, terrain, materialsDef, sand) {
         ${decl}
         uniform highp sampler2DArray uData; uniform highp sampler2DArray uCols;
         uniform float uHalf, uStep; uniform int uN;
-        uniform float uWaterLevel, uCaustics, uCausticScale, uTime, uWetness, uSandRipples;
+        uniform float uWaterLevel, uCaustics, uCausticScale, uTime, uWetness, uSandRipples; uniform vec4 uLum, uFar; uniform vec2 uEdge;
         float tHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         float tNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(tHash(i), tHash(i + vec2(1, 0)), f.x), mix(tHash(i + vec2(0, 1)), tHash(i + vec2(1, 1)), f.x), f.y); }
@@ -146,6 +151,11 @@ export async function createTerrainMaterial(map, terrain, materialsDef, sand) {
           vec3 b = pow(abs(n), vec3(4.0)); b /= (b.x + b.y + b.z);
           return texture2D(t, p.zy * s) * b.x + texture2D(t, p.xz * s) * b.y + texture2D(t, p.xy * s) * b.z;
         }
+        // the same with the mip level given (free of derivatives, so it may sit behind a condition)
+        vec3 triplanarLod(sampler2D t, vec3 p, vec3 n, float s, float l) {
+          vec3 b = pow(abs(n), vec3(4.0)); b /= (b.x + b.y + b.z);
+          return textureLod(t, p.zy * s, l).rgb * b.x + textureLod(t, p.xz * s, l).rgb * b.y + textureLod(t, p.xy * s, l).rgb * b.z;
+        }
         float caustic(vec2 p, float t) {
           vec2 i = p; float c = 1.0; float inten = 0.005;
           for (int n = 0; n < 4; n++) {
@@ -168,9 +178,14 @@ export async function createTerrainMaterial(map, terrain, materialsDef, sand) {
           float snow = texture(uData, vec3(suv, 2.0)).x;
           tW /= max(tW.x + tW.y + tW.z + tW.w, 1e-3);
           vec2 uvw = vWPos.xz;
-          vec3 g = texture(uCols, vec3(suv, 0.0)).rgb * texture2D(uT_grass, uvw * uS_grass).rgb;
-          vec3 d = texture(uCols, vec3(suv, 1.0)).rgb * texture2D(uT_dirt, uvw * uS_dirt).rgb;
-          vec3 r = texture(uCols, vec3(suv, 2.0)).rgb * triplanar(uT_rock, vWPos, tWN, uS_rock).rgb;
+          vec3 gT = texture2D(uT_grass, uvw * uS_grass).rgb, dT = texture2D(uT_dirt, uvw * uS_dirt).rgb, rT = triplanar(uT_rock, vWPos, tWN, uS_rock).rgb;
+          // far rock: the same stone several times larger, so the tile does not repeat over a whole mountain, plus broad stains
+          float away = distance(vWPos, cameraPosition), far = smoothstep(uFar.x, uFar.y, away) * step(0.01, tW.z);
+          if (far > 0.0) rT = mix(rT, triplanarLod(uT_rock, vWPos + 7.3, tWN, uS_rock / uFar.z, log2(max(1.0, away * uS_rock / uFar.z * 1.3)) + 0.4), far * 0.75);
+          if (tW.z > 0.01) rT *= 1.0 + (tNoise(uvw * 0.043 + vWPos.y * 0.06) + tNoise(uvw * 0.17 - vWPos.y * 0.11) * 0.5 - 0.75) * uFar.w;
+          vec3 g = texture(uCols, vec3(suv, 0.0)).rgb * gT;
+          vec3 d = texture(uCols, vec3(suv, 1.0)).rgb * dT;
+          vec3 r = texture(uCols, vec3(suv, 2.0)).rgb * rT;
           // sand: mean texture color (removes the tiled blotches) + a little of its detail, procedural grain,
           // wind ripples and broad tone variation
           vec3 sAvg = textureLod(uT_sand, vec2(0.5), 12.0).rgb;
@@ -181,6 +196,10 @@ export async function createTerrainMaterial(map, terrain, materialsDef, sand) {
           vec3 s = texture(uCols, vec3(suv, 3.0)).rgb * mix(sAvg, sTex, 0.22)
                  * (1.0 + sTone * 0.12 + (rp.x - 0.5) * 0.07 * uSandRipples + sGrain * 0.045);
           vec3 sn = texture(uCols, vec3(suv, 4.0)).rgb * texture2D(uT_snow, uvw * uS_snow).rgb;
+          // where two layers meet, the lighter bumps of each texture win: the border follows stones and tufts instead of a blur
+          vec4 e = tW + (vec4(dot(gT, vec3(0.2126, 0.7152, 0.0722)), dot(dT, vec3(0.2126, 0.7152, 0.0722)), dot(rT, vec3(0.2126, 0.7152, 0.0722)), dot(sTex, vec3(0.2126, 0.7152, 0.0722))) / uLum - 1.0) * uEdge.y * step(0.004, tW);
+          e = max(e - max(max(e.x, e.y), max(e.z, e.w)) + uEdge.x, 0.0);
+          tW = e / (e.x + e.y + e.z + e.w);
           tMark = tW.w > 0.02 ? sandMark(uvw) * smoothstep(0.25, 0.7, tW.w) * (1.0 - snow) : vec3(0.0);
           // pits are darker (packed, less sky), the loose rim catches more light
           s *= 1.0 + clamp(tMark.x * 9.0, -0.42, 0.14) * uSandShade;
@@ -217,7 +236,7 @@ export async function createTerrainMaterial(map, terrain, materialsDef, sand) {
         #include <opaque_fragment>`);
   };
   const prevKey = mat.customProgramCacheKey;
-  mat.customProgramCacheKey = () => `terrain5|${prevKey()}`;
+  mat.customProgramCacheKey = () => `terrain6|${prevKey()}`;
 
   const sandSun = { value: new THREE.Vector3(...(map.lighting?.sunDirection || [0.4, 1, 0.3])).normalize() };
   const depthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });

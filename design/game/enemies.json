@@ -2128,7 +2128,7 @@
     "hot": "#ff6a2a",
     "dissolve": "#ffb45a",
     "buffTempo": 1.25,
-    "flash": { "color": "#fff0dc", "core": 0.3, "edge": 0.92 },
+    "flash": { "color": "#ffe9cf", "core": 0.13, "edge": 0.95, "gain": 1.9 },
     "inertia": 1.9,
     "jolt": {
       "light": 9,

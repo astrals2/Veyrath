@@ -92,6 +92,7 @@ function material(p, m) {
   color(`${p}.color`, m.color);
   if (m.type !== undefined && !['toon', 'standard', 'unlit'].includes(m.type)) err(`${p}.type`, `inválido "${m.type}"`);
   if (m.shadeSteps !== undefined) num(`${p}.shadeSteps`, m.shadeSteps, { min: 2, max: 5 });
+  num(`${p}.shadeSoft`, m.shadeSoft, { min: 0, max: 1, required: false });
   color(`${p}.shadowColor`, m.shadowColor, false);
   color(`${p}.emissive`, m.emissive, false);
   color(`${p}.outlineColor`, m.outlineColor, false);
@@ -244,6 +245,7 @@ if (map?.performance) {
   const Q = map.performance;
   num('map.performance.targetFps', Q.targetFps, { min: 30, max: 240, required: false }); num('map.performance.maxPixelRatio', Q.maxPixelRatio, { min: 0.5, max: 3, required: false });
   num('map.performance.minPixelRatio', Q.minPixelRatio, { min: 0.3, max: 3, required: false }); num('map.performance.window', Q.window, { min: 10, max: 300, required: false }); num('map.performance.patience', Q.patience, { min: 1, max: 100, required: false });
+  if (Q.antialias !== undefined && ![0, 2, 4, 8].includes(Q.antialias)) err('map.performance.antialias', 'use 0, 2, 4 ou 8');
 }
 if (map) {
   num('map.size', map.size, { min: 50, max: 2048 });
@@ -294,6 +296,12 @@ if (map) {
   for (const k of ['sunColor', 'ambientSky', 'ambientGround']) color(`map.lighting.${k}`, l[k]);
   color('map.fog.color', map.fog?.color);
   const g = map.grass;
+  if (g) {
+    nums('map.grass', g, { width: [0.005, 0.3], maxSlope: [0, 1], radius: [10, 120], blades: [3, 16], clump: [0, 1], backlight: [0, 3], farShare: [0.05, 1], farWidth: [1, 6] });
+    if (g.lod) range('map.grass.lod', g.lod); if (g.blend) range('map.grass.blend', [Math.min(...g.blend), Math.max(...g.blend)]);
+  }
+  nums('map.terrain.edge', map.terrain?.edge, { width: [0.05, 1], relief: [0, 1] });
+  const RF = map.terrain?.textures?.rock?.far; if (RF) { range('map.terrain.textures.rock.far.distance', RF.distance); nums('map.terrain.textures.rock.far', RF, { scale: [1, 20], tone: [0, 1] }); }
   if (g) { color('map.grass.baseColor', g.baseColor); color('map.grass.tipColor', g.tipColor); num('map.grass.density', g.density, { min: 0, max: 40 }); }
   const regionIds = new Set();
   if ((map.regions || []).length > 8) err('map.regions', 'máximo 8 regiões');
@@ -333,6 +341,11 @@ if (feel) {
   num('feel.camera.dashFov', feel.camera?.dashFov, { min: 0, max: 30, required: false });
   num('feel.camera.talkLift', feel.camera?.talkLift, { min: 0, max: 0.4, required: false });
   nums('feel.camera.fight', feel.camera?.fight, { range: [1, 60], distance: [0.5, 2], perMetre: [0, 1], maxDistance: [1, 3], lift: [0, 1], maxLift: [0, 4], side: [0, 2], wide: [1, 2], hit: [0.5, 1], hitTime: [0, 1], rate: [0.5, 20], hitRate: [0.5, 40] });
+  const fc = feel.camera || {};
+  num('feel.camera.release', fc.release, { min: 0.2, max: 60, required: false }); nums('feel.camera.fight', fc.fight, { aside: [0, 2] });
+  nums('feel.camera.lock', fc.lock, { range: [2, 80], loseRange: [2, 120], blind: [0, 20], rate: [0.5, 30], pitch: [-20, 60], angle: [0, 45], flick: [10, 2000] });
+  nums('feel.camera.shake', fc.shake, { move: [0, 0.5], turn: [0, 6], roll: [0, 6], rate: [1, 60], fade: [0.2, 20], kick: [0, 4], spring: [20, 1000], damping: [2, 80] });
+  nums('feel.camera.talk', fc.talk, { back: [0.2, 5], side: [-3, 3], height: [0.2, 2], aim: [0.2, 1.2], lead: [-1, 1], fov: [15, 80], time: [0, 4], far: [1, 20] });
   num('feel.camera.collisionRadius', feel.camera?.collisionRadius, { min: 0, max: 1, required: false });
   const fm = feel.movement || {}, fa = feel.animation || {};
   nums('feel.movement.climb', fm.climb, { speed: [0.1, 10], jumpDistance: [0.1, 5], offset: [0.1, 1], grabTime: [0.05, 1], maxTilt: [0, 45], handOffset: [0, 0.2], footOffset: [0, 0.2] });
@@ -548,7 +561,7 @@ for (const [id, d] of Object.entries(EN?.enemies || {})) {
   fights(`enemies.${id}`, id, d);
 }
 for (const id of Object.keys(ENEMIES)) if (EN && !EN.enemies?.[id]) warn(`enemies.${id}`, 'sem corpo nem golpes');
-if (EN?.look?.flash) { color('enemies.look.flash.color', EN.look.flash.color); for (const k of ['core', 'edge']) num(`enemies.look.flash.${k}`, EN.look.flash[k], { min: 0, max: 1, required: false }); }
+if (EN?.look?.flash) { color('enemies.look.flash.color', EN.look.flash.color); for (const k of ['core', 'edge']) num(`enemies.look.flash.${k}`, EN.look.flash[k], { min: 0, max: 1, required: false }); num('enemies.look.flash.gain', EN.look.flash.gain, { min: 1, max: 4, required: false }); }
 if (EN?.look) { num('enemies.look.inertia', EN.look.inertia, { min: 0, max: 6, required: false }); for (const k of ['light', 'heavy', 'fade', 'shake']) num(`enemies.look.jolt.${k}`, EN.look.jolt?.[k], { min: 0, max: 60, required: false }); }
 if (EN?.projectiles) for (const [k, q] of Object.entries(EN.projectiles)) { if (q.color) color(`enemies.projectiles.${k}.color`, q.color); if (q.tail) effect(`enemies.projectiles.${k}.tail`, q.tail); }
 const NPC = load('design/game/npcs.json', false);
@@ -704,6 +717,10 @@ if (CL) {
   num('cliffs.embed', CL.embed, { min: 0, max: 10, required: false });
   num('cliffs.maxInstances', CL.maxInstances, { min: 1, max: 2500, required: false });
   farLook('cliffs.far', CL.far);
+  if (CL.wall) {
+    if ((CL.wall.tones || []).length !== 2) err('cliffs.wall.tones', 'precisa de 2 cores'); (CL.wall.tones || []).forEach((c, i) => color(`cliffs.wall.tones[${i}]`, c));
+    nums('cliffs.wall', CL.wall, { beds: [0, 1], bedHeight: [0.3, 40], stain: [0, 1], moss: [0, 1], calm: [0, 1] }); if (CL.wall.fade) range('cliffs.wall.fade', CL.wall.fade);
+  }
 }
 const BO = load('design/world/boats.json', false);
 if (BO) {

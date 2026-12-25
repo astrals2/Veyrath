@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { opt } from '../util/opt.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
-const DEF = { range: 26, loseRange: 38, blind: 1.4, rate: 6, pitch: 12, flick: 130, marker: '#8fe0ff' };
+const DEF = { range: 26, loseRange: 38, blind: 1.4, rate: 6, pitch: 12, angle: 0, flick: 130, marker: '#8fe0ff' };
 
 /** Best target among candidates { ang (rad from the view), dist, seen }: near the centre first, then near the hero. */
 export function melhorAlvo(list, range) {
@@ -91,7 +91,9 @@ export class Mira {
     }
     if (!this.alvo) return;
     const L = (O.lock = this.hold ||= {});
-    L.yaw = Math.atan2(e.pos.x - p.x, e.pos.z - p.z) + Math.PI; L.rate = dist < 1.2 ? 0.5 : this.C.rate;
+    // up close the view leaves the line hero-enemy, to the same side as the shoulder offset of the camera: nobody hides the enemy
+    const near = Math.min(1, Math.max(0, 1 - (dist - e.radius - 1.2) / 5));
+    L.yaw = Math.atan2(e.pos.x - p.x, e.pos.z - p.z) + Math.PI - (this.C.angle * Math.PI / 180) * near; L.rate = dist < 1.2 ? 0.5 : this.C.rate;
     const up = e.pos.y + e.alt + e.height * 0.5 - (p.y + 1.2);
     L.pitch = (this.C.pitch * Math.PI) / 180 - Math.atan2(up, Math.max(4, dist)) * 0.55;
   }

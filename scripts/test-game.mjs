@@ -32,6 +32,8 @@ import { bend, foldState, snap } from '../src/character/gliderFold.js';
 import { Inercia } from '../src/character/inercia.js';
 import { ClimbLimbs } from '../src/character/climbLimbs.js';
 import { FIGHT, frameFight } from '../src/combat/framing.js';
+import { SHAKE, Shake } from '../src/player/shake.js';
+import { TALK, talkShot } from '../src/player/shots.js';
 import { Skirt } from '../src/character/skirt.js';
 import { VILLAGER, react, nextBeat, pauseOf } from '../src/game/villager.js';
 
@@ -585,8 +587,27 @@ test('resolution: falls while slow, stops at the floor, recovers without see-saw
   const g = new Governor({ warmup: 0 }, 1.75);
   run(g, (q) => 14 * q.ratio, 3000); assert.ok(g.ratio < 1.75 && g.ratio > 0.9); // settles where 60 fps fits
   assert.equal(run(g, (q) => 14 * q.ratio, 6000).length, 0);                    // and stays there
-  const slow = new Governor({ warmup: 0 }, 1); run(slow, () => 40, 4000); assert.equal(slow.ratio, 0.7); assert.equal(slow.shadowEvery, 2);
-  const fast = new Governor({ warmup: 0 }, 1); assert.equal(run(fast, () => 16.7, 4000).length, 0); fast.push(900); assert.equal(fast.ratio, 1);
+  const slow = new Governor({ warmup: 0 }, 1); run(slow, () => 40, 4000); assert.equal(slow.ratio, 0.7); assert.equal(slow.shadowEvery, 2); assert.equal(slow.samples, 0);
+  const fast = new Governor({ warmup: 0 }, 1); assert.equal(run(fast, () => 16.7, 4000).length, 0); fast.push(900); assert.equal(fast.ratio, 1); assert.equal(fast.samples, 4);
+  // smooth edges are the first thing to go, before any pixel; they come back at most once, so a machine on the edge does not see-saw
+  const edge = new Governor({ warmup: 0 }, 1); let flips = 0, was = 4;
+  for (let i = 0; i < 9000; i++) if (edge.push(edge.samples ? 22 : 16.7) && edge.samples !== was) { was = edge.samples; flips++; }
+  assert.equal(edge.ratio, 1); assert.equal(edge.samples, 0); assert.equal(flips, 3);
+});
+
+test('camera: smooth shocks that die out, a push along the blow, and talk views on both sides', () => {
+  const S = new Shake(); let last = 0, jump = 0, peak = 0;
+  S.power = 1;
+  for (let i = 0; i < 60; i++) { const o = S.update(1 / 60); jump = Math.max(jump, Math.abs(o.yaw - last)); peak = Math.max(peak, Math.abs(o.yaw)); last = o.yaw; }
+  assert.ok(peak > 0.1 && jump < 0.45 * SHAKE.turn, `no white noise: ${jump}`); assert.ok(Math.abs(S.update(1 / 60).yaw) < 1e-6);
+  const push = (fps) => { const k = new Shake(); k.kick(1, 0, 1); let far = 0; for (let i = 0; i < fps; i++) far = Math.min(far, k.update(1 / fps).yaw); return [far, k.update(1 / fps).yaw]; };
+  const [a, rest] = push(60), [b] = push(20);
+  assert.ok(a < -0.4 && a > -2, `turns to the side of the blow: ${a}`); assert.ok(Math.abs(rest) < 0.02); assert.ok(Math.abs(a - b) < 0.25, 'about the same at 20 fps');
+  const off = new Shake(); off.scale = 0; off.power = 1; off.kick(1, 1); const o = off.update(1 / 60); assert.ok(Object.values(o).every((v) => Math.abs(v) < 1e-9), 'the player can turn it off');
+  const out = { pos: [0, 0, 0], look: [0, 0, 0] }, me = { x: 0, y: 0, z: 0, height: 1.6 }, you = { x: 0, y: 0, z: 2, height: 1.7 };
+  talkShot(me, you, TALK, 1, out); const right = out.pos[0]; assert.ok(out.pos[2] < 0 && out.look[2] > 1.9 && right < 0); // facing +Z, the right hand is -X
+  talkShot(me, you, TALK, -1, out); assert.equal(out.pos[0], -right);
+  assert.equal(frameFight({ ...FIGHT, side: 0.5, aside: 0.4 }, { height: 1.4, alt: 0, hidden: 1 }).side, 0.9);
 });
 
 test('skirt: legs push the cloth out, the floor holds it, and it calms down', () => {

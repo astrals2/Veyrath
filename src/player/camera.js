@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { opt, deg } from '../design/loader.js';
 import { clamp, damp, dampAngle } from '../util/noise.js';
+import { Shake } from './shake.js';
+import { ease } from './shots.js';
 
 /** Third-person orbit camera with zoom, terrain avoidance and smoothing. Tuning from feel.camera. */
 const _up = new THREE.Vector3(), _o = new THREE.Vector3();
@@ -18,7 +20,12 @@ export class OrbitCamera {
     this.fov = opt(this.C.fov, 55);
     camera.fov = this.fov;
     camera.updateProjectionMatrix();
-    this.shake = 0;
+    this.jolt = new Shake(this.C.shake);
+    this.open = 1;           // share of the wanted distance that walls leave free
+    /** Directed view (talk, cutscene): { pos: [x, y, z], look: [x, y, z], fov, time, back, cut, leaveCut } or null. Eases in and back unless it cuts. */
+    this.shot = null; this.shotNow = null; this.shotT = 1; this.shotTime = 0.6;
+    this.shown = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: this.fov }; this.from = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: this.fov };
+    this.lens = this.fov;
     this.lock = null;
     this.fight = { distance: 1, lift: 0, side: 0 }; // wanted by the fight (Game.frame), eased here
     this.fightK = 1; this.fightLift = 0; this.fightSide = 0; this.fightRate = 3;
@@ -27,9 +34,17 @@ export class OrbitCamera {
     this.invertY = false;
   }
 
+  get shake() { return this.jolt.power; }
+  set shake(v) { this.jolt.power = v; }
+  /** Pushes the view along a blow that travels in (dx, dz). */
+  kick(dx, dz, k = 1) {
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    this.jolt.kick(dx * c - dz * s, (dx * s + dz * c) * 0.6, k);
+  }
+
   snap(target, yaw) {
     this.yaw = yaw + Math.PI;
-    this.focus.copy(target);
+    this.focus.copy(target); this.open = 1;
   }
 
   update(dt, input, target, { sprinting, moving, playerYaw, dashing = false, dashProgress = 1 }) {
@@ -68,7 +83,8 @@ export class OrbitCamera {
     const right = _r.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     const focus = _f.copy(this.focus).addScaledVector(right, -opt(C.shoulderOffset, 0) - this.fightSide);
     // dash: the camera lags back for a moment
-    let dist = this.distance * this.fightK + (dashing ? opt(C.dashKick, 0) * Math.sin(Math.PI * dashProgress) : 0);
+    const wanted = this.distance * this.fightK + (dashing ? opt(C.dashKick, 0) * Math.sin(Math.PI * dashProgress) : 0);
+    let dist = wanted;
     // pull in if terrain blocks the view
     for (let i = 1; i <= 8; i++) {
       const t = (i / 8) * dist;
@@ -88,22 +104,41 @@ export class OrbitCamera {
       }
       if (hit < dist + 0.3) dist = Math.max(0.5, hit - 0.3);
     }
+    // a wall pulls the camera in at once; when it is gone the view goes back slowly
+    const open = dist / wanted;
+    this.open = open < this.open ? open : damp(this.open, open, opt(C.release, 3.2), dt);
+    dist = wanted * this.open;
     const pos = this.camera.position.copy(focus).addScaledVector(dir, dist);
     const ground = this.terrain.heightAt(pos.x, pos.z) + 0.35;
     if (pos.y < ground) pos.y = ground;
     // never go below the water surface (no underwater rendering yet)
     if (this.terrain.waterLevel > -999 && pos.y < this.terrain.waterLevel + 0.6) pos.y = this.terrain.waterLevel + 0.6;
 
-    if (this.shake > 0) {
-      this.shake = Math.max(0, this.shake - dt * 3);
-      const s = this.shake * this.shake * 0.12;
-      pos.x += (Math.random() - 0.5) * s; pos.y += (Math.random() - 0.5) * s; pos.z += (Math.random() - 0.5) * s;
-    }
-    this.camera.lookAt(focus);
-
     const targetFov = (sprinting ? opt(C.sprintFov, this.fov + 6) : this.fov) + (dashing ? opt(C.dashFov, 0) : 0);
-    this.camera.fov = damp(this.camera.fov, targetFov, dashing ? 10 : 4, dt);
-    this.camera.updateProjectionMatrix();
+    this.lens = damp(this.lens, targetFov, dashing ? 10 : 4, dt);
+    this.present(dt, pos, focus);
+  }
+
+  /** What goes on screen: the player's view or the directed one, and the shocks on top. */
+  present(dt, pos, look) {
+    const S = this.shot, V = this.shown, F = this.from;
+    let fov = this.lens;
+    if (S !== this.shotNow) {
+      F.pos.copy(V.pos); F.look.copy(V.look); F.fov = V.fov;
+      this.shotTime = S ? opt(S.time, 0.7) : opt(this.shotNow?.back, 0.6); this.shotT = (S ? S.cut : this.shotNow?.leaveCut) ? 1 : 0; this.shotNow = S;
+    }
+    if (S) { pos.fromArray(S.pos); look.fromArray(S.look); fov = opt(S.fov, fov); }
+    if (this.shotT < 1) {
+      this.shotT = Math.min(1, this.shotT + dt / Math.max(1e-3, this.shotTime));
+      const k = ease(this.shotT);
+      pos.lerpVectors(F.pos, pos, k); look.lerpVectors(F.look, look, k); fov = F.fov + (fov - F.fov) * k;
+    }
+    V.pos.copy(pos); V.look.copy(look); V.fov = fov;
+    const o = this.jolt.update(dt), cam = this.camera;
+    cam.lookAt(look);
+    cam.translateX(o.x); cam.translateY(o.y);
+    cam.rotateY(deg(o.yaw)); cam.rotateX(deg(o.pitch)); cam.rotateZ(deg(o.roll));
+    cam.fov = fov; cam.updateProjectionMatrix();
   }
 
   /** Camera-relative basis on the ground plane. */

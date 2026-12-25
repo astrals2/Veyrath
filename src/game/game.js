@@ -276,6 +276,10 @@ export class Game {
     landed = this.novos(move, hit, struck) || landed;
     if (landed) this.landed(num(M?.hitStop, opt(this.design.weapon?.hitStop, 0)));
     const shake = num(M?.shake, 0);
+    if (landed && this.orbit) { // the view goes with the blade
+      const w = this.weapon?.swing?.(_v), l = w ? Math.hypot(w.x, w.z) || 1 : 1;
+      this.orbit.kick(w ? w.x / l : sx, w ? w.z / l : sz, 0.4 + shake);
+    }
     if (this.orbit && shake && (landed || burst)) this.orbit.shake = Math.max(this.orbit.shake, shake);
   }
 
@@ -327,7 +331,10 @@ export class Game {
     let foe = this.bossNow && this.bossNow.engaged && this.bossNow.pos.distanceTo(p) < C.range * 2 ? this.bossNow : null, near = C.range;
     if (!foe) for (const e of this.enemies.list) { const d = e.pos.distanceTo(p); if (e.engaged && !e.dead && d < near) { near = d; foe = e; } }
     this.punch = Math.max(0, (this.punch || 0) - dt);
-    Object.assign(_foe, foe ? { height: foe.height, alt: foe.alt, boss: foe.boss, move: ['windup', 'active'].includes(foe.actor.state) ? foe.actor.move : null } : null);
+    if (foe) {
+      const a = Math.atan2(foe.pos.x - p.x, foe.pos.z - p.z) - this.orbit.yaw - Math.PI, off = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); // 0 = straight ahead, behind the hero
+      Object.assign(_foe, { height: foe.height, alt: foe.alt, boss: foe.boss, move: ['windup', 'active'].includes(foe.actor.state) ? foe.actor.move : null, hidden: foe.height > 2.6 ? 0 : Math.max(0, 1 - off / 0.45) });
+    }
     this.orbit.fight = frameFight(C, foe && _foe, this.punch > 0);
     this.orbit.fightRate = this.punch > 0 ? C.hitRate : C.rate;
   }
@@ -384,7 +391,7 @@ export class Game {
       this.hurtT = 2;
       this.ui.hurt();
       if (guard !== 'block') { this.audio.event('playerHurt'); this.vfx.emit(move?.element === 'fire' ? 'playerBurn' : 'playerHurt', _at(p, 1)); }
-      if (this.orbit) this.orbit.shake = Math.max(this.orbit.shake, guard ? 0.25 : 0.5);
+      if (this.orbit) { this.orbit.shake = Math.max(this.orbit.shake, guard ? 0.25 : 0.5); this.orbit.kick(dx / d, dz / d, guard ? 0.5 : 1.1); }
     }
     if (r.killed) {
       this.dead = 3;

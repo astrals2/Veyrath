@@ -1,5 +1,5 @@
 {
-  "performance": { "targetFps": 60, "maxPixelRatio": 1.75, "minPixelRatio": 0.7 },
+  "performance": { "targetFps": 60, "maxPixelRatio": 1.75, "minPixelRatio": 0.7, "antialias": 4 },
   "size": 1024,
   "seed": 27183,
   "spawn": {
@@ -1548,6 +1548,7 @@
         "blend": 12
       }
     ],
+    "edge": { "width": 0.3, "relief": 0.5 },
     "sand": {
       "depth": 0.056, "footLength": 0.275, "footWidth": 0.135,
       "rim": 0.58, "repose": 31, "recover": 48,
@@ -1581,7 +1582,8 @@
       "rock": {
         "albedo": "assets/textures/rock_albedo.jpg",
         "normal": "assets/textures/rock_normal.jpg",
-        "scale": 6.65
+        "scale": 6.65,
+        "far": { "distance": [20, 60], "scale": 3.7, "tone": 0.34 }
       },
       "sand": {
         "albedo": "assets/textures/sand_albedo.jpg",
@@ -2162,16 +2164,20 @@
     "tint": "#fffdfa"
   },
   "grass": {
-    "density": 7.2,
-    "height": [
-      0.13,
-      0.29
-    ],
-    "width": 0.042,
+    "density": 8.5,
+    "height": [0.13, 0.29],
+    "width": 0.022,
     "baseColor": "#478946",
     "tipColor": "#b4da69",
     "maxSlope": 0.17,
-    "radius": 40
+    "radius": 46,
+    "blades": 9,
+    "clump": 0.21,
+    "blend": [0.85, 0.4],
+    "backlight": 0.35,
+    "lod": [9, 19],
+    "farShare": 0.5,
+    "farWidth": 2.6
   },
   "placed": [
     {

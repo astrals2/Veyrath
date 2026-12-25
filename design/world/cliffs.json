@@ -11,5 +11,6 @@
   "seed": 346,
   "crest": -0.12,
   "yawJitter": 6,
-  "far": { "distance": 60, "ratio": 0.3 }
+  "far": { "distance": 60, "ratio": 0.3 },
+  "wall": { "tones": ["#cdd6f4", "#f1e9ea"], "beds": 0.2, "bedHeight": 3.1, "stain": 0.16, "moss": 1, "fade": [30, 110], "calm": 0.75 }
 }

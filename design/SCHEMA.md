@@ -35,6 +35,7 @@ Usado em `materials.json` (objeto `{ "nome": Material }`) e em `hero.json.materi
 | `color` | cor | obrigatório | Cor base |
 | `type` | `"toon" \| "standard" \| "unlit"` | `"toon"` | `toon` = cel-shading; `unlit` = sem luz (olhos, brilhos) |
 | `shadeSteps` | int 2–5 | `3` | Nº de faixas de sombra (toon) |
+| `shadeSoft` | 0–1 | `0` | Suavidade da passagem entre as faixas (0 = linha dura). Evita o chão pontilhado com sol baixo |
 | `shadowColor` | cor | derivada | Cor da faixa mais escura (toon). Dá sombras coloridas estilo anime |
 | `emissive` | cor | `"#000000"` | Brilho próprio |
 | `emissiveIntensity` | 0–10 | `1` | |
@@ -191,6 +192,7 @@ Uma parte com `mirror: true` pisca junto: basta listar o `name` dela uma vez.
       "snowHeight": 30,         // acima disto é neve
       "variation": 0.15         // ruído de cor 0–1
     },
+    "edge": { "width": 1, "relief": 0 },   // (opcional) encontro das camadas: faixa mais estreita (0,1–1) e recortada pelas pedras e tufos da textura (0–1)
     "paths": [ { "points": [[x,z], ...], "width": 2.5, "color": "#..." } ]  // trilhas de terra (opcional)
   },
   "water": {
@@ -220,7 +222,12 @@ Uma parte com `mirror: true` pisca junto: basta listar o `name` dela uma vez.
     "height": [0.25, 0.5], "width": 0.06,
     "baseColor": "#...", "tipColor": "#...",
     "wind": { "strength": 0.25, "speed": 1.2, "direction": [1, 0.3] },
-    "maxSlope": 0.4, "radius": 45   // só desenhada até esse raio do jogador
+    "maxSlope": 0.4, "radius": 45,  // só desenhada até esse raio do jogador
+    // opcionais: "density" conta tufos; cada tufo tem `blades` lâminas espalhadas por `clump` metros
+    "blades": 7, "clump": 0.16,
+    "blend": [0.8, 0.35],           // quanto da cor do chão há na raiz e na ponta (0–1)
+    "backlight": 0.3,               // brilho das pontas contra o sol
+    "lod": [10, 20], "farShare": 0.5, "farWidth": 1.8   // entre estes metros o tufo cai para 3 lâminas, a parte `farShare` dos tufos fica, mais larga
   },
   "scatter": [
     { "prefab": "nomeDoPrefab", "count": 120,
@@ -258,7 +265,13 @@ Uma parte com `mirror: true` pisca junto: basta listar o `name` dela uma vez.
     "sensitivity": 0.0025,        // radianos por pixel de mouse
     "pitchLimits": [-35, 70],     // graus
     "followSmoothing": 12,        // maior = segue mais rápido
-    "autoRecenter": 0.0           // 0 = desligado; >0 recentra atrás do jogador ao andar
+    "autoRecenter": 0.0,          // 0 = desligado; >0 recentra atrás do jogador ao andar
+    // tudo abaixo é opcional
+    "release": 3.2,               // 1/s: a parede puxa a câmera na hora; livre, ela volta nesta velocidade
+    "shake": { "move": 0.06, "turn": 0.8, "roll": 1, "rate": 15, "fade": 2.4,   // tremor: m, graus, graus, 1/s (rapidez), 1/s (some)
+               "kick": 1, "spring": 210, "damping": 16 },                       // empurrão na direção do golpe e a mola que o traz de volta
+    "talk": { "back": 1.25, "side": 0.62, "height": 0.97, "aim": 0.88,          // conversa por cima do ombro: m atrás e ao lado; altura e mira
+              "lead": 0.1, "fov": 34, "time": 0.7, "far": 3.2 }                 // em alturas do corpo; `far`: além disto a câmera anda até a pessoa
   },
   "movement": {
     "walkSpeed": 2.2, "runSpeed": 5.5, "sprintSpeed": 8.0,
@@ -462,6 +475,8 @@ piscar usa a expressão `blink` do VRM. `chains`/`parts`/`face` só valem sem `m
 ```
 `scale` = metros por repetição. As cores de `terrain.colors` multiplicam as texturas (use cores claras/neutras
 para ver a textura pura). Camadas sem textura usam só a cor.
+`rock.far` (opcional) `{ "distance": [20, 60], "scale": 3.7, "tone": 0.34 }`: entre esses metros a pedra passa a usar a mesma textura `scale` vezes
+maior, para o ladrilho não se repetir numa montanha; `tone` (0–1) são manchas largas de claro e escuro.
 
 ## 14. Vento global — `map.wind` (substitui `grass.wind`)
 
@@ -648,7 +663,7 @@ Eventos novos de som (`sounds.json → events`): `discover`, `waypointActivate`,
 
 `feel.json → camera.fight` (opcional; regra em `src/combat/framing.js`): câmera de luta. `range` (18 m, alcance do alvo; o dobro para chefes),
 `distance` (fator base), `perMetre` (soma por metro de altura do alvo acima de 1,7 m), `maxDistance` (teto do fator), `lift` / `maxLift` (m que a mira sobe),
-`side` (m para o lado, para a heroína não cobrir o alvo), `wide` (1,3: sopro, mergulho e investida de chefe), `hit` e `hitTime` (aproxima quando a lâmina acerta), `rate` / `hitRate` (suavização).
+`side` (m para o lado, para a heroína não cobrir o alvo), `aside` (m a mais quando o alvo está bem atrás dela, visto da câmera), `wide` (1,3: sopro, mergulho e investida de chefe), `hit` e `hitTime` (aproxima quando a lâmina acerta), `rate` / `hitRate` (suavização).
 
 `feel.json`:
 ```jsonc
@@ -1036,7 +1051,11 @@ tecido, eixo das dobras. `overshoot`: quanto a asa passa do ponto antes de assen
   "scale": [0.8, 1.6], "embed": 0.6,       // m que a rocha afunda no terreno
   "maxInstances": 900, "seed": 7,
   "crest": 0.5,          // opcional, m: quanto o topo da rocha pode passar do terreno atrás dela (negativo = enterrado)
-  "yawJitter": 20 }      // opcional, graus (0–90): giro aleatório em volta da direção da encosta
+  "yawJitter": 20,       // opcional, graus (0–90): giro aleatório em volta da direção da encosta
+  "wall": { "tones": ["#..", "#.."],        // opcional: pinta o paredão inteiro por cima da textura das rochas; duas cores que se alternam em manchas
+            "beds": 0.2, "bedHeight": 3.1,  // camadas de pedra contínuas de uma rocha para a outra: contraste (0–1) e altura (m)
+            "stain": 0.16, "moss": 1,       // manchas (0–1); 1 = o musgo só fica em alguns trechos
+            "fade": [30, 110], "calm": 0.75 } }  // entre estes metros o grão repetido cede (0–1) à cor média
 ```
 A engine abaixa cada rocha até o topo dela (`max.y` da variante) ficar no nível do terreno atrás, com a folga `crest`:
 a pedra reveste a encosta e não sobra como bloco acima do chão.
@@ -1227,6 +1246,7 @@ golpe e cortes de inimigo −28 a −25; impactos pesados −20 a −17, com cam
 "performance": { "targetFps": 60,      // 30–240: quadros por segundo que o jogo tenta manter
   "maxPixelRatio": 1.75,               // nitidez máxima (pixels desenhados por pixel da tela)
   "minPixelRatio": 0.7,                // até onde a nitidez pode cair
+  "antialias": 4,                      // 0, 2, 4 ou 8 amostras nas bordas (padrão 4); 0 usa só o filtro barato (FXAA)
   "window": 45, "patience": 6 }        // opcionais: quadros por medida; medidas boas antes de tentar mais nitidez
 // props.json (por prefab) e cliffs.json
 "far": { "distance": 46, "ratio": 0.36 } // opcional: além de `distance` metros usa uma cópia com essa fração dos triângulos
@@ -1234,7 +1254,8 @@ golpe e cortes de inimigo −28 a −25; impactos pesados −20 a −17, com cam
 
 - A cópia leve é feita ao carregar (`src/world/lod.js`): em folhagem ficam `ratio` das folhas, maiores, para a copa continuar cheia;
   nas outras malhas os triângulos são fundidos. Nenhum arquivo novo é necessário.
-- `src/render/governor.js` mede os quadros: lento, desenha menos pixels; no limite, atualiza a sombra a cada dois quadros. Sobrando
+- `src/render/governor.js` mede os quadros: lento, primeiro troca as amostras das bordas pelo filtro barato, depois desenha menos pixels;
+  no limite, atualiza a sombra a cada dois quadros e afina a grama. Sobrando
   tempo, devolve a nitidez. O jogador desliga isso no menu (Esc → Imagem).
 - **Medir numa máquina real**: abra o jogo com `?bench` (`?bench=3` muda os segundos por lugar, `&auto` liga o regulador). Ele percorre
   quatro locais e uma luta e mostra fps, os 5% piores quadros, tempo do jogo, do desenho e da placa. Não altera o progresso salvo.
@@ -1375,7 +1396,7 @@ Nas capturas (`?autotest`), o relógio fica parado às 10 h com céu limpo; `&ho
 | `feito` | ação que encerra a dica para sempre: `andou`, `olhou`, `correu`, `pulou`, `interagiu`, `bebeu`, `atacou`, `travou`, `defendeu`, `desviou`, `carregou`, `especial`, `caderno`, `mapa`, `planou` |
 
 `camera.lock`: `range` (m para travar, padrão 26), `loseRange` (m para soltar, 38), `blind` (s atrás de uma parede até soltar, 1,4), `rate` (giro da
-câmera, 6), `pitch` (graus, 12), `flick` (px de mouse para trocar de alvo, 130), `marker` (cor da mira).
+câmera, 6), `pitch` (graus, 12), `angle` (graus que a câmera sai da linha heroína-inimigo quando eles estão perto, 0), `flick` (px de mouse para trocar de alvo, 130), `marker` (cor da mira).
 
 ## 45. Tamanho da pasta final
 
@@ -1417,7 +1438,7 @@ esqueleto ficam iguais. A troca de clipe também é por inércia.
 | Campo | Significado |
 |---|---|
 | `look.inertia` | multiplica o tempo de mistura de cada troca de clipe (padrão 1,9) |
-| `look.flash` | clarão de quem é atingido: `color`, `core` e `edge` (0 a 1: quanto cobre o meio e a borda do corpo; padrão 0,35 e 0,8). A borda mais forte mantém a forma legível |
+| `look.flash` | clarão de quem é atingido: `color`, `core` e `edge` (0 a 1: quanto cobre o meio e a borda do corpo; padrão 0,35 e 0,8), `gain` (1 a 4: brilho; acima de 1 a borda estoura no bloom). A borda mais forte mantém a forma legível |
 | `look.jolt` | tremor do peito a cada golpe recebido, mesmo no meio de um ataque ou em corpo pesado: `light`/`heavy` graus, `fade` 1/s, `shake` rad/s. Ausente: sem tremor |
 | `animations.rest` | parado sem inimigo à vista. Ausente: `idle` |
 | `animations.hitBack`, `hitLeft`, `hitRight` | reação conforme o lado de onde vem o golpe. Ausente: `hit` |

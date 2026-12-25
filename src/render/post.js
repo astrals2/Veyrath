@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { opt } from '../design/loader.js';
 
 const HEAT = 4; // hot air sources refracting the picture at once
@@ -57,6 +58,13 @@ export function createPost(renderer, scene, camera, post = {}) {
   grade.uniforms.uTint.value.set(post.tint || '#ffffff');
   composer.addPass(grade);
   composer.addPass(new OutputPass());
+  // Smooth edges: the scene is always drawn in renderTarget2, multisampled while the machine can pay for it; FXAA on the final picture otherwise.
+  const fxaa = new FXAAPass(); composer.addPass(fxaa);
+  const scenery = composer.renderTarget2, draw = composer.render.bind(composer);
+  composer.renderTarget1.depthBuffer = false; // only full-screen passes write there
+  composer.setAntialias = (samples) => { fxaa.enabled = samples < 2; if (scenery.samples === samples) return; scenery.samples = samples; scenery.dispose(); };
+  composer.render = (dt) => { composer.readBuffer = scenery; composer.writeBuffer = composer.renderTarget1; draw(dt); };
+  composer.setAntialias(0);
   /** Projects the hot air sources ({pos, radius, k}, see CombatFx.heat) for the grade pass. */
   composer.setHeat = (list, time) => {
     const U = grade.uniforms; let n = 0;

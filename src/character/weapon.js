@@ -311,10 +311,16 @@ class Weapon extends Rig {
     }
   }
 
+  /** Where the tip is going (m/s, world), or null when the blade is still. */
+  swing(out) { return this.tipVel?.lengthSq() > 9 ? out.copy(this.tipVel) : null; }
   /** World position of a point of the blade, k = 0 at the guard, 1 at the tip. */
   bladePoint(k, out) { return out.set(this.P.bladeBase + (this.tip - this.P.bladeBase) * k, 0, 0).applyMatrix4(this.sword.matrixWorld); }
 
   updateTrail(dt) {
+    if (dt > 1e-5) { // speed of the tip, for the push of the camera
+      const now = this.bladePoint(1, _tv), was = (this.tipWas ||= now.clone());
+      (this.tipVel ||= new THREE.Vector3()).lerp(_tw.subVectors(now, was).divideScalar(dt), 0.5); was.copy(now);
+    }
     if (this.fire) return this.updateFire(dt);
     for (const p of this.samples) p.age += dt;
     const window = this.cfg.moves[this.state]?.trail;
@@ -360,3 +366,4 @@ const _hp = new THREE.Vector3(), _g = new THREE.Vector3(), _ax = new THREE.Vecto
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3();
 const _cl = new THREE.Vector3(), _fr = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gr = new THREE.Quaternion();
+const _tv = new THREE.Vector3(), _tw = new THREE.Vector3();

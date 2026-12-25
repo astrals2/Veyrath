@@ -32,17 +32,20 @@ export const WIND_GLSL = /* glsl */ `
 const DEBUG_MISSING = { color: '#ff00ff', type: 'unlit', outline: false };
 
 const gradientCache = new Map();
-function gradientMap(steps) {
-  if (gradientCache.has(steps)) return gradientCache.get(steps);
-  const data = new Uint8Array(steps * 4);
-  for (let i = 0; i < steps; i++) {
-    const v = Math.round((i / (steps - 1)) * 255);
-    data.set([v, v, v, 255], i * 4);
+/** Toon light in `steps` bands. soft (0..1) is how much of a band the passage to the next one takes (0 = a hard line). */
+function gradientMap(steps, soft = 0) {
+  const key = `${steps}|${soft}`;
+  if (gradientCache.has(key)) return gradientCache.get(key);
+  const n = soft > 0 ? 96 : steps, w = Math.max(1e-3, soft * 0.5), data = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    let v = i / (steps - 1);
+    if (soft > 0) { v = 0; for (let b = 1; b < steps; b++) v += THREE.MathUtils.smoothstep(((i + 0.5) / n) * steps, b - w, b + w) / (steps - 1); }
+    data.fill(Math.round(v * 255), i * 4, i * 4 + 3); data[i * 4 + 3] = 255;
   }
-  const tex = new THREE.DataTexture(data, steps, 1, THREE.RGBAFormat);
-  tex.minFilter = tex.magFilter = THREE.NearestFilter;
+  const tex = new THREE.DataTexture(data, n, 1, THREE.RGBAFormat);
+  tex.minFilter = tex.magFilter = soft > 0 ? THREE.LinearFilter : THREE.NearestFilter;
   tex.needsUpdate = true;
-  gradientCache.set(steps, tex);
+  gradientCache.set(key, tex);
   return tex;
 }
 
@@ -104,7 +107,7 @@ function createSurfaceMaterial(def, { sway = false, vertexColors = false } = {})
   } else {
     mat = new THREE.MeshToonMaterial({
       ...common,
-      gradientMap: gradientMap(opt(def.shadeSteps, 3)),
+      gradientMap: gradientMap(opt(def.shadeSteps, 3), opt(def.shadeSoft, 0)),
       emissive: new THREE.Color(opt(def.emissive, '#000000')),
       emissiveIntensity: opt(def.emissiveIntensity, 1),
     });

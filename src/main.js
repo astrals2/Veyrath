@@ -6,6 +6,8 @@ import { createWater } from './render/water.js';
 import { Grass } from './render/grass.js';
 import { createPost } from './render/post.js';
 import { Governor } from './render/governor.js';
+import { TALK, talkShot } from './player/shots.js';
+import { dampAngle } from './util/noise.js';
 import { createTerrainMaterial } from './render/terrainMaterial.js';
 import { Terrain } from './world/terrain.js';
 import { Props } from './world/props.js';
@@ -153,7 +155,7 @@ try {
   });
   await props.build((n) => stage(`prop ${n}`));
   scene.add(props.group);
-  grass = new Grass(map.grass, terrain, L, terrain.regions);
+  grass = new Grass(map.grass, terrain, design.materials.terrain, terrain.regions);
   scene.add(grass.group);
 
   // ---------- hero: real model (VRM/GLB) when the designer provides one, primitives otherwise ----------
@@ -211,9 +213,10 @@ const composer = createPost(renderer, scene, camera, map.post || {});
 const worldMap = new WorldMap(hudRoot, design.hud, terrain, locations);
 const menu = new Menu(hudRoot, input);
 hud.setHints(input);
-const applySettings = () => { orbit.sensitivityMul = menu.settings.sensitivity; orbit.invertY = menu.settings.invertY; if (!menu.settings.autoResolution) setQuality(governor.max, 1); };
-function setQuality(ratio, shadowEvery) {
-  governor.ratio = ratio; governor.shadowEvery = shadowEvery;
+const applySettings = () => { orbit.sensitivityMul = menu.settings.sensitivity; orbit.invertY = menu.settings.invertY; if (!menu.settings.autoResolution) setQuality(governor.max, 1, governor.maxSamples); else setQuality(governor.ratio, governor.shadowEvery, governor.samples); };
+function setQuality(ratio, shadowEvery, samples) {
+  Object.assign(governor, { ratio, shadowEvery, samples });
+  composer.setAntialias(samples); grass.quality = shadowEvery > 1 ? 0.6 : 1;
   if (Math.abs(renderer.getPixelRatio() - ratio) < 1e-3) return;
   renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio);
 }
@@ -585,6 +588,7 @@ function update(dt) {
   if (game.tempo) hud.tempo(game.tempo.noite, game.tempo.clima, game.tempo.rotulo);
   game.update(mapOpen || menu.visible || game.modal ? 0 : dt, active);
   if (game.modal) game.npcs.updateTalk(dt, player.pos);
+  directView(dt);
   // the dialog panel takes the lower half: the picture slides up so that who speaks stays in view
   const lift = game.modal && game.npcs.speaker ? opt(feel.camera?.talkLift, 0.24) : 0;
   talkLift += (lift - talkLift) * Math.min(1, dt * 6);
@@ -608,6 +612,29 @@ function update(dt) {
   input.endFrame();
 }
 const _cw = new THREE.Vector3();
+const talkCfg = { ...TALK, ...feel.camera?.talk }, talkView = { pos: [0, 0, 0], look: [0, 0, 0], fov: 34, time: talkCfg.time, back: talkCfg.time, who: null }, _tk = new THREE.Vector3();
+/** Talking: over the hero's shoulder, looking at who speaks, on the side with more room; the hero turns to them. */
+function directView(dt) {
+  const n = game.modal ? game.npcs.speaker : null;
+  if (!n?.object || boats.active) { if (orbit.shot === talkView) orbit.shot = null; talkView.who = null; return; }
+  const a = { x: player.pos.x, y: player.pos.y, z: player.pos.z, height: hero.height }, b = { x: n.pos.x, y: n.pos.y, z: n.pos.z, height: n.height };
+  player.yaw = dampAngle(player.yaw, Math.atan2(b.x - a.x, b.z - a.z), 6, dt);
+  const room = (side) => {
+    talkShot(a, b, talkCfg, side, talkView);
+    const L = talkView.look, P = talkView.pos, d = _tk.set(P[0] - L[0], P[1] - L[1], P[2] - L[2]), len = d.length(), hit = collision.bvh ? collision.raycast(_eye.fromArray(L), d.divideScalar(len), len + 0.3) : Infinity;
+    if (hit < len + 0.3) for (let i = 0; i < 3; i++) P[i] = L[i] + d.getComponent(i) * Math.max(0.7, hit - 0.3);
+    P[1] = Math.max(P[1], terrain.heightAt(P[0], P[2]) + 0.4);
+    return Math.min(hit, len + 0.3);
+  };
+  if (talkView.who !== n) { // the camera stays on the side it comes from, unless a wall is there
+    talkView.who = n;
+    const near = Math.sin(orbit.yaw) * -(b.z - a.z) + Math.cos(orbit.yaw) * (b.x - a.x) >= 0 ? 1 : -1;
+    talkView.side = room(near) >= room(-near) - 0.4 ? near : -near;
+  }
+  room(talkView.side);
+  orbit.shot = talkView;
+}
+const _eye = new THREE.Vector3();
 /** Ground under one foot, never a roof above the hero. */
 function heroGround(x, z) { return Math.max(terrain.heightAt(x, z), collision.floorAt(x, z, player.pos.y + 0.5, 1.2) ?? -Infinity); }
 
@@ -619,7 +646,7 @@ if (demoStep) { started = true; window.__demo = demoStep; }
 function frame() {
   requestAnimationFrame(frame);
   const dt = clock.getDelta();
-  if (!AUTOTEST && menu.settings.autoResolution && governor.push(dt * 1000)) setQuality(governor.ratio, governor.shadowEvery);
+  if (!AUTOTEST && menu.settings.autoResolution && governor.push(dt * 1000)) setQuality(governor.ratio, governor.shadowEvery, governor.samples);
   renderer.shadowMap.autoUpdate = governor.shadowEvery === 1 || ++frameNo % governor.shadowEvery === 0;
   const step = AUTOTEST ? 0.0001 : Math.min(dt, 1 / 20);
   update(demoStep ? demoStep(step) : step);
@@ -678,7 +705,7 @@ if (AUTOTEST) {
 if (BENCH) {
   started = true; hud.showOverlay(false);
   const { runBench } = await import('./util/bench.js');
-  runBench({ update, composer, renderer, player, orbit, locations, game, grass, camera, root: hudRoot, seconds: Number(params.get('bench')) || 6, governor: params.has('auto') ? { push: (ms) => { if (governor.push(ms)) setQuality(governor.ratio, governor.shadowEvery); } } : null });
+  runBench({ update, composer, renderer, player, orbit, locations, game, grass, camera, root: hudRoot, seconds: Number(params.get('bench')) || 6, governor: params.has('auto') ? { push: (ms) => { if (governor.push(ms)) setQuality(governor.ratio, governor.shadowEvery, governor.samples); } } : null });
 } else frame();
 
 window.__game = { props, boats, step: (dt) => update(dt), render: () => composer.render(), orbit, animator, scene, player, hero, afterimages, terrain, design, camera, renderer, composer, waterField, sandField, crown, vfx, bigSplash, wind, waves, locations, collision, input, teleport, game };

@@ -14,7 +14,7 @@ export class Skin {
   constructor(root, look = {}) {
     const F = look.flash || {};
     this.U = {
-      uFlashC: { value: new THREE.Color(F.color || '#888888') }, uFlashK: { value: new THREE.Vector2(opt(F.core, 0.35), opt(F.edge, 0.8)) },
+      uFlashC: { value: new THREE.Color(F.color || '#888888') }, uFlashK: { value: new THREE.Vector3(opt(F.core, 0.35), opt(F.edge, 0.8), opt(F.gain, 1)) },
       uFlash: { value: 0 }, uGone: { value: 0 }, uHot: { value: 0 }, uHotColor: { value: new THREE.Color(look.hot || '#888888') },
       uRim: { value: new THREE.Color(look.rim || '#888888') }, uRimK: { value: opt(look.rimStrength, 0) }, uEdge: { value: new THREE.Color(look.dissolve || '#888888') },
     };
@@ -34,7 +34,7 @@ export class Skin {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U);
       s.vertexShader = `varying vec3 vRest;\n${s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;')}`;
-      s.fragmentShader = `varying vec3 vRest; uniform float uFlash, uGone, uHot, uRimK; uniform vec2 uFlashK; uniform vec3 uRim, uEdge, uHotColor, uFlashC;
+      s.fragmentShader = `varying vec3 vRest; uniform float uFlash, uGone, uHot, uRimK; uniform vec3 uFlashK; uniform vec3 uRim, uEdge, uHotColor, uFlashC;
         float cell(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float mist(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(mix(cell(i), cell(i + vec3(1,0,0)), f.x), mix(cell(i + vec3(0,1,0)), cell(i + vec3(1,1,0)), f.x), f.y),
@@ -42,7 +42,7 @@ export class Skin {
         ${s.fragmentShader.replace('#include <opaque_fragment>', `
         float side = max(0.0001, 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)))), rimF = pow(side, 2.6);
         outgoingLight += uRim * rimF * uRimK + uHotColor * uHot * (0.03 + rimF * 1.25);
-        outgoingLight = mix(outgoingLight, uFlashC, uFlash * mix(uFlashK.x, uFlashK.y, side));
+        outgoingLight = mix(outgoingLight, uFlashC * uFlashK.z, uFlash * mix(uFlashK.x, uFlashK.y, smoothstep(0.15, 0.8, side)));
         if (uGone > 0.0) { float g = mist(vRest * 9.0) * 0.7 + mist(vRest * 23.0) * 0.3 - uGone * 1.1; if (g < 0.0) discard; outgoingLight += uEdge * (1.0 - smoothstep(0.0, 0.09, g)); }
         #include <opaque_fragment>`)}`;
     };

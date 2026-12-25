@@ -1,5 +1,5 @@
 {
-  "terrain": { "color": "#ffffff", "shadeSteps": 3, "outline": false },
+  "terrain": { "color": "#ffffff", "shadeSteps": 3, "shadeSoft": 0.6, "outline": false },
   "bark": { "color": "#915639", "shadowColor": "#4a3040", "outlineColor": "#352c35", "outlineWidth": 0.009 },
   "cedar": { "color": "#be7850", "shadowColor": "#754147", "outlineColor": "#482f35", "outlineWidth": 0.007 },
   "pineShade": { "color": "#246758", "shadowColor": "#1a4050", "outline": false },

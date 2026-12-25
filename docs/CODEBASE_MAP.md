@@ -136,8 +136,10 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `player/controller.js` | Movement, jump, dash, swim, water/dolphin leap, glide, climb, stamina, sand, collision. Emits events via `on/emit` |
 | `player/ground.js` | Too steep to stand: `slideNormal`, `slideVelocity` (pure) |
 | `player/climbPath.js` | Climb timing: contact windows, pace, mantle path (pure) |
-| `player/camera.js` | Orbit camera with terrain/structure pull-in, clamped above water |
-| `core/input.js` | Keyboard, mouse, gamepad, rebinding (`ACTIONS`) |
+| `player/camera.js` | Orbit camera with terrain/structure pull-in (at once in, slowly out), clamped above water. `kick(dx, dz, k)` pushes the view along a blow; `shot` hands it over to a directed view (talk, cutscene) and back |
+| `player/shake.js` | `Shake`: smooth noise plus a spring (pure, tested; `feel.camera.shake`). `scale` 0 turns it off |
+| `player/shots.js` | `talkShot`: over-the-shoulder view of a talk (pure, tested; `feel.camera.talk`). Applied by `directView` in `main.js` |
+| `core/input.js` | Keyboard, mouse, gamepad, rebinding (`ACTIONS`). `device` is what the player is using and `label()` names the key or button of that device; `stick()` is the dead zone and curve (pure, tested) |
 
 - Keep `NULL_INPUT` in `main.js` and the autotest mocks in step with the duck-typed input interface.
 - Climbing: the physics follows the `COL_` proxy (`updateClimb`), the drawn body follows the **visible** rock (`followWall`,
@@ -184,7 +186,7 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `waterField.js` | Wave-equation grid (192²) around the player |
 | `sandField.js` | Deformable sand grid (512², 3 cm) around the player |
 | `wind.js` | Global wind and gusts |
-| `cliffs.js` | Rock meshes on steep slopes + climbable `COL_` collision (`cliffs.json`) |
+| `cliffs.js` | Rock meshes on steep slopes + climbable `COL_` collision (`cliffs.json`); `wall` paints beds, stains and moss in world space over all of them |
 | `cliffSpots.js` | Pure placement of those rocks: grid on slopes + surface-area extras on walls; `crestHeight` keeps rock tops level with the ground behind (tested) |
 | `frame.js` | Location-local to world transform |
 | `tempo.js` | Clock, sun/moon, weather and everything that copies the light by hand: sky, fog, water, grass (`uLuz`), baked reflections, wind, rain sound (SCHEMA §43) | `Tempo` |
@@ -205,12 +207,12 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | File | Purpose |
 |---|---|
 | `materials.js` | Toon/standard/outline library, wind sway, near-camera dither, shared uniforms |
-| `terrainMaterial.js` | Splatted terrain shader: GPU displacement, sand marks, wetness, caustics |
+| `terrainMaterial.js` | Splatted terrain shader: GPU displacement, layer borders cut by the textures (`terrain.edge`), larger rock far away (`rock.far`), sand marks, wetness, caustics |
 | `water.js` | Three water layers: near patch, 512 m inner grid, flat outer |
-| `grass.js` | Streamed instanced 16 m grass chunks |
+| `grass.js` | Streamed instanced 16 m chunks of clumps, lit in the vertex shader with the scene lights and the sun shadow (same toon bands as the ground), two shapes by distance. `quality` 0-1 thins it on slow machines |
 | `sky.js` | Gradient sky, sun, clouds; also the env map source |
-| `post.js` | Render, bloom, grade, output |
-| `governor.js` | `Governor`: trades pixel ratio and shadow rate for frame rate (pure, tested; `map.json → performance`). `src/util/bench.js` is the `?bench` tour that measures a real machine |
+| `post.js` | Render, bloom, grade, output, FXAA. `composer.setAntialias(n)`: n samples in the target where the scene is drawn, or FXAA when 0 |
+| `governor.js` | `Governor`: trades edge samples, then pixel ratio, then shadow rate and grass for frame rate (pure, tested; `map.json → performance`). `src/util/bench.js` is the `?bench` tour that measures a real machine |
 | `parts.js` | Design "Part" to geometry/matrix, mirroring |
 
 ### `src/vfx/`, `src/sfx/`
@@ -223,7 +225,8 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `vfx/bladeFire.js` | Sword fire (SCHEMA §32): flame sheets from the blade's recent positions and the burning arc of a cut; world space, driven by `weapon.updateFire` |
 | `vfx/splashCrown.js` | Pool of 3 water sheets for big impacts |
 | `vfx/afterimage.js` | Frozen-pose skinned ghosts for dash/sprint |
-| `sfx/audio.js` | WebAudio synth recipes, file playback, ambience, zone loops |
+| `sfx/audio.js` | WebAudio synth recipes, file playback, ambience by hour and weather, zone loops. Buses `music`, `sfx`, `amb` (`volumes()`); `play(name, { pos, range })` places a sound around the hero |
+| `sfx/espaco.js` | `ouvir`: side and volume of a sound at a point (pure, tested) |
 | `vfx/tintaNoAr.js` | Ink written in the air (one quad, SDF shader) | `TintaNoAr` |
 
 ### `src/ui/`, `src/design/`, `src/util/`
@@ -361,7 +364,7 @@ graph LR
 |---|---|---|
 | `gn.game.v1` | `game.js` | wallet, chests, `historia` (marks, items, names, missions, puzzles, bosses, rewards) |
 | `gn.world.v1` | `locations.js` | discovered, waypoints |
-| `gn.bindings.v1` | `input.js` | key bindings |
+| `gn.bindings.v2` | `input.js` | key bindings |
 | `gn.settings.v1` | `menu.js` | sensitivity, invert Y |
 
 HP, position, stamina and camp respawn timers are not saved.
@@ -410,6 +413,8 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 - `1/192` in `water.js` matches the `waterField` grid size.
 - `Terrain.heightAt` uses the same triangle diagonal as `gridGeometry`.
 - Water's 2 m grid snapping depends on `INNER` / `INNER_SEGS`.
+- The three bands of `ramp()` in `grass.js` match `gradientMap` of the terrain material (`shadeSteps` 3, `shadeSoft`).
+- `EffectComposer` swaps buffers per pass: `post.js` puts the scene target back as the read buffer at the start of every frame.
 - `onBeforeCompile` hooks must chain the previous hook and extend `customProgramCacheKey`.
 - Shader noise does not match the CPU simplex noise.
 
@@ -417,24 +422,16 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 
 | Where | Issue |
 |---|---|
-| `render/grass.js:137` | `MAX_PER_CHUNK=2600` caps density above ~3.4; `map.json` asks 7.2 |
-| `world/sandField.js` | `avalanche()` writes blocks never marked, so they never recover |
-| `world/sandField.js:108` | Recovery speed depends on frame rate |
-| `vfx/particles.js:195` | Player `floorY` applies to all colliding particles on the map |
 | `world/locations.js:183-213` | Structure sway wrong when `scale != 1` (latent) |
 | `character/modelHero.js:127-130` | Non-VRM GLB hero gets null bones (latent) |
-| `Locations.update` + `sfx/audio.js` | Zone ambience at spawn stays silent (called before audio context exists) |
-| `sfx/audio.js` `zoneLoop` | Leaving a zone during load may still start the loop |
 
 ### Risks
 
 - Enemies keep acting while the cursor is freed or before the first click.
 - Race timer freezes with the map open; abandoning a quest has no cooldown.
-- `GameUI` probably draws over the map and pause menu (not checked in a browser).
 - Terrain fragment shader is near the 16 texture unit limit.
-- Composer render targets have no MSAA despite `antialias: true`.
 - Water field stability is unclamped (speeds above ~4.8 m/s at this cell size).
-- Per-frame allocations in `grass.update`, location lights, `modelHero` retarget, `weapon.apply`.
+- Per-frame allocations in location lights, `modelHero` retarget, `weapon.apply`.
 
 ### Missing content and gameplay
 
