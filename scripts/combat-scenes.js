@@ -21,6 +21,7 @@
   /** Clean stage: no enemies, hero healthy at a spot facing `yaw`. */
   function stage(x = -60, z = 200, yaw = 0) {
     cam = null; G.enemies.clearAll?.(); G.enemies.random = false; G.dead = 0; G.hp = G.maxHp; G.invuln = 0;
+    G.duelo.fall.stop(); G.duelo.flow.stop(); G.duelo.since = 9; G.duelo.counter = 0; G.hitStop = 0; // no slow clock or fall left over from the scene before
     g.input.held = () => false; g.input.tapped = () => false;
     window.__auto.axes = () => ({ x: 0, y: 0 });
     p.spawnAt(x, null, z, yaw); g.orbit.snap(p.pos, yaw); step(0.2);
@@ -62,7 +63,7 @@
   };
   /** An enemy that only does what the scene asks. */
   const puppet = (type, ahead) => { const e = spawn(type, ahead); e.actor.set('aggro'); e.brain.rest = 1e9; e.camp = null; return e; };
-  const heal = () => { G.hp = G.maxHp; G.actor.set('idle'); G.dead = 0; };
+  const heal = () => { G.hp = G.maxHp; G.actor.set('idle'); G.dead = 0; G.duelo.fall.stop(); };
   S.fase3_dragon = async () => { // with the HUD: boss bar, focus bar, ring of fire being charged
     stage(); const e = puppet('dragon', 11); G.focus.value = 70; G.enemies.hit(e, { damage: e.maxHp * 0.72, poise: 0, dx: 0, dz: 1, knock: 0, kind: 'sword', reach: 20 });
     e.roar = false; step(1.2); e.yaw = Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z); view(9, 2.4, p.yaw + Math.PI + 0.5, 2.2, mid(e, 0.35), 50); e.begin(e.moves.nova); step(1.15);

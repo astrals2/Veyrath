@@ -1,5 +1,6 @@
 """Esgrima da Iara: guarda, golpes, especiais, saque e bainha. Gera anims/espada.glb e os tempos dos golpes em weapon.json
 (o resto do arquivo, inclusive dano, efeitos e cores, fica como está). `python esgrima.py [tomada,tomada]` refaz só algumas.
+`python esgrima.py --soma tomada,tomada` põe só essas no espada.glb publicado (novas ou no lugar das antigas); as outras ficam iguais.
 
 Cada corte é um PLANO: a lâmina gira em torno de um eixo fixo com o fio sempre à frente; a mão anda num arco do mesmo plano.
 A ordem é pés, quadris, tronco, mãos, lâmina, com atrasos pequenos. Cartas em cm e graus; `corpo.py` resolve os braços.
@@ -374,6 +375,41 @@ t=toma('deflect',.36,de=('block',.2),ate='guarda')
 t.m(0,.05,'s',punho=(-14,26,28),peito=(8,8,3)).m(.045,.115,'s',espada=swordq(34,58,-78),punho=(-24,38,36),peito=(-26,2,-3),hips=(-1,86,2),giro=(-18,4,0))
 t.pe('right',.03,.12,-12,36,-6,5,14)
 t.volta(.17)
+# ================================================================== golpe final
+# Arremate: enrola baixo, atravessa o inimigo num talho só e fica na pose, de costas para ele. O dano chega depois, no silêncio (`hit`).
+t=toma('arremate',1.86,de=('guarda',0),avanco=(.28,4.4,.18));armada(t,0,.25,4)
+t.pe('left',.02,.20,15,-30,46,4,18)
+t.corte(VARRE,.285,(.325,.40),(-140,60),(-84,66),(-46,40,2),((-72,20,-8),(50,16,8)),((-3,70,-10),(1,76,4),(3,62,11)),deriva=12,entra=.25)
+t.pe('right',.275,.44,-13,52,-2,14,36,True).pe('left',.28,.50,16,-40,48,22,52,True)
+t.m(.50,1.02,'s',hips=(3,60,12),olhar=(0,-4))
+SECO=Plano((-.30,.02,1),(.62,-.78,0),(-16,12,8),(30,38,38))  # sacode a tinta da lâmina antes de voltar à guarda
+t.m(1.02,1.20,'s',hips=(1,76,5),peito=(6,10,2),giro=(4,6,0))
+t.m(1.00,1.17,'s',espada=lambda t:SECO.S(-62),punho=lambda t:SECO.g(-44)).m(1.18,1.27,'c',espada=lambda t:SECO.S(40),punho=lambda t:SECO.g(48),peito=(-12,14,-2))
+t.pe('left',1.12,1.36,14,-20,42,5,24)
+t.volta(1.40)
+# ================================================================== golpes recebidos com a espada na mão: o cabo não sai da direita
+t=toma('golpeada',.80,de=('guarda',0),avanco=(0,-.52,.26))
+t.m(0,.07,'o',peito=(2,-15,-5),giro=(-8,-8,-2),hips=(-1,90,-6),olhar=(8,-13)).m(0,.10,'o',punho=(-13,19,21),espada=kissaki(-10,50,-10))
+t.m(.02,.12,'s',cabo=0).m(.02,.13,'s',livre=livre(38,24,14,(.75,.3,.45),(.1,.7,-.7)))
+t.m(.12,.30,'s',peito=(-14,24,3),giro=(-12,10,0),hips=(0,79,-2),olhar=(2,8),punho=(-15,7,27),espada=kissaki(12,10,-6)).m(.17,.34,'s',livre=livre(24,10,26,(-.35,-.2,.9),(.8,.5,.25)))
+t.m(.38,.56,'s',cabo=1)
+t.pe('left',0,.13,14,-20,40,7,20).pe('right',.10,.26,-10,14,-6,6,18).pe('left',.25,.40,14,-32,42,5,16)
+t.volta(.44)
+t=toma('golpeadaTras',.84,de=('guarda',0),avanco=(0,.56,.28))
+t.m(0,.07,'o',peito=(-15,-18,4),giro=(-12,-8,0),hips=(0,91,6),olhar=(-4,-18)).m(0,.10,'o',punho=(-12,15,28),espada=kissaki(8,34,0))
+t.m(.02,.12,'s',cabo=0).m(.02,.13,'s',livre=livre(38,22,2,(.8,.2,-.1),(.1,.9,.3)))
+t.m(.12,.32,'s',peito=(-20,29,0),giro=(-14,14,0),hips=(0,77,6),olhar=(0,10),punho=(-14,5,29),espada=kissaki(10,2,-6)).m(.19,.37,'s',livre=livre(26,8,26,(-.3,-.3,.9),(.8,.5,.2)))
+t.m(.42,.60,'s',cabo=1)
+t.pe('left',0,.15,13,10,34,8,24).pe('right',.13,.30,-10,34,-5,9,22).pe('left',.31,.47,13,-14,42,5,22)
+t.volta(.50)
+# Guarda quebrada por um golpe pesado: a lâmina é jogada para o lado, dois passos para trás e o fôlego antes de armar de novo.
+t=toma('guardaQuebrada',1.05,de=('block',.2),avanco=(0,-.95,.36))
+t.m(0,.09,'o',peito=(-30,-14,-8),giro=(-20,-8,-2),hips=(-2,88,-8),olhar=(10,-10)).m(0,.13,'o',punho=(-34,20,10),espada=swordq(-70,36,40))
+t.m(.02,.12,'s',cabo=0).m(.02,.16,'s',livre=livre(38,26,16,(.7,.35,.5),(.1,.7,-.7)))
+t.m(.18,.44,'s',peito=(-26,24,-2),giro=(-18,10,0),hips=(-1,76,-4),olhar=(4,8),punho=(-24,4,20),espada=kissaki(-20,-6,4)).m(.26,.50,'s',livre=livre(24,8,26,(-.3,-.3,.9),(.8,.5,.2)))
+t.m(.60,.80,'s',cabo=1)
+t.pe('left',0,.11,15,15,42,7,20).pe('right',.08,.22,-12,23,-8,7,22).pe('left',.20,.36,14,-27,42,7,20).pe('right',.37,.51,-12,10,-6,4,12)
+t.volta(.64)
 # ================================================================== saque, iai e bainha
 def cruza(bl,ed):bl=norm(bl);ed=np.array(ed,float);ed=norm(ed-bl*(bl@ed));return frame(-V(ed),-V(bl).cross(V(ed)))
 # a caminho do cabo a mão passa diante da barriga com o polegar para cima, sem torcer o antebraço
@@ -412,6 +448,16 @@ t=toma('porte',.4667,de=('casual',0),ate=None)
 t.m(-1,-.01,'s',cabo=0,punho=(-27,36,15),espada=HASSO(14,32),giro=(0,2,0),peito=(0,6,0)).m(0,.4667,'s',punho=(-28,33,19),espada=HASSO(10,36))
 def exporta(nomes):
     j=dict(asset=dict(version='2.0',generator='Mirante / Esgrima'),scene=0,scenes=[dict(nodes=[0])],nodes=nodes,accessors=[],bufferViews=[],animations=[]);d=bytearray()
+    escreve(j,d,nomes);save(OUT/'anims/espada.glb',j,d)
+def soma(nomes):
+    """Só estas tomadas mudam no arquivo publicado: os dados das outras são copiados como estão."""
+    j,d=load(OUT/'anims/espada.glb');j['animations']=[a for a in j['animations'] if a['name'] not in nomes];escreve(j,d,nomes)
+    usa=sorted({s[k] for a in j['animations'] for s in a['samplers'] for k in ('input','output')});onde={v:i for i,v in enumerate(usa)}
+    j['accessors']=[j['accessors'][i] for i in usa]
+    for a in j['animations']:
+        for s in a['samplers']:s['input'],s['output']=onde[s['input']],onde[s['output']]
+    save(OUT/'anims/espada.glb',j,compact(j,d))
+def escreve(j,d,nomes):
     for nome in nomes:
         s=SOL[nome];T=TOMADAS[nome];poses=[]
         for i,t in enumerate(s['t']):
@@ -434,7 +480,6 @@ def exporta(nomes):
             anim['channels'].append(dict(sampler=len(anim['samplers']),target=dict(node=i,path='rotation')));anim['samplers'].append(dict(input=tm,output=acc(j,d,qs,'VEC4'),interpolation='LINEAR'))
         if nome!='porte':
             anim['channels'].append(dict(sampler=len(anim['samplers']),target=dict(node=0,path='translation')));anim['samplers'].append(dict(input=tm,output=acc(j,d,[list(p) for q,p in poses],'VEC3'),interpolation='LINEAR'))
-    save(OUT/'anims/espada.glb',j,d)
 def grupos(quais):
     """Tomadas em ondas: cada onda só depende das anteriores."""
     falta=list(quais);out=[]
@@ -456,14 +501,17 @@ TEMPOS=dict(
     azul=dict(hit=1.29,cancel=1.72,trail=[1.238,1.346],twoHanded=AMBAS,hitStop=.13),
     danca=dict(hit=[.152,.525,.812,1.175,1.656],cancel=1.914,trail=[[.107,.2],[.48,.575],[.765,.862],[1.13,1.224],[1.604,1.71]],twoHanded=[[-1,.27],[1.04,9]],hitStop=[.05,.05,.06,.07,.14]),
     solar=dict(hit=[.462,.622],cancel=.92,trail=[[.42,.512],[.576,.672]],twoHanded=[-1,.5],hitStop=[.05,.12]),
+    arremate=dict(hit=.80,cancel=1.36,trail=[.318,.42],twoHanded=AMBAS,hitStop=.16),
+    golpeada=dict(cancel=.46,twoHanded=[[-1,.03],[.52,9]]),golpeadaTras=dict(cancel=.5,twoHanded=[[-1,.03],[.56,9]]),guardaQuebrada=dict(cancel=.7,twoHanded=[[-1,.03],[.76,9]]),
     block=dict(twoHanded=AMBAS),deflect=dict(trail=[.045,.12],twoHanded=AMBAS),
     draw=dict(attach=.275,extend=[.565,.67],twoHanded=[.86,9]),
     iai=dict(hit=.295,cancel=.45,trail=[.255,.35],attach=.13,extend=[.247,.268],twoHanded=[.6,9],hitStop=.07),
     sheathe=dict(trail=[.245,.35],attach=2.03,extend=[1.24,1.12],twoHanded=[-1,.02]))
-def tempos():
+def tempos(so=None):
     f=OUT.parent/'character/weapon.json';w=json.loads(f.read_text(encoding='utf8'))
     for n,x in TEMPOS.items():
-        m=w['moves'][n];T=TOMADAS[n];m['duration']=T.dur;m['clip']=dict(source=2,clip=n,speed=1)
+        if so and n not in so:continue
+        m=w['moves'].setdefault(n,{});T=TOMADAS[n];m['duration']=T.dur;m['clip']=dict(source=2,clip=n,speed=1)
         for k in ('keys','twirl'):m.pop(k,None)
         for k,v in x.items():
             if v is None:m.pop(k,None)
@@ -491,6 +539,9 @@ if __name__=='__main__':
                     viva.remove(v)
                     if v[1].returncode:raise SystemExit(f'falhou: {v[0]}')
             time.sleep(.05)
-    if '--sem-glb' not in sys.argv and all((CACHE/f'{n}.pkl').exists() for n in TOMADAS):
+    if '--soma' in sys.argv:
+        for n in quais:le(n)
+        soma(quais);tempos(quais);print('somadas:',*quais)
+    elif '--sem-glb' not in sys.argv and all((CACHE/f'{n}.pkl').exists() for n in TOMADAS):
         for n in TOMADAS:le(n)
         exporta(list(TOMADAS));tempos();print('espada.glb e tempos gravados')

@@ -2161,7 +2161,8 @@
     "saturation": 1.075,
     "contrast": 1.045,
     "vignette": 0.14,
-    "tint": "#fffdfa"
+    "tint": "#fffdfa",
+    "slow": { "saturation": 0.42, "contrast": 1.13, "vignette": 0.5, "tint": "#b9d6ff" }
   },
   "grass": {
     "density": 8.5,

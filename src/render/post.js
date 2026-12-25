@@ -52,10 +52,16 @@ export function createPost(renderer, scene, camera, post = {}) {
     composer.addPass(bloom);
   }
   const grade = new ShaderPass(GradeShader);
-  grade.uniforms.uSaturation.value = opt(post.saturation, 1);
-  grade.uniforms.uContrast.value = opt(post.contrast, 1);
-  grade.uniforms.uVignette.value = opt(post.vignette, 0);
-  grade.uniforms.uTint.value.set(post.tint || '#ffffff');
+  const S = post.slow || {}, tint = new THREE.Color(post.tint || '#ffffff'), cold = new THREE.Color(S.tint || post.tint || '#ffffff');
+  /** Picture of the slow time (SCHEMA §47): 0 = the usual, 1 = `post.slow`. */
+  composer.setMood = (k) => {
+    if (k === composer.mood) return;
+    composer.mood = k;
+    const U = grade.uniforms, mix = (name, d) => { const a = opt(post[name], d); return a + (opt(S[name], a) - a) * k; };
+    U.uSaturation.value = mix('saturation', 1); U.uContrast.value = mix('contrast', 1); U.uVignette.value = mix('vignette', 0);
+    U.uTint.value.lerpColors(tint, cold, k);
+  };
+  composer.setMood(0);
   composer.addPass(grade);
   composer.addPass(new OutputPass());
   // Smooth edges: the scene is always drawn in renderTarget2, multisampled while the machine can pay for it; FXAA on the final picture otherwise.

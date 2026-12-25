@@ -84,6 +84,13 @@
     "speechBackground": "#fbf3e2",
     "speechColor": "#2b2440",
     "bossBarColor": "#e8413c",
-    "bossBarBackground": "#2b111c"
+    "bossBarBackground": "#2b111c",
+    "poiseColor": "#ffd98a",
+    "doubtColor": "#ffe9a8",
+    "alertColor": "#ff7a5c",
+    "dodgeColor": "#a8ecff",
+    "counterColor": "#ffd76a",
+    "surpriseColor": "#d9c2ff",
+    "badColor": "#ff9a86"
   }
 }

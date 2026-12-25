@@ -9,7 +9,7 @@ export function escolherDica(etapas, contexto, seen, vezes, now = 0, later = {})
   return etapas.find((e) => contexto[e.quando] && seen[e.id] !== 'feito' && (seen[e.id] || 0) < vezes && !(later[e.id] > now)) || null;
 }
 
-const URGENTE = ['ferida', 'inimigo', 'foco', 'caindo'];
+const URGENTE = ['ferida', 'inimigo', 'postura', 'foco', 'caindo'];
 
 export class Dicas {
   constructor(root, cfg, input, save, persist) {

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { opt } from '../design/loader.js';
 
+const _p = new THREE.Vector3();
+
 /**
  * Afterimages: frozen translucent copies of the hero's pose (dash / sprint trail).
  * Each ghost reuses the hero geometry with its own Skeleton whose bone matrices are copied at snapshot time.
@@ -11,6 +13,7 @@ export class Afterimages {
     this.cfg = cfg || {};
     this.scene = scene;
     this.live = [];
+    this.place = new THREE.Vector3(Infinity, 0, 0); // where the last ghost was left
     heroRoot.traverse((o) => { if (o.isSkinnedMesh && o.visible) this.live.push(o); });
     this.pools = {};
     for (const [kind, def] of Object.entries(this.cfg)) {
@@ -81,6 +84,7 @@ export class Afterimages {
     }
     ghost.age = 0;
     ghost.life = life;
+    this.place.setFromMatrixPosition(ghost.parts[0].g.matrixWorld);
     ghost.group.visible = true;
   }
 
@@ -92,7 +96,8 @@ export class Afterimages {
       const def = pool.def;
       if (active[kind]) {
         pool.timer -= dt;
-        if (pool.timer <= 0) {
+        const gap = opt(def.gap, 0); // a body that stopped would be buried under its own ghosts
+        if (pool.timer <= 0 && (!gap || _p.setFromMatrixPosition(this.live[0].matrixWorld).distanceToSquared(this.place) > gap * gap)) {
           pool.timer = opt(def.interval, 0.04);
           this.snapshot(pool.ghosts[pool.next], opt(def.life, 0.3));
           pool.next = (pool.next + 1) % pool.ghosts.length;
@@ -104,7 +109,7 @@ export class Afterimages {
         const k = 1 - gh.age / gh.life;
         if (k <= 0) { gh.group.visible = false; continue; }
         gh.mat.opacity = opt(def.opacity, 0.5);
-        gh.uniforms.uFade.value = k * k;
+        gh.uniforms.uFade.value = k * k * Math.min(1, gh.age / Math.max(1e-3, opt(def.rise, 0))); // it shows up once the body has left the place
       }
     }
   }

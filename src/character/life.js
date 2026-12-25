@@ -1,23 +1,29 @@
 /**
- * The layer that keeps the model hero alive (SCHEMA §36): breathing, eye saccades, mood expressions and foot placement
- * on uneven ground. Runs after the clips and the weapon, before `vrm.update`.
+ * The layer that keeps the model hero alive (SCHEMA §38): breathing, eye saccades, mood expressions, the shock of light blows and
+ * foot placement on uneven ground. Runs after the clips and the weapon, before `vrm.update`.
  */
 import * as THREE from 'three';
 import { Rig } from './ik.js';
 import { opt, deg } from '../design/loader.js';
 import { damp, clamp } from '../util/noise.js';
 
-const MOODS = { calm: {}, smile: { happy: 0.45 }, fight: { angry: 0.38 }, hurt: { sad: 0.55, surprised: 0.3 }, awake: { angry: 0.22, surprised: 0.12 } };
-const NAMES = ['happy', 'angry', 'sad', 'surprised'];
+const NAMES = ['happy', 'angry', 'sad', 'surprised', 'relaxed', 'aa', 'ih', 'ou', 'ee', 'oh', 'closed']; // expressions of the VRM; closed: eyes shut (goes with the blink)
+export const FLINCH = { angle: 11, spring: 260, damping: 18 };
 const LEGS = [['leftUpperLeg', 'leftLowerLeg', 'leftFoot', 'leftToes'], ['rightUpperLeg', 'rightLowerLeg', 'rightFoot', 'rightToes']];
 const SOLE = [0.144, 0.06]; // ankle and toe height of a planted foot
+const SHOCK = [['spine', 0.35], ['chest', 0.45], ['upperChest', 0.25], ['neck', -0.2], ['head', -0.35]]; // share of the shock in each bone; the head stays behind
+const CALM = {};
 const _w = new THREE.Vector3(), _p = new THREE.Vector3(), _back = new THREE.Vector3(0, 0, -1);
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _x = new THREE.Vector3(1, 0, 0), _z = new THREE.Vector3(0, 0, 1);
 
 export class Life {
-  constructor(animator, cfg = {}) {
+  /** moods: { <mood>: { <expression>: 0..1, rate, still, breath } } (hero.json → model.moods); the game sets `mood`. */
+  constructor(animator, cfg = {}, moods = {}) {
     this.a = animator;
     this.cfg = cfg;
+    this.moods = moods;
+    this.F = { ...FLINCH, ...cfg.flinch };
+    this.shock = { x: 0, z: 0, vx: 0, vz: 0 };
     this.rig = new Rig(animator.holder);
     this.time = 0;
     this.breath = 0;
@@ -38,6 +44,7 @@ export class Life {
   update(dt, s, inercia) {
     this.time += dt;
     this.breathe(dt, s);
+    this.shiver(dt);
     inercia?.update(dt);
     this.feet(dt, s);
     this.expression(dt);
@@ -60,6 +67,19 @@ export class Life {
     const sway = (Math.sin(this.time * 0.37) + 0.4 * Math.sin(this.time * 0.91 + 2)) * deg(opt(this.cfg.sway, 1.4)) * still;
     T.spine?.quaternion.multiply(_q.setFromAxisAngle(_z, sway));
     T.head?.quaternion.multiply(_q.setFromAxisAngle(_z, -sway * 0.8));
+  }
+
+  /** A light blow shakes the trunk: (x, z) = where it pushes, in the hero's own frame (+x left, +z ahead); k = strength. */
+  flinch(x, z, k = 1) {
+    const S = this.shock, w = Math.sqrt(this.F.spring), d = Math.min(0.99, this.F.damping / (2 * w)), r = Math.sqrt(1 - d * d);
+    const v = deg(this.F.angle) * w * Math.exp((d / r) * Math.atan(r / d)) * k; // speed whose swing peaks at `angle`
+    S.vx += z * v; S.vz -= x * v;
+  }
+  shiver(dt) {
+    const S = this.shock, F = this.F, T = this.a.target;
+    if (Math.abs(S.x) + Math.abs(S.z) + (Math.abs(S.vx) + Math.abs(S.vz)) * 0.05 < 1e-4) return;
+    for (let n = Math.ceil(dt / 0.017), h = dt / n; n > 0; n--) { S.vx -= (F.spring * S.x + F.damping * S.vx) * h; S.vz -= (F.spring * S.z + F.damping * S.vz) * h; S.x += S.vx * h; S.z += S.vz * h; }
+    for (const [bone, k] of SHOCK) T[bone]?.quaternion.multiply(_q.setFromAxisAngle(_x, S.x * k)).multiply(_q.setFromAxisAngle(_z, S.z * k));
   }
 
   /**
@@ -142,16 +162,16 @@ export class Life {
   expression(dt) {
     const vrm = this.a.vrm, em = vrm?.expressionManager;
     if (!em) return;
-    const want = MOODS[this.mood] || MOODS.calm;
+    const want = this.moods[this.mood] || CALM, breath = want.breath ? 1 - want.breath * (0.5 + 0.5 * Math.sin(this.breath)) : 1; // breath: the mouth opens and closes with the breathing
     for (const n of NAMES) {
-      this.face[n] = damp(this.face[n], want[n] || 0, this.mood === 'hurt' ? 18 : 6, dt);
-      em.setValue(n, this.face[n]);
+      this.face[n] = damp(this.face[n], (want[n] || 0) * (n === 'aa' ? breath : 1), opt(want.rate, 6), dt);
+      if (n !== 'closed') em.setValue(n, this.face[n]);
     }
     if (!vrm.lookAt) return;
     // saccades: the eyes jump, then rest; in a fight they stay ahead
     const E = this.eye;
     if ((E.next -= dt) <= 0) {
-      const roam = this.mood === 'fight' || this.mood === 'awake' ? 0.25 : 1;
+      const roam = opt(want.still, 1);
       E.next = 0.5 + Math.random() * 2.1;
       E.toYaw = Math.random() < 0.3 ? 0 : (Math.random() - 0.5) * 17 * roam;
       E.toPitch = (Math.random() - 0.5) * 8 * roam;

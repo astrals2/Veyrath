@@ -72,10 +72,14 @@ export const PLAYER = {
     iai: 1.3, dashcut: 1.25, air: 1.3, charged: 2.4, impacto: 1.4, // impacto = landing of the air attack
     // specials: one number per hit of the move
     azul: 2.4, danca: [0.7, 0.7, 0.8, 0.9, 2.0], solar: [1.5, 1.2],
+    arremate: 5.5, // finishing blow on an enemy that stands open; ignores armour
   },
+  finishShare: [0.45, 0.08], // the finishing blow never takes less than this share of the enemy's life: [common, boss]
+  deflectPoise: 45,          // balance an enemy loses when its blow is deflected (only those with ai.breakTime fall open)
+  brokenGuard: 0.5,          // share of blockReduction left when a blow with `launch` breaks the guard
   poise: 60, // blows worth this much stagger the hero
   /** Focus: points per landed blow (bosses give more), per second of guard under attack, and the price of each special. */
-  focus: { max: 100, hit: 8, bossHit: 15, guard: 0.5, cost: { azul: 40, danca: 60, solar: 35 } },
+  focus: { max: 100, hit: 8, bossHit: 15, guard: 0.5, dodge: 20, finish: 20, cost: { azul: 40, danca: 60, solar: 35 } },
   blockReduction: 0.75, comboTime: [0.36, 0.36, 0.62], hitAt: 0.14, comboReset: 0.9, regen: 0.04, regenDelay: 6,
 };
 

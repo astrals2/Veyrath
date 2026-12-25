@@ -175,6 +175,14 @@ if (hero) {
     file('hero.model.file', hero.model.file);
     const A = hero.animations || {};
     for (const [k, v] of Object.entries(A.inertia || {})) num(`hero.animations.inertia["${k}"]`, v, { min: 0.02, max: 1 }); // SCHEMA §46
+    for (const [mood, M] of Object.entries(hero.model.moods || {})) { // SCHEMA §38
+      const p = `hero.model.moods.${mood}`;
+      if (!['calm', 'smile', 'awake', 'fight', 'brace', 'strike', 'hurt', 'down', 'out', 'tired', 'weary'].includes(mood)) warn(p, 'a engine não usa esse estado');
+      for (const [k, v] of Object.entries(M)) {
+        const lim = { rate: [0.5, 40], still: [0, 2], breath: [0, 1] }[k] || (['happy', 'angry', 'sad', 'surprised', 'relaxed', 'aa', 'ih', 'ou', 'ee', 'oh', 'closed'].includes(k) ? [0, 1] : null);
+        if (!lim) err(`${p}.${k}`, 'expressão desconhecida'); else num(`${p}.${k}`, v, { min: lim[0], max: lim[1] });
+      }
+    }
     (A.sources || []).forEach((src, i) => {
       file(`hero.animations.sources[${i}].file`, src.file);
       if (src.rig && !['vrm', 'mixamo', 'custom'].includes(src.rig)) err(`hero.animations.sources[${i}].rig`, `inválido "${src.rig}"`);
@@ -295,6 +303,7 @@ if (map) {
   vec('map.lighting.sunDirection', l.sunDirection, 3, true);
   for (const k of ['sunColor', 'ambientSky', 'ambientGround']) color(`map.lighting.${k}`, l[k]);
   color('map.fog.color', map.fog?.color);
+  if (map.post?.slow) { nums('map.post.slow', map.post.slow, { saturation: [0, 2], contrast: [0.5, 2], vignette: [0, 1] }); color('map.post.slow.tint', map.post.slow.tint, false); } // SCHEMA §47
   const g = map.grass;
   if (g) {
     nums('map.grass', g, { width: [0.005, 0.3], maxSlope: [0, 1], radius: [10, 120], blades: [3, 16], clump: [0, 1], backlight: [0, 3], farShare: [0.05, 1], farWidth: [1, 6] });
@@ -367,6 +376,16 @@ if (feel) {
   num('feel.animation.headLook', feel.animation?.headLook, { min: 0, max: 1, required: false });
   num('feel.animation.headLookMax', feel.animation?.headLookMax, { min: 0, max: 90, required: false });
   num('feel.animation.leanDash', feel.animation?.leanDash, { min: -45, max: 45, required: false });
+  // SCHEMA §47
+  nums('feel.animation.flinch', fa.flinch, { angle: [0, 40], spring: [20, 1000], damping: [2, 80] });
+  const C = feel.combat || {};
+  nums('feel.combat.dodge', C.dodge, { window: [0.05, 0.6], slow: [0.05, 1], time: [0, 4], out: [0, 3], safe: [0, 2], every: [0, 10], counter: [0, 6], power: [1, 5] });
+  nums('feel.combat.fall', C.fall, { down: [0.2, 3], lie: [0, 4], rush: [1, 4], up: [0.1, 1], safe: [0, 3] });
+  nums('feel.combat.finish', C.finish, { range: [1, 8], past: [0, 6], slow: [0.05, 1], time: [0, 3], out: [0, 3] });
+  for (const k of ['rush', 'pose']) nums(`feel.combat.finish.${k}`, C.finish?.[k], { along: [-8, 8], side: [0.5, 10], height: [0.1, 5], aim: [0, 4], body: [0, 4], lead: [-6, 6], fov: [15, 90], room: [0, 4], far: [2, 16], hand: [-1, 1] });
+  nums('feel.combat.end', C.end, { slow: [0.05, 1], time: [0, 3], bossTime: [0, 4], out: [0, 3] });
+  nums('feel.combat.noise', C.noise, { still: [0, 10], walk: [0, 20], run: [0, 40], sprint: [0, 40], attack: [0, 60], swim: [0, 40], land: [0, 40], dash: [0, 40] });
+  if (C.noise && !((C.noise.walk ?? 1.6) < (C.noise.run ?? 7))) warn('feel.combat.noise', 'andar deveria fazer menos barulho que correr');
 }
 
 // ---------- vfx ----------
@@ -382,13 +401,15 @@ if (vfx) {
     if (v.blending && !['additive', 'normal'].includes(v.blending)) err(`${p}.blending`, `inválido "${v.blending}"`);
     if (v.collide && !['none', 'die', 'bounce', 'settle'].includes(v.collide)) err(`${p}.collide`, `inválido "${v.collide}"`);
     num(`${p}.bounce`, v.bounce, { min: 0, max: 1, required: false });
+    range(`${p}.rotation`, v.rotation, false);
     num(`${p}.maxParticles`, v.maxParticles, { min: 1, max: 200, required: false });
   }
   for (const [k, a] of Object.entries(vfx.afterimages || {})) {
     const p = `vfx.afterimages.${k}`;
-    if (!['dash', 'sprint'].includes(k)) warn(p, 'a engine só usa dash e sprint');
+    if (!['dash', 'sprint', 'perfect', 'finish'].includes(k)) warn(p, 'a engine só usa dash, sprint, perfect e finish');
     num(`${p}.count`, a.count, { min: 1, max: 8 }); num(`${p}.interval`, a.interval, { min: 0.01, max: 0.5 }); num(`${p}.life`, a.life, { min: 0.05, max: 2 });
     color(`${p}.color`, a.color); num(`${p}.opacity`, a.opacity, { min: 0, max: 1, required: false });
+    num(`${p}.gap`, a.gap, { min: 0, max: 5, required: false }); num(`${p}.rise`, a.rise, { min: 0, max: 1, required: false });
     if (a.blending && !['additive', 'normal'].includes(a.blending)) err(`${p}.blending`, `inválido "${a.blending}"`);
   }
   // SCHEMA §36
@@ -400,6 +421,7 @@ if (vfx) {
     else if (!Array.isArray(e.colors) || e.colors.length !== 4) err(`${p}.colors`, 'quatro cores, da mais quente à mais fria');
     else e.colors.forEach((c, i) => color(`${p}.colors[${i}]`, c));
     n('glow', 0, 4); n('opacity', 0, 1); n('cover', 0, 1); n('life', 0.05, 12); n('radius', 0.1, 20); n('width', 0.01, 6); n('height', 0.1, 8); n('speed', 0, 40); n('rate', 1, 200); n('intensity', 0, 200); n('distance', 1, 40); n('turns', 0, 4); n('angle', 5, 360);
+    if (e.clock !== undefined && e.clock !== 'hero') err(`${p}.clock`, 'só "hero" (o relógio da heroína); sem o campo, o do mundo');
     if (e.heat) { num(`${p}.heat.radius`, e.heat.radius, { min: 0.2, max: 12 }); num(`${p}.heat.strength`, e.heat.strength, { min: 0, max: 2 }); }
   }
   for (const [ev, ref] of Object.entries(vfx.events || {})) {
@@ -428,6 +450,7 @@ if (sfx) {
     if (gain * (s.volume ?? 1) > 1.001) warn(p, `ganho somado ${(gain * (s.volume ?? 1)).toFixed(2)} > 1 (risco de clipping)`);
   }
   for (const [ev, ref] of Object.entries(sfx.events || {})) if (ref !== null && !snd[ref]) err(`sfx.events.${ev}`, `som "${ref}" não existe`);
+  nums('sfx.slow', sfx.slow, { music: [80, 20000], ambience: [80, 20000] }); // Hz, SCHEMA §47
   for (const k of ['wind', 'water']) file(`sfx.ambience.${k}.file`, sfx.ambience?.[k]?.file, false);
   for (const k of ['birds', 'night']) for (const q of [sfx.ambience?.[k]?.sound || []].flat()) if (!snd[q]) err(`sfx.ambience.${k}.sound`, `som "${q}" não existe`);
 }
@@ -524,8 +547,12 @@ function shape(p, s) {
   const f = { cone: ['range', 'angle'], sphere: ['radius'], line: ['length', 'width'], wave: ['radius', 'width'] }[s.shape];
   for (const k of f) num(`${p}.${k}`, s[k], k === 'angle' ? { min: 5, max: 360 } : { min: 0.1, max: 30 });
 }
+function boneNames(rel) {
+  try { const b = readFileSync(resolve(root, 'design', rel)); return new Set(JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')).nodes.map((n) => n.name)); } catch { return { has: () => true }; } // no model: nothing to check
+}
+function senses(p, s) { nums(p, s, { cone: [10, 360], near: [0, 20], quick: [0.01, 5], slow: [0.05, 20], hear: [0, 5], doubt: [0.05, 0.95], decay: [0, 5], wary: [0, 60] }); }
 function fights(p, id, d) {
-  const names = Object.keys(d.moves || {}), dmg = ENEMY_DAMAGE[id] || {};
+  const names = Object.keys(d.moves || {}), dmg = ENEMY_DAMAGE[id] || {}, bones = boneNames(d.model);
   if (names.length < 3) warn(`${p}.moves`, `${names.length} golpes; o mínimo é 3`);
   for (const k of Object.keys(dmg)) if (!d.moves?.[k]) err(`catalog.ENEMY_DAMAGE.${id}.${k}`, 'golpe não existe em enemies.json');
   for (const [k, m] of Object.entries(d.moves || {})) {
@@ -539,6 +566,9 @@ function fights(p, id, d) {
     const next = Object.values(d.moves).some((o) => o.next === k), slime = id.startsWith('slime');
     if (hurts && m.weight !== 0 && !next && m.telegraph < 0.6 && !slime) warn(`${q}.telegraph`, `${m.telegraph}s: o aviso mínimo é 0.6s`);
     if (m.next && !d.moves[m.next]) err(`${q}.next`, `golpe "${m.next}" não existe`);
+    if (m.launch !== undefined && typeof m.launch !== 'boolean') err(`${q}.launch`, 'use true ou false');
+    if (m.launch && m.tick) err(`${q}.launch`, 'golpe contínuo (tick) não derruba');
+    if (m.bone && !bones.has(m.bone)) err(`${q}.bone`, `o modelo não tem o osso "${m.bone}"`);
     effect(`${q}.warn`, m.warn); effect(`${q}.charge`, m.charge); effect(`${q}.stream`, m.stream); effect(`${q}.swing`, m.swing); effect(`${q}.zone.effect`, m.zone?.effect); effect(`${q}.rain.warn`, m.rain?.warn);
     event(`${q}.burst`, m.burst); event(`${q}.rain.burst`, m.rain?.burst); event(`${q}.projectile.burst`, m.projectile?.burst); event(`${q}.shout.burst`, m.shout?.burst); event(`${q}.lunge.trail`, m.lunge?.trail);
     for (const f of ['sound', 'voice', 'landSound']) sound(`${q}.${f}`, m[f]);
@@ -549,6 +579,8 @@ function fights(p, id, d) {
   event(`${p}.ai.deathBurst`, A.deathBurst); event(`${p}.ai.fallBurst`, A.fallBurst); event(`${p}.ai.explode.burst`, A.explode?.burst);
   if (A.callOnHit && !d.moves?.[A.callOnHit]) err(`${p}.ai.callOnHit`, 'golpe não existe');
   for (const f of ['stride', 'runStride', 'runFrom']) num(`${p}.ai.${f}`, A[f], { min: 0.05, max: 20, required: false });
+  num(`${p}.ai.breakTime`, A.breakTime, { min: 0.5, max: 8, required: false }); senses(`${p}.ai.senses`, A.senses); // SCHEMA §47
+  for (const f of ['glint', 'chest']) if (A[f] && !bones.has(A[f])) err(`${p}.ai.${f}`, `o modelo não tem o osso "${A[f]}"`);
   if (A.keep) vec(`${p}.ai.keep`, A.keep, 2, true);
   let below = 2;
   (d.phases || []).forEach((f, i) => { num(`${p}.phases[${i}].below`, f.below, { min: 0.01, max: 1 }); if (f.below >= below) err(`${p}.phases[${i}].below`, 'deve diminuir'); below = f.below; effect(`${p}.phases[${i}].aura`, f.aura); sound(`${p}.phases[${i}].sound`, f.sound); event(`${p}.phases[${i}].burst`, f.burst); });
@@ -563,6 +595,7 @@ for (const [id, d] of Object.entries(EN?.enemies || {})) {
 for (const id of Object.keys(ENEMIES)) if (EN && !EN.enemies?.[id]) warn(`enemies.${id}`, 'sem corpo nem golpes');
 if (EN?.look?.flash) { color('enemies.look.flash.color', EN.look.flash.color); for (const k of ['core', 'edge']) num(`enemies.look.flash.${k}`, EN.look.flash[k], { min: 0, max: 1, required: false }); num('enemies.look.flash.gain', EN.look.flash.gain, { min: 1, max: 4, required: false }); }
 if (EN?.look) { num('enemies.look.inertia', EN.look.inertia, { min: 0, max: 6, required: false }); for (const k of ['light', 'heavy', 'fade', 'shake']) num(`enemies.look.jolt.${k}`, EN.look.jolt?.[k], { min: 0, max: 60, required: false }); }
+if (EN?.look) { nums('enemies.look', EN.look, { exposed: [1, 4] }); nums('enemies.look.surprise', EN.look.surprise, { damage: [1, 6], poise: [1, 6] }); senses('enemies.look.senses', EN.look.senses); }
 if (EN?.projectiles) for (const [k, q] of Object.entries(EN.projectiles)) { if (q.color) color(`enemies.projectiles.${k}.color`, q.color); if (q.tail) effect(`enemies.projectiles.${k}.tail`, q.tail); }
 const NPC = load('design/game/npcs.json', false);
 if (NPC) {
@@ -607,7 +640,7 @@ if (WP) {
   for (const k of ['guard', 'carry', 'recover']) if (WP[k] !== undefined) err(`weapon.${k}`, 'removido: use `stance` (SCHEMA §46)');
   /** One [from, to] window or a list of them, inside the move. */
   const windows = (p, w, open) => { if (w === undefined) return; for (const x of typeof w?.[0] === 'number' ? [w] : w || []) { if (!isVec(x, 2) || x[0] >= x[1]) err(p, 'esperado [início, fim] ou lista de janelas'); else if (!open && x[1] > 4) err(p, 'fora do golpe'); } };
-  const MOVES = /^(iai|draw|slash\d+|charge|charged|air|dashcut|block|deflect|sheathe|azul|danca|solar)$/;
+  const MOVES = /^(iai|draw|slash\d+|charge|charged|air|dashcut|block|deflect|sheathe|azul|danca|solar|arremate|golpeada|golpeadaTras|guardaQuebrada)$/;
   for (const name of ['draw', 'slash1', 'sheathe']) if (!WP.moves?.[name]) err(`weapon.moves.${name}`, 'movimento obrigatório');
   let clips = false;
   const sources = load('design/character/hero.json', false)?.animations?.sources || [];
@@ -616,7 +649,7 @@ if (WP) {
     if (!MOVES.test(name)) err(p, 'movimento desconhecido (SCHEMA §26)');
     num(`${p}.duration`, m.duration, { min: 0.1, max: 4 });
     for (const h of [m.hit].flat()) if (h !== undefined) num(`${p}.hit`, h, { min: 0, max: m.duration });
-    if (/^(slash|iai|charged|air|dashcut|azul|danca|solar)/.test(name) && m.hit === undefined) err(`${p}.hit`, 'golpe sem momento de impacto');
+    if (/^(slash|iai|charged|air|dashcut|azul|danca|solar|arremate)/.test(name) && m.hit === undefined) err(`${p}.hit`, 'golpe sem momento de impacto');
     num(`${p}.attach`, m.attach, { min: 0, max: m.duration, required: false });
     windows(`${p}.twoHanded`, m.twoHanded, true); windows(`${p}.trail`, m.trail);
     vec(`${p}.extend`, m.extend, 2);
@@ -650,7 +683,7 @@ if (WP) {
     if (m.plunge) { effect(`${p}.plunge.effect`, m.plunge.effect); event(`${p}.plunge.burst`, m.plunge.burst); shape(`${p}.plunge.box`, m.plunge.box || {}); num(`${p}.plunge.speed`, m.plunge.speed, { min: 5, max: 40 }); num(`${p}.plunge.lead`, m.plunge.lead, { min: 0, max: 0.4, required: false }); }
     if (m.palette && !WP.fire?.palettes?.[m.palette]) err(`${p}.palette`, `"${m.palette}" não existe em weapon.fire.palettes`);
     if (m.lunge) {
-      n(`${p}.lunge.distance`, m.lunge.distance, 0, 7); n(`${p}.lunge.duration`, m.lunge.duration, 0.03, 1);
+      n(`${p}.lunge.distance`, m.lunge.distance, /^(golpeada|guardaQuebrada)/.test(name) ? -2 : 0, 7); n(`${p}.lunge.duration`, m.lunge.duration, 0.03, 1);
       if (m.lunge.distance === undefined && m.lunge.speed === undefined) err(`${p}.lunge`, 'use distance (com duration) ou speed');
     }
   }

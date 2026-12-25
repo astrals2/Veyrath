@@ -10,7 +10,8 @@ export const FLASH = 0.09;               // s the flash of a hit takes to fade
 
 export class Actor {
   /**
-   * cfg: { hp, poise, armor, parts, phases, invuln, staggerTime, boss }
+   * cfg: { hp, poise, armor, parts, phases, invuln, staggerTime, breakTime, exposed, boss }
+   * breakTime: seconds it stands open when the poise runs out (then it can be finished); exposed: damage multiplier meanwhile
    * parts: [{ id, type: 'shield'|'weak', arc: [from, to] degrees from the front, mult, when: [states], stun, every (s between stuns), hits }]
    */
   constructor(cfg) {
@@ -23,6 +24,7 @@ export class Actor {
     this.flash = 0;
     this.sinceHit = 99;
     this.tempo = 1;        // attack speed (fury, war cry)
+    this.broken = false;   // open after losing the poise: takes more damage and can be finished (SCHEMA §47)
     this.set('idle');
   }
 
@@ -36,6 +38,7 @@ export class Actor {
   set(state, time = Infinity) {
     this.state = state; this.t = 0; this.end = time;
     if (state !== 'windup' && state !== 'active' && state !== 'recover') this.move = null;
+    this.broken = false;
     return this;
   }
 
@@ -52,9 +55,21 @@ export class Actor {
     const m = this.move, was = this.state;
     if (was === 'windup') { this.state = 'active'; this.t = 0; this.end = m.active; return { type: 'active', move: m }; }
     if (was === 'active') { this.state = 'recover'; this.t = 0; this.end = m.recover / this.tempo; return { type: 'recover', move: m }; }
+    if (this.broken) { this.poise = this.maxPoise; this.invuln = Math.max(this.invuln, 0.3); }
     if (was === 'knockdown') { this.set('getup', this.cfg.getup ?? 0.7); return { type: 'up' }; }
     this.set('aggro');
     return { type: 'end', move: m, state: was };
+  }
+
+  /** Stands open for `time` seconds. */
+  open(time = this.cfg.breakTime) { this.set('stagger', time); this.poise = 0; this.broken = true; }
+  /** A deflected blow costs it balance. True when that was the last of it. */
+  shove(n) {
+    if (this.dead || this.broken || !this.cfg.breakTime) return false;
+    this.poise -= n; this.sinceHit = 0;
+    if (this.poise > 0) return false;
+    this.open();
+    return true;
   }
 
   /** The part facing a hit that comes from `angle` degrees off the front, or null. */
@@ -63,12 +78,13 @@ export class Actor {
   }
 
   /**
-   * hit: { damage, poise, heavy, angle, tick }  ->  { damage, blocked, broke, weak, staggered, killed, phase } or null.
+   * hit: { damage, poise, heavy, angle, tick, finish }  ->  { damage, blocked, broke, weak, staggered, broken, killed, phase } or null.
+   * finish: the blow that ends a broken enemy; no armour, no shield.
    */
   hurt(hit) {
-    if (this.dead || (this.invuln > 0 && !hit.tick)) return null;
-    const out = { damage: 0, blocked: false, broke: null, weak: null, staggered: false, killed: false, phase: null };
-    const shield = !hit.tick && this.partAt(hit.angle ?? 0, 'shield');
+    if (this.dead || (this.invuln > 0 && !hit.tick && !hit.finish)) return null;
+    const out = { damage: 0, blocked: false, broke: null, weak: null, staggered: false, broken: false, killed: false, phase: null };
+    const shield = !hit.tick && !hit.finish && !this.broken && this.partAt(hit.angle ?? 0, 'shield');
     if (shield) {
       shield.left--;
       if (!hit.heavy && shield.left > 0) { out.blocked = true; this.invuln = 0.05; return out; }
@@ -76,9 +92,9 @@ export class Actor {
       out.broke = shield;
     }
     const weak = this.partAt(hit.angle ?? 0, 'weak');
-    const armor = weak ? this.armor * 0.4 : this.armor;
+    const armor = hit.finish ? 0 : weak ? this.armor * 0.4 : this.armor;
     out.weak = weak;
-    out.damage = Math.max(1, Math.round(hit.damage * (weak?.mult ?? 1) * (1 - armor)));
+    out.damage = Math.max(1, Math.round(hit.damage * (hit.finish ? 1 : weak?.mult ?? 1) * (this.broken && !hit.finish ? this.cfg.exposed ?? 1.2 : 1) * (1 - armor)));
     this.hp = Math.max(0, this.hp - out.damage);
     this.sinceHit = 0;
     this.flash = FLASH;
@@ -90,13 +106,17 @@ export class Actor {
       while (n + 1 < phases.length && this.hp / this.maxHp <= phases[n + 1].below) n++;
       if (n !== this.phase) { this.phase = n; out.phase = n; }
     }
+    if (hit.finish) { this.set('stagger', this.cfg.staggerTime ?? 0.9); this.poise = this.maxPoise; out.staggered = true; return out; }
+    if (this.broken) return out; // already open: nothing else to lose
     this.poise -= (hit.poise ?? 10) * (weak ? 1.6 : 1);
     const stunned = weak?.stun && weak.wait <= 0 && !['stagger', 'knockdown'].includes(this.state);
     if (out.broke || stunned || this.poise <= 0) {
+      const spent = stunned || this.poise <= 0;
       this.poise = this.maxPoise;
       out.staggered = true;
       if (stunned) weak.wait = (weak.every ?? 0) + weak.stun;
-      this.set('stagger', (stunned ? weak.stun : null) ?? this.cfg.staggerTime ?? 0.9);
+      if (this.cfg.breakTime && spent) { this.open(Math.max(this.cfg.breakTime, stunned ? weak.stun : 0)); out.broken = true; }
+      else this.set('stagger', (stunned ? weak.stun : null) ?? this.cfg.staggerTime ?? 0.9);
     }
     return out;
   }

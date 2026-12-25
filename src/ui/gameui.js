@@ -23,6 +23,8 @@ export class GameUI {
     set('--hp-color', G.hpColor); set('--hp-bg', G.hpBackground); set('--enemy-hp', G.enemyHpColor);
     set('--focus-color', G.focusColor); set('--boss-color', G.bossBarColor); set('--boss-bg', G.bossBarBackground);
     set('--say-bg', G.speechBackground); set('--say-ink', G.speechColor);
+    set('--poise-color', G.poiseColor); set('--doubt-color', G.doubtColor); set('--alert-color', G.alertColor);
+    for (const k of ['dodge', 'counter', 'surprise', 'bad']) set(`--word-${k}`, G[`${k}Color`]); // short words of the duel (SCHEMA §47)
     set('--miki-color', G.mikiColor); set('--panel-bg', G.panelBackground); set('--panel-accent', G.panelAccent);
     this.root = root;
     const icon = G.mikiIcon ? assetUrl(G.mikiIcon) : null;
@@ -50,9 +52,13 @@ export class GameUI {
     const bar = el('div', 'bar', this.bossEl);
     this.bossLag = el('b', '', bar); this.bossFill = el('i', '', bar);
     this.bossMarks = el('div', 'marks', bar);
+    this.bossPoise = el('i', '', el('div', 'poise', this.bossEl));
     this.potions = el('div', 'g-potions', root);
     this.drops = el('div', 'g-drops', root);
     this.world = el('div', 'g-world', root);
+    this.wordEl = el('div', 'g-word', this.world); this.wordT = 0;
+    this.finishEl = el('div', 'g-finish', this.world);
+    this.finishKey = el('span', 'kc', this.finishEl); el('b', '', this.finishEl, 'Golpe final');
     this.flash = el('div', 'g-hurt', root);
     this.bannerEl = el('div', 'g-banner', root);
     this.panelEl = el('div', 'g-panel', root);
@@ -103,10 +109,19 @@ export class GameUI {
     this.flash.classList.add('on');
   }
 
-  /** kind: sword | energy | fire | heavy | weak | blocked (class of the number). */
+  /** kind: sword | energy | fire | heavy | weak | blocked | finish | broken (class of the number). */
   damage(x, y, z, amount, kind = 'sword') {
     if (this.numbers.length > 24) { this.numbers[0].e.remove(); this.numbers.shift(); }
     this.numbers.push({ e: el('div', `g-dmg ${kind}`, this.world, String(amount)), pos: new THREE.Vector3(x + (Math.random() - 0.5) * 0.7, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.7), t: 0.8 });
+  }
+
+  /** A short word beside the hero: what just happened in the duel. kind: dodge | counter | surprise | bad (colour). */
+  word(text, kind = 'dodge') {
+    this.wordEl.textContent = text;
+    this.wordEl.className = 'g-word';
+    void this.wordEl.offsetWidth; // starts the animation again
+    this.wordEl.className = `g-word on ${kind}`;
+    this.wordT = 1.15;
   }
 
   focusShake() { this.focusEl.classList.remove('empty'); void this.focusEl.offsetWidth; this.focusEl.classList.add('empty'); }
@@ -140,6 +155,16 @@ export class GameUI {
     this.lag = Math.max(k, this.lag - dt * 0.18);
     this.bossFill.style.width = `${k * 100}%`; this.bossLag.style.width = `${this.lag * 100}%`;
     [...this.bossMarks.children].forEach((u, i) => u.classList.toggle('past', b.actor.phase > i));
+    this.poise(this.bossPoise, b);
+  }
+
+  /** Balance of an enemy that can be broken (ai.breakTime): what is left of it, or of the time it stands open. */
+  poise(fill, e) {
+    const A = e.actor, has = !!A.cfg.breakTime, box = fill.parentNode;
+    if (box.hidden === has) box.hidden = !has;
+    if (!has) return;
+    box.classList.toggle('open', A.broken);
+    fill.style.width = `${100 * (A.broken ? Math.max(0, 1 - A.t / A.end) : Math.max(0, A.poise / A.maxPoise))}%`;
   }
 
   /** kind: extra class of the box ('loja' puts an icon on each ware). */
@@ -174,9 +199,10 @@ export class GameUI {
   tag(i) {
     if (!this.tags[i]) {
       const e = el('div', 'g-tag', this.world);
-      this.tags[i] = { e, mark: el('em', '', e), name: el('span', '', e), bar: el('u', '', e), fill: null, say: el('q', '', null) };
+      this.tags[i] = { e, mark: el('em', '', e), name: el('span', '', e), bar: el('u', '', e), fill: null, poise: null, say: el('q', '', null), kind: '' };
       e.prepend(this.tags[i].say);
       this.tags[i].fill = el('i', '', this.tags[i].bar);
+      this.tags[i].poise = el('i', '', el('u', 'poise', e));
     }
     return this.tags[i];
   }
@@ -207,10 +233,12 @@ export class GameUI {
     }
 
     let n = 0;
-    const place = (x, y, z, name, mark, ratio, say = '') => {
+    const place = (x, y, z, name, mark, ratio, say = '', kind = '', foe = null) => {
       const at = this.project(s.camera, x, y, z);
       if (!at) return;
       const t = this.tag(n++);
+      if (t.kind !== kind) t.e.className = `g-tag ${(t.kind = kind)}`;
+      if (foe && ratio !== null) this.poise(t.poise, foe); else t.poise.parentNode.hidden = true;
       t.e.style.display = '';
       t.e.style.transform = `translate(${at[0]}px, ${at[1]}px) translate(-50%, -100%)`;
       if (t.name.textContent !== name) t.name.textContent = name;
@@ -220,13 +248,29 @@ export class GameUI {
       if (ratio !== null) t.fill.style.width = `${Math.max(0, ratio) * 100}%`;
     };
     for (const e of s.enemies) {
-      // only the wounded show a bar; bosses have theirs at the top
-      if (!e.dead && !e.downed && e !== s.boss && e.hp < e.maxHp && e.pos.distanceToSquared(s.playerPos) < 30 * 30) place(e.pos.x, e.pos.y + e.alt + e.height + 0.3, e.pos.z, '', '', e.hp / e.maxHp);
+      // only the wounded and the unbalanced show a bar (bosses have theirs at the top); '?' while it wonders, '!' when it finds out
+      if (e.dead || e.downed || e === s.boss || e.pos.distanceToSquared(s.playerPos) > 30 * 30) continue;
+      const mark = e.alarm > 0 ? '!' : !e.engaged && e.senses.doubting ? '?' : '', hurt = e.hp < e.maxHp || (e.engaged && e.actor.poise < e.actor.maxPoise && !!e.actor.cfg.breakTime);
+      if (mark || hurt) place(e.pos.x, e.pos.y + e.alt + e.height + 0.3, e.pos.z, '', mark, hurt ? e.hp / e.maxHp : null, '', mark === '!' ? 'alert' : mark ? 'doubt' : '', e);
     }
     for (const c of s.npcs) {
       if (c.pos.distanceToSquared(s.playerPos) < 25 * 25) place(c.pos.x, c.pos.y + c.height + 0.2, c.pos.z, c.name, c.mark || '', null, c.say?.text || '');
     }
     for (let i = n; i < this.tags.length; i++) this.tags[i].e.style.display = 'none';
+
+    // the enemy that can be finished, with the key; the word of the duel beside the hero
+    const F = s.finish, at = F && this.project(s.camera, F.pos.x, F.pos.y + F.alt + Math.min(2.2, F.height * 0.55), F.pos.z);
+    this.finishEl.classList.toggle('on', !!at);
+    if (at) {
+      this.finishEl.style.transform = `translate(${at[0]}px, ${at[1]}px)`;
+      if (this.finishKey.textContent !== s.finishKey) this.finishKey.textContent = s.finishKey;
+    }
+    if (this.wordT > 0) {
+      this.wordT -= dt;
+      const w = this.project(s.camera, s.playerPos.x, s.playerPos.y + 1.25, s.playerPos.z);
+      if (w) this.wordEl.style.transform = `translate(${w[0]}px, ${w[1]}px)`;
+      if (this.wordT <= 0) this.wordEl.classList.remove('on');
+    }
 
     for (let i = this.numbers.length - 1; i >= 0; i--) {
       const d = this.numbers[i];

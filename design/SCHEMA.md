@@ -315,6 +315,7 @@ Uma parte com `mirror: true` pisca junto: basta listar o `name` dela uma vez.
       "blending": "additive" | "normal",
       "texture": "soft" | "spark" | "ring" | "star" | "leaf" | "square",
       "rotationSpeed": [-2, 2],      // rad/s
+      "rotation": [0, 0],            // graus com que a partícula nasce girada (sem o campo: qualquer ângulo)
       "stretch": 0,                  // >0 estica na direção da velocidade (faíscas, trilhas)
       "area": [0, 0, 0],             // ambiente: caixa de spawn [x,y,z] ao redor do jogador (substitui emitRadius)
       "maxParticles": 200,
@@ -938,7 +939,8 @@ Todos opcionais. Sem um golpe no arquivo, a engine simplesmente não o oferece.
 `weapon.moves` passa a aceitar: `iai` (primeiro golpe, sai cortando da bainha; se faltar, usa `draw`), `draw`,
 `slash1`…`slash5` (o combo usa os `slashN` presentes, em ordem), `charge` (preparação, segura a última pose),
 `charged` (solta), `air` (ataque no ar), `dashcut` (ataque logo após a esquiva), `block` (guarda, segura a última
-pose), `deflect` (desvio bem-sucedido), `sheathe`.
+pose), `deflect` (desvio bem-sucedido), `sheathe`. Do duelo (§47): `arremate` (golpe final), `golpeada` e `golpeadaTras`
+(perde o equilíbrio com a espada na mão, pela frente e pelas costas) e `guardaQuebrada`.
 
 Cada golpe é animado por um clipe de corpo inteiro:
 
@@ -947,7 +949,7 @@ Cada golpe é animado por um clipe de corpo inteiro:
 | `clip` | `{ "source": 2, "clip": "Corte1", "speed": 1 }`: clipe de `hero.animations.sources[source]`, no mesmo rig e `boneMap` dos outros `.glb` de animação. |
 | `attach` | s em que a espada passa da bainha para a mão (`iai`/`draw`) ou da mão para a bainha (`sheathe`). Só com `clip` |
 | `twoHanded` | `[início, fim]` em s, ou lista de janelas: a mão esquerda está no cabo (o clipe já a leva; a IK fecha os últimos centímetros) |
-| `duration`, `hit`, `cancel`, `lunge`, `trail` | como no §25; `hit` aceita um número ou uma lista |
+| `duration`, `hit`, `cancel`, `lunge`, `trail` | como no §25; `hit` aceita um número ou uma lista. Nas reações, `lunge` com distância negativa é o recuo do corpo, e `cancel` é quando ela volta a responder |
 
 `draw` e `sheathe` em movimento: tronco e braços tocam o clipe e as pernas continuam na locomoção.
 
@@ -1189,11 +1191,13 @@ o inimigo tem um golpe simples. Um golpe passa por `telegraph` → `active` → 
 | `stream`, `sweep`, `tilt` | sopro preso ao osso, varredura em graus e inclinação |
 | `swing`, `burst`, `burstAt`, `zone`, `rain`, `projectile`, `shout` | arco do golpe; evento de VFX; poça {effect, radius, life, slow, dps}; explosões em volta do alvo; tiro; grito {radius, buff, self} |
 | `knock`, `poise`, `shake`, `next`, `sound`, `voice` | empurrão (m/s), equilíbrio tirado, tremor, golpe seguinte do combo, sons |
+| `launch` | bool: golpe que derruba quem não se defende e quebra a guarda de quem só bloqueia (§47). Avisa com a estrela vermelha. Não combina com `tick` |
 
 **`ai`**: `kin` (família), `turn`, `ring` (m de espera), `rest` [mín, máx], `leash`, `keep` [mín, máx] (arqueiro),
 `evade` {near, time, every}, `fleeAt`/`fleeTime`/`fleeSpeed`, `callOnHit` (golpe de chamado), `heavy` (não recua nem voa),
 `hop`, `stride`/`runStride` (m/s em que o clipe não desliza) e `runFrom` (m/s em que troca de passo), os três gravados por `clipes.py`, `flight` {height, air, ground, phase},
 `revive` {after, hp}, `split` {count, scale, hp, damage}, `explode` {delay, radius, move, burst, sound},
+`breakTime` (s que ele fica aberto quando o equilíbrio acaba, §47; sem o campo, só cambaleia), `glint` (osso onde a estrela vermelha aparece), `senses` (§47),
 `deathTime`, `deathClip`, `deathBurst`, `deathSound`, `fallBurst`/`fallSound` (o corpo bate no chão, a 55% de `deathTime`), `hitSound` (no lugar do som comum de corte), `hurtSound` (voz de quem se encolhe), `staggerSound` (default `enemyStagger`; ser jogado longe toca `enemyKnockdown`), `staggerTime`.
 
 **`parts`**: `{type: "shield"|"weak", arc: [de, até] graus a partir da frente, mult, when, stun, every, bone, retreat}`.
@@ -1217,7 +1221,8 @@ usados em `sound`, `voice`, `landSound`, `hitSound` e `deathSound`.
 
 Malhas com shader (`src/vfx/combatFx.js`), ao lado das partículas. Um evento pode listar presets e efeitos misturados.
 Comuns: `type`, `colors` (4, do mais quente ao mais frio), `glow` (acima de 1 entra no bloom), `opacity`, `cover` (0 soma luz,
-1 cobre o fundo), `life` (s), `radius`, `lift`, `heat` {radius, strength} (ar quente que distorce a imagem).
+1 cobre o fundo), `life` (s), `radius`, `lift`, `heat` {radius, strength} (ar quente que distorce a imagem), `clock`: `"hero"` (o efeito corre no
+relógio da heroína e não fica suspenso quando o mundo desacelera, §47; sem o campo, no do mundo).
 
 | `type` | O que é | Campos próprios |
 |---|---|---|
@@ -1234,6 +1239,9 @@ Comuns: `type`, `colors` (4, do mais quente ao mais frio), `glow` (acima de 1 en
 
 O "depth fade" é pela altura do piso sob o efeito, não por textura de profundidade: evita um passe extra em GPU integrada.
 Nada é alocado por quadro: cada tipo tem um conjunto de até 10 malhas, compiladas ao entrar no jogo.
+
+`afterimages` (§20) tem também `perfect` (esquiva perfeita) e `finish` (golpe final). `gap`: m que o corpo precisa andar entre dois fantasmas (padrão 0);
+`rise`: s que cada um leva para aparecer, para não cobrir o corpo que acabou de sair dali (padrão 0).
 
 **Conferir sons sem ouvir** (`scripts/audit-sounds.js`, uso no topo do arquivo): renderiza cada receita com o sintetizador do jogo e mede volume
 percebido (LUFS, também em caixa pequena sem graves), pico, estalo, duração e pares parecidos. Alvos usados: música de luta −24; sinais de
@@ -1272,9 +1280,13 @@ Camada de vida em `src/character/life.js` (respiração, olhar, humor, pés no t
 | `clips.stop`, `turnL`, `turnR` | frear da corrida; inverter a direção correndo (mais de 125°) |
 | `clips.hurt`, `hurtBack` | golpe que desequilibra, pela frente e pelas costas |
 | `clips.death` | morte; a espada volta à bainha antes |
-| `clips.knockdown`, `getup` | cair e levantar; disponíveis na vitrine, o combate ainda não usa |
-| `clips.<reação>.push` | `{ distance, duration }` (m, s): deslocamento de autoria. Só a vitrine lê; no jogo vale o `knock` do golpe |
+| `clips.knockdown`, `getup` | ser derrubada e se levantar (§47) |
+| `clips.<reação>.push` | `{ distance, duration }` (m, s): o deslocamento para o qual o clipe foi feito. O jogo anda exatamente isso, para os pés não escorregarem |
 | `clips.<reação>.hold` | bool, default false: segura o último quadro até o jogo soltar |
+
+| `moods.<humor>` | expressões do VRM e o peso de cada uma, 0 a 1 (`happy`, `angry`, `sad`, `relaxed`, `surprised`, `aa`, `ih`, `ou`, `ee`, `oh`, `blink`). Humores: `calm`, `smile`, `awake`, `fight`, `brace`, `strike`, `hurt`, `down`, `out`, `tired`, `weary`; quem escolhe é `duelo.js → expression`. Ausente: rosto neutro |
+
+`feel.json → animation.flinch` `{angle, spring, damping}`: tranco do tronco a cada golpe que não tira o equilíbrio (graus e mola). Ausente: sem tranco.
 
 Vitrine: `?demo` (↑↓ escolhe, Enter repete, ←→ gira, +/- zoom, S lento).
 
@@ -1375,7 +1387,7 @@ Lido por `src/world/tempo.js`. Sem o arquivo, a luz é a de `map.json`, parada. 
 | `amanhecer`, `anoitecer` | horas em que `noite` termina e começa |
 | `arco.sol`, `arco.lua` | altura máxima no céu, em graus |
 | `avanco` | segundos da passagem rápida quando alguém espera a hora mudar (padrão 2,5) |
-| `paleta[]` | da hora 0 à 24: `zenite`, `horizonte`, `chao` (céu), `luz` e `forca` (sol ou lua), `ceu`, `solo` e `ambiente` (luz de preenchimento), `nevoa`, `nuvem`, `exposicao`, `relva` (multiplica grama e água, que não recebem luz da cena) |
+| `paleta[]` | da hora 0 à 24: `zenite`, `horizonte`, `chao` (céu), `luz` e `forca` (sol ou lua), `ceu`, `solo` e `ambiente` (luz de preenchimento), `nevoa`, `nuvem`, `exposicao`, `relva` (multiplica a água, que não recebe luz da cena; a grama usa as luzes de verdade) |
 | `lua` | `cor`, `tamanho`, `brilho`, `estrelas` (0 a 1) |
 | `climas.{limpo,vento,chuva}` | `nome`, `peso` (sorteio), `dura` `[mín, máx]` s, `nuvens`, `nevoa` e `luz` (multiplicadores), `vento`, `rajada`, `chuva` 0 a 1, `cinza` e `misturaCinza` |
 | `chuva` | `gotas`, `raio` e `altura` (m) da caixa em volta da câmera, `queda` m/s, `comprimento` m, `cor`, `opacidade`, `volume` |
@@ -1386,14 +1398,14 @@ Nas capturas (`?autotest`), o relógio fica parado às 10 h com céu limpo; `&ho
 
 ## 44. Dicas em etapas e trava de mira — `design/ui/dicas.json`, `feel.json → camera.lock`
 
-`dicas.json`: `tempo` (s que uma dica espera, padrão 12), `vezes` (quantas vezes volta se for ignorada, padrão 3) e `etapas[]`, em ordem de prioridade (`ferida`, `inimigo`, `foco` e `caindo` passam na frente das outras):
+`dicas.json`: `tempo` (s que uma dica espera, padrão 12), `vezes` (quantas vezes volta se for ignorada, padrão 3) e `etapas[]`, em ordem de prioridade (`ferida`, `inimigo`, `foco`, `postura` e `caindo` passam na frente das outras):
 
 | Campo | Significado |
 |---|---|
 | `id`, `texto` | identificação no save e o que se lê |
 | `teclas` | ações de `src/core/input.js`, ou `look` (câmera). Mostra a tecla que o jogador configurou ou, se ele usa controle, o botão do controle |
-| `quando` | `sempre`, `andando`, `perto` (de algo que se usa), `ferida`, `inimigo`, `foco`, `missao`, `caindo` |
-| `feito` | ação que encerra a dica para sempre: `andou`, `olhou`, `correu`, `pulou`, `interagiu`, `bebeu`, `atacou`, `travou`, `defendeu`, `desviou`, `carregou`, `especial`, `caderno`, `mapa`, `planou` |
+| `quando` | `sempre`, `andando`, `perto` (de algo que se usa), `ferida`, `inimigo`, `foco`, `missao`, `caindo`, `postura` (inimigo que pode ser aberto, na luta), `espreita` (inimigo por perto que ainda não a viu) |
+| `feito` | ação que encerra a dica para sempre: `andou`, `olhou`, `correu`, `pulou`, `interagiu`, `bebeu`, `atacou`, `travou`, `defendeu`, `desviou`, `carregou`, `especial`, `caderno`, `mapa`, `planou`, `esquivou` (esquiva perfeita), `arrematou`, `surpreendeu` |
 
 `camera.lock`: `range` (m para travar, padrão 26), `loseRange` (m para soltar, 38), `blind` (s atrás de uma parede até soltar, 1,4), `rate` (giro da
 câmera, 6), `pitch` (graus, 12), `angle` (graus que a câmera sai da linha heroína-inimigo quando eles estão perto, 0), `flick` (px de mouse para trocar de alvo, 130), `marker` (cor da mira).
@@ -1444,3 +1456,57 @@ esqueleto ficam iguais. A troca de clipe também é por inércia.
 | `animations.hitBack`, `hitLeft`, `hitRight` | reação conforme o lado de onde vem o golpe. Ausente: `hit` |
 | `animations.deathBack` | morte por golpe nas costas. Ausente: `death` |
 | `ai.chest` | osso que treme (padrão `Peito`) |
+
+## 47. Duelo — `feel.json → combat`, `enemies.json`, `weapon.json`, `map.json → post.slow`
+
+Regras puras em `src/combat/duel.js` e `src/combat/senses.js`; no mundo, `src/game/duelo.js`. Força e recompensa ficam em `catalog.js → PLAYER`
+(`moveDamage.arremate`, `finishShare`, `deflectPoise`, `brokenGuard`, `focus.dodge`, `focus.finish`). Tudo opcional: o padrão é o valor entre parênteses.
+
+**Dois relógios.** A esquiva perfeita e o golpe final desaceleram o mundo; na esquiva, a heroína continua no tempo normal. Em `main.js`, `wdt` são os
+segundos do mundo e `hdt` os dela. A imagem acompanha com `map.json → post.slow` `{saturation, contrast, vignette, tint}` (os mesmos campos do §4, misturados
+conforme a força do momento) e o som com `sounds.json → slow` `{music, ambience}` (Hz do filtro que abafa música e ambiente).
+
+**`combat.dodge`** — esquivar no último instante
+
+| Campo | Significado |
+|---|---|
+| `window` (0,28) | s antes do impacto em que a esquiva conta como perfeita. Vale para golpe, projétil e explosão anunciada |
+| `slow` (0,22), `time` (0,95), `out` (0,5) | velocidade do mundo, s que dura, s para voltar |
+| `safe` (0,35), `every` (0,7) | s sem poder ser atingida; s mínimos entre duas |
+| `counter` (1,8), `power` (1,5) | s em que o próximo golpe é um contra-ataque e quanto o dano dele multiplica |
+
+**`combat.fall`** — ser derrubada: `down` (0,86, s até o chão), `lie` (0,5, s deitada), `rush` (1,7, velocidade de levantar com pulo ou esquiva), `up` (0,75, fração
+do clipe `getup` até responder), `safe` (0,45, s protegida depois). Caem os golpes com `launch` (§35) que pegam a heroína sem guarda; com a guarda erguida, a
+guarda quebra; o desvio na hora certa anula os dois.
+
+**`combat.finish`** — golpe final no inimigo aberto: `range` (3,4, m do corpo dele), `past` (2,2, m além dele onde ela para), `slow` (0,16), `time` (0,4), `out` (0,4) e
+as duas câmeras, em metros:
+
+| Câmera | Campos |
+|---|---|
+| `rush` | de lado, enquanto ela atravessa: `along`, `side` (distância mínima), `height`, `aim`, `fov`, `body` (quanto um corpo grande afasta a câmera), `room` (ar nas duas pontas do trajeto) e `far` (até onde a câmera se afasta para o trajeto caber) |
+| `pose` | à frente dela, o inimigo atrás do ombro: os mesmos, mais `lead` (m do ponto olhado) e `hand` (-1 = à esquerda dela, onde a lâmina não passa diante do rosto; 1 = à direita) |
+
+No fim, a câmera do jogador continua de onde a `pose` estava, com o inimigo ainda à vista. Sem espaço livre atrás do inimigo, ela para na frente dele e só há a câmera `rush`.
+
+**`combat.end`** — o último inimigo de uma luta, ou um chefe, cai devagar: `slow` (0,2), `time` (0,22), `bossTime` (0,75), `out` (0,55).
+
+**`combat.noise`** — m em que ela é ouvida: `still` (0), `walk` (1,6), `run` (7), `sprint` (11), `attack` (13), `swim` (3), `land` (9), `dash` (8).
+
+**Equilíbrio e abertura.** Inimigo com `ai.breakTime` mostra uma segunda barra; quando ela acaba, fica aberto por esse tempo, recebe `look.exposed` (1,25) vezes o dano e
+pode levar o golpe final com o botão de ataque. O golpe final tira o maior entre o dano do golpe e uma parte da vida (`finishShare`: comum, chefe).
+
+**Sentidos** — `look.senses` (padrão de todos) e `ai.senses` (de um inimigo)
+
+| Campo | Significado |
+|---|---|
+| `cone` (150) | graus que ele enxerga, com linha livre até a heroína |
+| `near` (2,2), `quick` (0,18), `slow` (1,3) | até `near` m ele tem certeza em `quick` s; na distância máxima de visão, em `slow` s |
+| `hear` (1) | multiplica `combat.noise`. O som sozinho nunca dá certeza: ele se vira e procura |
+| `doubt` (0,35), `decay` (0,3), `wary` (6) | nível em que desconfia ("?"), quanto esquece por segundo, s desconfiado depois do último sinal |
+
+`look.surprise` `{damage: 2, poise: 2}`: quanto vale o primeiro golpe em quem ainda não a viu. Quem percebe avisa os parentes (`ai.kin`) por perto ("!").
+
+**Eventos de VFX**: `enemyDanger` (estrela vermelha), `perfectDodge`, `counter`, `guardBreak`, `postureBreak`, `surprise`, `finisher`, `inkBirth`. **Sons**: `enemyDoubt`,
+`enemyDanger`, `perfectDodge`, `counter`, `guardBreak`, `postureBreak`, `finisher`, `finisherCut`, `finisherHit`, `playerThrown`, `playerLands`, `playerUp`, `surprise`.
+**`hud.json → game`**: `poiseColor`, `doubtColor`, `alertColor` e, para a palavra ao lado da heroína, `dodgeColor`, `counterColor`, `surpriseColor`, `badColor`.

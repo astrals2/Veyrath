@@ -3,6 +3,8 @@ import { clamp } from '../util/noise.js';
 import { loadAudio } from '../design/assets.js';
 import { ouvir } from './espaco.js';
 
+const CLEAR = 20000; // Hz: a filter that lets everything through
+
 /**
  * Procedural WebAudio synth driven by design/sfx/sounds.json recipes. Three buses (music, effects, ambience) meet in the
  * master; the player sets the four volumes in the menu. A sound with `pos` comes from its side of the screen.
@@ -15,6 +17,7 @@ export class Audio {
     this.ctx = null;
     this.vol = { geral: 1, musica: 1, efeitos: 1, ambiente: 1 };
     this.ear = { x: 0, z: 0, rx: 1, rz: 0 };
+    this.birdTimer = 0; this.dull = 0;
     this.zoneWant = null; // ambience of the place the player is in; it may be asked for before the sound exists
   }
 
@@ -59,8 +62,21 @@ export class Audio {
     this.ctx = ctx;
     this.master = ctx.createGain();
     this.master.gain.value = opt(this.cfg.master, 0.8) * this.vol.geral;
-    this.bus = {};
-    for (const [k, v] of [['music', 'musica'], ['sfx', 'efeitos'], ['amb', 'ambiente']]) { const g = (this.bus[k] = ctx.createGain()); g.gain.value = this.vol[v]; g.connect(this.master); }
+    this.bus = {}; this.veil = {};
+    for (const [k, v] of [['music', 'musica'], ['sfx', 'efeitos'], ['amb', 'ambiente']]) {
+      const g = (this.bus[k] = ctx.createGain()); g.gain.value = this.vol[v];
+      if (k === 'sfx' || !this.cfg.slow) { g.connect(this.master); continue; }
+      const f = (this.veil[k] = ctx.createBiquadFilter()); f.type = 'lowpass'; f.frequency.value = CLEAR; f.Q.value = 0.5;
+      g.connect(f).connect(this.master);
+    }
+  }
+
+  /** Slow time (SCHEMA §47): music and landscape go behind a veil, the blows stay clear. k 0..1; cut-off in Hz from sounds.json → slow. */
+  muffle(k) {
+    if (!this.ctx || Math.abs(k - this.dull) < 0.02 && !(k === 0 && this.dull)) return;
+    this.dull = k;
+    const S = this.cfg.slow, now = this.ctx.currentTime;
+    for (const [bus, name] of [['music', 'music'], ['amb', 'ambience']]) this.veil[bus]?.frequency.setTargetAtTime(CLEAR * Math.pow(opt(S[name], CLEAR) / CLEAR, k), now, 0.04);
   }
 
   async loadFiles() {

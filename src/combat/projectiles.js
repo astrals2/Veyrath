@@ -68,7 +68,7 @@ export class Projectiles {
     M.vfx.emit(p.burst || 'arrowHit', p.pos, _d, 1, p.blast ? { radius: p.blast } : null);
     if (p.sound) M.say(p.sound, p);
     if (p.zone) M.areas.puddle({ ...p.zone, pos: _v.copy(p.pos).setY(M.ground(p.pos.x, p.pos.z, p.pos.y)), team: p.team });
-    if (p.blast) { M.shake(0.45, p.pos); if (p.team === 'enemy' && p.pos.distanceTo(_v.copy(M.hero.pos).setY(M.hero.pos.y + 0.6)) < p.blast + 0.4) M.onHurtPlayer?.(p.damage, p.pos, null, p.move); }
+    if (p.blast) { M.shake(0.45, p.pos); if (p.team === 'enemy' && !p.missed && p.pos.distanceTo(_v.copy(M.hero.pos).setY(M.hero.pos.y + 0.6)) < p.blast + 0.4) M.onHurtPlayer?.(p.damage, p.pos, null, p.move); }
   }
 
   update(dt) {
@@ -88,7 +88,7 @@ export class Projectiles {
       let done = p.life <= 0;
       if (p.team === 'enemy') {
         const H = M.hero.pos;
-        if (M.hero.alive && !done && Math.hypot(p.pos.x - H.x, p.pos.z - H.z) < p.radius + 0.35 && p.pos.y > H.y - 0.2 && p.pos.y < H.y + 1.9) {
+        if (M.hero.alive && !done && !p.missed && Math.hypot(p.pos.x - H.x, p.pos.z - H.z) < p.radius + 0.35 && p.pos.y > H.y - 0.2 && p.pos.y < H.y + 1.9) {
           const r = p.blast ? null : M.onHurtPlayer?.(p.damage, _v.copy(p.pos).addScaledVector(p.vel, -0.05), null, p.move, p);
           if (r === 'dodge') { /* flies on */ } else if (r === 'deflect' && p.source) { // sent back to who shot it
             p.team = 'hero'; p.vel.multiplyScalar(-1.25); p.gravity = 0; p.life = 2; p.damage *= 2; p.hits.clear();

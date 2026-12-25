@@ -469,21 +469,22 @@ export class CombatFx {
     l.userData.t = 0; l.userData.life = opt(def.life, 0.3); l.userData.power = opt(def.intensity, 20) * scale;
   }
 
-  update(dt) {
+  /** dt: seconds of the world; own: seconds of the hero, for the effects of her own blade (`clock: "hero"`), which do not hang in slow time. */
+  update(dt, own = dt) {
     this.time += dt;
     this.heat.length = 0;
     for (const l of this.lights) { const d = l.userData; d.t += dt; const k = Math.max(0, 1 - d.t / d.life); l.intensity = d.power * k * k; }
     for (let i = this.live.length - 1; i >= 0; i--) {
-      const h = this.live[i], U = h.mat.uniforms;
-      h.age += dt;
-      if (h.fading) { h.fadeT -= dt; U.uFade.value = Math.max(0, h.fadeT / h.fading); }
+      const h = this.live[i], U = h.mat.uniforms, step = h.def.clock === 'hero' ? own : dt;
+      h.age += step;
+      if (h.fading) { h.fadeT -= step; U.uFade.value = Math.max(0, h.fadeT / h.fading); }
       const breath = h.def.type === 'breath' ? opt(h.def.card, 0.8) : 0;
       if ((!h.hold && h.age >= h.life) || (h.fading && h.fadeT <= -breath)) { h.busy = false; h.mesh.visible = false; this.live.splice(i, 1); continue; }
-      if (h.vel) h.pos.addScaledVector(h.vel, dt);
+      if (h.vel) h.pos.addScaledVector(h.vel, step);
       if (h.track && !h.world && !h.fading) { h.pos.copy(h.track); h.pos.y += opt(h.def.lift, 0); }
       U.uTime.value = this.time; U.uAge.value = h.age;
       if (!h.world) h.mesh.position.copy(h.pos);
-      TYPES[h.def.type].move?.(h, dt, this.time);
+      TYPES[h.def.type].move?.(h, step, this.time);
       if (h.heat && h.heat.k) this.heat.push(h.heat);
     }
   }

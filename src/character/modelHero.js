@@ -263,7 +263,7 @@ class LocomotionAnimator {
     this.prepareRetarget();
     if (!this.direct) {
       this.climbLimbs = new ClimbLimbs(this.holder, this.target);
-      this.life = new Life(this, this.AN);
+      this.life = new Life(this, this.AN, this.hero.model?.moods);
       this.inercia = new Inercia(Object.values(this.target), this.target.hips);
     }
     this.measureStrides();
@@ -378,11 +378,12 @@ class LocomotionAnimator {
     return done;
   }
   /** Plays a reaction over everything else (null = back to normal). Returns its length in seconds, 0 when the clip is missing. */
-  react(name) {
+  react(name, speed = 1) {
     if (!name || !this.roles[name]) { this.reaction = null; return 0; }
-    this.reaction = { name, t: 0 };
+    this.reaction = { name, t: 0, speed };
     this.start(name);
-    return this.seconds(name);
+    this.roles[name].action.timeScale = this.roles[name].speed * speed;
+    return this.seconds(name) / speed;
   }
   /** Seconds a role takes to play (0 when the clip does not exist). */
   seconds(role) { const R = this.roles[role]; return R && !R.alias ? R.duration / R.speed : 0; }
@@ -517,7 +518,7 @@ class LocomotionAnimator {
     this.dt = dt;
     this.time += dt;
     this.jumpT += dt; this.landT += dt; this.dashT += dt; this.attackT += dt;
-    if (this.reaction && (this.reaction.t += dt) >= this.seconds(this.reaction.name) && !this.roles[this.reaction.name].hold) this.reaction = null;
+    if (this.reaction && (this.reaction.t += dt * this.reaction.speed) >= this.seconds(this.reaction.name) && !this.roles[this.reaction.name].hold) this.reaction = null;
     for (const r of EXTRA_SHOTS) this.shotT[r] += dt;
     if (s.mantled) this.shot('mantle');
     if (s.grabbed) { this.shot('climbGrab'); this.climbPhase = 0; this.sidePhase = 0; }
@@ -610,7 +611,7 @@ class LocomotionAnimator {
     }
     for (const r of tab.shots) {
       const info = R[r];
-      info.action.timeScale = info.speed;
+      info.action.timeScale = info.speed * (this.reaction?.name === r ? this.reaction.speed : 1);
       // clip sub-range: hold the last frame of the range
       if (info.action.time > info.t0 + info.duration) { info.action.time = info.t0 + info.duration; info.action.timeScale = 0; }
     }
@@ -920,6 +921,6 @@ class LocomotionAnimator {
       v = x < 0.5 ? x * 2 : 2 - x * 2;
       if (x >= 1) { B.t = -1; v = 0; }
     }
-    em.setValue('blink', clamp(v, 0, 1));
+    em.setValue('blink', clamp(Math.max(v, this.life?.face.closed || 0), 0, 1));
   }
 }

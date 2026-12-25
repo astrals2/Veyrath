@@ -11,12 +11,15 @@ import { Actor, FLASH } from './actor.js';
 import { Brain } from './brain.js';
 import { inShape, reachOf, angleTo } from './moves.js';
 import { separate, around } from './steer.js';
+import { Senses } from './senses.js';
+import { threatens } from './duel.js';
 import { Skin } from './skin.js';
 
 const RAD = Math.PI / 180;
 /** Share of an attack clip that belongs to telegraph and active; the clips in design/blender are baked this way. */
 export const CLIP = [0.45, 0.65];
 const LIGHT_KNOCK = 9;           // from this speed on a common enemy leaves the ground
+const BIRTH = 0.8;               // s a body takes to appear out of the ink
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _p = new THREE.Vector3(), _dir = [0, 0, 0];
 
 export class Fighter {
@@ -25,7 +28,9 @@ export class Fighter {
     const D = design, k = small?.scale ?? 1;
     this.D = D; this.ai = D.ai || {}; this.moves = moves;
     this.height = opt(D.height, def.height) * k; this.radius = opt(D.radius, def.radius) * k;
-    this.actor = new Actor({ hp: Math.round(def.hp * (small?.hp ?? 1)), poise: def.poise, armor: def.armor, parts: D.parts, phases: D.phases, boss: def.boss, staggerTime: this.ai.staggerTime });
+    this.actor = new Actor({ hp: Math.round(def.hp * (small?.hp ?? 1)), poise: def.poise * (small?.poise ?? 1), armor: def.armor, parts: D.parts, phases: D.phases, boss: def.boss, staggerTime: this.ai.staggerTime, breakTime: small?.breakTime ?? this.ai.breakTime, exposed: M.look.exposed });
+    this.senses = new Senses({ ...M.look.senses, ...this.ai.senses }); this.sightT = Math.random() * 0.2; this.clear = false; this.wonder = 0;
+    this.born = 0; this.bornT = 0;                      // 1 = still ink, 0 = whole
     this.brain = new Brain(moves, this.ai);
     this.pos = new THREE.Vector3(x, y, z); this.home = this.pos.clone();
     this.yaw = Math.random() * 6.28;
@@ -50,6 +55,10 @@ export class Fighter {
   get engaged() { return this.actor.engaged; }
   get boss() { return !!(this.def.boss || this.camp?.boss); }
   get tough() { return this.def.boss || this.ai.heavy; }
+  /** Out of the fight and knowing nothing: a blow now is a surprise. */
+  get unaware() { return !this.engaged && !this.dead && !this.boss && this.senses.level < 0.85; }
+  /** Comes out of the ink instead of being there (pieces of a slime, those without a name). */
+  appear() { this.born = 1; this.bornT = 0; }
 
   buildBody(gltf, k) {
     this.object = new THREE.Group();
@@ -137,8 +146,16 @@ export class Fighter {
     this.aim(m);
     this.warn(m, A.end);
     M.say(m.voice || 'enemyWindup', this);
+    if (m.launch) this.threaten(m);
     if (m.charge) this.marks.push({ h: M.fx.play(m.charge, { pos: this.bone(m.bone, _v), hold: true, still: true, radius: m.chargeRadius }), bone: m.bone || true });
     for (const [a1, b1] of m.arcs || []) this.marks.push({ h: M.fx.play(m.arcFx || 'raioLaranja', { pos: this.bone(a1, _v), to: this.bone(b1, _w), hold: true }), bolt: [a1, b1] });
+  }
+
+  /** A guard does not hold this one: a red star in front of the head says so. */
+  threaten(m) {
+    const M = this.M, at = this.bone(m.bone || this.ai.glint, _v), a = Math.atan2(M.hero.pos.x - at.x, M.hero.pos.z - at.z), k = this.radius * 0.6;
+    at.x += Math.sin(a) * k; at.z += Math.cos(a) * k;
+    M.say('enemyDanger', this); M.vfx?.emit('enemyDanger', at);
   }
 
   tempo() {
@@ -236,11 +253,23 @@ export class Fighter {
   }
 
   onEnd(m, state) {
+    if (this.opened) { this.opened = false; this.brain.rest = Math.max(this.brain.rest, 0.5); this.M.onRecovered?.(this); }
     const next = m?.next && state === 'recover' && this.moves[m.next];
     if (next && this.dist < next.range[1] + 1.5) { next.chained = true; this.begin(next); return; }
     this.M.turns.release(this);
     const [a, b] = this.ai.rest || [0.5, 1.2];
     if (state === 'recover') this.brain.rest = (a + Math.random() * (b - a)) * opt(this.D.phases?.[this.actor.phase]?.rest, 1);
+  }
+
+  /** Would the blow it is preparing (or giving) reach `pos` within `t` seconds? */
+  menace(pos, t) {
+    const A = this.actor, m = A.move;
+    if (!m || this.struck || (A.state !== 'windup' && A.state !== 'active')) return false;
+    const up = A.state === 'windup', left = up ? A.end - A.t : 0;
+    if (left > t) return false;
+    let land = null;
+    if (m.lunge) land = !up || m.lunge.aim ? this.land : _w.set(this.pos.x + Math.sin(this.yaw) * m.lunge.distance, 0, this.pos.z + Math.cos(this.yaw) * m.lunge.distance);
+    return threatens(m, left, up ? 0 : A.t, up || !land ? this.pos : this.from, land, this.yaw, pos.x, pos.z, t, Math.max(0, pos.y - this.pos.y));
   }
 
   // ------------------------------------------------------------------ being hit
@@ -249,8 +278,11 @@ export class Fighter {
     const A = this.actor, was = A.state;
     if (was === 'knockdown' && this.downed) return null; // lying bones wait for their moment
     const angle = Math.abs(angleTo(this.yaw, Math.atan2(-hit.dx, -hit.dz))) / RAD;
-    const r = A.hurt({ ...hit, angle });
+    const secret = !hit.tick && this.unaware, K = this.M.look.surprise;
+    const r = A.hurt(secret ? { ...hit, angle, damage: hit.damage * opt(K?.damage, 2), poise: (hit.poise ?? 10) * opt(K?.poise, 2) } : { ...hit, angle });
     if (!r) return null;
+    r.surprise = secret && !r.blocked;
+    if (secret && !r.killed) this.alert();
     this.wakeUp();
     if (r.blocked) { this.knock.set(hit.dx * 1.5, 0, hit.dz * 1.5); this.shot('block', 0.25); return r; }
     const from = angleTo(this.yaw, Math.atan2(-hit.dx, -hit.dz)); // where the blow comes from: > 0 is its left side
@@ -262,7 +294,7 @@ export class Fighter {
     if (r.phase !== null) this.onPhase(r.phase);
     if (r.killed) { this.die(hit, was === 'knockdown' || (was === 'getup' && this.anim?.time < this.anim?.getClip().duration * 0.55)); return r; }
     const interrupted = r.staggered || !['windup', 'active'].includes(was);
-    if (r.staggered) { this.drop(); this.shot('stagger', A.end); this.M.say(this.ai.staggerSound || 'enemyStagger', this); }
+    if (r.staggered) { this.drop(); this.shot('stagger', A.end); this.M.say(this.ai.staggerSound || 'enemyStagger', this); this.opened = r.broken; }
     if (!this.tough && !hit.tick && hit.knock >= LIGHT_KNOCK && !this.flight) { // thrown off its feet
       this.drop(); this.rise = 2.2 + hit.knock * 0.16; A.set('knockdown', 0.9); this.shot('knockdown', 0.5); this.M.say('enemyKnockdown', this);
     } else if (interrupted && !r.staggered && !this.tough && !hit.tick && was !== 'flee') { this.drop(); A.set('hurt', 0.24); this.shot(this.from180 ? 'hitBack' : Math.abs(from) < 0.87 ? 'hit' : from > 0 ? 'hitLeft' : 'hitRight', 0.24, 0.04); if (this.ai.hurtSound) this.M.say(this.ai.hurtSound, this); }
@@ -314,11 +346,11 @@ export class Fighter {
     this.M.say(ai.deathSound || 'enemyDeath', this);
     this.M.vfx?.emit(ai.deathBurst || 'enemyDeath', this.bone(null, _v), null, 1, { radius: this.radius * 2 });
     if (!this.tough && hit.knock && !lying) this.rise = 2 + Math.min(16, hit.knock) * 0.12;
-    if (ai.explode) this.M.strikeAt({ pos: this.pos, follow: this, delay: ai.explode.delay, radius: ai.explode.radius, damage: this.moves[ai.explode.move]?.damage ?? 0, burst: ai.explode.burst, sound: ai.explode.sound });
+    if (ai.explode) this.M.strikeAt({ pos: this.pos, follow: this, delay: ai.explode.delay, radius: ai.explode.radius, damage: this.moves[ai.explode.move]?.damage ?? 0, burst: ai.explode.burst, sound: ai.explode.sound, move: this.moves[ai.explode.move] });
     this.M.onDeath?.(this);
   }
 
-  wakeUp() { if (!this.engaged && !this.dead) this.actor.set('aggro'); }
+  wakeUp() { if (!this.engaged && !this.dead) { this.actor.set('aggro'); this.senses.level = 1; } }
 
   // ------------------------------------------------------------------ frame
   update(dt, hero) {
@@ -352,11 +384,12 @@ export class Fighter {
         break;
       }
       case 'recover': if (this.leap) this.leap = null; break;
-      case 'idle': case 'move': case 'return': [want, speed] = this.roam(dt); face = want; break;
+      case 'idle': case 'move': case 'return': { const r = this.roam(dt); [want, speed] = r; face = r[2] ?? want; break; }
       case 'flee': [want, speed] = this.runAway(dt); face = want; break;
       case 'aggro': case 'guard': [want, speed, face] = this.think(dt, hero); break;
     }
     if (this.dead) return true;
+    if (this.alarm > 0) this.alarm -= dt;
     if (face !== null) { const d = angleTo(this.yaw, face); this.yaw += Math.sign(d) * Math.min(Math.abs(d), Math.abs(d) * Math.min(1, dt * turn) + dt * turn * 0.12); }
     if (this.flight) this.updateFlight(dt);
     this.walk(dt, want, speed);
@@ -377,10 +410,12 @@ export class Fighter {
     const A = this.actor, home = Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z), back = Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z);
     if (A.state === 'return') {
       A.hp = Math.min(A.maxHp, A.hp + A.maxHp * 0.3 * dt);
-      if (home < 2) { A.set('idle'); this.calmDown(); }
+      if (home < 2) { A.set('idle'); this.senses.reset(); this.calmDown(); }
       return [this.chase(this.home.x, this.home.z), this.def.speed];
     }
-    if (this.dist < this.def.aggro && Math.abs(this.dy) < 8 && this.M.hero.alive) { this.notice(); return [null, 0]; }
+    const felt = this.sense(dt);
+    if (felt === 'sure') { this.notice(); return [null, 0]; }
+    if (this.wonder > 0) { this.wonder -= dt; this.idleT = Math.max(this.idleT, 1); if (A.state !== 'idle') A.set('idle'); return [null, 0, this.toHero]; } // stops and looks that way
     this.idleT -= dt;
     if (this.idleT <= 0) {
       this.wander = !this.wander; this.idleT = 1.5 + Math.random() * 3.5;
@@ -390,13 +425,26 @@ export class Fighter {
     return this.wander ? [this.wanderYaw, this.def.speed * 0.35] : [null, 0];
   }
 
+  /** Eyes and ears of an enemy at rest (SCHEMA §47). Bosses wait for the hero: they know at once. */
+  sense(dt) {
+    const H = this.M.hero, S = this.senses, far = this.def.aggro;
+    if (!H.alive || Math.abs(this.dy) >= 8 || this.dist > far * 1.2) { S.update(dt, 1e3, far, false, 0); return null; }
+    if (this.boss) return this.dist < far ? 'sure' : null;
+    if ((this.sightT -= dt) <= 0) { this.sightT = 0.18 + Math.random() * 0.06; this.clear = S.inView(this.yaw, this.toHero) && (this.M.sees?.(this) ?? true); }
+    const r = S.update(dt, this.dist, far, this.clear, H.noise || 0);
+    if (r === 'doubt') { this.wonder = 1.4 + Math.random(); this.M.say('enemyDoubt', this); }
+    return r;
+  }
+
   /** First sight of the hero: the whole group wakes up, one of them howls. */
   notice() {
-    this.actor.set('aggro');
+    this.actor.set('aggro'); this.senses.level = 1; this.alarm = 0.9;
     this.brain.rest = 0.3 + Math.random() * 0.6;
     this.M.say('enemyNotice', this);
-    for (const o of this.M.allies(this, 12)) if (!o.engaged) { o.actor.set('aggro'); o.brain.rest = 0.8 + Math.random(); }
+    this.alert();
   }
+  /** Friends around hear about it. */
+  alert() { for (const o of this.M.allies(this, 12)) if (!o.engaged) { o.wakeUp(); o.brain.rest = 0.8 + Math.random(); } }
 
   runAway(dt) {
     const away = this.toHero + Math.PI + this.side * 0.35;
@@ -412,11 +460,11 @@ export class Fighter {
     if (ai.fleeAt && !this.fled && A.hp / A.maxHp < ai.fleeAt) { this.fled = true; M.turns.release(this); A.set('flee', opt(ai.fleeTime, 8)); M.say('enemyFlee', this); return [null, 0, null]; }
     if (this.retreat) { const t = this.retreat; this.retreat = 0; M.turns.release(this); A.set('flee', t); return [null, 0, null]; }
     if (this.roar) { this.roar = false; const r = this.brain.named(ai.roar || 'rugido'); if (r) { this.begin(r); return [null, 0, null]; } }
-    if (this.calls) { this.calls = false; const m = this.brain.named(ai.callOnHit); if (m && M.allies(this, 25).length) { this.begin(this.brain.take(m)); return [null, 0, null]; } }
+    if (this.calls) { this.calls = false; const m = this.brain.named(ai.callOnHit); if (m && M.hasAlly(this, 25)) { this.begin(this.brain.take(m)); return [null, 0, null]; } }
     this.evadeT -= dt;
     if (ai.evade && this.evadeT <= 0 && this.dist < ai.evade.near) { this.evadeT = opt(ai.evade.every, 5); A.set('flee', ai.evade.time); M.turns.release(this); return [null, 0, null]; }
 
-    const c = { dist: this.dist, phase: A.phase, air: this.alt > 2, allies: ai.needsAllies !== false && M.allies(this, 14).length > 0, shield: !!A.parts.find((p) => p.type === 'shield' && !p.broken) };
+    const c = { dist: this.dist, phase: A.phase, air: this.alt > 2, allies: ai.needsAllies !== false && M.hasAlly(this, 14), shield: !!A.parts.find((p) => p.type === 'shield' && !p.broken) };
     this.brain.memory.move = M.heroMove.name; this.brain.memory.age = M.heroMove.age;
     const flying = this.flight && Math.abs(this.alt - (this.flight.up ? this.flight.k : 0)) > 0.6;
     if (!flying && Math.abs(angleTo(this.yaw, this.toHero)) < 0.9 && this.brain.rest <= 0 && this.brain.moves.some((m) => this.brain.usable(m, c)) && (Math.abs(this.dy) < 3 || this.def.behavior !== 'melee')) {
@@ -529,7 +577,7 @@ export class Fighter {
     if (A.busy || this.lockAnim > 0) return;
     if (this.anim && this.anim === this.actions?.block && this.anim.isRunning()) return;
     if (this.alt > 1) { this.play(speed > 0.5 ? 'fly' : this.actions?.glide && Math.sin(A.t * 0.7) > 0.6 ? 'glide' : 'fly', { fade: 0.3 }); return; }
-    if (speed < 0.15) { this.play(!this.engaged && this.actions?.rest ? 'rest' : 'idle', { fade: this.engaged ? 0.16 : 0.3 }); return; }
+    if (speed < 0.15) { this.play(!this.engaged && !(this.wonder > 0) && this.actions?.rest ? 'rest' : 'idle', { fade: this.engaged ? 0.16 : 0.3 }); return; }
     const run = speed > opt(this.ai.runFrom, 3), back = want !== null && Math.abs(angleTo(this.yaw, want)) > 1.9;
     const stride = run ? this.ai.runStride : this.ai.stride;           // m/s at which the clip does not slide
     this.play(run && !back ? 'run' : 'move', { fade: 0.18, scale: (back ? -1 : 1) * (stride ? Math.max(0.5, Math.min(1.8, speed / stride)) : 1) });
@@ -539,7 +587,7 @@ export class Fighter {
     const t = this.actor.t, T = this.deathT;
     if (this.flight) { this.rise -= 16 * dt; this.alt = Math.max(0, this.alt + this.rise * dt); if (!this.alt) this.rise = 0; }
     this.walk(dt, null, 0);
-    this.gone = Math.max(0, (t - T * 0.6) / (T * 0.4));
+    this.gone = Math.max(0, (t - T * 0.6) / (T * 0.4)); this.born = 0;
     if (this.ai.fallBurst && !this.fallen && t >= T * 0.55) { this.fallen = true; this.M.vfx?.emit(this.ai.fallBurst, _v.copy(this.pos).setY(this.pos.y + this.height * 0.2), null, 1, { radius: this.radius * 2 }); this.M.say(this.ai.fallSound || 'explosion', this); this.M.shake(0.8, this.pos); }
     if (this.gone > 0.3 && !this.unshadowed) { this.unshadowed = true; this.object.traverse((o) => { o.castShadow = false; }); }
     this.sync(dt);
@@ -558,8 +606,9 @@ export class Fighter {
       }
     }
     if (this.hidden) for (const b of this.hidden) b.scale.setScalar(0.001);
+    if (this.born > 0) this.born = Math.max(0, 1 - (this.bornT += dt) / BIRTH);
     const flash = A.flash / FLASH;
-    this.skin?.set(flash, this.gone, this.hot * opt(this.D.hot, 1), 1 + this.hot * opt(this.D.brasa, 1.5));
+    this.skin?.set(flash, Math.max(this.gone, this.born), this.hot * opt(this.D.hot, 1), 1 + this.hot * opt(this.D.brasa, 1.5));
     if (this.body) this.M.paintPlaceholder(this, flash > 0);
   }
 }

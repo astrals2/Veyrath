@@ -15,6 +15,7 @@ import { prepareMoves } from '../combat/moves.js';
 import { ringSlots } from '../combat/steer.js';
 import { Projectiles } from '../combat/projectiles.js';
 import { Areas } from '../combat/areas.js';
+import { flies, falls } from '../combat/duel.js';
 
 const MAX_ROAMING = 6;          // groups alive around the player
 const SPAWN_RING = [40, 80];    // m from the player
@@ -42,7 +43,7 @@ export class EnemyManager {
     this.turns = new Turns(opt(this.design.turns, 2));
     this.projectiles = new Projectiles(this, this.design.projectiles);
     this.areas = new Areas(this);
-    this.hero = { pos: new THREE.Vector3(), alive: true };
+    this.hero = { pos: new THREE.Vector3(), alive: true, noise: 0 }; // noise: metres its steps are heard at
     this.nav = new Nav((x, z, y, wide) => this.stand(x, z, y, wide));
     this.heroMove = { name: null, age: 99 }; // the brains remember what the hero did last
     this.slotT = 0;
@@ -119,6 +120,31 @@ export class EnemyManager {
   slowOf(e) { return this.areas.slowAt(e.pos, 'enemy'); }
   /** Living friends of the same kin (ai.kin) within r metres. */
   allies(e, r) { return this.list.filter((o) => o !== e && !o.dead && opt(o.ai.kin, o.def.id) === opt(e.ai.kin, e.def.id) && o.pos.distanceToSquared(e.pos) < r * r); }
+  hasAlly(e, r) {
+    const kin = opt(e.ai.kin, e.def.id);
+    for (const o of this.list) if (o !== e && !o.dead && opt(o.ai.kin, o.def.id) === kin && o.pos.distanceToSquared(e.pos) < r * r) return true;
+    return false;
+  }
+  /** Clear line from the eyes of an enemy to the hero's chest. */
+  sees(e) {
+    _v.copy(e.pos).setY(e.pos.y + e.alt + e.height * 0.8); _w.copy(this.hero.pos).setY(this.hero.pos.y + 1.1).sub(_v);
+    const d = _w.length();
+    if (d < 1) return true;
+    _w.divideScalar(d);
+    if (this.collision.bvh && this.collision.raycast(_v, _w, d) < d - 0.4) return false;
+    for (let k = 2; k < d - 1; k += 2) { // hills and rocks
+      const x = _v.x + _w.x * k, y = _v.y + _w.y * k, z = _v.z + _w.z * k;
+      if (this.terrain.heightAt(x, z) > y || this.rocks?.inside(x, y, z)) return false;
+    }
+    return true;
+  }
+  /** Is something about to hit whoever stands at `pos` in the next `t` seconds? Returns the threat (enemy, projectile, blast) or null. */
+  menace(pos, t) {
+    for (const e of this.list) if (!e.dead && e.dist < 16 && e.menace(pos, t)) return e;
+    for (const p of this.projectiles.list) if (p.team === 'enemy' && flies(p, pos.x, pos.y, pos.z, t)) return p;
+    for (const s of this.areas.strikes) if (falls(s, pos.x, pos.z, t)) return s;
+    return null;
+  }
   say(ev, e, volume = 1) { const d = e.pos.distanceTo(this.hero.pos); if (d < 45) this.audio?.event(ev, { volume, pos: e.pos }); }
   shake(k, pos) { if (this.orbit) this.orbit.shake = Math.max(this.orbit.shake, k * Math.max(0, 1 - pos.distanceTo(this.hero.pos) / 28)); }
 
@@ -202,18 +228,22 @@ export class EnemyManager {
       const S = e.ai.split;
       for (let i = 0; i < S.count; i++) {
         const a = Math.atan2(hit.dx, hit.dz) + (i / (S.count - 1 || 1) - 0.5) * 2.2, m = this.spawn(e.def.id, e.pos.x + Math.sin(a) * 0.5, e.pos.y, e.pos.z + Math.cos(a) * 0.5, e.camp, S);
-        m.knock.set(Math.sin(a) * 6, 0, Math.cos(a) * 6); m.rise = 5; m.alt = 0.1; m.noloot = true; m.actor.set('aggro'); m.brain.rest = 1.1;
+        m.knock.set(Math.sin(a) * 6, 0, Math.cos(a) * 6); m.rise = 5; m.alt = 0.1; m.noloot = true; m.wakeUp(); m.brain.rest = 1.1; m.appear();
         e.camp?.alive.push(m);
       }
     }
     return r;
   }
 
-  /** Deflected attack: the enemy loses its balance for a moment. */
-  stagger(e, seconds) {
-    if (!e || e.dead) return;
-    e.drop(); e.actor.set('stagger', e.def.boss ? seconds * 0.6 : seconds);
+  /** Deflected attack: the enemy loses its balance for a moment, or for good when its poise is spent. True when it stands open. */
+  stagger(e, seconds, poise = 0) {
+    if (!e || e.dead) return false;
+    e.drop();
+    const open = e.actor.shove(poise) || e.actor.broken;
+    if (!open) e.actor.set('stagger', e.def.boss ? seconds * 0.6 : seconds);
+    e.opened = open;
     e.shot('stagger', e.actor.end);
+    return open;
   }
 
   // ------------------------------------------------------------------ frame

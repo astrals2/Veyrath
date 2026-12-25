@@ -465,7 +465,11 @@ function handleUIKeys() {
 }
 
 function update(dt) {
-  simTime += dt;
+  // a perfect dodge or a finishing blow slows the world down, and sometimes the hero (SCHEMA §47): wdt = seconds of the world, hdt = hers
+  const flow = game.flow;
+  flow.update(dt);
+  const wdt = dt * flow.world, hdt = dt * flow.hero;
+  simTime += wdt;
   input.dt = dt;
   const t = simTime;
   globalUniforms.uTime.value = t;
@@ -477,10 +481,10 @@ function update(dt) {
   const basis = orbit.basis();
   player.strokePulse = animator.strokePulse || 0;
   player.climbPace = animator.climbPace || 1;
-  player.update(dt, active ? input : NULL_INPUT, basis, t);
+  player.update(hdt, active ? input : NULL_INPUT, basis, t);
   if (game.dead > 0 && boats.active) boats.leave();
-  boats.update(dt, active ? input.axes() : NULL_INPUT.axes());
-  for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) later.splice(i, 1)[0].fn();
+  boats.update(hdt, active ? input.axes() : NULL_INPUT.axes());
+  for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= wdt) <= 0) later.splice(i, 1)[0].fn();
   sandField.follow(player.pos.x, player.pos.z);
   waterField?.follow(player.pos.x, player.pos.z);
 
@@ -490,7 +494,7 @@ function update(dt) {
   const clothWind = _cw.copy(windVec).multiplyScalar(6).addScaledVector(player.vel, -1.2);
 
   const fwd = orbit.basis().forward;
-  animator.update(dt, {
+  animator.update(hdt, {
     ground: heroGround,
     speed: player.speed,
     runSpeed: opt(feel.movement?.runSpeed, 5.5),
@@ -525,10 +529,10 @@ function update(dt) {
     camYaw: Math.atan2(fwd.x, fwd.z),
   });
   hero.root.updateMatrixWorld(true);
-  glider?.update(dt, player.gliding, player.speed);
-  vfx.stream('glideTrail', chestPos(), dt, player.gliding);
-  if (boats.active) vfx.stream('boatWake', tmpDir.copy(boats.active.object.position), dt * Math.min(1.5, Math.abs(boats.active.speed) / 4), Math.abs(boats.active.speed) > 1);
-  if (chains) chains.update(dt, clothWind);
+  glider?.update(hdt, player.gliding, player.speed);
+  vfx.stream('glideTrail', chestPos(), hdt, player.gliding);
+  if (boats.active) vfx.stream('boatWake', tmpDir.copy(boats.active.object.position), hdt * Math.min(1.5, Math.abs(boats.active.speed) / 4), Math.abs(boats.active.speed) > 1);
+  if (chains) chains.update(hdt, clothWind);
 
   globalUniforms.uFocus.value.copy(player.pos).setY(player.pos.y + hero.height * 0.6);
   orbit.update(dt, active ? input : NULL_INPUT, player.pos, {
@@ -538,53 +542,56 @@ function update(dt) {
   game.aventura.escrita.camera(camera);
 
   // continuous effects
-  vfx.stream('dashTrail', chestPos(), dt, player.dashing);
-  vfx.stream('sprintTrail', player.pos, dt, player.sprinting && player.grounded && player.speed > 4);
+  vfx.stream('dashTrail', chestPos(), hdt, player.dashing);
+  vfx.stream('sprintTrail', player.pos, hdt, player.sprinting && player.grounded && player.speed > 4);
   const sy = surfaceY();
-  vfx.stream('swimTrail', tmpDir.copy(player.pos).setY(sy + 0.02), dt, player.swimming && player.speed > 0.3);
+  vfx.stream('swimTrail', tmpDir.copy(player.pos).setY(sy + 0.02), hdt, player.swimming && player.speed > 0.3);
   // the body pushes the surface while it crosses it: bow wave in front, trough and foam behind
   const wading = !player.swimming && player.pos.y < sy - 0.05 && player.pos.y > sy - hero.height;
   if (waterField && (player.swimming || wading) && player.speed > 0.2) {
     const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw), lead = player.swimming ? 0.45 : 0;
-    waterField.wake(player.pos.x + fx * lead, player.pos.z + fz * lead, player.vel.x, player.vel.z, player.swimming ? 0.75 : 0.55, dt, player.swimming ? 0.5 : 0.8);
+    waterField.wake(player.pos.x + fx * lead, player.pos.z + fz * lead, player.vel.x, player.vel.z, player.swimming ? 0.75 : 0.55, wdt, player.swimming ? 0.5 : 0.8);
     if (player.swimming) {
       // at the foot that is closer to the surface (the one kicking up)
       const fl = hero.bones['foot.L'].getWorldPosition(footPos), ly = fl.y, lx = fl.x, lz = fl.z, fr = hero.bones['foot.R'].getWorldPosition(footPos);
       const bx = ly > fr.y ? lx : fr.x, bz = ly > fr.y ? lz : fr.z;
-      vfx.stream('swimKick', tmpDir.set(bx, surfaceY(bx, bz), bz), dt * (player.swimSprinting ? 1.6 : 1), true);
-      waterField.impact(bx, bz, 0.4, (Math.random() - 0.4) * 9 * dt * Math.min(2, player.speed), 1.6 * dt);
-    } else vfx.stream('wade', tmpDir.set(player.pos.x, sy, player.pos.z), dt * Math.min(1.5, player.speed / 3), true);
+      vfx.stream('swimKick', tmpDir.set(bx, surfaceY(bx, bz), bz), hdt * (player.swimSprinting ? 1.6 : 1), true);
+      waterField.impact(bx, bz, 0.4, (Math.random() - 0.4) * 9 * wdt * Math.min(2, player.speed), 1.6 * wdt);
+    } else vfx.stream('wade', tmpDir.set(player.pos.x, sy, player.pos.z), hdt * Math.min(1.5, player.speed / 3), true);
   }
-  idleRippleT -= dt;
+  idleRippleT -= wdt;
   if ((player.swimming || wading) && player.speed <= 0.2 && idleRippleT <= 0) { ripple(player.pos.x, player.pos.z, 0.35, 0.55, 0.04); idleRippleT = 0.9; }
-  dripT -= dt;
-  if (dripT > 0 && !player.swimming) vfx.stream('waterDrip', chestPos(), dt * Math.min(1, dripT), true);
-  waterField?.update(dt);
+  dripT -= hdt;
+  if (dripT > 0 && !player.swimming) vfx.stream('waterDrip', chestPos(), hdt * Math.min(1, dripT), true);
+  waterField?.update(wdt);
 
   // loose sand running down a dune under the feet
-  slideT -= dt;
+  slideT -= hdt;
   if (player.sandSlide > 0.15) {
-    vfx.stream('sandSlide', tmpDir.copy(player.pos).setY(player.pos.y + 0.03), dt * player.sandSlide, true);
+    vfx.stream('sandSlide', tmpDir.copy(player.pos).setY(player.pos.y + 0.03), hdt * player.sandSlide, true);
     if (slideT <= 0) { sandField.crater(player.pos.x, player.pos.z, 0.2, 0.6); audio.event('sandSlide', { volume: 0.5 * player.sandSlide }); slideT = 0.22; }
   }
-  sandField.update(dt);
-  crown.update(dt);
-  vfx.update(dt, player.pos, windVec);
-  afterimages.update(dt, {
+  sandField.update(wdt);
+  crown.update(wdt);
+  vfx.update(wdt, player.pos, windVec, hdt);
+  afterimages.update(hdt, {
     dash: player.dashing,
+    perfect: flow.world < 0.9 && !flow.all && game.duelo.dashAge < 0.42, // the dodge itself; afterwards she must be easy to see
+    finish: game.duelo.streak > 0,
     sprint: player.sprinting && player.grounded && player.speed > opt(feel.movement?.sprintSpeed, 8) * 0.85,
   });
 
   waterTimer -= dt;
   if (waterTimer <= 0) { sampleWaterDist(); waterTimer = 0.4; }
   audio.listen(player.pos, orbit.basis().right);
+  audio.muffle(flow.mood);
   audio.update(dt, { waterDist, speed: player.speed, gust, noite: !!game.tempo?.noite, chuva: game.tempo?.w.chuva || 0 });
 
-  const focus = locations.update(dt, player.pos, camera.position, { vfx, audio });
+  const focus = locations.update(wdt, player.pos, camera.position, { vfx, audio });
   const boatPrompt = boats.active ? 'Sair do barco' : boats.near() ? 'Navegar' : null;
   const note = game.aventura.aviso;
   hud.prompt(note ? note.text : active ? boatPrompt || focus?.label || null : null, note ? note.key : input.label('interact'));
-  game.tempo?.update(mapOpen || menu.visible ? 0 : dt, player.pos, camera);
+  game.tempo?.update(mapOpen || menu.visible ? 0 : wdt, player.pos, camera);
   if (game.tempo) hud.tempo(game.tempo.noite, game.tempo.clima, game.tempo.rotulo);
   game.update(mapOpen || menu.visible || game.modal ? 0 : dt, active);
   if (game.modal) game.npcs.updateTalk(dt, player.pos);
@@ -609,10 +616,11 @@ function update(dt) {
 
   hud.update(dt, player, camera);
   composer.setHeat(vfx.fx.heat, simTime);
+  composer.setMood(flow.mood);
   input.endFrame();
 }
 const _cw = new THREE.Vector3();
-const talkCfg = { ...TALK, ...feel.camera?.talk }, talkView = { pos: [0, 0, 0], look: [0, 0, 0], fov: 34, time: talkCfg.time, back: talkCfg.time, who: null }, _tk = new THREE.Vector3();
+const talkCfg = { ...TALK, ...feel.camera?.talk }, talkView = { pos: [0, 0, 0], look: [0, 0, 0], fov: 34, time: talkCfg.time, back: talkCfg.time, who: null };
 /** Talking: over the hero's shoulder, looking at who speaks, on the side with more room; the hero turns to them. */
 function directView(dt) {
   const n = game.modal ? game.npcs.speaker : null;
@@ -621,10 +629,7 @@ function directView(dt) {
   player.yaw = dampAngle(player.yaw, Math.atan2(b.x - a.x, b.z - a.z), 6, dt);
   const room = (side) => {
     talkShot(a, b, talkCfg, side, talkView);
-    const L = talkView.look, P = talkView.pos, d = _tk.set(P[0] - L[0], P[1] - L[1], P[2] - L[2]), len = d.length(), hit = collision.bvh ? collision.raycast(_eye.fromArray(L), d.divideScalar(len), len + 0.3) : Infinity;
-    if (hit < len + 0.3) for (let i = 0; i < 3; i++) P[i] = L[i] + d.getComponent(i) * Math.max(0.7, hit - 0.3);
-    P[1] = Math.max(P[1], terrain.heightAt(P[0], P[2]) + 0.4);
-    return Math.min(hit, len + 0.3);
+    return orbit.clear(talkView);
   };
   if (talkView.who !== n) { // the camera stays on the side it comes from, unless a wall is there
     talkView.who = n;
@@ -634,7 +639,6 @@ function directView(dt) {
   room(talkView.side);
   orbit.shot = talkView;
 }
-const _eye = new THREE.Vector3();
 /** Ground under one foot, never a roof above the hero. */
 function heroGround(x, z) { return Math.max(terrain.heightAt(x, z), collision.floorAt(x, z, player.pos.y + 0.5, 1.2) ?? -Infinity); }
 

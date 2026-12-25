@@ -11,6 +11,7 @@ import { Aventura } from './aventura.js';
 import { EnemyManager } from './enemies.js';
 import { Npcs } from './npcs.js';
 import { Mira } from './mira.js';
+import { Duelo } from './duelo.js';
 import { Dicas } from '../ui/dicas.js';
 import { GameUI } from '../ui/gameui.js';
 import { SwordState } from './swordState.js';
@@ -61,6 +62,8 @@ export class Game {
     this.bladeLine = (a, b) => { this.weapon.bladePoint(0, a); this.weapon.bladePoint(1, b); };
     this.fightCam = { ...FIGHT, ...this.design.feel?.camera?.fight };
     this.hitStop = 0; this.guardT = 0; this.plunge = null;
+    this.duelo = new Duelo(this);
+    this.flow = this.duelo.flow; // clock of the world and of the hero, read by main.js
     this.enemies.onDeflected = (e, dmg, dx, dz) => this.damage(e, { damage: dmg, dx, dz, knock: 6, poise: 30, kind: 'sword', reach: 9 });
     this.combo = 0; this.attackT = 0; this.sinceAttack = 9; this.hitIn = -1; this.calm = 99; this.dead = 0; this.saveT = 10;
     this.sinceDash = 9; this.combatT = 0;
@@ -121,10 +124,12 @@ export class Game {
   // ------------------------------------------------------------------ combat
   attack() {
     const p = this.player;
-    if (this.dead > 0 || this.actor.state === 'stagger' || p.swimming || p.climbing || p.gliding || p.boating) return;
+    if (this.dead > 0 || p.swimming || p.climbing || p.gliding || p.boating) return;
+    if (this.actor.state === 'stagger') { if (this.sword?.reeling) this.sword.press(); return; } // the answer waits until she has her balance back
     this.dicas.fez('atacou');
+    if (this.duelo.finish()) return; // an open enemy at hand
     // draw / next slash / special, timed by the animation
-    if (this.sword) return this.sword.press({ air: !p.grounded && p.airTime > 0.15, dash: this.sinceDash < 0.35 });
+    if (this.sword) return this.sword.press({ air: !p.grounded && p.airTime > 0.15, dash: this.sinceDash < 0.35 || this.duelo.counter > 0 });
     if (this.attackT > 0 || p.dashing) return;
     this.combo = this.sinceAttack < PLAYER.comboReset ? (this.combo + 1) % PLAYER.comboTime.length : 0;
     this.attackT = PLAYER.comboTime[this.combo];
@@ -158,7 +163,7 @@ export class Game {
   /** One of the three specials: costs focus. */
   special(name) {
     const p = this.player;
-    if (!this.sword || this.dead > 0 || !p.grounded || p.swimming || p.climbing || p.gliding || p.boating || p.dashing) return;
+    if (!this.sword || this.dead > 0 || this.actor.state === 'stagger' || this.sword.finishing || !p.grounded || p.swimming || p.climbing || p.gliding || p.boating || p.dashing) return;
     if (!this.focus.can(name)) { this.audio.event('noFocus'); this.ui.focusShake?.(); return; }
     if (this.sword.special(name)) { this.focus.spend(name); this.dicas.fez('especial'); this.enemies.heroMove = { name: 'special', age: 0 }; }
   }
@@ -166,10 +171,10 @@ export class Game {
   updateSword(dt, active) {
     if (!this.sword) return;
     const p = this.player, W = this.weapon, S = this.sword;
-    const canFight = active && this.dead <= 0 && this.actor.state !== 'stagger' && !p.swimming && !p.climbing && !p.gliding && !p.boating;
+    const canFight = active && this.dead <= 0 && this.actor.state !== 'stagger' && !S.finishing && !p.swimming && !p.climbing && !p.gliding && !p.boating;
     if (p.justDashed) { S.cancel(); this.endCast(); this.enemies.heroMove = { name: 'dash', age: 0 }; }
     if (canFight && this.input.held('block') && !S.guarding) this.enemies.heroMove = { name: 'block', age: 0 };
-    S.block(canFight && this.input.held('block'));
+    S.block(canFight && this.input.held('block'), active && this.input.held('block'));
     if (S.guarding) { this.dicas.fez('defendeu'); if (this.mira.alvo) p.yaw = this.mira.yaw(); }
     const ax = this.input.axes(), away = active && Math.hypot(ax.x, ax.y) > 0.3;
     for (const ev of S.update(this.hitStop > 0 ? dt * 0.05 : dt, canFight && this.input.held('attack'), away)) {
@@ -184,7 +189,9 @@ export class Game {
         else if (S.inSpecial) this.cast(ev.name);
         else if (ev.name === 'draw' || ev.name === 'sheathe') this.audio.event(ev.name === 'draw' ? 'swordDraw' : 'swordSheathe');
         else if (ev.name === 'charge') { this.audio.event('charge'); this.cast('charge'); }
-      } else if (ev.type === 'hit') this.strike(ev.move, ev.index, ev.last);
+      } else if (ev.type === 'hit') { if (ev.move === 'arremate') this.duelo.wound(); else this.strike(ev.move, ev.index, ev.last); }
+      else if (ev.type === 'lunge' && S.finishing) this.duelo.cross(ev);
+      else if (ev.type === 'lunge' && S.reeling) { /* the blow that hit her pushes (Duelo) */ }
       else if (ev.type === 'lunge' && p.grounded && ev.distance !== undefined) this.step(ev);
       else if (ev.type === 'lunge' && p.grounded) {
         p.vel.x += Math.sin(p.yaw) * ev.speed;
@@ -197,8 +204,8 @@ export class Game {
     this.updatePlunge(dt);
     // attacks and guard root the hero; a full-body clip would otherwise slide
     const st = S.state;
-    p.moveScale = this.actor.state === 'stagger' || st === 'block' || st === 'charge' || st === 'deflect' || S.inSpecial ? 0 : W.an.move && st !== 'draw' && st !== 'sheathe' ? 0.12 : 1;
-    p.dashCancel = this.actor.state !== 'stagger' && !(S.inSpecial && S.t > (this.design.weapon.moves[st].safe ?? 0.2) && S.t < this.design.weapon.moves[st].cancel);
+    p.moveScale = this.actor.state === 'stagger' || st === 'block' || st === 'charge' || st === 'deflect' || S.inSpecial || S.finishing ? 0 : W.an.move && st !== 'draw' && st !== 'sheathe' ? 0.12 : 1;
+    p.dashCancel = this.actor.state !== 'stagger' && !((S.finishing || (S.inSpecial && S.t > (this.design.weapon.moves[st].safe ?? 0.2))) && S.t < this.design.weapon.moves[st].cancel);
   }
 
   /** Energy gathering on the body and the blade while a special (or the charged cut) prepares. */
@@ -262,7 +269,8 @@ export class Game {
     if (move !== 'impacto' && this.sword?.inSpecial) this.audio.event(`${move}Hit`);
     if (move === 'impacto') this.audio.event('airImpact');
     const raw = this.attackPower * num(PLAYER.moveDamage[move], PLAYER.comboDamage[Math.min(this.combo, PLAYER.comboDamage.length - 1)]);
-    const hit = { damage: raw, poise: num(M?.poise, 14), heavy: !!M?.heavy, knock: num(M?.knock, 6), kind: M?.kind || 'sword', reach: M?.reach };
+    const K = this.duelo.power; // answer to a perfect dodge
+    const hit = { damage: raw * K, poise: num(M?.poise, 14) * K, heavy: !!M?.heavy, knock: num(M?.knock, 6), kind: M?.kind || 'sword', reach: M?.reach };
     this.gained = false;
     let landed = false;
     const struck = [];
@@ -274,6 +282,7 @@ export class Game {
     }
     if (M?.wave) this.releaseWave(M, hit, struck);
     landed = this.novos(move, hit, struck) || landed;
+    if (landed && K > 1 && struck.length) this.duelo.answered(struck[0]);
     if (landed) this.landed(num(M?.hitStop, opt(this.design.weapon?.hitStop, 0)));
     const shake = num(M?.shake, 0);
     if (landed && this.orbit) { // the view goes with the blade
@@ -317,7 +326,9 @@ export class Game {
     const r = this.enemies.hit(e, hit);
     if (!r) return false;
     if (!r.blocked) {
-      this.ui.damage(e.pos.x, e.pos.y + e.alt + e.height, e.pos.z, r.damage, r.weak ? 'weak' : hit.heavy ? 'heavy' : hit.kind);
+      this.ui.damage(e.pos.x, e.pos.y + e.alt + e.height, e.pos.z, r.damage, hit.finish ? 'finish' : r.weak ? 'weak' : hit.heavy ? 'heavy' : hit.kind);
+      if (r.surprise) { this.dicas.fez('surpreendeu'); this.ui.word('Golpe surpresa', 'surprise'); this.audio.event('surprise'); this.vfx.emit('surprise', _v.set(e.pos.x, e.pos.y + e.alt + e.height * 0.7, e.pos.z)); this.landed(0.09); }
+      if (r.broken) this.duelo.opened(e);
       if (!this.sword?.inSpecial && !this.gained) { this.focus.hit(e.boss); this.gained = true; } // once per blow, however many it reaches
     } else { this.ui.damage(e.pos.x, e.pos.y + e.height, e.pos.z, 'bloqueado', 'blocked'); if (!hit.heavy) this.audio.event('block'); }
     return true;
@@ -358,10 +369,9 @@ export class Game {
 
   /** A blow reaches the hero. Returns 'dodge', 'deflect', 'block', 'hit' or null. */
   hurt(dmg, from, attacker, move, projectile) {
-    const p = this.player, A = this.actor;
-    if (this.dead > 0) return null;
-    if (p.dashing) return 'dodge'; // dashing dodges everything
-    const tick = !!move?.tick;
+    const p = this.player, A = this.actor, D = this.duelo, tick = !!move?.tick;
+    if (this.dead > 0 || D.safe) return null;
+    if (p.dashing) return D.dodged(tick, projectile || attacker); // dashing dodges everything
     if (A.invuln > 0 && !tick) return null;
     // the guard only covers the front
     const facing = Math.cos(Math.atan2(from.x - p.pos.x, from.z - p.pos.z) - p.yaw) > 0.1;
@@ -372,11 +382,12 @@ export class Game {
       this.hitStop = Math.max(this.hitStop, 0.06);
       this.audio.event('deflect');
       this.vfx.emit('deflect', _at(p, 1.1).add(_v.set(front[0] * 0.5, 0, front[2] * 0.5)), front);
-      if (attacker && !projectile) this.enemies.stagger(attacker, 1.4);
+      if (attacker && !projectile && this.enemies.stagger(attacker, 1.4, PLAYER.deflectPoise)) D.opened(attacker);
       return 'deflect';
     }
+    const heavy = !!move?.launch && !tick && !p.swimming && !p.climbing && !p.gliding && !p.boating, broken = heavy && guard === 'block'; // too much for a guard
     if (guard === 'block') {
-      dmg *= 1 - PLAYER.blockReduction;
+      dmg *= 1 - PLAYER.blockReduction * (broken ? PLAYER.brokenGuard : 1);
       this.guardT = 1;
       if (!tick || this.blockT <= 0) { this.blockT = 0.3; this.audio.event('block'); this.vfx.emit('block', _at(p, 1.1), front); }
     }
@@ -385,8 +396,12 @@ export class Game {
     if (!r) return null;
     this.calm = 0;
     const dx = p.pos.x - from.x, dz = p.pos.z - from.z, d = Math.hypot(dx, dz) || 1, push = tick ? 0.6 : (guard ? 0.4 : 1) * opt(move?.knock, 5);
-    p.vel.x += (dx / d) * push; p.vel.z += (dz / d) * push;
-    if (r.staggered) { this.sword?.cancel(); this.endCast(); if (!r.killed && p.grounded) this.animator.react?.(facing ? 'hurt' : 'hurtBack'); }
+    if (!tick) D.pain = guard ? 0.25 : 0.7;
+    if (r.killed) { p.vel.x += (dx / d) * push; p.vel.z += (dz / d) * push; }
+    else if (heavy && !guard) D.thrown(dx / d, dz / d);
+    else if (broken) D.guardBroken(dx / d, dz / d);
+    else if (r.staggered) D.reeled(facing, dx / d, dz / d);
+    else { p.vel.x += (dx / d) * push; p.vel.z += (dz / d) * push; if (!tick) D.flinched(dx / d, dz / d, guard ? 0.45 : 1); }
     if (!tick || (this.hurtT = (this.hurtT || 0) - 1) <= 0) {
       this.hurtT = 2;
       this.ui.hurt();
@@ -395,6 +410,7 @@ export class Game {
     }
     if (r.killed) {
       this.dead = 3;
+      this.flow.slowTo(0.3, 0.7, 0.7, { all: true, tone: 0.9 });
       this.sword?.cancel(); this.endCast();
       this.weapon?.stow(); this.animator.react?.('death');
       this.ui.banner('Você caiu', 'voltando ao último ponto seguro…');
@@ -426,6 +442,7 @@ export class Game {
   }
 
   onKill(e) {
+    this.duelo.fell(e);
     if (e.boss) this.ui.banner(e.titulo || e.def.name, 'derrotado');
     if (e.noloot) return;
     this.earn(rollCoins(e.def), e.def.name);
@@ -580,8 +597,12 @@ export class Game {
       if (p.sprinting && p.speed > 3) D.fez('correu');
     }
     C.sempre = true; C.andando = this.walked > 2.5; C.perto = !!this.locations.focus; C.ferida = this.hp < this.maxHp * 0.6 && this.save.wallet.potions > 0;
-    C.inimigo = false;
-    for (const e of this.enemies.list) if (!e.dead && e.engaged && e.pos.distanceToSquared(p.pos) < 200) { C.inimigo = true; break; }
+    C.inimigo = C.postura = C.espreita = false;
+    for (const e of this.enemies.list) {
+      const d = e.dead ? 1e9 : e.pos.distanceToSquared(p.pos);
+      if (d < 200 && e.engaged) { C.inimigo = true; if (e.actor.cfg.breakTime) C.postura = true; } else if (d < 400 && e.unaware) C.espreita = true;
+    }
+    if (C.inimigo) C.espreita = false;
     C.foco = this.focus.value >= this.focus.max && C.inimigo; C.missao = this.aventura.h.ativas.length > 0 && !C.inimigo;
     C.caindo = !p.grounded && !p.swimming && !p.climbing && p.vel.y < 1 && p.pos.y - this.terrain.heightAt(p.pos.x, p.pos.z) > 4;
     D.update(dt, C, active && !this.modal && !this.aventura.ocupada && this.dead <= 0);
@@ -591,10 +612,13 @@ export class Game {
   update(dt, active) {
     const p = this.player;
     if (dt > 0) {
-      this.attackT -= dt; this.sinceAttack += dt; this.calm += dt;
+      const world = dt * this.flow.world, own = dt * this.flow.hero; // seconds of the world and of the hero (SCHEMA §47)
+      this.attackT -= own; this.sinceAttack += own; this.calm += dt;
       this.hitStop = Math.max(0, this.hitStop - dt); // the blade bites for a moment when it lands; enemies freeze with it
-      const gdt = this.hitStop > 0 ? dt * 0.05 : dt;
-      if (this.dead <= 0) { if (this.actor.update(dt)?.type === 'end') this.actor.set('idle'); }
+      const gdt = this.hitStop > 0 ? world * 0.05 : world;
+      p.driveRate = this.hitStop > 0 ? 0.05 : 1; // the step waits with the blade, or the feet slide
+      if (this.dead <= 0) { if (this.actor.update(own)?.type === 'end') this.actor.set('idle'); }
+      this.duelo.update(dt, own, active);
       this.blockT = (this.blockT || 0) - dt; this.guardT -= dt;
       if (this.guardT > 0 && this.sword?.guarding) this.focus.guard(dt);
       this.sinceDash = p.dashing ? 0 : this.sinceDash + dt;
@@ -603,8 +627,8 @@ export class Game {
       if (active && this.input.tapped('potion')) this.potion();
       if (this.hitIn > 0 && (this.hitIn -= dt) <= 0) this.strike();
       this.aventura.update(dt);
-      this.updateSword(dt, active);
-      this.updateBorroes(dt);
+      this.updateSword(own, active);
+      this.updateBorroes(world);
       this.mira.update(dt, active);
       if (this.mira.alvo) this.dicas.fez('travou');
       this.updateMusic(dt);
@@ -614,7 +638,7 @@ export class Game {
       } else if (this.calm > PLAYER.regenDelay) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * PLAYER.regen * dt);
       p.slow = this.enemies.areas.slowAt(p.pos, 'hero');
       this.enemies.update(gdt, p, this.dead <= 0);
-      this.npcs.update(dt, p.pos, this.camera.position);
+      this.npcs.update(world, p.pos, this.camera.position);
       this.frame(dt);
       this.ensinar(dt, active);
       if ((this.saveT -= dt) <= 0) { this.saveT = 10; this.persist(); }
@@ -634,7 +658,7 @@ export class Game {
     }
     this.ui.update(dt, {
       camera: this.camera, hp: this.hp, maxHp: this.maxHp, mikis: this.wallet.mikis, potions: this.save.wallet.potions,
-      potionKey: this.input.label('potion'), focus: this.focus.value, focusMax: this.focus.max, costs: PLAYER.focus.cost, specialKeys: this.specialKeys(), boss: this.boss(), enemies: this.enemies.list, npcs: this.npcs.list, playerPos: p.pos,
+      potionKey: this.input.label('potion'), focus: this.focus.value, focusMax: this.focus.max, costs: PLAYER.focus.cost, specialKeys: this.specialKeys(), boss: this.boss(), finish: this.duelo.near, finishKey: this.input.label('attack'), enemies: this.enemies.list, npcs: this.npcs.list, playerPos: p.pos,
       tracker: this.tracker,
     });
   }

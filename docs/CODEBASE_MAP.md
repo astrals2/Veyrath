@@ -75,7 +75,8 @@ src/
   character/          VRM hero, sword, fallback primitive hero
   combat/             shared combat of hero, enemies and bosses (SCHEMA §35): `actor.js` life/poise/states, `moves.js` hit shapes,
                       `brain.js` move choice and turns, `steer.js`, `focus.js`, `framing.js` fight camera (pure, tested); `fighter.js` enemy in the world,
-                      `skin.js` flash/rim/dissolve shader, `projectiles.js`, `areas.js` (delayed strikes, puddles)
+                      `skin.js` flash/rim/dissolve shader, `projectiles.js`, `areas.js` (delayed strikes, puddles),
+                      `duel.js` perfect dodge, slow clock, fall, finishing blow and `senses.js` what an enemy notices (pure, tested; SCHEMA §47)
   game/               hero combat glue, enemies, NPCs, story (names, missions, puzzles), economy
   world/              terrain, locations, props, collision, waves, water/sand fields, wind
   render/             materials, terrain/water shaders, grass, sky, post
@@ -116,6 +117,7 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `escrita.js`, `traco.js` | Writing mode (camera, blade as a pen, phases) and the gesture (pure) | `Escrita`, `Traco` |
 | `catalog.js` | Enemy/player stats, spawn groups, camps, shop, merchants, greetings | `ENEMIES`, `GROUPS`, `PLAYER`, `SHOP`, ... |
 | `swordState.js` | Draw/combo/sheathe state machine (pure) | `SwordState` |
+| `duelo.js` | The duel in the world (§47): perfect dodge and counter, reactions and fall, broken guard, open enemy and finishing blow with its cameras, noise of the steps, face | `Duelo` |
 | `npcs.js` | NPCs: routine between stops, greeting, head look, talking, fleeing/helping in fights. `pos` is the anchor's own vector | `Npcs` |
 | `villager.js` | What an NPC decides (pure): roles, answer to a fight, idle beats | `VILLAGER`, `react`, `nextBeat` |
 | `boats.js` | Moored/sailable boats, licence from an NPC (`boats.json`) | `Boats` |
@@ -123,10 +125,12 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `rules.js` | Damage, arcs, tiers, weighted pick (pure) | functions |
 
 - `Game` does `Object.assign(this, ctx)`. `Wallet` and `QuestBoard` mutate the save and call an injected `persist`.
+- Two clocks (§47): `game.flow` slows the world (`wdt` in `main.js`) and, only in a finishing blow or at the end of a fight, the hero too (`hdt`). Everything of the hero's body, sword and streams gets `hdt`; world fields, enemies, NPCs, weather get `wdt`; camera, HUD and audio get the real `dt`. A new `update` call must pick one.
+- A blow on the hero goes through `Game.hurt`: dodge (perfect inside `dodge.window`), deflect, block or broken guard, thrown (`launch`), reel (poise gone) or `flinched`. What moves her body then is the clip's own `push`, not the blow's `knock`.
 - Sword moves are data: `weapon.json` `moves` (SCHEMA §26). Every move is a full-body `clip` (`modelHero.addMoveClips`); the sword is rigid in the right hand (`weapon.hold`). Armed idle and running arm are `weapon.stance` (SCHEMA §46). Clip changes are hidden by `inercia.js`. Missing moves are not offered. Guard/deflect in `Game.hurt`; attacks root the hero via `player.moveScale`.
 - A cut may end in its follow-through: the engine blends to `stance.guard` by inertia, walking after `cancel` leaves it early. Attack steps use `player.drive` (exact distance); `hitStop`, `shake` and `burst` are applied in `Game.strike`.
 - With a weapon, attack timing comes from `SwordState` events; without one, from `PLAYER.comboTime` / `hitAt`.
-- Enemy states: `idle, wander, chase, return, windup, recover, hurt, dead`; leash 40 m.
+- Enemy states: `idle, wander, chase, return, windup, recover, hurt, dead`; leash 40 m. At rest it does not know about the hero: `Senses` (cone of sight, noise) fills before it attacks; tests and scenes that need it at once call `e.wakeUp()` or `e.actor.set('aggro')`.
 - Roaming: up to 6 groups in a 40-80 m ring, despawn at 130 m, tier by distance from spawn. Camps activate at 75 m.
 
 ### `src/player/` and `src/core/`
@@ -138,7 +142,7 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `player/climbPath.js` | Climb timing: contact windows, pace, mantle path (pure) |
 | `player/camera.js` | Orbit camera with terrain/structure pull-in (at once in, slowly out), clamped above water. `kick(dx, dz, k)` pushes the view along a blow; `shot` hands it over to a directed view (talk, cutscene) and back |
 | `player/shake.js` | `Shake`: smooth noise plus a spring (pure, tested; `feel.camera.shake`). `scale` 0 turns it off |
-| `player/shots.js` | `talkShot`: over-the-shoulder view of a talk (pure, tested; `feel.camera.talk`). Applied by `directView` in `main.js` |
+| `player/shots.js` | `talkShot`: over-the-shoulder view of a talk (`feel.camera.talk`), applied by `directView` in `main.js`; `finishView`: the two views of the finishing blow (`feel.combat.finish`), applied by `duelo.js`. Pure, tested. `orbit.clear(shot)` keeps any of them out of walls |
 | `core/input.js` | Keyboard, mouse, gamepad, rebinding (`ACTIONS`). `device` is what the player is using and `label()` names the key or button of that device; `stick()` is the dead zone and curve (pure, tested) |
 
 - Keep `NULL_INPUT` in `main.js` and the autotest mocks in step with the duck-typed input interface.
@@ -156,7 +160,7 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | File | Purpose |
 |---|---|
 | `modelHero.js` | **Current hero path.** VRM/GLB load, real-time retargeting, speed-blended locomotion, procedural layers |
-| `life.js` | `Life`: breathing, eye saccades, mood and foot placement of the model hero, after the clips and before the weapon. It runs `inercia.js` itself, before the feet, so planted soles do not slide in transitions |
+| `life.js` | `Life`: breathing, eye saccades, face by mood (`model.moods`), flinch of the trunk and foot placement of the model hero, after the clips and before the weapon. It runs `inercia.js` itself, before the feet, so planted soles do not slide in transitions |
 | `../dev/demo.js` | `?demo`: showcase of every hero clip and sword move, plus every clip and move of each enemy, boss and NPC (`scripts/demo-sheet.js`, `scripts/audit-moves.js`) |
 | `weapon.js` | Katana and sheath riding the clips, left hand to the hilt, writing pose, trail |
 | `inercia.js` | Inertialization: absorbs every pose jump between clips, hero and `combat/fighter.js` (SCHEMA §46). With a mixer, wrap `mixer.update` in `antes()`/`depois()` |
@@ -189,7 +193,7 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `cliffs.js` | Rock meshes on steep slopes + climbable `COL_` collision (`cliffs.json`); `wall` paints beds, stains and moss in world space over all of them |
 | `cliffSpots.js` | Pure placement of those rocks: grid on slopes + surface-area extras on walls; `crestHeight` keeps rock tops level with the ground behind (tested) |
 | `frame.js` | Location-local to world transform |
-| `tempo.js` | Clock, sun/moon, weather and everything that copies the light by hand: sky, fog, water, grass (`uLuz`), baked reflections, wind, rain sound (SCHEMA §43) | `Tempo` |
+| `tempo.js` | Clock, sun/moon, weather and everything that copies the light by hand: sky, fog, water (`uLuz`), baked reflections, wind, rain sound (SCHEMA §43); the grass reads the real lights | `Tempo` |
 | `cenario.js` | Scenery moved by the story: signs, gates, clues, switchable colliders, lighthouse beam, rising air (SCHEMA §41) | `Cenario` |
 | `pintura.js` | Signs and puzzle paintings on canvas | `pintar`, `NOMES_ICONES` |
 

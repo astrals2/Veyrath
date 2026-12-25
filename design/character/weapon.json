@@ -1044,6 +1044,114 @@
         -1,
         0.02
       ]
+    },
+    "arremate": {
+      "duration": 1.86,
+      "clip": {
+        "source": 2,
+        "clip": "arremate",
+        "speed": 1
+      },
+      "hit": 0.8,
+      "cancel": 1.36,
+      "trail": [
+        0.318,
+        0.42
+      ],
+      "twoHanded": [
+        -1,
+        9
+      ],
+      "hitStop": 0.16,
+      "lunge": {
+        "t": 0.28,
+        "distance": 4.4,
+        "duration": 0.18
+      },
+      "finish": true,
+      "knock": 13,
+      "shake": 0.8,
+      "fire": 2.4,
+      "heavy": true,
+      "kind": "energy",
+      "reach": 4,
+      "burst": "finisher",
+      "burstAt": 0
+    },
+    "golpeada": {
+      "duration": 0.8,
+      "clip": {
+        "source": 2,
+        "clip": "golpeada",
+        "speed": 1
+      },
+      "cancel": 0.46,
+      "twoHanded": [
+        [
+          -1,
+          0.03
+        ],
+        [
+          0.52,
+          9
+        ]
+      ],
+      "lunge": {
+        "t": 0,
+        "distance": -0.52,
+        "duration": 0.26
+      },
+      "fire": 0.35
+    },
+    "golpeadaTras": {
+      "duration": 0.84,
+      "clip": {
+        "source": 2,
+        "clip": "golpeadaTras",
+        "speed": 1
+      },
+      "cancel": 0.5,
+      "twoHanded": [
+        [
+          -1,
+          0.03
+        ],
+        [
+          0.56,
+          9
+        ]
+      ],
+      "lunge": {
+        "t": 0,
+        "distance": 0.56,
+        "duration": 0.28
+      },
+      "fire": 0.35
+    },
+    "guardaQuebrada": {
+      "duration": 1.05,
+      "clip": {
+        "source": 2,
+        "clip": "guardaQuebrada",
+        "speed": 1
+      },
+      "cancel": 0.7,
+      "twoHanded": [
+        [
+          -1,
+          0.03
+        ],
+        [
+          0.76,
+          9
+        ]
+      ],
+      "lunge": {
+        "t": 0,
+        "distance": -0.95,
+        "duration": 0.36
+      },
+      "fire": 0.6
     }
   },
   "stance": {

@@ -74,6 +74,7 @@ export class PlayerController {
     this.drive = null;        // { x, z, t, T, d }: attack step, covers d metres in T seconds whatever the friction
     this.dashCancel = false;  // the current sword move may be left with a dodge
     this.moveScale = 1;       // 0..1: rooted by attacks and guard
+    this.stunned = false;     // staggered or on the ground: no jump, no dodge, no turning
     this.pushT = 0; this.noClimbT = 0; this.climbBoost = 0; this.leapT = 0;
   }
 
@@ -160,7 +161,7 @@ export class PlayerController {
 
     // --- dash
     this.dashCooldown -= dt;
-    if (input.dash() && this.dashCooldown <= 0 && !this.swimming && !this.gliding && (this.moveScale > 0.5 || this.dashCancel) && !this.exhausted && this.useStamina(opt(st.dashCost, 20))) {
+    if (input.dash() && !this.stunned && this.dashCooldown <= 0 && !this.swimming && !this.gliding && (this.moveScale > 0.5 || this.dashCancel) && !this.exhausted && this.useStamina(opt(st.dashCost, 20))) {
       this.dashTime = this.dashDur = opt(M.dashDuration, 0.22);
       this.dashCooldown = opt(M.dashCooldown, 0.6);
       this.dashDir.copy(wishLen > 0.01 ? wish : _fwd.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)));
@@ -240,13 +241,13 @@ export class PlayerController {
     // --- facing
     const prevYaw = this.yaw;
     if (this.sliding) this.yaw = dampAngle(this.yaw, Math.atan2(this.slide.x, this.slide.z), 9, dt);
-    else if (!dashing && wish.lengthSq() > 1e-4) this.yaw = dampAngle(this.yaw, Math.atan2(wish.x, wish.z), this.gliding ? opt(M.glide?.turnSpeed, 4) : opt(M.turnSpeed, 12), dt);
+    else if (!dashing && !this.stunned && wish.lengthSq() > 1e-4) this.yaw = dampAngle(this.yaw, Math.atan2(wish.x, wish.z), this.gliding ? opt(M.glide?.turnSpeed, 4) : opt(M.turnSpeed, 12), dt);
     let dyaw = this.yaw - prevYaw;
     dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
     this.turnRate = damp(this.turnRate, dyaw / Math.max(dt, 1e-4), 10, dt);
 
     // --- jump / gravity
-    const jumpTap = input.jump();
+    const jumpTap = input.jump() && !this.stunned;
     this.jumpBuffer = jumpTap ? opt(M.jumpBuffer, 0.12) : this.jumpBuffer - dt;
     this.coyote = this.grounded ? opt(M.coyoteTime, 0.12) : this.coyote - dt;
     if (jumpTap && this.gliding) { this.gliding = false; this.jumpBuffer = 0; this.emit('glideClose', { pos: this.pos }); }

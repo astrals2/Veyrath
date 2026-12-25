@@ -32,8 +32,10 @@ import { bend, foldState, snap } from '../src/character/gliderFold.js';
 import { Inercia } from '../src/character/inercia.js';
 import { ClimbLimbs } from '../src/character/climbLimbs.js';
 import { FIGHT, frameFight } from '../src/combat/framing.js';
+import { Flow, Fall, FALL, crossing, falls, flies, threatens } from '../src/combat/duel.js';
+import { Senses, NOISE } from '../src/combat/senses.js';
 import { SHAKE, Shake } from '../src/player/shake.js';
-import { TALK, talkShot } from '../src/player/shots.js';
+import { FINISH_VIEW, finishView, TALK, talkShot } from '../src/player/shots.js';
 import { Skirt } from '../src/character/skirt.js';
 import { VILLAGER, react, nextBeat, pauseOf } from '../src/game/villager.js';
 
@@ -272,6 +274,7 @@ test('every move of the weapon file is a clip of the sword file, as long as the 
   const dur = Object.fromEntries(g.animations.map((a) => [a.name, g.accessors[a.samplers[0].input].max[0]]));
   for (const [name, m] of Object.entries(weaponFile.moves)) {
     assert.ok(Math.abs(dur[m.clip.clip] - m.duration) < 0.02, `${name}: ${dur[m.clip.clip]} s`);
+    if (m.finish) continue; // the finishing blow: the wound opens after the pose
     // the damage falls inside the window in which the blade cuts
     const cuts = [m.trail].flat(typeof m.trail?.[0] === 'number' ? 0 : 1).filter(Boolean);
     [m.hit].flat().forEach((h) => { if (h !== undefined) assert.ok(cuts.some((w) => h >= w[0] && h <= w[1]), `${name} hit ${h}`); });
@@ -684,7 +687,7 @@ function dummy(id = 'goblin', extra = {}) {
   const names = new Set([...Object.values(D.animations), ...Object.values(D.moves).map((m) => m.clip).filter(Boolean)]);
   const animations = [...names].map((n) => new THREE.AnimationClip(n, 1, [new THREE.QuaternionKeyframeTrack('Root.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1])]));
   const M = { look: ENEMY_DESIGN.look, list: [], turns: new Turns(2), hero: { pos: new THREE.Vector3(0, 0, 4), alive: true }, heroMove: { name: null, age: 9 },
-    fx: { play: () => null, stop() {}, aim() {} }, vfx: { emit() {}, stream() {} }, say: (ev) => log.said.push(ev), shake() {}, ground: () => 0, slowOf: () => 1, allies: () => [], open: () => true,
+    fx: { play: () => null, stop() {}, aim() {} }, vfx: { emit() {}, stream() {} }, say: (ev) => log.said.push(ev), shake() {}, ground: () => 0, slowOf: () => 1, allies: () => [], hasAlly: () => false, open: () => true,
     nav: { heading: () => null }, moveBody: (e, x, z) => { e.pos.x = x; e.pos.z = z; }, onDeath: () => { log.died++; }, ...extra };
   const e = new Fighter(M, ENEMIES[id], D, { scene, animations }, prepareMoves(D.moves, ENEMY_DAMAGE[id]), 0, 0, 0, null, null);
   M.list.push(e);
@@ -722,4 +725,166 @@ test('stick: round dead zone, no jump at its edge, full at the end', () => {
   const near = stick(0.17, 0); assert.ok(near.x > 0 && near.x < 0.03);
   const d = stick(0.7071, -0.7071); assert.ok(Math.abs(Math.hypot(d.x, d.y) - 1) < 1e-3 && d.x > 0 && d.y < 0);
   assert.ok(stick(0.5, 0, 0.16, 1.6).x < stick(0.5, 0).x);
+});
+
+// ---- the duel (SCHEMA §47)
+test('the dash cut really steps: a lunge at 0 s fires once, on the first frame', () => {
+  const s = new SwordState(weaponFile);
+  s.press(); for (let i = 0; i < 60; i++) s.update(1 / 60);
+  s.press({ dash: true });
+  const seen = [];
+  for (let i = 0; i < 20; i++) seen.push(...s.update(1 / 60).filter((e) => e.type === 'lunge'));
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].distance, weaponFile.moves.dashcut.lunge.distance);
+});
+
+test('threats: who would be hit by a blow in the next instants, and who would not', () => {
+  const cone = { hit: { shape: 'cone', range: 2, angle: 90 }, active: 0.2 }, at = { x: 0, z: 0 };
+  assert.ok(threatens(cone, 0.2, 0, at, null, 0, 0, 1.8, 0.28));
+  assert.ok(!threatens(cone, 0.4, 0, at, null, 0, 0, 1.8, 0.28), 'too early');
+  assert.ok(!threatens(cone, 0.1, 0, at, null, 0, 0, -1.8, 0.28), 'behind it');
+  assert.ok(!threatens({ ...cone, tick: 0.2 }, 0, 0, at, null, 0, 0, 1, 0.28), 'a breath is not dodged by timing');
+  assert.ok(!threatens({ active: 0.2 }, 0, 0, at, null, 0, 0, 1, 0.28), 'a shout does not hit');
+  const leap = { hit: { shape: 'cone', range: 1.6, angle: 120 }, active: 0.5 }, land = { x: 0, z: 8 };
+  assert.ok(threatens(leap, 0, 0.1, at, land, 0, 0, 5, 0.28), 'on its way');
+  assert.ok(!threatens(leap, 0, 0, at, land, 0, 0, 8, 0.1), 'still far');
+  assert.ok(!threatens({ ...leap, lands: true }, 0, 0.1, at, land, 0, 0, 5, 0.28), 'only the landing hurts');
+  assert.ok(threatens({ ...leap, lands: true }, 0, 0.3, at, land, 0, 0, 8.5, 0.28));
+  const wave = { hit: { shape: 'wave', radius: 8, width: 1.4, height: 0.7 }, active: 1 };
+  assert.ok(!threatens(wave, 0, 0, at, null, 0, 0, 4.5, 0.28), 'the ring is not there yet');
+  assert.ok(threatens(wave, 0, 0.3, at, null, 0, 0, 4.5, 0.28));
+  assert.ok(!threatens(wave, 0, 0.3, at, null, 0, 0, 4.5, 0.28, 2), 'jumped over');
+  assert.ok(!threatens(wave, 0, 0.8, at, null, 0, 0, 4.5, 0.2), 'already past');
+});
+
+test('threats: arrows and announced blasts', () => {
+  const p = { pos: new THREE.Vector3(0, 1, 0), vel: new THREE.Vector3(0, 0, 20), radius: 0.35 };
+  assert.ok(flies(p, 0, 0, 5, 0.28));
+  assert.ok(!flies(p, 0, 0, 10, 0.28), 'still far');
+  assert.ok(!flies(p, 2, 0, 5, 0.28), 'to the side');
+  assert.ok(!flies(p, 0, 3, 5, 0.28), 'over the ground below');
+  assert.ok(!flies(p, 0, 0, -3, 0.28), 'already gone');
+  const s = { pos: { x: 0, z: 0 }, delay: 1, t: 0.8, radius: 2 };
+  assert.ok(falls(s, 1, 1, 0.28));
+  assert.ok(!falls({ ...s, t: 0.5 }, 1, 1, 0.28));
+  assert.ok(!falls(s, 3, 3, 0.28));
+});
+
+test('time: the world slows, the hero does not, and it comes back without a jump', () => {
+  const F = new Flow();
+  assert.equal(F.update(1 / 60), 1);
+  F.slowTo(0.22, 0.9, 0.5, { tone: 1 });
+  for (let i = 0; i < 30; i++) F.update(1 / 60);
+  assert.equal(F.world, 0.22); assert.equal(F.hero, 1); assert.ok(F.mood > 0.9);
+  let last = F.world, step = 0;
+  for (let i = 0; i < 80; i++) { F.update(1 / 60); step = Math.max(step, F.world - last); assert.ok(F.world >= last - 1e-9); last = F.world; }
+  assert.equal(F.world, 1); assert.ok(step < 0.06); assert.equal(F.mood, 0);
+  F.slowTo(0.16, 0.4, 0.3, { all: true }); F.update(1 / 60);
+  assert.equal(F.hero, F.world);
+  F.stop(); assert.equal(F.world * F.hero, 1);
+});
+
+test('thrown to the ground: lies, gets up by itself, or at once when asked', () => {
+  const run = (wants) => { const f = new Fall(); f.start(); let up = null, t = 0; for (; t < 6; t += 1 / 60) { const r = f.update(1 / 60, wants(t)); if (r === 'up') up = { t, speed: f.speed }; if (r === 'end') break; } return { up, end: t }; };
+  const slow = run(() => false), fast = run((t) => t > 0.5 && t < 0.52), early = run((t) => t < 0.1);
+  assert.ok(Math.abs(slow.up.t - (FALL.down + FALL.lie)) < 0.03); assert.equal(slow.up.speed, 1);
+  assert.ok(Math.abs(fast.up.t - FALL.down) < 0.03, 'a press while falling is remembered'); assert.equal(fast.up.speed, FALL.rush);
+  assert.ok(fast.end < slow.end - 0.8);
+  assert.equal(early.up.speed, 1, 'not the press of before the blow');
+});
+
+test('finishing blow: goes through when there is room, stops in front when there is not', () => {
+  const open = crossing(2, 0.5, 99), wall = crossing(2, 0.5, 2.6);
+  assert.ok(open.through); assert.ok(open.distance > 2 + 0.5 + 1);
+  assert.ok(!wall.through); assert.ok(wall.distance <= 2 - 0.5);
+  assert.equal(crossing(1, 0.8, 0.4).distance, 0);
+});
+
+test('a broken enemy stands open: takes more, loses nothing else, and the finishing blow ignores armour and shield', () => {
+  const make = () => new Actor({ hp: 1000, poise: 50, armor: 0.5, breakTime: 2.4, exposed: 1.25, staggerTime: 0.8, parts: [{ id: 's', type: 'shield', arc: [0, 70], hits: 3 }] });
+  const a = make();
+  const first = a.hurt({ damage: 100, poise: 60, angle: 180 });
+  assert.ok(first.broken && a.broken); assert.equal(a.end, 2.4); assert.equal(first.damage, 50);
+  a.invuln = 0;
+  const more = a.hurt({ damage: 100, poise: 60, angle: 0 });
+  assert.ok(!more.blocked, 'the shield is down'); assert.equal(more.damage, 63); assert.ok(!more.staggered); assert.ok(a.broken);
+  const end = a.hurt({ damage: 100, angle: 0, finish: true });
+  assert.equal(end.damage, 100); assert.ok(!a.broken); assert.equal(a.poise, a.maxPoise);
+  const b = make(); b.open();
+  let ended = null;
+  for (let i = 0; i < 200 && !ended; i++) ended = b.update(1 / 60);
+  assert.equal(ended.type, 'end'); assert.equal(b.poise, b.maxPoise); assert.ok(!b.broken);
+  const c = make();
+  assert.ok(!c.shove(30)); assert.ok(c.shove(30), 'deflects add up'); assert.ok(c.broken);
+  assert.ok(!new Actor({ hp: 10, poise: 5 }).shove(99), 'common enemies do not stand open');
+});
+
+test('sword in hand and hit: a press waits for its moment, a broken guard asks for the button again', () => {
+  const s = new SwordState(weaponFile), run = (n, held = false) => { const out = []; for (let i = 0; i < n; i++) out.push(...s.update(1 / 60, held)); return out; };
+  assert.equal(s.reel('golpeada'), false, 'nothing to knock aside in the sheath');
+  s.press(); run(90);
+  assert.ok(s.reel('golpeada'));
+  s.press(); run(10);
+  assert.equal(s.state, 'golpeada');
+  run(20); assert.equal(s.state, 'slash1');
+  run(90); s.block(true); assert.equal(s.state, 'block');
+  assert.ok(s.reel('guardaQuebrada')); assert.ok(!s.guarding);
+  s.block(true); assert.ok(!s.guarding, 'still held from before'); s.block(false); run(70); s.block(true); assert.ok(s.guarding);
+  s.block(false); run(5); assert.ok(s.finish());
+  s.block(true); assert.ok(!s.guarding);
+  const hits = run(130).filter((e) => e.type === 'hit');
+  assert.equal(hits.length, 1); assert.equal(hits[0].move, 'arremate');
+});
+
+test('senses: behind and quiet is safe, face to face is not, a noise only makes them wonder', () => {
+  const look = (sec, dist, seen, noise, s = new Senses()) => { let t = 0; const said = []; for (; t < sec; t += 1 / 60) { const r = s.update(1 / 60, dist, 12, seen, noise); if (r) said.push([r, t]); if (r === 'sure') break; } return { s, said, t }; };
+  assert.equal(look(10, 2, false, 0).said.length, 0);
+  assert.ok(look(3, 2, true, 0).t < 0.3);
+  const far = look(5, 11.5, true, 0); assert.ok(far.t > 1 && far.t < 1.6); assert.equal(far.said[0][0], 'doubt');
+  const ears = look(6, 4, false, NOISE.run); assert.ok(ears.said.some(([r]) => r === 'doubt')); assert.ok(!ears.said.some(([r]) => r === 'sure'));
+  assert.equal(look(6, 9, false, NOISE.run).said.length, 0, 'too far to hear');
+  assert.equal(look(6, 2, false, NOISE.walk).said.length, 0, 'walking up to it');
+  look(12, 30, false, 0, ears.s); assert.equal(ears.s.level, 0, 'forgets');
+  const S = new Senses({ cone: 90 }); assert.ok(S.inView(0, 0.7)); assert.ok(!S.inView(0, 0.9));
+});
+
+test('an enemy at rest: nothing from behind, a surprise blow counts double and wakes the others', () => {
+  const { e, M, log } = dummy('goblin'), mate = dummy('goblin').e;
+  M.allies = () => [mate]; M.sees = () => true; M.hero.pos.set(0, 0, -3); M.hero.noise = 0;
+  for (let i = 0; i < 300; i++) { e.yaw = 0; e.wander = false; e.idleT = 9; e.update(1 / 60, M.hero); }
+  assert.ok(e.unaware);
+  const r = e.hurt({ damage: 10, poise: 5, dx: 0, dz: 1, knock: 2 });
+  assert.ok(r.surprise); assert.equal(r.damage, 20); assert.ok(e.engaged && mate.engaged);
+  const s = dummy('goblin'); s.M.sees = () => true; s.e.yaw = 0; s.M.hero.pos.set(0, 0, 3); s.run(1);
+  assert.ok(s.e.engaged); assert.ok(s.log.said.includes('enemyNotice')); assert.equal(log.died, 0);
+  const wall = dummy('goblin'); wall.M.sees = () => false; wall.M.hero.pos.set(0, 0, 3); wall.run(3);
+  assert.ok(!wall.e.engaged, 'does not see through a wall');
+});
+
+test('an enemy knows when its own blow is about to land (perfect dodge)', () => {
+  const { e, M } = dummy('goblin'); M.hero.pos.set(0, 0, 1.4); e.yaw = 0; e.wakeUp();
+  e.update(1 / 60, M.hero);
+  const m = e.moves.corte1; e.begin(m); e.yaw = 0;
+  assert.ok(!e.menace(M.hero.pos, 0.2));
+  let first = null;
+  for (let t = 0; t < 2 && !e.struck; t += 1 / 60) { M.onHurtPlayer = () => 'dodge'; if (first === null && e.menace(M.hero.pos, 0.28)) first = e.actor.end - e.actor.t; e.update(1 / 60, M.hero); }
+  assert.ok(first !== null && first <= 0.28 && first > 0.2);
+});
+
+test('golpe final: a câmera de lado mostra o trajeto inteiro e o inimigo; a de frente fica à esquerda dela e olha para trás', () => {
+  const out = () => ({ pos: [0, 0, 0], look: [0, 0, 0], fov: 0 });
+  const inside = (V, x, z, aspect) => { // is the point inside the picture, sideways?
+    const fx = V.look[0] - V.pos[0], fz = V.look[2] - V.pos[2], n = Math.hypot(fx, fz), dx = x - V.pos[0], dz = z - V.pos[2];
+    const ahead = (dx * fx + dz * fz) / n, side = Math.abs(dx * fz - dz * fx) / n;
+    return ahead > 0 && side < ahead * Math.tan((V.fov * Math.PI) / 360) * aspect;
+  };
+  for (const [yaw, gap, radius, side, aspect] of [[0, 2.6, 0.45, 1, 16 / 9], [2.1, 3.6, 1.1, -1, 16 / 9], [-1.2, 3, 0.5, 1, 4 / 3]]) {
+    const x = Math.sin(yaw), z = Math.cos(yaw), foe = { pos: { x: 5 + x * gap, y: 0, z: -3 + z * gap }, radius, height: 1.6 };
+    const D = { from: { x: 5, y: 0, z: -3 }, x, z, side, way: { distance: gap + radius + 2.2 } }, end = [5 + x * D.way.distance, -3 + z * D.way.distance];
+    const rush = finishView('rush', D, foe, FINISH_VIEW, out(), aspect);
+    for (const [a, b, who] of [[5, -3, 'saída'], [foe.pos.x, foe.pos.z, 'inimigo'], [...end, 'chegada']]) assert.ok(inside(rush, a, b, aspect), `${who} fora do quadro (yaw ${yaw}, ${aspect.toFixed(2)})`);
+    const pose = finishView('pose', D, foe, FINISH_VIEW, out(), aspect), ahead = (pose.pos[0] - end[0]) * x + (pose.pos[2] - end[1]) * z, left = (pose.pos[0] - end[0]) * z - (pose.pos[2] - end[1]) * x;
+    assert.ok(ahead > 1 && left > 0.8, 'à frente e à esquerda, qualquer que seja o lado de onde veio');
+    assert.ok(inside(pose, ...end, aspect) && inside(pose, foe.pos.x, foe.pos.z, aspect), 'ela e o inimigo no mesmo quadro');
+  }
 });

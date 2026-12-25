@@ -119,6 +119,14 @@ export class OrbitCamera {
     this.present(dt, pos, focus);
   }
 
+  /** Keeps a directed view out of walls and of the ground: brings `pos` closer to `look`, never under `min` metres. Returns the metres left free. */
+  clear(S, min = 0.7) {
+    const L = _o.fromArray(S.look), d = _up.fromArray(S.pos).sub(L), len = d.length(), hit = this.world?.bvh ? this.world.raycast(L, d.divideScalar(len), len + 0.3) : Infinity;
+    if (hit < len + 0.3) for (let i = 0; i < 3; i++) S.pos[i] = S.look[i] + d.getComponent(i) * Math.max(min, hit - 0.3);
+    S.pos[1] = Math.max(S.pos[1], this.terrain.heightAt(S.pos[0], S.pos[2]) + 0.4);
+    return Math.min(hit, len + 0.3);
+  }
+
   /** What goes on screen: the player's view or the directed one, and the shocks on top. */
   present(dt, pos, look) {
     const S = this.shot, V = this.shown, F = this.from;

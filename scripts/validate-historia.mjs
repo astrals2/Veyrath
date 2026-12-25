@@ -5,8 +5,8 @@ import { ACTIONS } from '../src/core/input.js';
 
 const CONDICOES = ['marca', 'sem', 'item', 'semItem', 'pista', 'semPista', 'nomes', 'noite', 'clima', 'semClima', 'chefe', 'chefeVivo', 'nunca', 'semPego', 'marcaOuItem', 'missao'];
 const EFEITOS = ['marca', 'item', 'gasta', 'pista', 'recompensa', 'missao', 'folego', 'mikis', 'pocoes', 'cura', 'foco', 'hora', 'tempo', 'escrever', 'chefe', 'som', 'abrir', 'viagem', 'porDia', 'texto'];
-const DICA_QUANDO = ['sempre', 'andando', 'perto', 'ferida', 'inimigo', 'foco', 'missao', 'caindo'];
-const DICA_FEITO = ['andou', 'olhou', 'correu', 'pulou', 'interagiu', 'bebeu', 'atacou', 'travou', 'defendeu', 'desviou', 'carregou', 'especial', 'caderno', 'mapa', 'planou'];
+const DICA_QUANDO = ['sempre', 'andando', 'perto', 'ferida', 'inimigo', 'postura', 'espreita', 'foco', 'missao', 'caindo'];
+const DICA_FEITO = ['andou', 'olhou', 'correu', 'pulou', 'interagiu', 'bebeu', 'atacou', 'travou', 'defendeu', 'desviou', 'esquivou', 'carregou', 'arrematou', 'surpreendeu', 'especial', 'caderno', 'mapa', 'planou'];
 export const CLIMAS = ['limpo', 'vento', 'chuva'];
 const arr = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 

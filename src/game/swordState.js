@@ -2,8 +2,10 @@
  * When the sword is drawn, swung, charged, used to guard and put away. Pure (tested in Node): which moves exist
  * and their timings come from design/character/weapon.json (SCHEMA §25-26); a missing move is simply not offered.
  * states: sheathed -> iai|draw -> slashN / charge / charged / air / dashcut / block / deflect -> ready -> sheathe
+ * and what a blow does to her with the sword in hand (golpeada, golpeadaTras, guardaQuebrada) and the finishing blow (arremate), SCHEMA §47
  */
-const CHAIN = /^(slash\d+|iai|dashcut|air|charged|azul|danca|solar|draw)$/; // moves a buffered press may follow
+const CHAIN = /^(slash\d+|iai|dashcut|air|charged|azul|danca|solar|draw|arremate)$/; // moves a buffered press may follow
+const REEL = /^(golpeada|golpeadaTras|guardaQuebrada)$/;                        // staggered: a press waits for `cancel`
 
 export class SwordState {
   constructor(cfg) {
@@ -20,15 +22,19 @@ export class SwordState {
     this.held = 0;
     this.guarding = false;
     this.guardAge = Infinity;
+    this.spent = false;      // the guard was broken: the button has to be let go before it works again
     this.pending = [];
   }
   get drawn() { return this.state !== 'sheathed'; }
   get attacking() { return CHAIN.test(this.state) || this.state === 'charge'; }
   has(name) { return !!this.cfg.moves[name]; }
+  get reeling() { return REEL.test(this.state); }
+  get finishing() { return this.state === 'arremate'; }
 
   start(state) {
     this.state = state;
     this.t = 0;
+    this.fresh = true; // what happens at 0 s fires on the first frame
     this.pending.push({ type: 'move', name: state });
   }
 
@@ -44,7 +50,7 @@ export class SwordState {
     this.held = 0;
     if (this.state !== 'ready') this.idle = 0;
     if (this.state === 'charge' || this.state === 'block') return;
-    if (this.attacking) { this.queued = true; return; }
+    if (this.attacking || this.reeling) { this.queued = true; return; }
     const special = ctx.air ? 'air' : ctx.dash ? 'dashcut' : null;
     if (special && this.has(special)) { this.combo = -1; this.queued = false; this.start(special); }
     else if (this.state === 'ready') this.slash();
@@ -62,6 +68,22 @@ export class SwordState {
   }
   get inSpecial() { return /^(azul|danca|solar)$/.test(this.state); }
 
+  /** A blow knocks the sword aside. False when there is no clip for it or the sword is not out. */
+  reel(name) {
+    if (!this.has(name) || !this.drawn || this.state === 'sheathe') return false;
+    this.combo = -1; this.queued = false; this.idle = 0;
+    if (name === 'guardaQuebrada') { this.guarding = false; this.spent = true; }
+    this.start(name);
+    return true;
+  }
+  /** The finishing blow, from any state. */
+  finish() {
+    if (!this.has('arremate')) return false;
+    this.combo = -1; this.queued = false; this.idle = 0; this.guarding = false;
+    this.start('arremate');
+    return true;
+  }
+
   /** Sword in hand and kept there (writing a name). */
   empunhar() {
     this.queued = false; this.idle = 0;
@@ -72,9 +94,10 @@ export class SwordState {
   /** Dodge: leaves the current move at once. */
   cancel() { if (this.drawn && this.state !== 'ready') { this.queued = false; this.ready(); } }
 
-  /** Defend button down / up. */
-  block(on) {
-    if (on === this.guarding) return;
+  /** Defend button. on: she can and wants to guard now; held: the button is really down (a broken guard waits for it to go up). */
+  block(on, held = on) {
+    if (this.spent) { if (!held) this.spent = false; return; }
+    if (on === this.guarding || (on && this.finishing)) return;
     this.guarding = on;
     if (on) {
       this.guardAge = 0;
@@ -109,7 +132,8 @@ export class SwordState {
       this.idle += dt;
       if (this.idle >= this.cfg.sheatheAfter) this.start('sheathe');
     } else if (this.state !== 'sheathed') {
-      const m = this.cfg.moves[this.state], prev = this.t;
+      const m = this.cfg.moves[this.state], prev = this.fresh ? -1 : this.t;
+      this.fresh = false;
       this.t += dt;
       const crossed = (at) => at !== undefined && prev < at && this.t >= at;
       [m.hit].flat().forEach((at, i, all) => { if (crossed(at)) this.pending.push({ type: 'hit', move: this.state, combo: this.combo, index: i, last: i === all.length - 1 }); });
@@ -118,7 +142,8 @@ export class SwordState {
         if (!held) { this.combo = -1; this.start('charged'); }
       } else if (this.state !== 'block') { // block holds its last pose while the button is down
         if (this.queued && CHAIN.test(this.state) && this.state !== 'draw' && this.t >= (m.cancel ?? m.duration)) this.slash();
-        else if (moving && !held && m.hit !== undefined && this.t >= (m.cancel ?? m.duration)) this.ready();
+        else if (this.queued && this.reeling && this.t >= (m.cancel ?? m.duration)) this.slash();
+        else if (moving && !held && (m.hit !== undefined || this.reeling) && this.t >= (m.cancel ?? m.duration)) this.ready();
         else if (this.t >= m.duration) {
           if (this.state === 'sheathe') { this.reset(); return []; }
           if (this.queued) this.slash();

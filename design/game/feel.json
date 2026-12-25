@@ -124,6 +124,18 @@
         "swimHeadLift": 0,
         "swimRoll": 0,
         "runTwist": 7,
-        "swimBodyTilt": 0
+        "swimBodyTilt": 0,
+        "flinch": { "angle": 11, "spring": 260, "damping": 18 }
+    },
+    "combat": {
+        "dodge": { "window": 0.28, "slow": 0.22, "time": 0.95, "out": 0.5, "safe": 0.35, "every": 0.7, "counter": 1.8, "power": 1.5 },
+        "fall": { "down": 0.86, "lie": 0.5, "rush": 1.7, "up": 0.75, "safe": 0.45 },
+        "finish": {
+            "range": 3.4, "past": 2.2, "slow": 0.16, "time": 0.4, "out": 0.4,
+            "rush": { "along": -0.3, "side": 3.1, "height": 0.8, "aim": 1.05, "body": 1.2, "fov": 46, "room": 1.15, "far": 7 },
+            "pose": { "along": 2.1, "side": 1.5, "height": 1.05, "aim": 1.12, "body": 0.35, "lead": -0.7, "fov": 40, "hand": -1 }
+        },
+        "end": { "slow": 0.2, "time": 0.22, "bossTime": 0.75, "out": 0.55 },
+        "noise": { "still": 0, "walk": 1.6, "run": 7, "sprint": 11, "attack": 13, "swim": 3, "land": 9, "dash": 8 }
     }
 }

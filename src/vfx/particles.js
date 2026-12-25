@@ -197,7 +197,7 @@ class Emitter {
       this.age[i] = 0;
       this.life[i] = Math.max(0.01, pick(d.lifetime || [0.5, 1]));
       this.size0[i] = pick(d.size || [0.2, 0.2]);
-      this.rot[i] = Math.random() * Math.PI * 2;
+      this.rot[i] = d.rotation ? (pick(d.rotation) * Math.PI) / 180 : Math.random() * Math.PI * 2;
       this.rotV[i] = pick(d.rotationSpeed || [0, 0]);
     }
   }
@@ -311,8 +311,9 @@ export class VFX {
     if (n > 0) { state.acc -= n; e.spawn(pos, null, n, null); }
   }
 
-  update(dt, playerPos, wind) {
-    this.fx.update(dt);
+  /** dt: seconds of the world; own: seconds of the hero's clock (SCHEMA §47), for the effects of her blade. */
+  update(dt, playerPos, wind, own = dt) {
+    this.fx.update(dt, own);
     for (const e of this.ambient) {
       e.rateAcc += opt(e.def.rate, 5) * dt;
       const n = Math.floor(e.rateAcc);

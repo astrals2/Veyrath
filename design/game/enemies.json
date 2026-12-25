@@ -357,6 +357,7 @@
           "lock": 0.5
         },
         "explosao": {
+          "launch": true,
           "clip": "Attack",
           "telegraph": 0.6,
           "active": 0.1,
@@ -751,7 +752,7 @@
             18
           ],
           "weight": 2,
-          "bone": "Arma",
+          "bone": "Encaixe",
           "warn": "miraVermelha",
           "warnLine": [
             16,
@@ -782,7 +783,7 @@
             12
           ],
           "weight": 1,
-          "bone": "Arma",
+          "bone": "Encaixe",
           "warn": "miraVermelha",
           "warnLine": [
             12,
@@ -915,6 +916,7 @@
       "radius": 0.55,
       "moves": {
         "investida": {
+          "launch": true,
           "clip": "InvestidaEscudo",
           "telegraph": 0.8,
           "active": 0.5,
@@ -945,6 +947,7 @@
           "lock": 0.75
         },
         "pesado": {
+          "launch": true,
           "clip": "GolpePesado",
           "telegraph": 1.2,
           "active": 0.16,
@@ -996,6 +999,8 @@
         }
       },
       "ai": {
+        "breakTime": 2.2,
+        "glint": "Cabeça",
         "kin": "goblin",
         "turn": 5,
         "ring": 3.6,
@@ -1197,6 +1202,7 @@
           "track": 2.5
         },
         "pisao": {
+          "launch": true,
           "clip": "Pisao",
           "telegraph": 1.0,
           "active": 0.12,
@@ -1220,6 +1226,7 @@
           "track": 2
         },
         "arremesso": {
+          "launch": true,
           "clip": "Arremesso",
           "telegraph": 1.2,
           "active": 0.12,
@@ -1251,6 +1258,8 @@
         }
       },
       "ai": {
+        "breakTime": 2.6,
+        "glint": "Cabeça",
         "turn": 2.2,
         "heavy": true,
         "rest": [
@@ -1389,6 +1398,7 @@
           "poise": 45
         },
         "investida": {
+          "launch": true,
           "clip": "InvestidaChefe",
           "telegraph": 0.9,
           "active": 0.6,
@@ -1440,6 +1450,7 @@
           "warn": false
         },
         "giro": {
+          "launch": true,
           "clip": "Giro",
           "telegraph": 0.8,
           "active": 0.5,
@@ -1483,6 +1494,8 @@
         }
       },
       "ai": {
+        "breakTime": 2.2,
+        "glint": "Cabeça",
         "kin": "goblin",
         "turn": 6,
         "rest": [
@@ -1601,6 +1614,7 @@
           "element": "fire"
         },
         "investida": {
+          "launch": true,
           "clip": "Investida",
           "telegraph": 1.0,
           "active": 0.7,
@@ -1634,6 +1648,7 @@
           "burst": "dragonGust"
         },
         "mergulho": {
+          "launch": true,
           "clip": "Mergulho",
           "telegraph": 1.1,
           "active": 0.55,
@@ -1670,6 +1685,7 @@
           "element": "fire"
         },
         "nova": {
+          "launch": true,
           "clip": "Nova",
           "telegraph": 1.5,
           "active": 1.1,
@@ -1740,6 +1756,8 @@
         }
       },
       "ai": {
+        "breakTime": 2.4,
+        "glint": "Crânio",
         "turn": 3.4,
         "heavy": true,
         "rest": [
@@ -1875,6 +1893,7 @@
           "element": "fire"
         },
         "investida": {
+          "launch": true,
           "clip": "Investida",
           "telegraph": 1.1,
           "active": 0.7,
@@ -1908,6 +1927,7 @@
           "burst": "dragonGust"
         },
         "mergulho": {
+          "launch": true,
           "clip": "Mergulho",
           "telegraph": 1.1,
           "active": 0.55,
@@ -1944,6 +1964,7 @@
           "element": "fire"
         },
         "nova": {
+          "launch": true,
           "clip": "Nova",
           "telegraph": 1.5,
           "active": 1.1,
@@ -2013,6 +2034,7 @@
           "voice": "roar"
         },
         "cauda": {
+          "launch": true,
           "clip": "Cauda",
           "telegraph": 0.8,
           "active": 0.3,
@@ -2064,6 +2086,8 @@
         }
       },
       "ai": {
+        "breakTime": 2.8,
+        "glint": "Crânio",
         "turn": 2.4,
         "heavy": true,
         "rest": [
@@ -2135,7 +2159,10 @@
       "heavy": 5,
       "fade": 11,
       "shake": 16
-    }
+    },
+    "exposed": 1.25,
+    "surprise": { "damage": 2, "poise": 2 },
+    "senses": { "cone": 150, "near": 2.2, "quick": 0.18, "slow": 1.3, "hear": 1, "doubt": 0.35, "decay": 0.3, "wary": 6 }
   },
   "turns": 2,
   "projectiles": {

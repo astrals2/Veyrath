@@ -1,7 +1,20 @@
 {
   "name": "Iara, cartógrafa da aurora",
   "model": {
-    "file": "assets/characters/iara.vrm", "rotation": 0, "scale": 1, "castShadow": true, "swimDepth": 1.075, "armOut": 12
+    "file": "assets/characters/iara.vrm", "rotation": 0, "scale": 1, "castShadow": true, "swimDepth": 1.075, "armOut": 12,
+    "moods": {
+      "calm": {},
+      "smile": { "relaxed": 0.6 },
+      "awake": { "angry": 0.24, "surprised": 0.1, "still": 0.25 },
+      "fight": { "angry": 0.42, "still": 0.2 },
+      "brace": { "angry": 0.55, "ih": 0.28, "still": 0.15, "rate": 14 },
+      "strike": { "angry": 0.62, "aa": 0.34, "still": 0.1, "rate": 18 },
+      "hurt": { "sad": 0.42, "surprised": 0.2, "aa": 0.38, "closed": 0.4, "still": 0.2, "rate": 22 },
+      "down": { "sad": 0.5, "closed": 0.62, "aa": 0.16, "still": 0.1, "rate": 12 },
+      "out": { "closed": 1, "sad": 0.16, "still": 0, "rate": 3 },
+      "tired": { "sad": 0.1, "aa": 0.42, "breath": 0.9, "rate": 5 },
+      "weary": { "sad": 0.26, "angry": 0.18, "aa": 0.22, "breath": 0.7, "still": 0.4, "rate": 4 }
+    }
   },
   "animations": {
     "sources": [{
@@ -148,7 +161,7 @@
         "blendIn": 0.21, "blendOut": 0.23
       }
     },
-    "inertia": { "default": 0.2, "move:": 0.1, "move:draw": 0.18, "move:iai": 0.12, "move:sheathe": 0.2, "move:block": 0.1, "move:dashcut": 0.08, "move:charge": 0.16, "move:>armed": 0.3, "move:>ground": 0.3, "hurt": 0.07, "hurtBack": 0.07, "knockdown": 0.09, "death": 0.12, "dash": 0.09, "air": 0.12, "air>ground": 0.14, "air>armed": 0.14, "land": 0.07, "landHard": 0.05, "landHard>": 0.22, "land>": 0.2, "turnL": 0.16, "turnR": 0.16, "stop": 0.18, "armed": 0.24, "ground": 0.24 },
+    "inertia": { "default": 0.2, "move:": 0.1, "move:draw": 0.18, "move:iai": 0.12, "move:sheathe": 0.2, "move:block": 0.1, "move:dashcut": 0.08, "move:charge": 0.16, "move:golpeada": 0.06, "move:golpeadaTras": 0.06, "move:guardaQuebrada": 0.07, "move:arremate": 0.12, "move:>armed": 0.3, "move:>ground": 0.3, "hurt": 0.07, "hurtBack": 0.07, "knockdown": 0.09, "death": 0.12, "dash": 0.09, "air": 0.12, "air>ground": 0.14, "air>armed": 0.14, "land": 0.07, "landHard": 0.05, "landHard>": 0.22, "land>": 0.2, "turnL": 0.16, "turnR": 0.16, "stop": 0.18, "armed": 0.24, "ground": 0.24 },
     "crossfade": 0.115
   },
   "proportions": {

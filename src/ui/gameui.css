@@ -73,6 +73,26 @@
 .g-reward strong { font-size: 20px; color: var(--panel-accent, #fff); }
 .g-reward span { font-size: 13px; line-height: 1.45; }
 
+/* the duel (SCHEMA §47): balance bars, marks over the head, the word beside the hero, the finishing blow */
+.g-tag u.poise, .g-boss .poise { height: 3px; margin-top: 1px; background: var(--hp-bg, rgba(0,0,0,0.6)); overflow: hidden; }
+.g-tag u.poise i, .g-boss .poise i { display: block; height: 100%; background: var(--poise-color, #888); }
+.g-tag u.poise[hidden], .g-boss .poise[hidden] { display: none; }
+.g-boss .poise { width: 62%; height: 5px; margin: 5px auto 0; border-radius: 3px; }
+.poise.open i { animation: g-open 0.42s ease-in-out infinite alternate; }
+@keyframes g-open { to { filter: brightness(1.7); } }
+.g-tag.doubt em { color: var(--doubt-color, #fff); }
+.g-tag.alert em { color: var(--alert-color, #fff); animation: g-alert 0.28s ease-out; }
+@keyframes g-alert { from { transform: translateY(8px) scale(0.4); } 60% { transform: translateY(-5px) scale(1.25); } }
+.g-word { position: absolute; left: 0; top: 0; width: 0; margin: -14px 0 0; display: flex; justify-content: flex-end; white-space: nowrap; font-size: 22px; opacity: 0; color: var(--word, #fff); }
+.g-word.on { animation: g-word 1.15s ease-out both; }
+.g-word.dodge { --word: var(--word-dodge); } .g-word.counter { --word: var(--word-counter); } .g-word.surprise { --word: var(--word-surprise); } .g-word.bad { --word: var(--word-bad); }
+@keyframes g-word { 0% { opacity: 0; margin-left: -20px; letter-spacing: 0.3em; } 14% { opacity: 1; margin-left: -58px; letter-spacing: 0.02em; } 70% { opacity: 1; margin-left: -64px; } 100% { opacity: 0; margin-left: -72px; } }
+.g-finish { position: absolute; left: 0; top: 0; width: 0; height: 0; display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; font-size: 16px; opacity: 0; transition: opacity 0.12s; }
+.g-finish > * { flex: none; }
+.g-finish.on { opacity: 1; }
+.g-dmg.broken { font-size: 15px; }
+.g-dmg.finish { font-size: 1.8em; }
+
 /* lock-on marker (src/game/mira.js) */
 .g-mira { position: absolute; left: 0; top: 0; width: 74px; height: 74px; opacity: 0; visibility: hidden; color: var(--mira, #888); will-change: transform; }
 .g-mira.on { visibility: visible; }
