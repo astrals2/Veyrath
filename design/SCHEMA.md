@@ -271,7 +271,9 @@ Uma parte com `mirror: true` pisca junto: basta listar o `name` dela uma vez.
     "shake": { "move": 0.06, "turn": 0.8, "roll": 1, "rate": 15, "fade": 2.4,   // tremor: m, graus, graus, 1/s (rapidez), 1/s (some)
                "kick": 1, "spring": 210, "damping": 16 },                       // empurrão na direção do golpe e a mola que o traz de volta
     "talk": { "back": 1.25, "side": 0.62, "height": 0.97, "aim": 0.88,          // conversa por cima do ombro: m atrás e ao lado; altura e mira
-              "lead": 0.1, "fov": 34, "time": 0.7, "far": 3.2 }                 // em alturas do corpo; `far`: além disto a câmera anda até a pessoa
+              "lead": 0.1, "fov": 34, "time": 0.7, "far": 3.2,                  // em alturas do corpo; `far`: além disto a câmera anda até a pessoa
+              "turns": [0, 28, 55, 80], "near": 2.6,                            // parede atrás: graus que a câmera tenta em volta de quem fala; m livres que bastam
+              "frame": 0.64, "maxFov": 56 }                                     // colada ao rosto, a lente abre para caber `frame` m acima e abaixo dele, até maxFov
   },
   "movement": {
     "walkSpeed": 2.2, "runSpeed": 5.5, "sprintSpeed": 8.0,
@@ -1213,6 +1215,8 @@ largado com a esquiva), `cast` {until, effects}, `wave` {effect, distance, speed
 dano em `PLAYER` (`catalog.js`). `fire.palettes.<nome>`: {colors, light, emissive}; `fire.emissive.focus` e `.charge` somam
 brilho com o foco cheio e na carga.
 
+Projétil devolvido com o desvio estoura (`burst` do tiro) em quem ele acerta. `projectiles.ponto` é o ponto de tinta das Reticências (§42).
+
 **`hud.json → game`**: `focusColor`, `bossBarColor`, `bossBarBackground`. **Sons novos** (eventos): `enemyWindup`, `enemySwing`,
 `enemyNotice`, `enemyFlee`, `enemySlam`, `noFocus`, `azul`, `danca`, `solar` e `<especial>Hit`, `airImpact`, mais os nomes
 usados em `sound`, `voice`, `landSound`, `hitSound` e `deathSound`.
@@ -1235,7 +1239,7 @@ relógio da heroína e não fica suspenso quando o mundo desacelera, §47; sem o
 | `blade` | brilho ao longo da lâmina enquanto a energia junta (`cast.effects`) | `width` |
 | `breath` | jato de cartões de chama, que rola pelo chão ao tocá-lo | `card`, `speed`, `spread`, `rate` (até 200), `size`, `rise`, `drag`, `smoke` |
 | `light` | clarão (4 luzes reservadas) | `color`, `intensity`, `distance` |
-| `aviso`, `onda`, `racha`, `poca`, `queimado`, `luz`, `pincel` | desenhos no chão, moldados ao terreno. `pincel`: círculo pintado de uma vez, molhado no começo e seco no fim | `detail` (na `onda`, força da linha; no `pincel`, segundos até fechar) |
+| `aviso`, `onda`, `racha`, `poca`, `queimado`, `luz`, `pincel` | desenhos no chão, moldados ao terreno. `pincel`: círculo pintado de uma vez, molhado no começo e seco no fim. `poca` presa (`hold`) abre em menos de 1 s e fica aberta até ser solta | `detail` (na `onda`, força da linha; no `pincel`, segundos até fechar); `body` (na `poca`, 0,72: quanto o líquido esconde o chão) |
 
 O "depth fade" é pela altura do piso sob o efeito, não por textura de profundidade: evita um passe extra em GPU integrada.
 Nada é alocado por quadro: cada tipo tem um conjunto de até 10 malhas, compiladas ao entrar no jogo.
@@ -1335,7 +1339,7 @@ As mesmas **condições** (`quando`) e **efeitos** valem em todos os arquivos, n
 | `porDia` | chave: o resto só vale uma vez por dia do jogo |
 
 - `interacoes.json`: `itens` (nome e uso), `interacoes["<local>/<âncora>"].casos` (o primeiro caso cujo `quando` vale responde; o último não
-  tem condição), `baus`, `chefes`, `trocas` (opções extras na conversa), `travessias` (portos do barqueiro). Todo ponto `interact`, `item` ou `door` precisa estar aqui.
+  tem condição), `baus`, `chefes`, `trocas` (opções extras na conversa; os donos de nomes miúdos ganham as deles do §48), `travessias` (portos do barqueiro). Todo ponto `interact`, `item` ou `door` precisa estar aqui.
 - `missoes.json`: `missoes[] { id, nome, de, local, depois, titulo, inicio, passos: [{ texto, conta: [pistas] | quando, local? }], fim, efeitos }`,
   `prologo`, `falas[] { npc, quando, texto, pista? }` (a última que vale substitui a fala de costume), `moradas[] { npc, quando, local?, posicao?, rotacao?, nome? }` (personagens que mudam de lugar ou de nome).
 - `enigmas.json`: por local, `ordem` fixa dos mecanismos, `pista`, `certo[]`, `errado`, `resolvido`, `efeitos` e, opcional, `pistaQuando` +
@@ -1373,8 +1377,10 @@ separado por `design/blender/separar.py`). `COL_<nó>` vira colisão que liga e 
 | `planador.<id>.cor` | cor do pano |
 | `loja[]` | `{ id, preco, em: [npc], quando? }` |
 
-Três golpes existem no código (`Game.novos`): `onda` sai do golpe `move`, `impacto` soma-se à queda, `marca` fica no chão e estoura depois de
-`delay` segundos. `power` multiplica o dano do golpe de origem.
+Quatro golpes existem no código: `onda` sai do golpe `move`, `impacto` soma-se à queda, `marca` fica no chão e estoura depois de `delay` segundos
+(`Game.novos`); `pontos` sai do contra-ataque de uma esquiva perfeita (`Game.reticencias`). `power` multiplica o dano do golpe de origem.
+
+`pontos`: `count`, `after` e `every` (s até o primeiro e entre eles), `speed` (m/s), `turn` (rapidez da curva até o alvo; ver `homeIn` em `src/combat/steer.js`), `life` (s), `poise`, `burst`.
 
 ## 43. Tempo: dia, noite e clima — `design/world/tempo.json`
 
@@ -1510,3 +1516,35 @@ pode levar o golpe final com o botão de ataque. O golpe final tira o maior entr
 **Eventos de VFX**: `enemyDanger` (estrela vermelha), `perfectDodge`, `counter`, `guardBreak`, `postureBreak`, `surprise`, `finisher`, `inkBirth`. **Sons**: `enemyDoubt`,
 `enemyDanger`, `perfectDodge`, `counter`, `guardBreak`, `postureBreak`, `finisher`, `finisherCut`, `finisherHit`, `playerThrown`, `playerLands`, `playerUp`, `surprise`.
 **`hud.json → game`**: `poiseColor`, `doubtColor`, `alertColor` e, para a palavra ao lado da heroína, `dodgeColor`, `counterColor`, `surpriseColor`, `badColor`.
+
+## 48. Nomes miúdos e borrados — `design/game/borrados.json`
+
+A tinta que fugiu também levou nomes pequenos (um vaga-lume, uma marreta, uma cantiga) e os colou em bichos. Cada **borrado** é um inimigo comum coberto de tinta
+que espera numa poça; vencido, o nome volta e pode ser devolvido ao dono. Regras em `src/game/historia.js` (estados e conversas), `src/combat/tinta.js` (a tinta e
+os poderes) e `src/game/enemies.js` (poças). Sem o arquivo, nada disso existe.
+
+| Campo | Significado |
+|---|---|
+| `acorda` (10), `mostra` (85) | m da heroína em que ele se levanta e em que a poça aparece. Longe e sem luta, ele volta para a poça |
+| `poca` | `{ efeito, raio, gotas }`: efeito `poca` do §36 e o preset das gotas que sobem |
+| `aviso` | efeito das marcas no chão dos poderes, no lugar do aviso comum |
+| `corpo` | multiplicadores do inimigo: `scale`, `hp`, `damage`, `poise`, `mikis`, e `breakTime` (s aberto, §47). Cada borrado pode ter o seu `corpo` |
+| `visual` | `ink`, `inkEdge` (tinta e a borda acesa dela), `inkCover` (0–1 do corpo coberto), e `rim`, `rimStrength`, `hot` do `look` (§35). Os materiais `Brasa …` ficam acesos por baixo da tinta |
+| `respingo` | manchas que abrem sob os pés: `cada` [mín, máx] s, `quantos`, `passo` (s entre elas), `atraso` (s de aviso), `raio`, `dano` (× o do inimigo), `postura`, `estouro`, `som`, `zona` (a poça que fica, como `zone` do §35) |
+| `eco` | repete o golpe que acabou, no mesmo lugar: `atraso` (s), `dano` (×), `corte` (efeito), `estouro`, `som` |
+| `mergulho` | depois de `golpes` levados afunda (`desce` s), fica intocável (`some` s) e sobe (`sobe` s) `atras` m atrás dela; arqueiro sobe na distância dele. `espera`: s até poder de novo |
+| `borrados[]` | `{ id, tipo, local, posicao [x, z do mundo], poderes[], respingos?, corpo?, nome, quem, dono, rumor, pergunta { rotulo, texto }, devolve { texto, efeitos }, depois }` |
+| `premios.<n>` | `{ texto, efeitos }` ao devolver o n-ésimo nome |
+
+Posições: a menos de 130 m do `local`, a mais de 40 m uma da outra, em chão plano e livre (raio de 5 m; 9 m para dragão).
+
+**Marcas** que o jogo grava (valem em `quando`, §40): `ouvido-<id>` (o dono contou), `viu-<id>` (viu a poça), `nome-<id>` (venceu), `entregue-<id>` (devolveu). Vencer antes
+de perguntar também vale: o dono recebe o nome do mesmo jeito. Depois da entrega, `depois` é o que o dono diz quando nenhuma fala de `missoes.json` vale.
+
+**Na tela**: `hud.json → game.inkColor` pinta a barra e as gotas do mapa. O nome na barra começa ilegível e clareia conforme a vida cai. A gota aparece no mapa depois de
+ouvir falar ou de ver a poça (no minimapa, só por perto), e o Caderno (J) lista os nomes miúdos.
+
+**Ameaça fora da tela**: um arco (`hud.json → game.threatColor`) em volta do centro aponta para o inimigo que prepara um golpe fora da vista (até 13 m; 34 m se for tiro).
+
+**Eventos de VFX**: `respingoAbre`, `nomeVolta`, `nomeEntregue`, `pontoEstoura`. **Sons**: `tintaMurmura`, `tintaAcorda`, `tintaMergulha`, `tintaChama`, `respingoAbre`, `ecoDeTinta`,
+`nomeVolta`, `nomeEntregue`, `ponto`.

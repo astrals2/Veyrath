@@ -1,19 +1,37 @@
 /** Directed views (pure, tested): where the camera stands for a talk (SCHEMA §6, feel.camera.talk) and for the finishing blow (§47). */
-export const TALK = { back: 1.25, side: 0.62, height: 0.97, aim: 0.88, lead: 0.1, fov: 34, time: 0.7, far: 3.2 };
+export const TALK = { back: 1.25, side: 0.62, height: 0.97, aim: 0.88, lead: 0.1, fov: 34, time: 0.7, far: 3.2, turns: [0, 28, 55, 80], near: 2.6, frame: 0.64, maxFov: 56 };
 export const ease = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (x * 6 - 15) + 10); };
 
 /**
  * Over the shoulder: the listener on one edge, whoever speaks in the middle. a = listener, b = speaker: { x, y, z, height }.
- * side: +1 = camera to the right of the listener. Writes { pos, look, fov } into out ([x, y, z] arrays).
+ * side: +1 = camera to the right of the listener; turn: degrees around the speaker, away from the listener, for when a wall is behind.
+ * Writes { pos, look, fov } into out ([x, y, z] arrays).
  */
-export function talkShot(a, b, C, side, out) {
+export function talkShot(a, b, C, side, out, turn = 0) {
   let ux = b.x - a.x, uz = b.z - a.z; const d = Math.hypot(ux, uz) || 1; ux /= d; uz /= d;
   const rx = -uz * side, rz = ux * side, back = C.back - Math.max(0, d - C.far); // far apart: the camera walks past the listener instead of zooming
   out.pos[0] = a.x - ux * back + rx * C.side; out.pos[1] = a.y + a.height * C.height; out.pos[2] = a.z - uz * back + rz * C.side;
+  if (turn) {
+    const t = turn * side * Math.PI / 180, s = Math.sin(t), c = Math.cos(t), x = out.pos[0] - b.x, z = out.pos[2] - b.z;
+    out.pos[0] = b.x + x * c + z * s; out.pos[2] = b.z - x * s + z * c;
+  }
   out.look[0] = b.x + rx * C.lead; out.look[1] = b.y + b.height * C.aim; out.look[2] = b.z + rz * C.lead;
   out.fov = C.fov;
   return out;
 }
+/** Side and turn with the best view of a talk. room(side, turn) = free metres between the speaker and the camera; near = side the camera comes from. */
+export function talkSide(C, near, room) {
+  let best = null, top = -Infinity;
+  (C.turns || [0]).forEach((turn, i) => {
+    for (const side of [near, -near]) {
+      const k = Math.min(C.near, room(side, turn)) - i * 0.15 - (side === near ? 0 : 0.1);
+      if (k > top + 1e-6) { top = k; best = { side, turn }; }
+    }
+  });
+  return best;
+}
+/** Lens that still holds head and shoulders when a wall brought the camera to `d` metres of the face. */
+export const talkFov = (C, d) => Math.min(Math.max(C.fov, C.maxFov), Math.max(C.fov, (Math.atan(C.frame / Math.max(0.1, d)) * 360) / Math.PI));
 
 /**
  * rush: from the side, far enough to hold the whole crossing and the enemy; pose: ahead of her, the enemy behind her shoulder. Metres.

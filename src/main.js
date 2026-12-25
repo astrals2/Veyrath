@@ -6,7 +6,7 @@ import { createWater } from './render/water.js';
 import { Grass } from './render/grass.js';
 import { createPost } from './render/post.js';
 import { Governor } from './render/governor.js';
-import { TALK, talkShot } from './player/shots.js';
+import { TALK, talkFov, talkShot, talkSide } from './player/shots.js';
 import { dampAngle } from './util/noise.js';
 import { createTerrainMaterial } from './render/terrainMaterial.js';
 import { Terrain } from './world/terrain.js';
@@ -627,16 +627,18 @@ function directView(dt) {
   if (!n?.object || boats.active) { if (orbit.shot === talkView) orbit.shot = null; talkView.who = null; return; }
   const a = { x: player.pos.x, y: player.pos.y, z: player.pos.z, height: hero.height }, b = { x: n.pos.x, y: n.pos.y, z: n.pos.z, height: n.height };
   player.yaw = dampAngle(player.yaw, Math.atan2(b.x - a.x, b.z - a.z), 6, dt);
-  const room = (side) => {
-    talkShot(a, b, talkCfg, side, talkView);
-    return orbit.clear(talkView);
+  const room = (side, turn) => {
+    talkShot(a, b, talkCfg, side, talkView, turn);
+    const free = orbit.clear(talkView);
+    talkView.fov = talkFov(talkCfg, free - 0.3);
+    return free;
   };
   if (talkView.who !== n) { // the camera stays on the side it comes from, unless a wall is there
     talkView.who = n;
     const near = Math.sin(orbit.yaw) * -(b.z - a.z) + Math.cos(orbit.yaw) * (b.x - a.x) >= 0 ? 1 : -1;
-    talkView.side = room(near) >= room(-near) - 0.4 ? near : -near;
+    talkView.at = talkSide(talkCfg, near, room);
   }
-  room(talkView.side);
+  room(talkView.at.side, talkView.at.turn);
   orbit.shot = talkView;
 }
 /** Ground under one foot, never a roof above the hero. */

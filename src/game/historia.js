@@ -7,7 +7,7 @@ import { Nomes } from './nomes.js';
 const arr = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 
 export class Historia {
-  /** design: { nomes, interacoes, missoes, enigmas, recompensas }; ctx: () => ({ noite, clima, chefeVivo(id) }) */
+  /** design: { nomes, interacoes, missoes, enigmas, recompensas, borrados? }; ctx: () => ({ noite, clima, chefeVivo(id) }) */
   constructor(design, save, persist = () => {}, ctx = () => ({})) {
     this.d = design;
     this.s = save;
@@ -132,8 +132,34 @@ export class Historia {
   get ativas() { return (this.d.missoes?.missoes || []).filter((m) => ['ativa', 'pronta'].includes(this.estadoMissao(m.id))); }
 
   /** What someone says instead of the usual greeting, or null. */
-  fala(npc) { return this.d.missoes?.falas.find((f) => f.npc === npc && this.vale(f.quando)) || null; }
-  trocas(npc) { return (this.d.interacoes?.trocas || []).filter((t) => t.npc === npc && this.vale(t.quando)); }
+  fala(npc) {
+    const f = this.d.missoes?.falas.find((q) => q.npc === npc && this.vale(q.quando));
+    if (f) return f;
+    const b = this.miudoEntregue(npc);
+    return b ? { npc, texto: b.depois } : null;
+  }
+  trocas(npc) { return [...(this.d.interacoes?.trocas || []).filter((t) => t.npc === npc && this.vale(t.quando)), ...this.conversaMiuda(npc)]; }
+
+  // ------------------------------------------------------------------ small names (borrados.json, SCHEMA §48)
+  get miudos() { return this.d.borrados?.borrados || []; }
+  /** 'calado' | 'ouvido' (someone told, or it was seen) | 'solto' (won: to be taken to its owner) | 'entregue' */
+  estadoMiudo(id) { return this.marca(`entregue-${id}`) ? 'entregue' : this.marca(`nome-${id}`) ? 'solto' : this.marca(`ouvido-${id}`) || this.marca(`viu-${id}`) ? 'ouvido' : 'calado'; }
+  get entregues() { return this.miudos.filter((b) => this.marca(`entregue-${b.id}`)).length; }
+  miudoEntregue(npc) { return this.miudos.find((b) => b.dono === npc && this.marca(`entregue-${b.id}`)) || null; }
+  /** The ink let go of a name. False when it was free already. */
+  soltar(id) { if (this.marca(`nome-${id}`)) return false; this.aplicar({ marca: `nome-${id}` }); return true; }
+  /** What can be said to the owner of a lost name: ask what is missing, or give it back. */
+  conversaMiuda(npc) {
+    const out = [];
+    for (const b of this.miudos) {
+      if (b.dono !== npc || this.marca(`entregue-${b.id}`)) continue;
+      if (this.marca(`nome-${b.id}`)) { const e = b.devolve.efeitos || {}; out.push({ npc, miudo: b.id, rotulo: `Dizer: ${b.nome}`, texto: b.devolve.texto, efeitos: { som: 'nomeEntregue', ...e, marca: [`entregue-${b.id}`, ...arr(e.marca)] } }); }
+      else if (!this.marca(`ouvido-${b.id}`)) out.push({ npc, rotulo: b.pergunta.rotulo, texto: b.pergunta.texto, efeitos: { marca: `ouvido-${b.id}` } });
+    }
+    return out;
+  }
+  /** What the last name given back is worth, when it completes a set. */
+  premioMiudo() { return this.d.borrados?.premios?.[this.entregues] || null; }
 
   // ------------------------------------------------------------------ naming
   /** Writes a name; when it takes, applies its lasting effect. Returns Nomes.escrever's answer. */

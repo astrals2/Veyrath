@@ -16,7 +16,7 @@ export class Aventura {
     this.g = game;
     const d = game.design;
     game.save.historia ||= {};
-    this.h = new Historia({ nomes: d.nomes, interacoes: d.interacoes, missoes: d.missoes, enigmas: d.enigmas, recompensas: d.recompensas }, game.save.historia, () => game.persist(),
+    this.h = new Historia({ nomes: d.nomes, interacoes: d.interacoes, missoes: d.missoes, enigmas: d.enigmas, recompensas: d.recompensas, borrados: d.borrados }, game.save.historia, () => game.persist(),
       () => ({ noite: !!game.tempo?.noite, clima: game.tempo?.clima || 'limpo' }));
     this.escrita = new Escrita(game, d.nomes?.escrita);
     this.cenario = game.cenario;
@@ -236,16 +236,24 @@ export class Aventura {
     let clue = null;
     if (line?.pista && text.startsWith(greet)) clue = H.aplicar({ pista: line.pista }).novas[0];
     if (clue) G.audio.event('pistaNova');
-    for (const t of H.trocas(npc.id)) options.push({ label: t.rotulo, fn: () => { const o = H.aplicar(t.efeitos, this.hoje); G.openPanel(npc.name, t.texto, [bye]); this.executar(o, npc.name); } });
+    for (const t of H.trocas(npc.id)) options.push({ label: t.rotulo, fn: () => {
+      const o = H.aplicar(t.efeitos, this.hoje), P = t.miudo ? H.premioMiudo() : null;
+      G.openPanel(npc.name, P ? `${t.texto}\n\n${P.texto}` : t.texto, [bye]);
+      if (t.miudo) G.vfx.emit('nomeEntregue', _v.copy(npc.pos).setY(npc.pos.y + npc.height + 0.25));
+      this.executar(o, npc.name);
+      if (P) this.executar(H.aplicar(P.efeitos, this.hoje), 'Nomes miúdos');
+    } });
     G.npcs.talk(npc, short(text));
     return { text, options };
   }
   /** Said in passing, in the balloon: what the story put in their mouth, if anything. */
-  dePassagem(npc) { const l = this.h.fala(npc.id); return l ? short(l.texto, 96) : null; }
+  dePassagem(npc) { const b = this.h.miudoEntregue(npc.id), l = b && Math.random() < 0.5 ? { texto: b.depois } : this.h.fala(npc.id); return l ? short(l.texto, 96) : null; }
   /** Mark over the head: a mission to give, in course or to finish. */
   sinal(npc) {
     const M = this.h.missaoDe(npc.id);
-    if (M) return { aberta: '!', ativa: '…', pronta: '?' }[M.estado];
+    if (M && M.estado !== 'ativa') return { aberta: '!', pronta: '?' }[M.estado];
+    if (this.h.miudos.some((b) => b.dono === npc.id && this.h.estadoMiudo(b.id) === 'solto')) return '?'; // there is a name to give back
+    if (M) return '…';
     return this.h.trocas(npc.id).some((t) => t.quando?.item) ? '!' : null;
   }
 
@@ -263,8 +271,20 @@ export class Aventura {
       const m = (H.d.missoes?.missoes || []).find((q) => H.estadoMissao(q.id) === 'aberta'), who = m && G.npcs.list.find((n) => n.id === m.de);
       if (who) out.push({ titulo: 'Alguém precisa de ajuda', texto: `Fale com ${who.name}, em ${G.locations.list.find((l) => l.id === who.loc)?.name}`, pos: { x: who.pos.x, z: who.pos.z }, glyph: '!' });
     }
+    for (const b of H.miudos.filter((q) => H.estadoMiudo(q.id) === 'solto').slice(0, 2)) {
+      const who = G.npcs.list.find((n) => n.id === b.dono);
+      if (who) out.push({ titulo: 'Devolver um nome', texto: `Diga “${b.nome}” a ${who.name}`, pos: { x: who.pos.x, z: who.pos.z }, glyph: '?', pronta: true });
+    }
     return out;
   }
+
+  // ------------------------------------------------------------------ those that swallowed a name (SCHEMA §48)
+  /** The hero saw its pool: the map and the journal remember the place. */
+  viuPoca(b) { if (this.h.estadoMiudo(b.id) === 'calado') this.h.aplicar({ marca: `viu-${b.id}` }); }
+  /** It stood up. */
+  acordou(b) { this.viuPoca(b); this.g.ui.banner('Um nome borrado', 'a tinta engoliu, e alguém deu falta', 3); }
+  /** The last drop of ink ran off: the name can be read. */
+  nomeSolto(b) { this.g.ui.banner(b.nome, b.quem, 5.5, 'nome'); }
 
   /** Long crossings by boat, open once the lighthouse is lit. */
   viajar(text) {

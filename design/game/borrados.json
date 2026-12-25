@@ -1,0 +1,116 @@
+{
+  "acorda": 10,
+  "mostra": 85,
+  "poca": { "efeito": "pocaDeTinta", "raio": 1.9, "gotas": "gotasQueSobem" },
+  "aviso": "avisoDeTinta",
+  "corpo": { "scale": 1.18, "hp": 2.2, "damage": 1.25, "poise": 1.6, "breakTime": 2.2, "mikis": 3 },
+  "visual": { "ink": "#150e33", "inkEdge": "#7fd4ff", "inkCover": 0.84, "rim": "#7fd4ff", "rimStrength": 0.35, "hot": "#ff7a4a" },
+  "respingo": { "cada": [5.5, 8.5], "quantos": 3, "passo": 0.42, "atraso": 0.85, "raio": 1.5, "dano": 0.75, "postura": 14, "estouro": "respingoAbre", "som": "respingoAbre",
+    "zona": { "effect": "restoDeTinta", "radius": 1.3, "life": 3.2, "slow": 0.55 } },
+  "eco": { "atraso": 0.5, "dano": 0.6, "corte": "ecoDeTinta", "estouro": "respingoAbre", "som": "ecoDeTinta" },
+  "mergulho": { "golpes": 4, "espera": 7, "desce": 0.34, "some": 0.62, "sobe": 0.3, "atras": 2.6 },
+  "borrados": [
+    {
+      "id": "candeia", "tipo": "slime_blue", "local": "avelume", "posicao": [-110, 102], "poderes": ["respingo"], "respingos": 1,
+      "nome": "Candeia", "quem": "o vaga-lume do Nilo", "dono": "avelume/nilo", "corpo": { "scale": 1.5 },
+      "rumor": "Uma gosma acesa, no mato ao lado do caminho da torre.",
+      "pergunta": { "rotulo": "Que luz é essa no caminho?", "texto": "“Eu tinha um vaga-lume. Dormia num vidro, na janela, e atendia pelo nome. Numa noite a tinta passou, levou o nome, e ele foi atrás. Agora tem uma gosma acesa do lado do caminho da torre. Eu chamo “ei, você”. Ela vem, só que vem errado.”" },
+      "devolve": { "texto": "“Candeia!” Nilo abre o vidro na janela e espera, sem respirar. Uma luzinha pousa na borda, do lado de fora. “Não cabe mais aí dentro”, ele diz. “Tudo bem.”", "efeitos": { "mikis": 60 } },
+      "depois": "Segui a Candeia até a torre e voltei. Cento e vinte passos. Dessa vez era a torre mesmo."
+    },
+    {
+      "id": "fagulha", "tipo": "wolf", "local": "trigo", "posicao": [-329, 117], "poderes": ["mergulho"],
+      "nome": "Fagulha", "quem": "a cachorra do Vicente", "dono": "trigo/caseiro",
+      "rumor": "Um lobo preto de tinta, do outro lado da cerca do trigo.",
+      "pergunta": { "rotulo": "Por que o gado foge?", "texto": "“Eu tinha uma cachorra. Sei o peso dela no meu pé e sei qual orelha era rasgada. O nome não vem. Desde a noite da tinta anda um lobo preto do outro lado da cerca, e o gado conhece o cheiro dela nele.”" },
+      "devolve": { "texto": "“Fagulha.” Vicente assobia dois toques e chama. Não vem cachorra nenhuma. Mas o gado levanta a cabeça, todo junto, e começa a andar para casa.", "efeitos": { "mikis": 80 } },
+      "depois": "Chamo a Fagulha toda tarde. O gado volta sozinho, e a porteira amanhece fechada. Não sou eu que fecho."
+    },
+    {
+      "id": "mare-mansa", "tipo": "goblin", "local": "agulhas", "posicao": [-134, 318], "poderes": ["eco"],
+      "nome": "Maré-Mansa", "quem": "a cantiga de puxar rede", "dono": "agulhas/barqueiro",
+      "rumor": "Um goblin de tinta no alto da praia das Agulhas, gritando no compasso da rede.",
+      "pergunta": { "rotulo": "Vocês puxam rede em silêncio?", "texto": "“Agora, sim. Tinha uma cantiga. Sem o nome dela ninguém acerta o primeiro verso, e cada um puxa para um lado. O pior é o goblin lá em cima da praia, todo preto. Grita no compasso certinho. A gente quase responde.”" },
+      "devolve": { "texto": "“Maré-Mansa.” Damião canta o primeiro verso, baixo, para ver se aguenta. No fim do cais alguém canta o segundo, e a rede sobe inteira, de uma vez.", "efeitos": { "mikis": 90 } },
+      "depois": "Leve a andorinha que quiser, depois que eu carimbar a licença. Se a maré apertar, cante a Maré-Mansa. Ela afrouxa."
+    },
+    {
+      "id": "boa-volta", "tipo": "slime_red", "local": "quatro-fontes", "posicao": [-294, 323], "poderes": ["respingo"],
+      "nome": "Boa-Volta", "quem": "o barco da Célia", "dono": "quatro-fontes/barqueira", "corpo": { "scale": 1.6 },
+      "rumor": "Uma poça do tamanho de um casco, na areia perto das Quatro Fontes.",
+      "pergunta": { "rotulo": "Por que o barco está amarrado?", "texto": "“Porque vai e não volta. Barco sem nome não sabe onde dorme. Eu remo reto e dou na mesma pedra. A letra saiu inteira da proa, escorrendo, e foi parar numa poça na areia, do tamanho do casco. Quando ela se mexe, eu ouço tábua.”" },
+      "devolve": { "texto": "“Boa-Volta.” Célia molha o dedo e escreve na proa, de trás para a frente, para o lago conseguir ler. A corda afrouxa. O barco encosta sozinho.", "efeitos": { "mikis": 100 } },
+      "depois": "Pode falar, agora pode. A Boa-Volta traz as vozes do lago uma de cada vez, e eu vou dizendo de quem é."
+    },
+    {
+      "id": "teimosa", "tipo": "goblin_armored", "local": "fenda", "posicao": [6, 47], "poderes": ["eco"],
+      "nome": "Teimosa", "quem": "a marreta da Brígida", "dono": "avelume/ferreira", "corpo": { "hp": 1.7 },
+      "rumor": "Um goblin de armadura, preto de tinta, batendo pedra perto da Ponte da Fenda.",
+      "pergunta": { "rotulo": "A forja está quieta.", "texto": "“Eu bato, e o ferro não responde. A marreta era da minha mãe e tinha nome. A gente gritava quando ela escapava da mão. A tinta levou o grito. Dizem que perto da Ponte da Fenda tem um goblin de armadura batendo pedra, todo preto. Batendo no meu compasso.”" },
+      "devolve": { "texto": "“Teimosa!” Brígida ergue a marreta e bate uma vez na bigorna vazia. O som atravessa a praça e volta. “Ouviu? Respondeu.”", "efeitos": { "mikis": 130 } },
+      "depois": "Deixe a lâmina na bigorna. A Teimosa acordou de bom humor, e isso não costuma durar."
+    },
+    {
+      "id": "zacarias", "tipo": "skeleton", "local": "coroa-partida", "posicao": [-99, -73], "poderes": ["mergulho"],
+      "nome": "Zacarias", "quem": "o sineiro da Coroa", "dono": "coroa-partida/batedora",
+      "rumor": "Uma ossada de tinta na encosta da Coroa Partida, puxando uma corda que não existe.",
+      "pergunta": { "rotulo": "Você ouviu um sino?", "texto": "“Todo dia, na hora certa. E a torre não tem mais sino. Segui o som pela encosta e achei uma ossada preta de tinta, puxando uma corda que não existe. Ela parou e me olhou, esperando que eu dissesse alguma coisa. Eu não sabia o quê.”" },
+      "devolve": { "texto": "“Zacarias.” Mara desdobra o mapa e mostra um borrão ao lado da torre. “Eu achava que isto era mancha.” A tinta do papel se ajeita, devagar, até virar assinatura.", "efeitos": { "mikis": 140 } },
+      "depois": "Entre pela torre leste, junto à parede. Se ouvir o sino, diga boa-noite ao Zacarias. Ele é pontual."
+    },
+    {
+      "id": "lavadeira", "tipo": "goblin_archer", "local": "tecedeira", "posicao": [252, 100], "poderes": ["eco", "mergulho"],
+      "nome": "Lavadeira", "quem": "o rio que passava atrás da praça", "dono": "tecedeira/oleiro", "corpo": { "hp": 2.6 },
+      "rumor": "Um arqueiro de tinta no leito seco, a sudeste da Praça da Tecedeira.",
+      "pergunta": { "rotulo": "Que barulho é esse no jarro?", "texto": "“O rio que passava aqui atrás. Perdeu o nome de madrugada e, antes do almoço, já tinha perdido o caminho. No lugar dele anda um arqueiro preto de tinta. Cada flecha que ele solta faz barulho de água.”" },
+      "devolve": { "texto": "“Lavadeira!” Simão vira o jarro de boca para baixo, e por um instante corre água. “Ele sabia. Só estava esperando alguém chamar.”", "efeitos": { "mikis": 150 } },
+      "depois": "Encoste o ouvido neste jarro. Agora ele diz o nome: La-va-dei-ra. Bem devagar, como quem torce roupa."
+    },
+    {
+      "id": "paciencia", "tipo": "golem", "local": "sal-violeta", "posicao": [-257, -351], "poderes": ["respingo"],
+      "nome": "Paciência", "quem": "a mula do Duarte", "dono": "agulhas/mercador", "corpo": { "hp": 1.4, "scale": 1.1 },
+      "rumor": "Um monte de pedra preta ao lado da Mina de Sal Violeta, parado, esperando carga.",
+      "pergunta": { "rotulo": "Você ainda vende sal?", "texto": "“Quando havia quem buscasse. Eu tinha uma mula que descia a mina de olhos fechados e subia carregada. Esqueci o nome dela na balança, entre um peso e outro. Hoje tem um monte de pedra preta parado lá do lado, esperando carga. Ninguém tem coragem de dizer que pode ir.”" },
+      "devolve": { "texto": "“Paciência.” Duarte ri, e depois para de rir. “Vendi aço para meio mundo, e ninguém tinha esse nome para me vender de volta. Leve dois frascos. Não discuta. Ela também não deixava.”", "efeitos": { "pocoes": 2, "mikis": 120 } },
+      "depois": "Se passar pela mina, deixe um punhado de sal na pedra da entrada. É da Paciência."
+    },
+    {
+      "id": "perpetua", "tipo": "wolf", "local": "mil-cartas", "posicao": [-353, -182], "poderes": ["mergulho", "respingo"],
+      "nome": "Perpétua", "quem": "a primeira flor da Íria", "dono": "mil-cartas/druida", "corpo": { "scale": 1.3, "hp": 3 },
+      "rumor": "Alguma coisa com dentes, ao norte da Árvore das Mil Cartas.",
+      "pergunta": { "rotulo": "Falta uma flor aqui.", "texto": "“A primeira que plantei. As outras ainda viram para o lugar dela. Sem o nome ela não sabia abrir, e a tinta abriu no lugar. Anda ao norte daqui. Flor nenhuma devia ter dentes.”" },
+      "devolve": { "texto": "“Perpétua.” Íria diz o nome para a terra, não para você. As outras flores se viram, uma por uma, como quem ouve a porta.", "efeitos": { "mikis": 160 } },
+      "depois": "A Perpétua abriu hoje cedo. Não plantei de novo. Foi só chamar."
+    },
+    {
+      "id": "inacia", "tipo": "skeleton", "local": "primeira-neve", "posicao": [193, -350], "poderes": ["eco"],
+      "nome": "Inácia", "quem": "a irmã do Amaro", "dono": "primeira-neve/eremita", "corpo": { "hp": 2.6 },
+      "rumor": "Um vulto de ossos na neve, na subida do Santuário.",
+      "pergunta": { "rotulo": "Para quem são os sinos?", "texto": "“Para alguém que subia comigo. Eu amarrava, e ela dizia qual estava desafinado. Lembro da voz. Não lembro de quem. Na subida anda um vulto preto de tinta. Bate com o dedo no ar, para e espera. Igualzinho.”" },
+      "devolve": { "texto": "“Inácia.” Amaro fica um tempo de costas. Depois sobe no banco e afrouxa o terceiro sino, um quarto de volta. “Ela reclamava deste.”", "efeitos": { "mikis": 180 } },
+      "depois": "Se os sinos tocarem sem vento, não se assuste. É a Inácia, conferindo."
+    },
+    {
+      "id": "heitor", "tipo": "skeleton", "local": "nona-lua", "posicao": [315, -153], "poderes": ["eco", "mergulho"],
+      "nome": "Heitor", "quem": "um dos dois duelistas", "dono": "nona-lua/juiza", "corpo": { "hp": 3, "damage": 1.35, "scale": 1.24 },
+      "rumor": "Um duelista de ossos e tinta, do lado de fora da Arena da Nona Lua.",
+      "pergunta": { "rotulo": "Quem eram os dois?", "texto": "“Duelistas. Enterrei no mesmo dia, um de frente para o outro. De um gravei o nome: Brás. No outro fiquei com o cinzel no ar. Esse se levantou. Está do lado de fora do muro, esperando a vez dele.”" },
+      "devolve": { "texto": "“Heitor.” A juíza tira o cinzel do cinto e grava sem pedir silêncio. No fim, sopra o pó da pedra. “Brás e Heitor. Agora está empatado.”", "efeitos": { "mikis": 200 } },
+      "depois": "Brás e Heitor. Toda noite leio os dois, na mesma altura de voz. É o mínimo."
+    },
+    {
+      "id": "madrugadeira", "tipo": "dragon_young", "local": "meridiano", "posicao": [-55, -435], "poderes": ["respingo"], "respingos": 4,
+      "nome": "Madrugadeira", "quem": "a estrela do relógio", "dono": "avelume/mestra-ines", "corpo": { "hp": 1.25, "damage": 1.1, "scale": 1.05, "poise": 1.2, "mikis": 2 },
+      "rumor": "Uma coisa com asas, atrás do Observatório do Meridiano, debaixo do lugar onde falta uma estrela.",
+      "pergunta": { "rotulo": "E de noite, como você acerta o relógio?", "texto": "“Por uma estrela. Subia antes do sol, parava em cima do Observatório do Meridiano, e eu dava corda. O nome caiu com a tinta, e o céu ficou com um furo. Caiu atrás do observatório, dizem. E criou asas.”" },
+      "devolve": { "texto": "“Madrugadeira.” Mestra Inês vai até a janela e espera. Não é hora de estrela nenhuma. Ela dá corda mesmo assim, meia volta, e o relógio concorda.", "efeitos": { "mikis": 260 } },
+      "depois": "Acertei pela Madrugadeira hoje cedo. A fonte estava adiantada. Quarenta anos, e ninguém me avisou."
+    }
+  ],
+  "premios": {
+    "3": { "texto": "Três nomes miúdos voltaram. Na lâmina ficaram três pontos, esperando o resto da frase.", "efeitos": { "recompensa": "reticencias" } },
+    "6": { "texto": "Seis nomes. A lâmina pesa menos, ou é você que respira melhor.", "efeitos": { "folego": 12, "pocoes": 2 } },
+    "9": { "texto": "Nove nomes. Cada dono costurou um retalho, e o pano ficou pronto antes de alguém combinar.", "efeitos": { "recompensa": "pano-de-recados" } },
+    "12": { "texto": "Doze nomes. Não falta mais ninguém pequeno.", "efeitos": { "recompensa": "letra-miuda", "marca": "todos-miudos", "mikis": 300 } }
+  }
+}

@@ -47,7 +47,7 @@ export class Mira {
   }
   candidatos() {
     const p = this.g.player.pos, yaw = this.g.orbit.yaw + Math.PI;
-    this.quem = this.g.enemies.list.filter((e) => !e.dead);
+    this.quem = this.g.enemies.list.filter((e) => !e.dead && !e.away);
     return this.quem.map((e) => {
       const dx = e.pos.x - p.x, dz = e.pos.z - p.z, a = Math.atan2(dx, dz) - yaw;
       return { ang: -Math.atan2(Math.sin(a), Math.cos(a)), dist: Math.hypot(dx, dz), seen: Math.hypot(dx, dz) < this.C.loseRange && this.ve(e), boss: e.boss };
@@ -78,6 +78,7 @@ export class Mira {
       if (next >= 0) this.travar(this.quem[next]);
       return;
     }
+    if (e.away) { G.orbit.lock = null; return; } // under the ink: the view is free until it comes up
     if ((this.eyeT = (this.eyeT || 0) - dt) <= 0) { this.eyeT = 0.15; this.seen = this.ve(e); }
     this.blind = this.seen ? 0 : this.blind + dt;
     if (this.blind > this.C.blind) return this.soltar();
@@ -108,7 +109,7 @@ export class Mira {
     if (!this.on) { this.on = true; this.el.classList.add('on'); }
     this.pop = Math.min(1, (this.pop || 0) + dt * 5);
     this.ponto(e, _p).project(camera);
-    if (_p.z > 1) { s.opacity = 0; return; }
+    if (_p.z > 1 || e.away) { s.opacity = 0; return; }
     s.opacity = this.seen === false ? 0.35 : 1;
     s.transform = `translate(${((_p.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((0.5 - _p.y * 0.5) * innerHeight).toFixed(1)}px) translate(-50%, -50%) scale(${(1.9 - 0.9 * this.pop).toFixed(3)}) rotate(${((1 - this.pop) * 60).toFixed(1)}deg)`;
   }

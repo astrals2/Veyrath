@@ -91,6 +91,8 @@
     "dodgeColor": "#a8ecff",
     "counterColor": "#ffd76a",
     "surpriseColor": "#d9c2ff",
-    "badColor": "#ff9a86"
+    "badColor": "#ff9a86",
+    "inkColor": "#7fd4ff",
+    "threatColor": "#ff5c4d"
   }
 }

@@ -74,6 +74,7 @@
     { "npc": "coroa-partida/espectro", "quando": { "marca": "fim-avelume" }, "nome": "O que restou do rei" }
   ],
   "falas": [
+    { "npc": "avelume/feirante", "quando": { "marca": "todos-miudos" }, "texto": "Sabe o que mudou na feira? Agora pedem pelo nome. “Me vê a pera do Duarte.” “O pano da Íria.” Antes era “aquilo ali”. Doze nomes pequenos, e o dobro de barulho. Eu gosto." },
     { "npc": "trigo/moleiro", "quando": { "marca": "moinho" }, "texto": "Ouça a pedra. Agora ela canta em vez de gemer. Amália batia o pé nesse compasso." },
     { "npc": "trigo/lavradora", "quando": { "marca": "moinho" }, "texto": "O trigo novo já nasce amarelo. Deixei a fileira vermelha de pé, para ninguém esquecer de novo." },
     { "npc": "trigo/lavradora", "texto": "Olhe a fileira vermelha. Plantei o trigo em linha reta, e agora ele faz uma curva até o poço. Vá lá e olhe de volta para o moinho. Parece letra." },

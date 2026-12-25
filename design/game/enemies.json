@@ -2180,6 +2180,13 @@
     },
     "onda": {
       "shape": "none"
+    },
+    "ponto": {
+      "shape": "drop",
+      "color": "#1c1250",
+      "glow": "#1b3f8f",
+      "size": 0.11,
+      "tail": "rastroDoPonto"
     }
   }
 }

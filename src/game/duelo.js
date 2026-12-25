@@ -217,7 +217,7 @@ export class Duelo {
   /** Someone fell: the last one of a fight, or a boss, falls slowly. */
   fell(e) {
     const E = this.C.end, last = !this.g.enemies.list.some((o) => o !== e && !o.dead && o.engaged && o.pos.distanceToSquared(this.g.player.pos) < 625);
-    if (e.boss) this.flow.slowTo(E.slow, E.bossTime, E.out, { all: true, tone: 0.6 });
+    if (e.boss || e.ink) this.flow.slowTo(E.slow, E.bossTime, E.out, { all: true, tone: 0.6 });
     else if (last && this.g.combatT > 0 && !e.noloot) this.flow.slowTo(E.slow + 0.12, E.time, E.out, { all: true, tone: 0.25 });
   }
 

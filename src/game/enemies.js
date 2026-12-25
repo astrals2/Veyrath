@@ -28,10 +28,12 @@ const GEO = { capsule: new THREE.CapsuleGeometry(0.5, 1, 6, 14), blob: new THREE
 const HIT_FX = { sword: 'enemyHit', energy: 'energyHit', fire: 'fireHit' };
 
 export class EnemyManager {
+  /** tinta: design/game/borrados.json, those that swallowed a name (SCHEMA §48). `returned(id)`: is that name free already? */
   constructor({ scene, terrain, collision, rocks, locations, design, spawnPoint, random = true, onDeath, onHurtPlayer, onCampCleared, vfx, audio, orbit }) {
     Object.assign(this, { scene, terrain, collision, rocks, locations, spawnPoint, random, onDeath, onHurtPlayer, onCampCleared, vfx, audio, orbit });
     this.fx = vfx.fx;
     this.design = design.enemies || {};
+    this.tinta = design.borrados || {};
     this.look = this.design.look || {};
     this.group = new THREE.Group();
     this.group.name = 'enemies';
@@ -43,7 +45,7 @@ export class EnemyManager {
     this.turns = new Turns(opt(this.design.turns, 2));
     this.projectiles = new Projectiles(this, this.design.projectiles);
     this.areas = new Areas(this);
-    this.hero = { pos: new THREE.Vector3(), alive: true, noise: 0 }; // noise: metres its steps are heard at
+    this.hero = { pos: new THREE.Vector3(), yaw: 0, alive: true, noise: 0 }; // noise: metres its steps are heard at
     this.nav = new Nav((x, z, y, wide) => this.stand(x, z, y, wide));
     this.heroMove = { name: null, age: 99 }; // the brains remember what the hero did last
     this.slotT = 0;
@@ -51,6 +53,7 @@ export class EnemyManager {
     this.roaming = new Set();
     this.camps = [];
     this.buildCamps();
+    this.pools = (this.tinta.borrados || []).map((b) => ({ b, pos: new THREE.Vector3(b.posicao[0], terrain.heightAt(...b.posicao), b.posicao[1]), e: null, h: null, wait: 0, seen: false }));
   }
 
   /** Loads every model the design declares, so spawning stays synchronous. */
@@ -184,7 +187,7 @@ export class EnemyManager {
   }
   paintPlaceholder(e, flash) { e.body.material = this.material(flash ? '#ffffff' : e.def.debug.color); e.body.visible = e.gone < 0.9; }
 
-  /** small: { scale, hp, damage } for the pieces of a split slime. */
+  /** small: { scale, hp, poise, damage } for the pieces of a split slime, or a body the ink made stronger (`tinta`). */
   spawn(type, x, y, z, camp = null, small = null) {
     let D = this.design.enemies?.[type] || {};
     const cut = camp?.boss && D.phases ? this.phaseCut?.(camp.id) || 0 : 0; // its name was written: the last phases are gone
@@ -208,6 +211,7 @@ export class EnemyManager {
     for (const e of [...this.list]) this.remove(e);
     this.projectiles.clear(); this.areas.clear();
     this.roaming.clear();
+    for (const k of this.pools) k.e = null;
     for (const c of this.camps) { c.alive.length = 0; c.active = false; }
   }
 
@@ -249,10 +253,11 @@ export class EnemyManager {
   // ------------------------------------------------------------------ frame
   update(dt, player, alive = true) {
     if (dt <= 0) return;
-    this.hero.pos.copy(player.pos); this.hero.alive = alive;
+    this.hero.pos.copy(player.pos); this.hero.yaw = player.yaw; this.hero.alive = alive;
     this.heroMove.age += dt;
     this.nav.tick();
     this.updateSpawning(dt, player);
+    this.updatePools(dt, player);
     if ((this.slotT -= dt) <= 0) { // who stands where around the hero
       this.slotT = 0.5;
       const ring = this.list.filter((e) => e.state === 'aggro' && !e.tough && !e.ai.keep && !this.turns.holders.has(e));
@@ -304,8 +309,51 @@ export class EnemyManager {
   summon(id) {
     const c = this.camps.find((q) => q.id === id);
     if (!c) return;
-    if (!c.active) { c.wait = 0; c.active = true; c.alive = c.slots.map((s) => this.spawn(s.type, s.pos.x, s.pos.y, s.pos.z, c)); }
+    if (!c.active) {
+      c.wait = 0; c.active = true; c.alive = c.slots.map((s) => this.spawn(s.type, s.pos.x, s.pos.y, s.pos.z, c));
+      for (const e of c.alive) { // out of the ink, looking at whoever called
+        e.appear(); e.yaw = Math.atan2(this.hero.pos.x - e.pos.x, this.hero.pos.z - e.pos.z); e.sync(0);
+        this.vfx?.emit('inkBirth', _v.copy(e.pos).setY(e.pos.y + 0.1), null, 1.6, { radius: e.radius * 1.6 + 1 });
+      }
+    }
     for (const e of c.alive) e.wakeUp();
+  }
+
+  // ------------------------------------------------------------------ those that swallowed a name (SCHEMA §48)
+  /** Each one waits as a pool of ink; it stands up when the hero comes near, and goes back when she leaves. */
+  updatePools(dt, player) {
+    const T = this.tinta, P = player.pos;
+    for (const k of this.pools) {
+      const d = Math.hypot(k.pos.x - P.x, k.pos.z - P.z);
+      if (k.e) {
+        if (!this.list.includes(k.e)) { k.e = null; k.wait = 3; }
+        else if (!k.e.engaged && !k.e.dead && d > T.acorda + 14) { this.remove(k.e); k.e = null; k.wait = 1; }
+        continue;
+      }
+      const here = this.random && d < T.mostra && !this.returned?.(k.b.id);
+      if (k.h && k.h.id !== k.hid) k.h = null; // the mesh was taken by another effect
+      if (here !== !!k.h) {
+        this.fx.stop(k.h, 0.6);
+        k.h = here ? this.fx.play(T.poca.efeito, { pos: _v.copy(k.pos), radius: T.poca.raio, hold: true }) : null;
+        k.hid = k.h?.id;
+      }
+      if (!here) continue;
+      if (T.poca.gotas && d < 60) this.vfx.streamPreset(T.poca.gotas, k.pos, dt, 1, k);
+      if (d < 32 && (k.voice = (k.voice || 0) - dt) <= 0) { k.voice = 4.5 + Math.random() * 3; this.say('tintaMurmura', k); }
+      if (!k.seen && d < 38) { k.seen = true; this.onPool?.(k.b); }
+      if ((k.wait -= dt) <= 0 && d < T.acorda && this.hero.alive && Math.abs(P.y - k.pos.y) < 6) this.standUp(k);
+    }
+  }
+  standUp(k) {
+    const { b, pos } = k, T = this.tinta, e = this.spawn(b.tipo, pos.x, pos.y, pos.z, null, { ...T.corpo, ...b.corpo, tinta: b });
+    e.titulo = b.nome;
+    e.yaw = Math.atan2(this.hero.pos.x - pos.x, this.hero.pos.z - pos.z);
+    e.wakeUp(); e.brain.rest = 0.9;
+    e.ink.rise(); e.sync(0);
+    this.fx.stop(k.h, 1.4); k.h = null; k.e = e;
+    this.say('tintaAcorda', e); this.shake(0.35, pos);
+    this.onStandUp?.(b, e);
+    return e;
   }
 
   updateSpawning(dt, player) {

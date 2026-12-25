@@ -13,7 +13,8 @@ import { stick } from '../src/core/input.js';
 import { Brain, Turns } from '../src/combat/brain.js';
 import { Focus } from '../src/combat/focus.js';
 import { inShape, prepareMoves } from '../src/combat/moves.js';
-import { ringSlots } from '../src/combat/steer.js';
+import { homeIn, ringSlots } from '../src/combat/steer.js';
+import { Projectiles } from '../src/combat/projectiles.js';
 import { rollCoins, damageTaken, inArc, tierAt, pickWeighted } from '../src/game/rules.js';
 import { Wallet } from '../src/game/economy.js';
 import { Historia } from '../src/game/historia.js';
@@ -35,7 +36,7 @@ import { FIGHT, frameFight } from '../src/combat/framing.js';
 import { Flow, Fall, FALL, crossing, falls, flies, threatens } from '../src/combat/duel.js';
 import { Senses, NOISE } from '../src/combat/senses.js';
 import { SHAKE, Shake } from '../src/player/shake.js';
-import { FINISH_VIEW, finishView, TALK, talkShot } from '../src/player/shots.js';
+import { FINISH_VIEW, finishView, TALK, talkFov, talkShot, talkSide } from '../src/player/shots.js';
 import { Skirt } from '../src/character/skirt.js';
 import { VILLAGER, react, nextBeat, pauseOf } from '../src/game/villager.js';
 
@@ -78,7 +79,7 @@ test('wallet earns, refuses overdraft, persists', () => {
 
 // ---------- story: names, places, puzzles, missions ----------
 const story = (f) => JSON.parse(readFileSync(new URL(`../design/game/${f}.json`, import.meta.url), 'utf8'));
-const STORY = Object.fromEntries(['nomes', 'interacoes', 'missoes', 'enigmas', 'recompensas'].map((f) => [f, story(f)]));
+const STORY = Object.fromEntries(['nomes', 'interacoes', 'missoes', 'enigmas', 'recompensas', 'borrados'].map((f) => [f, story(f)]));
 const PLACES = JSON.parse(readFileSync(new URL('../design/world/locations.json', import.meta.url), 'utf8')).locations;
 const newStory = (save = {}, ctx = {}) => { const box = { noite: false, clima: 'limpo', ...ctx }; const h = new Historia(STORY, save, () => {}, () => box); h.box = box; return h; };
 
@@ -610,6 +611,12 @@ test('camera: smooth shocks that die out, a push along the blow, and talk views 
   const out = { pos: [0, 0, 0], look: [0, 0, 0] }, me = { x: 0, y: 0, z: 0, height: 1.6 }, you = { x: 0, y: 0, z: 2, height: 1.7 };
   talkShot(me, you, TALK, 1, out); const right = out.pos[0]; assert.ok(out.pos[2] < 0 && out.look[2] > 1.9 && right < 0); // facing +Z, the right hand is -X
   talkShot(me, you, TALK, -1, out); assert.equal(out.pos[0], -right);
+  const far = Math.hypot(out.pos[0] - 0, out.pos[2] - 2);
+  talkShot(me, you, TALK, 1, out, 55); assert.ok(out.pos[0] < right - 1.5 && Math.abs(Math.hypot(out.pos[0], out.pos[2] - 2) - far) < 1e-6, 'walks around the speaker, on its own side, at the same distance');
+  assert.deepEqual(talkSide(TALK, 1, () => 3.5), { side: 1, turn: 0 }, 'free on both sides: it stays where it comes from');
+  assert.deepEqual(talkSide(TALK, 1, (s) => (s > 0 ? 1 : 3.5)), { side: -1, turn: 0 }, 'a wall on this side');
+  assert.deepEqual(talkSide(TALK, 1, (s, t) => (t < 50 ? 1 : 3)), { side: 1, turn: 55 }, 'walls behind: it walks around');
+  assert.equal(talkFov(TALK, 3.3), TALK.fov); assert.ok(talkFov(TALK, 1.2) > 50 && talkFov(TALK, 0.3) === TALK.maxFov, 'close to the face the lens opens');
   assert.equal(frameFight({ ...FIGHT, side: 0.5, aside: 0.4 }, { height: 1.4, alt: 0, hidden: 1 }).side, 0.9);
 });
 
@@ -680,7 +687,7 @@ test('the clock: night falls, waiting jumps ahead, the king without a name keeps
 });
 
 /** A fighter with a body of one bone and still clips, in a world that only counts what it is told. */
-function dummy(id = 'goblin', extra = {}) {
+function dummy(id = 'goblin', extra = {}, small = null) {
   const log = { died: 0, said: [] }, D = ENEMY_DESIGN.enemies[id];
   const bone = new THREE.Bone(); bone.name = 'Root';
   const scene = new THREE.Group(); scene.add(bone);
@@ -689,7 +696,7 @@ function dummy(id = 'goblin', extra = {}) {
   const M = { look: ENEMY_DESIGN.look, list: [], turns: new Turns(2), hero: { pos: new THREE.Vector3(0, 0, 4), alive: true }, heroMove: { name: null, age: 9 },
     fx: { play: () => null, stop() {}, aim() {} }, vfx: { emit() {}, stream() {} }, say: (ev) => log.said.push(ev), shake() {}, ground: () => 0, slowOf: () => 1, allies: () => [], hasAlly: () => false, open: () => true,
     nav: { heading: () => null }, moveBody: (e, x, z) => { e.pos.x = x; e.pos.z = z; }, onDeath: () => { log.died++; }, ...extra };
-  const e = new Fighter(M, ENEMIES[id], D, { scene, animations }, prepareMoves(D.moves, ENEMY_DAMAGE[id]), 0, 0, 0, null, null);
+  const e = new Fighter(M, ENEMIES[id], D, { scene, animations }, prepareMoves(D.moves, ENEMY_DAMAGE[id]), 0, 0, 0, null, small);
   M.list.push(e);
   return { e, M, log, run: (s) => { for (let i = 0; i < Math.round(s * 60); i++) e.update(1 / 60, M.hero); } };
 }
@@ -887,4 +894,88 @@ test('golpe final: a câmera de lado mostra o trajeto inteiro e o inimigo; a de 
     assert.ok(ahead > 1 && left > 0.8, 'à frente e à esquerda, qualquer que seja o lado de onde veio');
     assert.ok(inside(pose, ...end, aspect) && inside(pose, foe.pos.x, foe.pos.z, aspect), 'ela e o inimigo no mesmo quadro');
   }
+});
+
+// ---- those that swallowed a name (SCHEMA §48)
+const INKED = STORY.borrados;
+test('small names: asked or seen, won, given back; the owner speaks of it afterwards', () => {
+  const save = {}, h = newStory(save), b = INKED.borrados.find((q) => q.id === 'fagulha'), said = (n) => h.trocas(n).filter((t) => t.miudo || t.rotulo === b.pergunta.rotulo);
+  assert.equal(h.estadoMiudo(b.id), 'calado');
+  const [ask] = said(b.dono); assert.equal(ask.texto, b.pergunta.texto); assert.ok(!ask.miudo);
+  h.aplicar(ask.efeitos); assert.equal(h.estadoMiudo(b.id), 'ouvido'); assert.equal(said(b.dono).length, 0, 'asked once');
+  assert.ok(h.soltar(b.id)); assert.ok(!h.soltar(b.id), 'a name is freed once'); assert.equal(h.estadoMiudo(b.id), 'solto');
+  const [give] = said(b.dono); assert.equal(give.miudo, b.id); assert.ok(give.rotulo.includes(b.nome));
+  assert.equal(h.fala(b.dono)?.texto === b.depois, false);
+  const out = h.aplicar(give.efeitos); assert.equal(h.estadoMiudo(b.id), 'entregue'); assert.equal(h.entregues, 1); assert.equal(said(b.dono).length, 0);
+  assert.ok(JSON.stringify(out).includes('nomeEntregue'), 'it is heard');
+  assert.equal(newStory(JSON.parse(JSON.stringify(save))).estadoMiudo(b.id), 'entregue', 'kept in the save');
+  assert.ok([b.depois, ...STORY.missoes.falas.filter((f) => f.npc === b.dono).map((f) => f.texto)].includes(h.fala(b.dono).texto));
+});
+test('small names: won before being asked for, the owner can still take it back', () => {
+  for (const b of INKED.borrados) {
+    const h = newStory(); h.soltar(b.id);
+    const give = h.trocas(b.dono).filter((t) => t.miudo); assert.equal(give.length, 1, b.id); h.aplicar(give[0].efeitos);
+    assert.equal(h.estadoMiudo(b.id), 'entregue'); assert.equal(h.premioMiudo(), null, 'one name is no set');
+  }
+});
+test('small names: the prizes come at their count, once each, and the last one closes the set', () => {
+  const h = newStory(), got = [];
+  INKED.borrados.forEach((b, i) => {
+    h.soltar(b.id); const t = h.trocas(b.dono).find((q) => q.miudo === b.id); h.aplicar(t.efeitos);
+    const P = h.premioMiudo(); if (P) { got.push(i + 1); h.aplicar(P.efeitos); }
+  });
+  assert.deepEqual(got, Object.keys(INKED.premios).map(Number)); assert.equal(got.at(-1), INKED.borrados.length);
+  assert.ok(h.marca('todos-miudos')); for (const r of ['reticencias', 'pano-de-recados', 'letra-miuda']) assert.ok(h.s.recompensas.includes(r), r);
+});
+
+/** An inked fighter that only uses the powers given. */
+function inked(id, poderes, extra = {}) {
+  const b = { id: 'x', nome: 'X', poderes }, log = { strikes: [], hurt: [], name: 0 };
+  const d = dummy(id, { tinta: INKED, strikeAt: (o) => log.strikes.push(o), stand: () => 0, onHurtPlayer: (n) => log.hurt.push(n), onName: () => { log.name++; }, ...extra }, { ...INKED.corpo, tinta: b });
+  Object.assign(d.M.hero, { yaw: 0 }); d.e.yaw = 0; d.e.actor.set('aggro'); d.e.brain.rest = 1e9;
+  return { ...d, ink: log, T: d.e.ink };
+}
+test('ink: nothing touches it while it rises from the pool or dives, and it comes up behind the hero', () => {
+  const { e, run, T, M } = inked('goblin', ['mergulho']), hit = { damage: 5, poise: 1, dx: 0, dz: -1, knock: 0 };
+  T.rise(); assert.ok(e.away); assert.equal(e.hurt(hit), null, 'under the ink'); run(1); assert.ok(!e.away); assert.equal(T.sunk, 0);
+  for (let i = 0; i < INKED.mergulho.golpes; i++) { run(0.35); assert.ok(e.hurt(hit)); }
+  let t = 0; while (!e.away && t < 1) { run(1 / 60); t += 1 / 60; }
+  assert.ok(e.away, 'hit enough times, it sinks'); assert.equal(e.hurt(hit), null);
+  t = 0; while (e.away && t < 3) { run(1 / 60); t += 1 / 60; }
+  const { desce, some, sobe } = INKED.mergulho; assert.ok(Math.abs(t - (desce + some + sobe)) < 0.05, `${t}`);
+  assert.ok(e.pos.z < M.hero.pos.z - 1.5 && Math.abs(e.pos.x - M.hero.pos.x) < 0.2, 'behind her'); run(0.1); assert.ok(e.hurt(hit), 'and it can be hit again');
+});
+test('ink: a blot opens where the hero stood, with time to leave', () => {
+  const { e, run, ink, T, M } = inked('goblin', ['respingo']); T.blotT = 0;
+  run(INKED.respingo.passo * INKED.respingo.quantos + 0.1); assert.equal(ink.strikes.length, INKED.respingo.quantos);
+  for (const s of ink.strikes) { assert.ok(s.delay >= 0.6 && Math.hypot(s.pos.x - M.hero.pos.x, s.pos.z - M.hero.pos.z) < 0.01 && s.zone && s.warn); assert.equal(s.source, e); }
+});
+test('ink: the echo gives the same blow again where it was, and misses whoever left', () => {
+  for (const [away, hits] of [[0, 1], [6, 0]]) {
+    const { e, run, ink, M, T } = inked('goblin', ['eco']); M.hero.pos.set(0, 0, 1.2);
+    const m = Object.values(e.moves).find((q) => q.hit?.shape === 'cone'); T.echo(m); assert.equal(T.echoes.length, 1);
+    M.hero.pos.z += away; run(INKED.eco.atraso + 0.1); assert.equal(ink.hurt.length, hits, `${away} m away`); assert.equal(T.echoes.length, 0);
+    if (hits) assert.ok(Math.abs(ink.hurt[0] - m.damage * INKED.eco.dano * INKED.corpo.damage) < 1e-6, 'weaker than the blow itself');
+  }
+});
+test('ink: it runs off a dying body and frees the name once', () => {
+  const { e, run, ink, T, log } = inked('skeleton', ['eco']);
+  e.hurt({ damage: 1e6, poise: 0, dx: 0, dz: -1, knock: 2 }); assert.equal(log.died, 1); assert.ok(e.dead); assert.equal(ink.name, 0);
+  let last = 1; for (let i = 0; i < 240 && !T.freed; i++) { run(1 / 60); assert.ok(T.cover <= last + 1e-9); last = T.cover; }
+  assert.equal(T.cover, 0); assert.equal(ink.name, 1); run(1); assert.equal(ink.name, 1);
+});
+test('a flying dot turns, finds who missed the blow and never orbits', () => {
+  for (const [x, z] of [[0, 3], [2, 1], [-1, 6], [0, -2]]) for (const side of [-1, 0, 1]) {
+    const p = new THREE.Vector3(0, 1.35, 0), a = Math.PI + side * 0.9, v = new THREE.Vector3(Math.sin(a), 0.8, Math.cos(a)).setLength(6), goal = new THREE.Vector3(x, 0.8, z);
+    let age = 0, hit = false; for (; age < 2.6 && !hit; age += 1 / 60) { homeIn(v, p, goal, age, 1 / 60, 17, 2.6); p.addScaledVector(v, 1 / 60); hit = p.distanceTo(goal) < 0.8; }
+    assert.ok(hit && age < 1.1, `${x},${z} side ${side}: ${age.toFixed(2)} s`);
+  }
+});
+test('an arrow sent back bursts on whoever it hits', () => {
+  const { e, M } = dummy('goblin'), burst = []; M.group = new THREE.Group(); M.vfx.emit = (ev) => burst.push(ev); M.heroSize = 0.35;
+  M.terrain = { heightAt: () => -50 }; M.collision = { raycast: () => Infinity }; M.onDeflected = (foe, n, dx, dz) => foe.hurt({ damage: n, poise: 1, dx, dz, knock: 0 });
+  const P = new Projectiles(M, ENEMY_DESIGN.projectiles); M.projectiles = P;
+  P.add({ kind: 'flecha', team: 'hero', pos: new THREE.Vector3(0, 0.9, 3), vel: new THREE.Vector3(0, 0, -20), gravity: 0, radius: 0.3, life: 2, burst: 'arrowHit', damage: 12 });
+  const hp = e.actor.hp; for (let i = 0; i < 30 && P.list.length; i++) P.update(1 / 60, M.hero);
+  assert.ok(e.actor.hp < hp, 'it hurts'); assert.ok(burst.includes('arrowHit'), 'and it is seen'); assert.equal(P.list.length, 0);
 });

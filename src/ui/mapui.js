@@ -370,7 +370,7 @@ export class WorldMap {
     for (const m of this.markers?.() || []) {
       let dx = (m.x - px) * k, dz = (m.z - pz) * k;
       const d = Math.hypot(dx, dz), rim = S / 2 - 10 * u;
-      if (d > rim) { dx *= rim / d; dz *= rim / d; }
+      if (d > rim) { if (m.near) continue; dx *= rim / d; dz *= rim / d; }
       drawMark(ctx, dx, dz, 7 * u, m, this.font, -rot);
     }
     ctx.rotate(-rot);
@@ -411,6 +411,13 @@ export class WorldMap {
 function drawMark(ctx, x, y, r, mark, font, rot) {
   ctx.save();
   ctx.translate(x, y); ctx.rotate(rot);
+  if (mark.drop) { // ink that swallowed a name (SCHEMA §48)
+    ctx.beginPath(); ctx.moveTo(0, -r * 1.45); ctx.bezierCurveTo(r * 0.5, -r * 0.6, r, -r * 0.1, r, r * 0.35); ctx.arc(0, r * 0.35, r, 0, Math.PI); ctx.bezierCurveTo(-r, -r * 0.1, -r * 0.5, -r * 0.6, 0, -r * 1.45); ctx.closePath();
+    ctx.fillStyle = mark.fill || '#111111'; ctx.fill();
+    ctx.lineWidth = Math.max(1.5, r * 0.24); ctx.strokeStyle = mark.color || '#ffffff'; ctx.stroke();
+    ctx.restore();
+    return;
+  }
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fillStyle = mark.color || '#ffffff'; ctx.fill();
   ctx.fillStyle = '#000000';

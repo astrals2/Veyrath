@@ -76,7 +76,8 @@ src/
   combat/             shared combat of hero, enemies and bosses (SCHEMA §35): `actor.js` life/poise/states, `moves.js` hit shapes,
                       `brain.js` move choice and turns, `steer.js`, `focus.js`, `framing.js` fight camera (pure, tested); `fighter.js` enemy in the world,
                       `skin.js` flash/rim/dissolve shader, `projectiles.js`, `areas.js` (delayed strikes, puddles),
-                      `duel.js` perfect dodge, slow clock, fall, finishing blow and `senses.js` what an enemy notices (pure, tested; SCHEMA §47)
+                      `duel.js` perfect dodge, slow clock, fall, finishing blow and `senses.js` what an enemy notices (pure, tested; SCHEMA §47),
+                      `tinta.js` the ink on whoever swallowed a name and its three powers (tested; SCHEMA §48)
   game/               hero combat glue, enemies, NPCs, story (names, missions, puzzles), economy
   world/              terrain, locations, props, collision, waves, water/sand fields, wind
   render/             materials, terrain/water shaders, grass, sky, post
@@ -109,9 +110,9 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | File | Purpose | Key exports |
 |---|---|---|
 | `game.js` | Gameplay glue: combat, economy, dialogs, journal, save; the story itself is in `aventura.js` | `Game` |
-| `enemies.js` | Spawning, camps, bosses, world queries for the fighters (AI is in `src/combat/`) | `EnemyManager` |
+| `enemies.js` | Spawning, camps, bosses, ink pools (`updatePools`, §48), world queries for the fighters (AI is in `src/combat/`) | `EnemyManager` |
 | `nomes.js` | Names to deduce and write (pure, SCHEMA §39) | `Nomes`, `combina` |
-| `historia.js` | Story state: conditions, effects, interactions, missions, puzzles, rewards (pure, §40) | `Historia` |
+| `historia.js` | Story state: conditions, effects, interactions, missions, puzzles, rewards (pure, §40), small names: heard, won, given back, prizes (§48) | `Historia` |
 | `aventura.js` | The story in the world: panels, markers, clues, rewards, trips; talks to `cenario`, `escrita`, `npcs`, `enemies` | `Aventura` |
 | `mira.js` | Lock-on: choice of target (pure), walls, camera hold, marker (SCHEMA §44) | `Mira`, `melhorAlvo`, `alvoAoLado` |
 | `escrita.js`, `traco.js` | Writing mode (camera, blade as a pen, phases) and the gesture (pure) | `Escrita`, `Traco` |
@@ -130,6 +131,7 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 - Sword moves are data: `weapon.json` `moves` (SCHEMA §26). Every move is a full-body `clip` (`modelHero.addMoveClips`); the sword is rigid in the right hand (`weapon.hold`). Armed idle and running arm are `weapon.stance` (SCHEMA §46). Clip changes are hidden by `inercia.js`. Missing moves are not offered. Guard/deflect in `Game.hurt`; attacks root the hero via `player.moveScale`.
 - A cut may end in its follow-through: the engine blends to `stance.guard` by inertia, walking after `cancel` leaves it early. Attack steps use `player.drive` (exact distance); `hitStop`, `shake` and `burst` are applied in `Game.strike`.
 - With a weapon, attack timing comes from `SwordState` events; without one, from `PLAYER.comboTime` / `hitAt`.
+- Ink elites (§48): `enemies.pools` → `standUp` gives the fighter a `small` with `tinta`; `fighter.ink` (`Tinta`) runs its powers and `e.away` means untouchable (skip it when aiming or hitting). Story callbacks: `returned`, `onPool`, `onStandUp`, `onName`; marks live in `historia.marcas`, so the save format did not change.
 - Enemy states: `idle, wander, chase, return, windup, recover, hurt, dead`; leash 40 m. At rest it does not know about the hero: `Senses` (cone of sight, noise) fills before it attacks; tests and scenes that need it at once call `e.wakeUp()` or `e.actor.set('aggro')`.
 - Roaming: up to 6 groups in a 40-80 m ring, despawn at 130 m, tier by distance from spawn. Camps activate at 75 m.
 
@@ -142,7 +144,7 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `player/climbPath.js` | Climb timing: contact windows, pace, mantle path (pure) |
 | `player/camera.js` | Orbit camera with terrain/structure pull-in (at once in, slowly out), clamped above water. `kick(dx, dz, k)` pushes the view along a blow; `shot` hands it over to a directed view (talk, cutscene) and back |
 | `player/shake.js` | `Shake`: smooth noise plus a spring (pure, tested; `feel.camera.shake`). `scale` 0 turns it off |
-| `player/shots.js` | `talkShot`: over-the-shoulder view of a talk (`feel.camera.talk`), applied by `directView` in `main.js`; `finishView`: the two views of the finishing blow (`feel.combat.finish`), applied by `duelo.js`. Pure, tested. `orbit.clear(shot)` keeps any of them out of walls |
+| `player/shots.js` | `talkShot`: over-the-shoulder view of a talk (`feel.camera.talk`), applied by `directView` in `main.js`; `talkSide` picks the side and how far around the speaker when walls are behind; `finishView`: the two views of the finishing blow (`feel.combat.finish`), applied by `duelo.js`. Pure, tested. `orbit.clear(shot)` keeps any of them out of walls |
 | `core/input.js` | Keyboard, mouse, gamepad, rebinding (`ACTIONS`). `device` is what the player is using and `label()` names the key or button of that device; `stick()` is the dead zone and curve (pure, tested) |
 
 - Keep `NULL_INPUT` in `main.js` and the autotest mocks in step with the duck-typed input interface.
@@ -262,6 +264,7 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `world/locations.json` | 15 locations, 135 anchors (optional) | `world/{locations,terrain}.js`, `game/*` |
 | `game/feel.json` | Camera, movement, animation | `player/*`, `character/*` |
 | `game/enemies.json`, `game/npcs.json` | Bodies, moves, AI, phases (§24, §35) | `game/enemies.js`, `npcs.js` |
+| `game/borrados.json` | The twelve small names: pools, powers, lines, prizes (§48, optional) | `game/{enemies,historia,aventura}.js`, `combat/tinta.js` |
 | `vfx/presets.json` | Particle presets and events | `vfx/*`, `main.js`, `game.js` |
 | `sfx/sounds.json` | Sounds, events, ambience | `sfx/audio.js`, `main.js`, `game.js` |
 | `ui/hud.json` | HUD, map, menu, `game` colours/logo | `ui/*` |
@@ -458,6 +461,7 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 | To add or change | Touch |
 |---|---|
 | Enemy type | `catalog.ENEMIES` + `GROUPS`/`CAMP_BY_TYPE`/`BOSS_BY_ANCHOR`; moves, AI and look in `enemies.json` (§35), damage in `catalog.ENEMY_DAMAGE`; behaviour code in `src/combat/fighter.js` |
+| Name swallowed by the ink (elite, owner, lines, prize) | `design/game/borrados.json` only (§48); new power: `src/combat/tinta.js` (`PODERES`) + numbers + validator |
 | Mission, line, point effect, puzzle | `design/game/{missoes,interacoes,enigmas}.json` only; new condition or effect: `historia.js` + `scripts/validate-historia.mjs` + SCHEMA §40 |
 | New name to deduce | `design/game/nomes.json` + clues in `design/world/cenario.json` (validator checks that each clue drops exactly one candidate) |
 | Thing in the world that the story shows, hides, opens | `design/world/cenario.json` (`src/world/cenario.js`), models in `design/blender/tinta.py` |

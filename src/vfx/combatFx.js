@@ -78,7 +78,8 @@ const GROUND = {
     gl_FragColor = vec4(col * a, a * max(uCover, cool * cut));`,
   // liquid: torn border, bubbles, a lit rim
   poca: `
-    float grow = smoothstep(0.0, 0.18, uAge / uLife) * (1.0 - 0.35 * smoothstep(0.75, 1.0, uAge / uLife));
+    float part = uLife > 500.0 ? min(uAge / 0.9, 1.0) * 0.3 : uAge / uLife; // held: opens in under a second and stays open
+    float grow = smoothstep(0.0, 0.18, part) * (1.0 - 0.35 * smoothstep(0.75, 1.0, part));
     float n = fbm(vL * 1.4 + uSeed), m = vnoise(vL * 3.2 + vec2(uTime * 0.3, uSeed));
     float r = reach + (n - 0.5) * 0.55, lim = 0.86 * grow;
     float body = 1.0 - smoothstep(lim - 0.05, lim, r), rim = smoothstep(lim - 0.16, lim - 0.03, r) * body;
@@ -86,7 +87,7 @@ const GROUND = {
     float life = fract(uTime * (0.5 + hash(cell + 9.0)) + hash(cell)), rad = 0.24 * life;
     float bubble = smoothstep(0.05, 0.0, abs(length(q) - rad)) * step(0.45, hash(cell + 5.0)) * (1.0 - life);
     float shine = smoothstep(0.62, 0.8, vnoise(vL * 2.0 + vec2(uTime * 0.4, -uTime * 0.25)));
-    put(ramp(clamp(0.3 + 0.35 * m + 0.4 * rim + bubble * 0.5 + shine * 0.45, 0.0, 1.0)), body * (0.72 + 0.28 * rim) * smoothstep(0.0, 0.04, uAge / uLife) * (1.0 - smoothstep(0.8, 1.0, uAge / uLife)) * uFade * inside);`,
+    put(ramp(clamp(0.3 + 0.35 * m + 0.4 * rim + bubble * 0.5 + shine * 0.45, 0.0, 1.0)), body * mix(uBody, 1.0, rim) * smoothstep(0.0, 0.04, part) * (1.0 - smoothstep(0.8, 1.0, part)) * uFade * inside);`,
   // burnt ground with a crawling ember edge
   queimado: `
     float n = fbm(vL * 1.7 + uSeed), r = reach + (n - 0.5) * 0.7, cool = uAge / uLife;
@@ -111,9 +112,9 @@ const GROUND = {
 };
 const ground = (pattern) => ({
   geo: () => gridGeo(40, 12, () => {}), // refilled by place(): polar disc or strip, laid on the terrain
-  uniforms: { uSize: { value: new THREE.Vector2(1, 1) }, uAngle: { value: Math.PI }, uStrip: { value: 0 }, uDetail: { value: 1 } },
+  uniforms: { uSize: { value: new THREE.Vector2(1, 1) }, uAngle: { value: Math.PI }, uStrip: { value: 0 }, uDetail: { value: 1 }, uBody: { value: 0.72 } },
   vert: `uniform vec2 uSize; varying vec2 vL; attribute vec2 aL; void main() { vL = aL; vec4 wp = modelMatrix * vec4(position, 1.0); ${VERT_END} }`,
-  frag: `uniform vec2 uSize; uniform float uAngle, uStrip, uDetail; varying vec2 vL;
+  frag: `uniform vec2 uSize; uniform float uAngle, uStrip, uDetail, uBody; varying vec2 vL;
     void main() {
       float d = length(vL), off = atan(vL.x, vL.y);
       float reach = mix(d / uSize.x, vL.y / uSize.x, uStrip);
@@ -132,7 +133,7 @@ function layOnGround(h, o, heightAt) {
   if (!g.attributes.aL) g.setAttribute('aL', new THREE.BufferAttribute(new Float32Array(cols * rows * 2), 2));
   const L = g.attributes.aL, U = h.mat.uniforms, strip = o.length !== undefined, yaw = o.yaw || 0, s = Math.sin(yaw), c = Math.cos(yaw);
   const R = strip ? o.length : opt(o.radius, h.def.radius ?? 2), W = opt(o.width, h.def.width ?? 1), A = strip ? 1 : Math.min(Math.PI, ((o.angle ?? 360) * Math.PI) / 360);
-  U.uSize.value.set(R, W); U.uAngle.value = A; U.uStrip.value = strip ? 1 : 0; U.uDetail.value = opt(h.def.detail, 1.4);
+  U.uSize.value.set(R, W); U.uAngle.value = A; U.uStrip.value = strip ? 1 : 0; U.uDetail.value = opt(h.def.detail, 1.4); U.uBody.value = opt(h.def.body, 0.72);
   const base = h.pos.y;
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     const k = i * rows + j, u = i / (cols - 1), v = j / (rows - 1);
@@ -431,7 +432,7 @@ export class CombatFx {
     let h = pool.find((x) => !x.busy);
     if (!h) {
       if (pool.length < POOL) pool.push((h = this.make(def.type)));
-      else { h = pool.reduce((a, b) => (a.age > b.age ? a : b)); this.live.splice(this.live.indexOf(h), 1); }
+      else { const old = (q) => q.age + (q.hold && !q.fading ? 0 : 1e4); h = pool.reduce((a, b) => (old(a) > old(b) ? a : b)); this.live.splice(this.live.indexOf(h), 1); } // the oldest gives way, held ones last
     }
     Object.assign(h, { busy: true, def, age: 0, life: opt(o.life, opt(def.life, 0.5)), hold: !!o.hold, fading: 0, world: false, vel: null, id: h.id + 1, turn: 0, heat: null });
     if (o.scale && o.scale !== 1 && o.radius === undefined && def.radius) o.radius = def.radius * o.scale;

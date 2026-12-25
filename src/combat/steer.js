@@ -22,6 +22,16 @@ export function separate(e, list, out, strength = 6) {
   return out;
 }
 
+/** Turns a flying thing towards `goal`: gentle at first, sharper and faster as it ages. v = velocity {x, y, z} (changed), age in s. */
+export function homeIn(v, from, goal, age, dt, speed, turn) {
+  let x = goal.x - from.x, y = goal.y - from.y, z = goal.z - from.z;
+  const d = Math.hypot(x, y, z) || 1, s = Math.hypot(v.x, v.y, v.z) || 1, k = 1 - Math.exp(-turn * (0.4 + age * 9) * dt);
+  x = v.x / s + (x / d - v.x / s) * k; y = v.y / s + (y / d - v.y / s) * k; z = v.z / s + (z / d - v.z / s) * k;
+  const w = (speed * Math.min(1, 0.35 + age * 1.5)) / (Math.hypot(x, y, z) || 1);
+  v.x = x * w; v.y = y * w; v.z = z * w;
+  return v;
+}
+
 const TRY = [0, 0.6, -0.6, 1.15, -1.15, 1.75, -1.75];
 /** First free heading close to `yaw`; free(yaw) tells whether the way is open. `side` keeps the previous choice. */
 export function around(yaw, free, side = 1) {

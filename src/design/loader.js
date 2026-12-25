@@ -27,6 +27,7 @@ export function loadDesign() {
     missoes: get('game/missoes.json') || null,    // optional (SCHEMA §40)
     enigmas: get('game/enigmas.json') || null,    // optional (SCHEMA §40)
     recompensas: get('game/recompensas.json') || null, // optional (SCHEMA §42)
+    borrados: get('game/borrados.json') || null,  // optional (SCHEMA §48)
     cenario: get('world/cenario.json') || null,   // optional (SCHEMA §41)
     tempo: get('world/tempo.json') || null,       // optional (SCHEMA §43)
     dicas: get('ui/dicas.json') || null,          // optional (SCHEMA §44)

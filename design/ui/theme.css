@@ -208,8 +208,10 @@
 .g-specials .on.solar kbd { background: #b98512; border-color: #fff1bd; box-shadow: 0 0 9px #ffd452 }
 .g-boss { top: 20px }
 .g-boss strong { font: 600 23px/1.1 var(--hud-font); letter-spacing: .06em; color: #ffe9c4; text-shadow: 0 2px 4px #1d0b10,0 0 9px #35101a }
+.g-boss.ink strong { width: max-content; margin: -4px auto 0; padding: 4px 46px; color: #f1fbff; text-shadow: 0 1px 2px #0c0726,0 0 10px var(--ink-color); background: radial-gradient(closest-side,#0c0726f2 38%,#1c2468b8 66%,#1c246800) }
 .g-boss .bar { height: 15px; background: linear-gradient(#12090f,var(--boss-bg)); border: 2px solid #1d0f17; outline: 1px solid #e7bb74; border-radius: 3px; box-shadow: 0 3px 12px #1d0812a0 }
 .g-boss .bar > i { background: linear-gradient(#ffc08a 0%,var(--boss-color) 30%,#a3182a 75%,#6d0e22 100%); border-radius: 1px }
+.g-boss.ink .bar > i { background: linear-gradient(#e6f8ff 0%,var(--ink-color) 30%,#3a5fd0 72%,#1c1250 100%) }
 .g-boss .bar > b { background: #ffe9bd; opacity: .75; border-radius: 1px }
 .g-boss .bar::before,.g-boss .bar::after { content: ""; position: absolute; top: 50%; width: 15px; height: 15px; margin: -7.5px; rotate: 45deg; background: #33101c; border: 2px solid #e7bb74 }
 .g-boss .bar::before { left: 0 } .g-boss .bar::after { right: 0 }

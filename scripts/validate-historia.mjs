@@ -2,6 +2,7 @@
 import { combina } from '../src/game/nomes.js';
 import { NOMES_ICONES } from '../src/world/pintura.js';
 import { ACTIONS } from '../src/core/input.js';
+import { PODERES } from '../src/combat/tinta.js';
 
 const CONDICOES = ['marca', 'sem', 'item', 'semItem', 'pista', 'semPista', 'nomes', 'noite', 'clima', 'semClima', 'chefe', 'chefeVivo', 'nunca', 'semPego', 'marcaOuItem', 'missao'];
 const EFEITOS = ['marca', 'item', 'gasta', 'pista', 'recompensa', 'missao', 'folego', 'mikis', 'pocoes', 'cura', 'foco', 'hora', 'tempo', 'escrever', 'chefe', 'som', 'abrir', 'viagem', 'porDia', 'texto'];
@@ -12,7 +13,7 @@ const arr = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 
 export function validateHistoria({ load, err, num, color, file, vec }) {
   const N = load('design/game/nomes.json', false), I = load('design/game/interacoes.json', false), M = load('design/game/missoes.json', false), E = load('design/game/enigmas.json', false);
-  const R = load('design/game/recompensas.json', false), C = load('design/world/cenario.json', false), T = load('design/world/tempo.json', false), D = load('design/ui/dicas.json', false);
+  const R = load('design/game/recompensas.json', false), C = load('design/world/cenario.json', false), T = load('design/world/tempo.json', false), D = load('design/ui/dicas.json', false), B = load('design/game/borrados.json', false);
   const locs = load('design/world/locations.json', false)?.locations || [], sfx = load('design/sfx/sounds.json', false)?.events || {};
   if (!N || !I || !M || !E || !R) return;
   const L = new Set(locs.map((l) => l.id)), anchors = new Map(locs.flatMap((l) => (l.anchors || []).map((a) => [`${l.id}/${a.id}`, a])));
@@ -117,11 +118,55 @@ export function validateHistoria({ load, err, num, color, file, vec }) {
     if (C && !C.pecas.some((x) => x.acao?.enigma === l && x.desenho)) err(p, 'sem desenho com a pista em design/world/cenario.json');
   }
 
+  // small names swallowed by the ink (SCHEMA §48)
+  if (B) {
+    const V = load('design/vfx/presets.json', false) || {}, tipos = load('design/game/enemies.json', false)?.enemies || {}, at = new Map(locs.map((l) => [l.id, l.position]));
+    const effect = (p, v) => ref(p, V.effects || {}, v, 'efeito'), event = (p, v) => ref(p, V.events || {}, v, 'evento de VFX'), sound = (p, v) => ref(p, sfx, v, 'evento de som');
+    const body = (p, c = {}) => { const R2 = { scale: [0.5, 2.5], hp: [0.2, 10], damage: [0.2, 4], poise: [0.2, 6], breakTime: [0.5, 6], mikis: [0, 20] }; for (const [k, v] of Object.entries(c)) if (R2[k]) num(`${p}.${k}`, v, { min: R2[k][0], max: R2[k][1] }); else err(`${p}.${k}`, `válidos: ${Object.keys(R2).join(', ')}`); };
+    num('borrados.acorda', B.acorda, { min: 4, max: 20 }); num('borrados.mostra', B.mostra, { min: 40, max: 120 });
+    effect('borrados.poca.efeito', B.poca?.efeito); num('borrados.poca.raio', B.poca?.raio, { min: 0.5, max: 4 }); if (B.poca?.gotas) ref('borrados.poca.gotas', V.presets || {}, B.poca.gotas, 'partícula');
+    if (B.aviso) effect('borrados.aviso', B.aviso);
+    body('borrados.corpo', B.corpo);
+    for (const k of ['ink', 'inkEdge']) color(`borrados.visual.${k}`, B.visual?.[k]); for (const k of ['rim', 'hot']) color(`borrados.visual.${k}`, B.visual?.[k], false); num('borrados.visual.inkCover', B.visual?.inkCover, { min: 0, max: 1 });
+    const S = B.respingo, K = B.eco, G = B.mergulho;
+    if (S) {
+      const p = 'borrados.respingo'; vec(`${p}.cada`, S.cada, 2); num(`${p}.quantos`, S.quantos, { min: 1, max: 6 }); num(`${p}.passo`, S.passo, { min: 0.1, max: 2 }); num(`${p}.atraso`, S.atraso, { min: 0.4, max: 3 }); num(`${p}.raio`, S.raio, { min: 0.5, max: 4 });
+      num(`${p}.dano`, S.dano, { min: 0, max: 3 }); num(`${p}.postura`, S.postura, { min: 0, max: 100 }); event(`${p}.estouro`, S.estouro); sound(`${p}.som`, S.som);
+      if (S.zona) { effect(`${p}.zona.effect`, S.zona.effect); num(`${p}.zona.radius`, S.zona.radius, { min: 0.3, max: 5 }); num(`${p}.zona.life`, S.zona.life, { min: 0.3, max: 20 }); num(`${p}.zona.slow`, S.zona.slow, { min: 0.1, max: 1 }); }
+    }
+    if (K) { const p = 'borrados.eco'; num(`${p}.atraso`, K.atraso, { min: 0.25, max: 2 }); num(`${p}.dano`, K.dano, { min: 0, max: 2 }); effect(`${p}.corte`, K.corte); event(`${p}.estouro`, K.estouro); sound(`${p}.som`, K.som); }
+    if (G) { const p = 'borrados.mergulho'; num(`${p}.golpes`, G.golpes, { min: 1, max: 20 }); num(`${p}.espera`, G.espera, { min: 1, max: 60 }); for (const k of ['desce', 'some', 'sobe']) num(`${p}.${k}`, G[k], { min: 0.1, max: 3 }); num(`${p}.atras`, G.atras, { min: 1, max: 10 }); }
+    const vistos = new Set(), nomesMiudos = new Set();
+    (B.borrados || []).forEach((b, i, all) => {
+      const p = `borrados.${b.id || i}`, home = at.get(b.local);
+      if (!/^[a-z][a-z0-9-]*$/.test(b.id || '')) err(`${p}.id`, 'minúsculas e hífens');
+      if (vistos.has(b.id)) err(p, 'id repetido'); vistos.add(b.id);
+      if (nomesMiudos.has(b.nome)) err(`${p}.nome`, 'nome repetido'); nomesMiudos.add(b.nome);
+      ref(`${p}.tipo`, tipos, b.tipo, 'inimigo'); ref(`${p}.local`, L, b.local, 'local'); ref(`${p}.dono`, anchors, b.dono, 'personagem'); vec(`${p}.posicao`, b.posicao, 2, true);
+      if (home && b.posicao && Math.hypot(b.posicao[0] - home[0], b.posicao[1] - home[1]) > 130) err(`${p}.posicao`, 'a mais de 130 m do local');
+      all.slice(0, i).forEach((o) => { if (Math.hypot(o.posicao[0] - b.posicao[0], o.posicao[1] - b.posicao[1]) < 40) err(`${p}.posicao`, `a menos de 40 m de "${o.id}"`); });
+      if (!b.poderes?.length) err(`${p}.poderes`, 'pelo menos um'); b.poderes?.forEach((q) => { if (!PODERES.includes(q)) err(`${p}.poderes`, `válidos: ${PODERES.join(', ')}`); else if (!B[q]) err(`${p}.poderes`, `"${q}" sem números em borrados.json`); });
+      if (b.respingos !== undefined) num(`${p}.respingos`, b.respingos, { min: 1, max: 6 });
+      body(`${p}.corpo`, b.corpo);
+      for (const k of ['nome', 'quem', 'rumor', 'depois']) text(`${p}.${k}`, b[k]);
+      text(`${p}.pergunta.rotulo`, b.pergunta?.rotulo); text(`${p}.pergunta.texto`, b.pergunta?.texto); text(`${p}.devolve.texto`, b.devolve?.texto); efeitos(`${p}.devolve.efeitos`, b.devolve?.efeitos);
+      for (const k of ['ouvido', 'viu', 'nome', 'entregue']) marcasDadas.add(`${k}-${b.id}`);
+    });
+    for (const [k, v] of Object.entries(B.premios || {})) { const p = `borrados.premios.${k}`; if (!(+k >= 1 && +k <= B.borrados.length)) err(p, `de 1 a ${B.borrados.length}`); text(`${p}.texto`, v.texto); efeitos(`${p}.efeitos`, v.efeitos); }
+  }
+
   // rewards
+  const V2 = load('design/vfx/presets.json', false) || {}, peca = (id, k, faixa) => {
+    const o = R.golpes?.[id]?.[k], p = `recompensas.golpes.${id}.${k}`; if (!o) return;
+    for (const [f, [min, max]] of Object.entries(faixa)) num(`${p}.${f}`, o[f], { min, max, required: false });
+    if (o.burst) ref(`${p}.burst`, V2.events || {}, o.burst, 'evento de VFX'); if (o.effect) ref(`${p}.effect`, V2.effects || {}, o.effect, 'efeito');
+  };
+  peca('traco-longo', 'onda', { distance: [2, 40], speed: [4, 60], radius: [0.5, 6], lift: [0, 2], power: [0, 3] }); peca('ponto-final', 'impacto', { radius: [1, 15], power: [0, 3], poise: [0, 200] });
+  peca('virgula', 'marca', { delay: [0.1, 3], radius: [0.5, 8], power: [0, 4] }); peca('reticencias', 'pontos', { count: [1, 6], after: [0, 1], every: [0.03, 0.6], speed: [6, 40], turn: [0.8, 10], life: [0.8, 6], power: [0, 2], poise: [0, 80] });
   for (const k of ['golpes', 'laminas', 'planador']) for (const [id, r] of Object.entries(R[k] || {})) { text(`recompensas.${k}.${id}.nome`, r.nome); text(`recompensas.${k}.${id}.descricao`, r.descricao); color(`recompensas.${k}.${id}.cor`, r.cor, false); }
   for (const [id, r] of Object.entries(R.laminas || {})) { if (r.paleta?.colors?.length !== 4) err(`recompensas.laminas.${id}.paleta.colors`, 'são 4 cores'); else r.paleta.colors.forEach((c, i) => color(`recompensas.laminas.${id}.paleta.colors[${i}]`, c)); color(`recompensas.laminas.${id}.paleta.light`, r.paleta?.light); }
   (R.loja || []).forEach((x, i) => { ref(`recompensas.loja[${i}].id`, premios, x.id, 'recompensa'); num(`recompensas.loja[${i}].preco`, x.preco, { min: 1, max: 5000 }); quando(`recompensas.loja[${i}].quando`, x.quando); arr(x.em).forEach((n) => ref(`recompensas.loja[${i}].em`, anchors, n, 'personagem')); });
-  const ganhas = new Set([...Object.values(I.baus || {}), ...Object.values(I.chefes || {}), ...Object.values(E).map((q) => q.efeitos), ...(I.trocas || []).map((t) => t.efeitos), ...Object.values(I.interacoes).flatMap((x) => x.casos.map((c) => c.efeitos))].map((e) => e?.recompensa).concat((R.loja || []).map((x) => x.id)));
+  const ganhas = new Set([...Object.values(I.baus || {}), ...Object.values(I.chefes || {}), ...Object.values(E).map((q) => q.efeitos), ...(I.trocas || []).map((t) => t.efeitos), ...Object.values(B?.premios || {}).map((q) => q.efeitos), ...(B?.borrados || []).map((b) => b.devolve?.efeitos), ...Object.values(I.interacoes).flatMap((x) => x.casos.map((c) => c.efeitos))].map((e) => e?.recompensa).concat((R.loja || []).map((x) => x.id)));
   for (const id of premios) if (!ganhas.has(id)) err(`recompensas.${id}`, 'ninguém dá nem vende');
 
   // scenery

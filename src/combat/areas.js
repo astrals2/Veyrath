@@ -35,7 +35,8 @@ export class Areas {
       if (s.h?.id === s.id) M.fx.stop(s.h, 0.08);
       M.vfx.emit(s.burst || 'fireBlast', _v.copy(s.pos).setY(s.pos.y + 0.1), null, 1, { radius: s.radius });
       if (s.sound) M.say(s.sound, s);
-      M.shake(0.5, s.pos);
+      if (s.zone) this.puddle({ ...s.zone, pos: s.pos, team: 'enemy' });
+      M.shake(s.shake ?? 0.5, s.pos);
       if (H.alive && !s.missed && Math.hypot(H.pos.x - s.pos.x, H.pos.z - s.pos.z) < s.radius + 0.3 && Math.abs(H.pos.y - s.pos.y) < 2.4) M.onHurtPlayer?.(s.damage, s.pos, null, s.move);
       this.strikes.splice(i, 1);
     }

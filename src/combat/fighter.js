@@ -14,6 +14,7 @@ import { separate, around } from './steer.js';
 import { Senses } from './senses.js';
 import { threatens } from './duel.js';
 import { Skin } from './skin.js';
+import { Tinta } from './tinta.js';
 
 const RAD = Math.PI / 180;
 /** Share of an attack clip that belongs to telegraph and active; the clips in design/blender are baked this way. */
@@ -23,8 +24,10 @@ const BIRTH = 0.8;               // s a body takes to appear out of the ink
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _p = new THREE.Vector3(), _dir = [0, 0, 0];
 
 export class Fighter {
+  /** small: { scale, hp, poise, damage, breakTime } multiplies the stats of the catalog; with `tinta` it is one of those that swallowed a name (SCHEMA §48). */
   constructor(M, def, design, gltf, moves, x, y, z, camp, small) {
     this.M = M; this.def = def; this.camp = camp; this.small = small;
+    this.ink = small?.tinta ? new Tinta(this, small.tinta, M.tinta) : null;
     const D = design, k = small?.scale ?? 1;
     this.D = D; this.ai = D.ai || {}; this.moves = moves;
     this.height = opt(D.height, def.height) * k; this.radius = opt(D.radius, def.radius) * k;
@@ -38,7 +41,7 @@ export class Fighter {
     this.knock = new THREE.Vector3();
     this.idleT = Math.random() * 3; this.wander = false;
     this.pace = 1; this.side = Math.random() < 0.5 ? 1 : -1; this.sideT = 0; this.probeT = Math.random() * 0.2; this.detour = 0;
-    this.buff = 0; this.hot = 0; this.gone = 0; this.fled = false; this.evadeT = 2; this.revived = !!small; this.slotYaw = null;
+    this.buff = 0; this.hot = 0; this.gone = 0; this.fled = !!this.ink; this.evadeT = 2; this.revived = !!small; this.slotYaw = null;
     this.flight = this.ai.flight ? { t: opt(this.ai.flight.ground, 10) * 0.5, up: false, k: 0 } : null;
     this.struck = false; this.ticked = 0; this.marks = [];
     this.land = new THREE.Vector3(); this.from = new THREE.Vector3(); this.leap = null;
@@ -54,9 +57,11 @@ export class Fighter {
   get dead() { return this.actor.dead; }
   get engaged() { return this.actor.engaged; }
   get boss() { return !!(this.def.boss || this.camp?.boss); }
-  get tough() { return this.def.boss || this.ai.heavy; }
+  get tough() { return this.def.boss || this.ai.heavy || !!this.ink; }
+  /** Under the ink: cannot be touched, seen or aimed at. */
+  get away() { return !!this.ink?.away; }
   /** Out of the fight and knowing nothing: a blow now is a surprise. */
-  get unaware() { return !this.engaged && !this.dead && !this.boss && this.senses.level < 0.85; }
+  get unaware() { return !this.engaged && !this.dead && !this.boss && !this.ink && this.senses.level < 0.85; }
   /** Comes out of the ink instead of being there (pieces of a slime, those without a name). */
   appear() { this.born = 1; this.bornT = 0; }
 
@@ -68,7 +73,7 @@ export class Fighter {
       m.scale.setScalar(opt(D.scale, 1) * k);
       m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = !o.isSkinnedMesh; } });
       this.object.add(m);
-      this.skin = new Skin(m, { ...this.M.look, ...D.look });
+      this.skin = new Skin(m, { ...this.M.look, ...D.look, ...(this.ink ? this.M.tinta.visual : null) });
       this.bones = {};
       m.traverse((o) => { if (o.isBone) this.bones[o.name] = o; });
       if (gltf.animations?.length) {
@@ -94,7 +99,7 @@ export class Fighter {
     }
   }
 
-  dispose() { this.clearMarks(); this.M.fx.stop(this.auraFx); this.mixer?.stopAllAction(); this.skin?.dispose(); }
+  dispose() { this.clearMarks(); this.ink?.clear(); this.M.fx.stop(this.auraFx); this.mixer?.stopAllAction(); this.skin?.dispose(); }
 
   // ------------------------------------------------------------------ animation
   play(role, { once = false, fade = 0.15, scale = 1, restart = once } = {}) {
@@ -247,6 +252,7 @@ export class Fighter {
 
   onRecover(m) {
     this.segment(2, this.actor.end);
+    this.ink?.echo(m);
     this.clearMarks(m.stream ? 0.25 : 0.1);
     if (m.lands) { this.strike(m, 0, 1); this.burst(m); this.M.say(m.landSound || 'enemySlam', this); }
     this.leap = null;
@@ -276,7 +282,7 @@ export class Fighter {
   /** hit: { damage, poise, heavy, dx, dz, knock, tick } (dx, dz: way the blow pushes). Returns the Actor's answer. */
   hurt(hit) {
     const A = this.actor, was = A.state;
-    if (was === 'knockdown' && this.downed) return null; // lying bones wait for their moment
+    if ((was === 'knockdown' && this.downed) || this.away) return null; // lying bones wait for their moment
     const angle = Math.abs(angleTo(this.yaw, Math.atan2(-hit.dx, -hit.dz))) / RAD;
     const secret = !hit.tick && this.unaware, K = this.M.look.surprise;
     const r = A.hurt(secret ? { ...hit, angle, damage: hit.damage * opt(K?.damage, 2), poise: (hit.poise ?? 10) * opt(K?.poise, 2) } : { ...hit, angle });
@@ -288,9 +294,10 @@ export class Fighter {
     const from = angleTo(this.yaw, Math.atan2(-hit.dx, -hit.dz)); // where the blow comes from: > 0 is its left side
     this.from180 = Math.abs(from) > 1.75;
     if (!hit.tick) this.jolt(hit);
-    const push = hit.tick ? 0 : hit.knock * (this.def.boss ? 0.08 : this.ai.heavy ? 0.04 : 1);
+    const push = hit.tick ? 0 : hit.knock * (this.def.boss ? 0.08 : this.ai.heavy ? 0.04 : this.ink ? 0.35 : 1);
     if (push) this.knock.set(hit.dx * push, 0, hit.dz * push);
     if (r.broke) this.breakPart(r.broke);
+    this.ink?.struck(r);
     if (r.phase !== null) this.onPhase(r.phase);
     if (r.killed) { this.die(hit, was === 'knockdown' || (was === 'getup' && this.anim?.time < this.anim?.getClip().duration * 0.55)); return r; }
     const interrupted = r.staggered || !['windup', 'active'].includes(was);
@@ -341,7 +348,7 @@ export class Fighter {
       this.M.vfx?.emit('enemyDeath', this.bone(null, _v)); this.M.say(ai.revive.fall || 'enemyDeath', this);
       return;
     }
-    this.deathT = opt(ai.deathTime, 1.5); // killed while down: it stays down, only the jolt shows
+    this.deathT = opt(ai.deathTime, 1.5) + (this.ink ? 1 : 0); // killed while down: it stays down, only the jolt shows
     if (lying && this.actions?.knockdown) { const a = this.shot('knockdown', 0.5); if (a) a.time = Math.max(a.time, a.getClip().duration * 0.85); } else this.shot(this.from180 ? 'deathBack' : 'death', Math.min(this.deathT * 0.75, opt(ai.deathClip, 1.1)));
     this.M.say(ai.deathSound || 'enemyDeath', this);
     this.M.vfx?.emit(ai.deathBurst || 'enemyDeath', this.bone(null, _v), null, 1, { radius: this.radius * 2 });
@@ -358,6 +365,7 @@ export class Fighter {
     const A = this.actor, dx = hero.pos.x - this.pos.x, dz = hero.pos.z - this.pos.z;
     this.dist = Math.max(0, Math.hypot(dx, dz) - this.radius);
     this.toHero = Math.atan2(dx, dz); this.dy = hero.pos.y - this.pos.y;
+    if (this.ink?.update(dt, hero)) { this.sync(dt); return true; }
     this.buff = Math.max(0, this.buff - dt);
     this.brain.update(dt);
     let want = null, speed = 0, face = null, turn = opt(this.ai.turn, 7);
@@ -597,6 +605,7 @@ export class Fighter {
     const o = this.object, A = this.actor;
     o.position.set(this.pos.x, this.pos.y + this.alt, this.pos.z);
     o.rotation.y = this.yaw;
+    if (this.ink) { const s = this.ink.sunk; o.position.y -= s * (this.height + 0.3); o.visible = s < 0.995; this.skin?.ink(this.ink.cover, dt); }
     if (dt && this.mixer) {
       this.soft.antes(); this.mixer.update(dt); this.soft.depois(); this.soft.update(dt);
       if (this.joltT < 1 && this.chest) {

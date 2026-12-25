@@ -25,6 +25,7 @@ export class GameUI {
     set('--say-bg', G.speechBackground); set('--say-ink', G.speechColor);
     set('--poise-color', G.poiseColor); set('--doubt-color', G.doubtColor); set('--alert-color', G.alertColor);
     for (const k of ['dodge', 'counter', 'surprise', 'bad']) set(`--word-${k}`, G[`${k}Color`]); // short words of the duel (SCHEMA §47)
+    set('--ink-color', G.inkColor); set('--threat-color', G.threatColor); // names under the ink, blows from outside the picture (SCHEMA §48)
     set('--miki-color', G.mikiColor); set('--panel-bg', G.panelBackground); set('--panel-accent', G.panelAccent);
     this.root = root;
     const icon = G.mikiIcon ? assetUrl(G.mikiIcon) : null;
@@ -64,6 +65,7 @@ export class GameUI {
     this.panelEl = el('div', 'g-panel', root);
     this.tags = [];
     this.numbers = [];
+    this.threats = [];
     this.options = [];
     this.onClose = null;
   }
@@ -79,7 +81,9 @@ export class GameUI {
     setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, DROP_SECONDS * 1000);
   }
 
-  banner(title, text, seconds = 2.6) {
+  /** kind 'nome': a small name that came back; it becomes legible in front of the player. */
+  banner(title, text, seconds = 2.6, kind = '') {
+    this.bannerEl.className = `g-banner ${kind}`;
     this.bannerEl.textContent = '';
     el('strong', '', this.bannerEl, title);
     el('small', '', this.bannerEl, text);
@@ -149,9 +153,11 @@ export class GameUI {
     if (this.bossOf !== b) {
       this.bossOf = b; this.lag = k;
       this.bossName.textContent = b.titulo || b.def.name;
+      this.bossEl.classList.toggle('ink', !!b.ink); this.bossName.style.filter = ''; this.smudge = 0;
       this.bossMarks.textContent = '';
       for (const p of (b.D.phases || []).slice(1)) el('u', '', this.bossMarks).style.left = `${p.below * 100}%`;
     }
+    if (b.ink) { const px = Math.round(Math.max(0, k - 0.05) * 10) / 2; if (px !== this.smudge) this.bossName.style.filter = (this.smudge = px) ? `blur(${px}px)` : ''; } // the more ink it loses, the better the name reads
     this.lag = Math.max(k, this.lag - dt * 0.18);
     this.bossFill.style.width = `${k * 100}%`; this.bossLag.style.width = `${this.lag * 100}%`;
     [...this.bossMarks.children].forEach((u, i) => u.classList.toggle('past', b.actor.phase > i));
@@ -208,10 +214,34 @@ export class GameUI {
   }
 
   /** Screen position of a world point, or null when behind / off screen. */
-  project(camera, x, y, z) {
+  project(camera, x, y, z, edge = 1.1) {
     _p.set(x, y, z).project(camera);
-    if (_p.z > 1 || Math.abs(_p.x) > 1.1 || Math.abs(_p.y) > 1.1) return null;
+    if (_p.z > 1 || Math.abs(_p.x) > edge || Math.abs(_p.y) > edge) return null;
     return [(_p.x * 0.5 + 0.5) * innerWidth, (-_p.y * 0.5 + 0.5) * innerHeight];
+  }
+
+  /** An arc around the centre for whoever prepares a blow outside the picture: where it comes from, and how close it is to land. */
+  updateThreats(s) {
+    let n = 0;
+    for (const e of s.enemies) {
+      const A = e.actor;
+      if (n >= 4 || e.dead || A.state !== 'windup' || e.dist > (A.move?.projectile ? 34 : 13) || this.project(s.camera, e.pos.x, e.pos.y + e.alt + e.height * 0.5, e.pos.z, 0.96)) continue;
+      const t = (this.threats[n] ||= this.threat()), k = Math.min(1, A.t / A.end);
+      // seen from the hero, not from the camera: up is where the view looks
+      s.camera.getWorldDirection(_p); const f = Math.hypot(_p.x, _p.z) || 1, dx = e.pos.x - s.playerPos.x, dz = e.pos.z - s.playerPos.z;
+      const a = Math.atan2((dz * _p.x - dx * _p.z) / f, (dx * _p.x + dz * _p.z) / f), r = Math.min(innerHeight * 0.29, innerWidth * 0.3);
+      t.style.transform = `translate(${(innerWidth / 2 + Math.sin(a) * r).toFixed(1)}px, ${(innerHeight / 2 - Math.cos(a) * r).toFixed(1)}px) rotate(${a.toFixed(3)}rad) scale(${(0.75 + 0.35 * k).toFixed(3)})`;
+      t.style.opacity = (0.6 + 0.4 * k).toFixed(2);
+      t.classList.toggle('now', k > 0.72);
+      t.hidden = false;
+      n++;
+    }
+    for (; n < this.threats.length; n++) this.threats[n].hidden = true;
+  }
+  threat() {
+    const t = el('div', 'g-threat', this.world);
+    t.innerHTML = '<svg viewBox="-64 -30 128 52"><path d="M-60 18Q0 -34 60 18Q32 2 0 2Q-32 2 -60 18Z"/><path d="M-14 -12L0 -29L14 -12Z"/></svg>';
+    return t;
   }
 
   update(dt, s) {
@@ -249,7 +279,7 @@ export class GameUI {
     };
     for (const e of s.enemies) {
       // only the wounded and the unbalanced show a bar (bosses have theirs at the top); '?' while it wonders, '!' when it finds out
-      if (e.dead || e.downed || e === s.boss || e.pos.distanceToSquared(s.playerPos) > 30 * 30) continue;
+      if (e.dead || e.away || e.downed || e === s.boss || e.pos.distanceToSquared(s.playerPos) > 30 * 30) continue;
       const mark = e.alarm > 0 ? '!' : !e.engaged && e.senses.doubting ? '?' : '', hurt = e.hp < e.maxHp || (e.engaged && e.actor.poise < e.actor.maxPoise && !!e.actor.cfg.breakTime);
       if (mark || hurt) place(e.pos.x, e.pos.y + e.alt + e.height + 0.3, e.pos.z, '', mark, hurt ? e.hp / e.maxHp : null, '', mark === '!' ? 'alert' : mark ? 'doubt' : '', e);
     }
@@ -257,6 +287,8 @@ export class GameUI {
       if (c.pos.distanceToSquared(s.playerPos) < 25 * 25) place(c.pos.x, c.pos.y + c.height + 0.2, c.pos.z, c.name, c.mark || '', null, c.say?.text || '');
     }
     for (let i = n; i < this.tags.length; i++) this.tags[i].e.style.display = 'none';
+
+    this.updateThreats(s);
 
     // the enemy that can be finished, with the key; the word of the duel beside the hero
     const F = s.finish, at = F && this.project(s.camera, F.pos.x, F.pos.y + F.alt + Math.min(2.2, F.height * 0.55), F.pos.z);

@@ -97,3 +97,17 @@
 .g-mira { position: absolute; left: 0; top: 0; width: 74px; height: 74px; opacity: 0; visibility: hidden; color: var(--mira, #888); will-change: transform; }
 .g-mira.on { visibility: visible; }
 .g-mira svg { width: 100%; height: 100%; filter: drop-shadow(0 0 3px #0009); }
+
+/* names under the ink and blows from outside the picture (SCHEMA §48) */
+.g-boss.ink .bar > i { background: var(--ink-color, #888); }
+.g-boss strong { transition: filter 0.25s; }
+.g-banner.nome strong { animation: g-nome 1.6s ease-out both; }
+.g-banner.nome small { animation: g-quem 1s 1.1s ease-out both; }
+@keyframes g-nome { from { filter: blur(14px); opacity: 0; letter-spacing: 0.4em; } 35% { opacity: 1; } to { filter: blur(0); letter-spacing: 0.04em; } }
+@keyframes g-quem { from { opacity: 0; } }
+.g-threat { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.g-threat[hidden] { display: none; }
+.g-threat svg { position: absolute; left: -64px; top: -26px; width: 128px; height: 52px; fill: var(--threat-color, #888); stroke: #0b1430; stroke-width: 2; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 4px #000a); }
+.g-threat.now svg { animation: g-now 0.14s linear infinite alternate; }
+@keyframes g-now { to { filter: brightness(1.6) drop-shadow(0 0 6px var(--threat-color, #888)); } }
+@media (prefers-reduced-motion: reduce) { .g-banner.nome strong, .g-banner.nome small, .g-threat.now svg { animation: none; } }

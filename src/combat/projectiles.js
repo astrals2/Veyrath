@@ -3,7 +3,7 @@
  * Looks in `projectiles` of design/game/enemies.json: { shape: 'arrow'|'stone'|'drop'|'none', color, size, tail, effect, hit, sound }.
  */
 import * as THREE from 'three';
-import { opt } from '../design/loader.js';
+import { opt } from '../util/opt.js';
 
 const GEO = {
   arrow: (() => { const g = new THREE.CylinderGeometry(0.018, 0.018, 0.85, 6).rotateX(Math.PI / 2); return g; })(),
@@ -96,11 +96,12 @@ export class Projectiles {
           } else { this.impact(p); this.end(p, i); continue; }
         }
       } else for (const e of M.list) {
-        if (e.dead || p.hits.has(e)) continue;
+        if (e.dead || e.away || p.hits.has(e)) continue;
         const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, y = e.pos.y + e.alt;
         if (Math.hypot(dx, dz) > p.radius + e.radius || p.pos.y < y - 1.2 || p.pos.y > y + e.height + 1) continue;
         p.hits.add(e);
-        if (p.onHit) p.onHit(e, p); else { const d = p.vel.length(); M.onDeflected?.(e, p.damage, p.vel.x / d, p.vel.z / d); }
+        if (p.onHit) p.onHit(e, p);
+        else { const d = p.vel.length(); this.impact(p); M.onDeflected?.(e, p.damage, p.vel.x / d, p.vel.z / d); }
         if (!p.pierce) { done = true; break; }
       }
       const floor = M.terrain.heightAt(p.pos.x, p.pos.z);

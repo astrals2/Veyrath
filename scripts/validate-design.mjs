@@ -354,7 +354,8 @@ if (feel) {
   num('feel.camera.release', fc.release, { min: 0.2, max: 60, required: false }); nums('feel.camera.fight', fc.fight, { aside: [0, 2] });
   nums('feel.camera.lock', fc.lock, { range: [2, 80], loseRange: [2, 120], blind: [0, 20], rate: [0.5, 30], pitch: [-20, 60], angle: [0, 45], flick: [10, 2000] });
   nums('feel.camera.shake', fc.shake, { move: [0, 0.5], turn: [0, 6], roll: [0, 6], rate: [1, 60], fade: [0.2, 20], kick: [0, 4], spring: [20, 1000], damping: [2, 80] });
-  nums('feel.camera.talk', fc.talk, { back: [0.2, 5], side: [-3, 3], height: [0.2, 2], aim: [0.2, 1.2], lead: [-1, 1], fov: [15, 80], time: [0, 4], far: [1, 20] });
+  nums('feel.camera.talk', fc.talk, { back: [0.2, 5], side: [-3, 3], height: [0.2, 2], aim: [0.2, 1.2], lead: [-1, 1], fov: [15, 80], time: [0, 4], far: [1, 20], near: [0.5, 6], frame: [0.2, 2], maxFov: [15, 80] });
+  if (fc.talk?.turns !== undefined && (!Array.isArray(fc.talk.turns) || !fc.talk.turns.length || fc.talk.turns.some((v) => typeof v !== 'number' || v < 0 || v > 120))) err('feel.camera.talk.turns', 'lista de graus, de 0 a 120');
   num('feel.camera.collisionRadius', feel.camera?.collisionRadius, { min: 0, max: 1, required: false });
   const fm = feel.movement || {}, fa = feel.animation || {};
   nums('feel.movement.climb', fm.climb, { speed: [0.1, 10], jumpDistance: [0.1, 5], offset: [0.1, 1], grabTime: [0.05, 1], maxTilt: [0, 45], handOffset: [0, 0.2], footOffset: [0, 0.2] });
@@ -420,7 +421,7 @@ if (vfx) {
     if (e.type === 'light') color(`${p}.color`, e.color);
     else if (!Array.isArray(e.colors) || e.colors.length !== 4) err(`${p}.colors`, 'quatro cores, da mais quente à mais fria');
     else e.colors.forEach((c, i) => color(`${p}.colors[${i}]`, c));
-    n('glow', 0, 4); n('opacity', 0, 1); n('cover', 0, 1); n('life', 0.05, 12); n('radius', 0.1, 20); n('width', 0.01, 6); n('height', 0.1, 8); n('speed', 0, 40); n('rate', 1, 200); n('intensity', 0, 200); n('distance', 1, 40); n('turns', 0, 4); n('angle', 5, 360);
+    n('glow', 0, 4); n('opacity', 0, 1); n('cover', 0, 1); n('body', 0, 2); n('life', 0.05, 12); n('radius', 0.1, 20); n('width', 0.01, 6); n('height', 0.1, 8); n('speed', 0, 40); n('rate', 1, 200); n('intensity', 0, 200); n('distance', 1, 40); n('turns', 0, 4); n('angle', 5, 360);
     if (e.clock !== undefined && e.clock !== 'hero') err(`${p}.clock`, 'só "hero" (o relógio da heroína); sem o campo, o do mundo');
     if (e.heat) { num(`${p}.heat.radius`, e.heat.radius, { min: 0.2, max: 12 }); num(`${p}.heat.strength`, e.heat.strength, { min: 0, max: 2 }); }
   }

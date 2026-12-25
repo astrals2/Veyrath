@@ -6,6 +6,7 @@ import { rollCoins } from './rules.js';
 import { Actor } from '../combat/actor.js';
 import { Focus } from '../combat/focus.js';
 import { inShape } from '../combat/moves.js';
+import { homeIn } from '../combat/steer.js';
 import { Wallet } from './economy.js';
 import { Aventura } from './aventura.js';
 import { EnemyManager } from './enemies.js';
@@ -46,11 +47,16 @@ export class Game {
     this.enemies.gone = (id) => this.aventura.h.s.chefes.includes(id);
     this.enemies.trueName = (id) => this.aventura.h.nomeDoChefe(id); // once written, the bar shows who it was
     this.enemies.phaseCut = (id) => this.aventura.h.semFases(id);
+    this.enemies.returned = (id) => this.aventura.h.marca(`nome-${id}`); // those that swallowed a name (SCHEMA §48)
+    this.enemies.onPool = (b) => this.aventura.viuPoca(b);
+    this.enemies.onStandUp = (b) => this.aventura.acordou(b);
+    this.enemies.onName = (b) => this.aventura.nomeSolto(b);
 
     this.mira = new Mira(this);
     this.dicas = new Dicas(this.hudRoot, this.design.dicas, this.input, (this.save.dicas ||= {}), persist);
     this.dicas.onShow = () => this.audio.event('tip');
     this.borroes = []; // ink marks that burst a moment later (Vírgula)
+    this.pontos = [];  // dots of ink still to leave the blade (Reticências)
     this.player.on('dash', () => this.dicas.fez('desviou'));
     this.player.on('jump', () => this.dicas.fez('pulou'));
     this.player.on('glideOpen', () => this.dicas.fez('planou'));
@@ -144,7 +150,7 @@ export class Game {
     if (held && held.pos.distanceTo(p.pos) < 12) { p.yaw = this.mira.yaw(); return; }
     let best = null, bd = reach;
     for (const e of this.enemies.list) {
-      if (e.dead || e.alt > 4) continue;
+      if (e.dead || e.away || e.alt > 4) continue;
       const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - e.radius;
       if (d < bd && Math.abs(e.pos.y - p.pos.y) < 3) { bd = d; best = e; }
     }
@@ -250,7 +256,7 @@ export class Game {
     const p = this.player, sx = Math.sin(p.yaw), sz = Math.cos(p.yaw);
     let d = distance;
     for (const e of this.enemies.list) {
-      if (e.dead) continue;
+      if (e.dead || e.away) continue;
       const ex = e.pos.x - p.pos.x, ez = e.pos.z - p.pos.z, ahead = ex * sx + ez * sz;
       if (ahead > 0 && Math.abs(ex * sz - ez * sx) < e.radius + 0.4) d = Math.min(d, Math.max(0, ahead - e.radius - 0.9));
     }
@@ -282,7 +288,7 @@ export class Game {
     }
     if (M?.wave) this.releaseWave(M, hit, struck);
     landed = this.novos(move, hit, struck) || landed;
-    if (landed && K > 1 && struck.length) this.duelo.answered(struck[0]);
+    if (landed && K > 1 && struck.length) { this.duelo.answered(struck[0]); this.reticencias(struck[0], hit); }
     if (landed) this.landed(num(M?.hitStop, opt(this.design.weapon?.hitStop, 0)));
     const shake = num(M?.shake, 0);
     if (landed && this.orbit) { // the view goes with the blade
@@ -310,7 +316,27 @@ export class Game {
     }
     return any;
   }
+  /** Reticências: the answer to a perfect dodge leaves dots of ink that go after whoever missed. */
+  reticencias(e, hit) {
+    const P = this.golpe('reticencias')?.pontos;
+    if (P) for (let i = 0; i < P.count; i++) this.pontos.push({ t: P.after + i * P.every, e, P, hit, side: i - (P.count - 1) / 2 });
+  }
+  soltarPonto({ e, P, hit, side }) {
+    const p = this.player, yaw = p.yaw + Math.PI + side * 0.9, vel = new THREE.Vector3(Math.sin(yaw), 0.8, Math.cos(yaw)).setLength(P.speed * 0.35);
+    let foe = e;
+    this.enemies.projectiles.add({
+      kind: 'ponto', team: 'hero', ghost: true, pos: _at(p, 1.35), vel, gravity: 0, radius: 0.45, life: P.life, burst: P.burst,
+      onMove: (q, dt) => { // turns towards the target, faster and faster
+        if (foe.dead || foe.away) foe = this.enemies.list.find((o) => !o.dead && !o.away && o.engaged && o.pos.distanceToSquared(q.pos) < 200) || foe;
+        if (foe.dead) return;
+        homeIn(q.vel, q.pos, _v.set(foe.pos.x, foe.pos.y + foe.alt + foe.height * 0.55, foe.pos.z), q.age = (q.age || 0) + dt, dt, P.speed, P.turn);
+      },
+      onHit: (t, q) => { const d = Math.hypot(q.vel.x, q.vel.z) || 1; this.vfx.emit(P.burst, q.pos); this.damage(t, { ...hit, damage: hit.damage * P.power, poise: P.poise, heavy: false, knock: 1.5, kind: 'energy', reach: 9, dx: q.vel.x / d, dz: q.vel.z / d }); },
+    });
+    this.audio.event('ponto');
+  }
   updateBorroes(dt) {
+    for (let i = this.pontos.length - 1; i >= 0; i--) if ((this.pontos[i].t -= dt) <= 0) this.soltarPonto(this.pontos.splice(i, 1)[0]);
     for (let i = this.borroes.length - 1; i >= 0; i--) {
       const b = this.borroes[i];
       if ((b.t -= dt) > 0) continue;
@@ -443,9 +469,10 @@ export class Game {
 
   onKill(e) {
     this.duelo.fell(e);
-    if (e.boss) this.ui.banner(e.titulo || e.def.name, 'derrotado');
+    if (e.ink) this.aventura.h.soltar(e.ink.b.id);
+    else if (e.boss) this.ui.banner(e.titulo || e.def.name, 'derrotado');
     if (e.noloot) return;
-    this.earn(rollCoins(e.def), e.def.name);
+    this.earn(Math.round(rollCoins(e.def) * opt(e.small?.mikis, 1)), e.ink ? 'Borrado' : e.def.name);
     this.vfx.emit('coinDrop', e.pos.clone().setY(e.pos.y + 0.6));
     if (e.camp?.boss) this.aventura.venceu(e.camp.id);
   }
@@ -530,7 +557,8 @@ export class Game {
       return w ? `${n.oQue}: ${w}` : `${n.oQue}: ？\n${N.conhecidas(n.id).map((p) => `   • ${N.pistas[p].titulo}: ${N.pistas[p].resumo || N.pistas[p].texto}`).join('\n')}`;
     });
     const bag = Object.entries(H.s.itens).filter(([, n]) => n > 0).map(([i, n]) => `${this.aventura.item(i).nome}${n > 1 ? ` ×${n}` : ''}: ${this.aventura.item(i).uso}`);
-    const text = [`AGORA\n${goals.map((o) => `${o.titulo}: ${o.texto}`).join('\n') || 'O mundo está em ordem. Ande.'}`, `NOMES\n${known.join('\n') || 'Nenhum sinal ainda.'}`, bag.length ? `BOLSA\n${bag.join('\n')}` : ''].filter(Boolean).join('\n\n');
+    const small = H.miudos.filter((b) => H.estadoMiudo(b.id) !== 'calado').map((b) => { const st = H.estadoMiudo(b.id), who = this.npcs.list.find((n) => n.id === b.dono)?.name || ''; return st === 'entregue' ? `${b.nome}, ${b.quem}` : st === 'solto' ? `${b.nome}, ${b.quem}: diga a ${who}` : `？ ${b.rumor}`; });
+    const text = [`AGORA\n${goals.map((o) => `${o.titulo}: ${o.texto}`).join('\n') || 'O mundo está em ordem. Ande.'}`, `NOMES\n${known.join('\n') || 'Nenhum sinal ainda.'}`, small.length ? `NOMES MIÚDOS (${H.entregues} de ${H.miudos.length})\n${small.join('\n')}` : '', bag.length ? `BOLSA\n${bag.join('\n')}` : ''].filter(Boolean).join('\n\n');
     const pick = (tipo, label) => { const list = H.s.recompensas.map((i) => H.recompensa(i)).filter((r) => r.tipo === tipo); return list.length ? [{ label, fn: () => this.equip(tipo, label, list) }] : []; };
     this.openPanel('Caderno', text, [...pick('laminas', 'Trocar a tinta da lâmina'), ...pick('planador', 'Trocar o pano do planador'), { label: 'Fechar', fn: () => this.closePanel() }]);
   }
@@ -560,7 +588,13 @@ export class Game {
   }
 
   /** Where the missions point to (the place, never the clue). */
-  markers() { return this.goals().filter((o) => o.pos).map((o) => ({ x: o.pos.x, z: o.pos.z, glyph: o.glyph, color: o.pronta ? '#ffd400' : '#40e0ff' })); }
+  markers() {
+    const H = this.aventura.h, ink = this.design.hud?.game?.inkColor || '#888888';
+    return [
+      ...this.goals().filter((o) => o.pos).map((o) => ({ x: o.pos.x, z: o.pos.z, glyph: o.glyph, color: o.pronta ? '#ffd400' : '#40e0ff' })),
+      ...H.miudos.filter((b) => H.estadoMiudo(b.id) === 'ouvido').map((b) => ({ x: b.posicao[0], z: b.posicao[1], drop: true, near: true, color: ink, fill: this.design.borrados?.visual?.ink })), // pools heard of or seen
+    ];
+  }
   goals() { return (this._goals ||= this.aventura.objetivos()); }
 
   /** Exploration, combat or boss theme (sounds.json → music). */
@@ -569,7 +603,7 @@ export class Game {
     for (const e of this.enemies.list) {
       if (!e.engaged || e.pos.distanceToSquared(this.player.pos) > 1600) continue;
       fight = true;
-      if (e.boss) boss = true;
+      if (e.boss || e.ink) boss = true;
     }
     if (fight) { this.combatT = 5; this.bossFight = boss; } else this.combatT -= dt;
     this.audio.music(this.combatT > 0 ? (this.bossFight ? 'boss' : 'combat') : 'explore');
@@ -582,7 +616,7 @@ export class Game {
     const p = this.player.pos;
     let b = this.bossNow;
     if (b && (b.dead || !this.enemies.list.includes(b) || b.pos.distanceTo(p) > 60)) b = null;
-    if (!b) for (const e of this.enemies.list) if (e.boss && e.engaged && !e.dead && e.pos.distanceTo(p) < 60 && (!b || e.pos.distanceToSquared(p) < b.pos.distanceToSquared(p))) b = e;
+    if (!b) for (const e of this.enemies.list) if ((e.boss || e.ink) && e.engaged && !e.dead && e.pos.distanceTo(p) < 60 && (!b || e.pos.distanceToSquared(p) < b.pos.distanceToSquared(p))) b = e;
     return (this.bossNow = b);
   }
 
