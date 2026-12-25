@@ -67,7 +67,7 @@ MOVES=dict(
     Giro=[(0,{}),(.36,dict(CUT_R,R=(.4,.0,-.14),Rd=(.8,.05,-.6),Re=(.5,0,.86),tw=-58,turn=-24,hip=(0,-.17,0))),(.45,dict(turn=-32)),(.5,dict(tw=-8,R=(.44,-.02,.28),Rd=(.86,.0,.5),Re=(-.5,0,.86),L=(.44,-.1,-.05),lean=10,FL=(.1,.05,.1),FR=(.12,.05,0),turn=70)),(.62,dict(turn=290)),(.72,dict(turn=360,tw=30,hip=(0,-.17,.06),FL=(.08,0,.2),FR=(.1,0,-.16))),(1,dict(turn=360))],
     Soco=[(0,{}),(.34,dict(tw=-30,lean=-22,roll=-8,hip=(0,.03,-.14),R=(.1,.5,-.06),L=(.0,.4,.16),head=(6,20,0),FL=(.1,.09,.04))),(.45,dict(lean=-27,R=(.08,.54,-.12),hip=(0,.04,-.16))),(.52,dict(tw=4,lean=26,hip=(0,-.1,.12),R=(-.02,.2,.5),L=(.1,.0,.4),FL=(.1,0,.26))),(.57,dict(tw=16,lean=62,hip=(0,-.3,.18),R=(-.06,-.34,.48),L=(.08,-.34,.4),head=(-44,-8,0),FL=(.12,0,.3),FR=(.1,0,-.2))),(.8,dict(tw=14,lean=58,hip=(0,-.28,.17),R=(-.06,-.34,.48),L=(.08,-.34,.4))),(1,{})],
     Pisao=[(0,{}),(.34,dict(lean=-10,roll=13,hip=(.13,.02,-.02),FR=(.12,.42,.26),R=(.4,-.12,.16),L=(.42,-.05,.1),head=(-4,0,-8))),(.45,dict(roll=15,hip=(.14,.03,-.02),FR=(.12,.47,.28))),(.52,dict(lean=30,roll=-5,hip=(-.04,-.22,.1),FR=(.1,0,.26),R=(.36,-.3,-.04),L=(.38,-.28,-.02),head=(-24,0,0))),(.72,dict(lean=26,roll=-4,hip=(-.04,-.2,.1),FR=(.1,0,.26))),(1,{})],
-    Arremesso=[(0,{}),(.17,dict(lean=64,hip=(0,-.32,.05),R=(-.08,-.42,.42),L=(-.08,-.42,.42),head=(-36,0,0),pedra=.001)),(.2,dict(pedra=1)),(.38,dict(lean=-22,hip=(0,.0,-.12),R=(-.12,.52,.06),L=(-.12,.52,.06),head=(4,0,0),FL=(.1,0,.18))),(.45,dict(lean=-27,hip=(0,.02,-.16),R=(-.12,.52,-.04),L=(-.12,.52,-.04),pedra=1)),(.47,dict(pedra=.001)),(.52,dict(lean=28,hip=(0,-.1,.16),R=(-.06,.18,.5),L=(-.06,.18,.5),head=(-22,0,0),FL=(.1,0,.32))),(.6,dict(lean=40,hip=(0,-.15,.17),R=(.02,-.22,.46),L=(.02,-.22,.46))),(1,dict(pedra=.001))],
+    Arremesso=[(0,{}),(.17,dict(lean=64,hip=(0,-.32,.05),R=(-.08,-.42,.42),L=(-.08,-.42,.42),head=(-36,0,0),pedra=.001)),(.2,dict(pedra=1)),(.34,dict(lean=-22,hip=(0,.0,-.12),R=(-.12,.52,.06),L=(-.12,.52,.06),head=(4,0,0),FL=(.1,0,.18))),(.395,dict(lean=-27,hip=(0,.02,-.16),R=(-.12,.52,-.04),L=(-.12,.52,-.04))),(.45,dict(lean=4,hip=(0,-.03,.02),R=(-.1,.43,.3),L=(-.1,.43,.3),pedra=1)),(.47,dict(pedra=.001)),(.54,dict(lean=30,hip=(0,-.1,.16),R=(-.06,.1,.52),L=(-.06,.1,.52),head=(-22,0,0),FL=(.1,0,.32))),(.64,dict(lean=40,hip=(0,-.15,.17),R=(.02,-.22,.46),L=(.02,-.22,.46))),(1,dict(pedra=.001))],
     # reactions
     Hit=[(0,{}),(.2,dict(tw=24,lean=-24,roll=10,hip=(0,-.08,-.17),R=(.36,-.16,.06),L=(.38,-.1,.08),head=(-28,24,12),FR=(.06,0,-.2))),(.55,dict(tw=16,lean=-14,roll=6,hip=(0,-.09,-.13),FR=(.06,0,-.2))),(1,{})],
     HitTras=[(0,{}),(.2,dict(tw=-14,lean=36,roll=-6,hip=(0,-.1,.16),R=(.34,-.2,-.06),L=(.36,-.14,-.08),head=(26,-10,-6),FL=(.05,0,.28))),(.55,dict(tw=-6,lean=24,hip=(0,-.1,.11),head=(-4,0,0),FL=(.05,0,.28))),(1,{})],
@@ -95,6 +95,8 @@ def human_pose(m,name,t):
         p=get(MOVES[name])
         if stone and name.startswith(('Stagger','Hit')): # heavy: sways less
             for k in('lean','tw','roll'):p[k]=G[k]+(p[k]-G[k])*.55
+        if n in('goblin_armored','skeleton') and name.startswith('Hit'): # o escudo pesa: o braço dele vai menos, por fora do ombro
+            q=ease(sin(pi*t**.7));p['L']=tuple(a+(b-a)*.45+c*q for a,b,c in zip(G['L'],p['L'],(.1,-.06,.05)))
     elif name=='Idle':
         s1=sin(w);p.update(hip=(.012*s1,G['hip'][1]+.012*sin(2*w)-.005,0),lean=G['lean']+2*sin(2*w-.6),tw=G['tw']+(9 if not stone else 4)*sin(w-.4),head=(G['head'][0]+3*sin(2*w-1),G['head'][1]+22*sin(w)*(.45 if stone else 1),4*sin(w-.8)))
         p['R']=tuple(a+b for a,b in zip(G['R'],(.012*s1,.02*sin(2*w-.8),0)));p['L']=tuple(a+b for a,b in zip(G['L'],(0,.02*sin(2*w-1.1),0)))
@@ -120,10 +122,14 @@ def human_pose(m,name,t):
         p['L']=G['L'] if 'L' in SHIELD and n in('goblin_armored','skeleton') else (G['L'][0],G['L'][1]+(.08 if run else 0),G['L'][2]*.6-sw*c)
         if arch:p['L']=(G['L'][0],G['L'][1],G['L'][2]-sw*.6*c)
     elif name in('Knockdown','Death','Getup','DeathTras'):
-        if sk and name.startswith('Death'): # desmonta: a coluna dobra, a bacia desce reta e o crânio rola
+        if sk and name=='Death': # golpe de frente: senta, a coluna tomba para trás e o crânio cai atrás dela
+            p=get([(0,{}),(.1,dict(lean=-20,tw=18,hip=(0,-.03,-.08),R=(.4,.0,.04),L=(.4,-.06,.1),head=(-26,18,8))),(.26,dict(lean=-6,tw=4,hip=(0,-.2,-.12),R=(.34,-.24,.06),L=(.34,-.2,.08),head=(10,0,-6))),(.48,dict(lean=-62,tw=-8,roll=-6,hip=(-.02,-.56,-.2),R=(.42,-.14,-.02),Rd=(.9,.1,.3),L=(.42,-.1,.0),head=(20,0,10),FL=(.12,0,.34),FR=(.16,0,.26))),(.57,dict(lean=-54,hip=(-.02,-.53,-.2))),(.68,dict(lean=-68,tw=-10,roll=-9,hip=(-.02,-.58,-.2),R=(.44,-.16,-.04),L=(.44,-.12,-.02),FL=(.13,0,.36),FR=(.18,0,.28)))],False)
+            fall=0;pitch=py=pz=0;q=ease((t-.26)/.24);salto=abs(sin(pi*clamp((t-.48)/.17)))*.07+abs(sin(pi*clamp((t-.65)/.12)))*.025
+            cranio=(q,salto,ease((t-.48)/.45),-1)
+        elif sk and name=='DeathTras': # golpe nas costas: a coluna dobra para a frente, a bacia desce reta e o crânio rola adiante
             p=get([(0,{}),(.1,dict(lean=-16,tw=14,hip=(0,-.02,-.05),R=(.36,-.1,.06),L=(.36,-.06,.06),head=(-20,14,8))),(.24,dict(lean=6,tw=-8,hip=(0,-.1,0),R=(.24,-.4,.1),L=(.24,-.4,.1),head=(16,0,-6))),(.46,dict(lean=74,tw=10,roll=8,hip=(.02,-.52,-.04),R=(.22,-.42,.26),Rd=(.7,-.1,.7),L=(.3,-.36,.2),head=(30,0,20),FL=(.16,0,.24),FR=(.2,0,.12))),(.56,dict(lean=66,hip=(.02,-.49,-.04))),(.66,dict(lean=78,tw=14,roll=10,hip=(.03,-.54,-.04),R=(.26,-.44,.26),L=(.34,-.38,.2),FL=(.16,0,.24),FR=(.2,0,.12)))],False)
             fall=0;pitch=py=pz=0;q=ease((t-.3)/.24);salto=abs(sin(pi*clamp((t-.5)/.17)))*.07+abs(sin(pi*clamp((t-.67)/.12)))*.025
-            cranio=(q,salto,ease((t-.5)/.45))
+            cranio=(q,salto,ease((t-.5)/.45),1)
         elif chief and name=='Death': # cambaleia, finca o joelho, ergue o rosto uma última vez e tomba
             p=get([(0,{}),(.1,dict(lean=-22,tw=26,hip=(0,-.05,-.14),R=(.44,.02,.0),L=(.46,.1,.0),head=(-28,20,10),FR=(.1,0,-.3))),(.24,dict(lean=26,tw=-12,hip=(0,-.16,-.06),R=(.2,-.44,.2),L=(.0,-.3,.34),head=(24,-8,0),FR=(.1,0,-.3))),(.4,dict(lean=20,tw=-4,hip=(0,-.4,-.04),R=(.12,-.34,.4),Rd=(0,-.9,.3),L=(.02,-.34,.36),head=(20,0,0),FL=(.08,0,.16),FR=(.08,0,-.32))),(.55,dict(lean=8,tw=4,hip=(0,-.39,-.04),R=(.12,-.3,.4),Rd=(0,-.9,.3),L=(.02,-.34,.36),head=(-26,8,0),FL=(.08,0,.16),FR=(.08,0,-.32))),(.64,dict(lean=14,head=(10,0,6)))],False)
             fall=ease((t-.62)/.22);fall=fall*fall;b=sin(pi*clamp((t-.84)/.13))*.022;pitch,py,pz=82*fall,-.12*fall+b,.3*fall;p['R']=tuple(a+(c-a)*fall for a,c in zip(p['R'],(.34,-.1,.12)))
@@ -137,6 +143,8 @@ def human_pose(m,name,t):
             keys=[(0,{}),(.14,dict(lean=-24,tw=24,hip=(0,-.06,-.12),R=(.42,.0,.0),L=(.44,.1,.0),head=(-30,20,10))),(.42,dict(lean=22,tw=-6,hip=(0,-.36,-.02),R=(.2,-.5,.12),L=(.2,-.5,.12),head=(28,0,0),FL=(.04,.0,-.16),FR=(.06,0,-.26)))]
             p=get(keys);fall=ease((t-.44)/.4);p.update(FL=(.04,.0,-.16-.2*fall),FR=(.06,0,-.26-.2*fall));bounce=sin(pi*clamp((t-.84)/.16))*.02
             pitch,py,pz=84*fall,-.17*fall+bounce,.3*fall
+        elif name=='DeathTras': # a pedra tomba para a frente: finca as mãos, os braços cedem e a testa bate no chão
+            p=get([(0,{}),(.16,dict(lean=34,hip=(0,-.12,.12),R=(.3,-.2,.3),L=(.3,-.2,.3),head=(16,-10,0),FL=(.1,0,.16))),(.36,dict(lean=66,hip=(0,-.36,.12),R=(.12,-.3,.52),L=(.12,-.3,.52),head=(-24,0,0),FL=(.1,0,.05),FR=(.12,0,-.2))),(.5,dict(lean=60,hip=(0,-.33,.11),head=(-14,0,0),FL=(.1,0,.05),FR=(.12,0,-.2))),(.62,dict(lean=62,hip=(0,-.34,.11),head=(-6,4,0),FL=(.1,0,.05),FR=(.12,0,-.2))),(.78,dict(lean=88,hip=(0,-.46,.1),R=(.34,-.12,.4),L=(.3,-.16,.44),head=(24,0,16),FL=(.1,0,.02),FR=(.12,0,-.24))),(1,dict(lean=90,hip=(0,-.47,.1),R=(.36,-.1,.38),L=(.32,-.14,.42),head=(28,0,20),FL=(.1,0,.02),FR=(.12,0,-.24)))]);fall=0;pitch=py=pz=0
         elif name.startswith('Death'): # stone breaks down in place
             keys=[(0,{}),(.2,dict(lean=-16,hip=(0,-.05,-.08),R=(.4,.05,0),L=(.4,.1,0),head=(-20,10,0))),(.5,dict(lean=30,hip=(0,-.34,0),R=(.14,-.5,.2),L=(.14,-.5,.2),head=(34,0,12))),(.75,dict(lean=52,hip=(0,-.42,.05),head=(44,0,18))),(1,dict(lean=56,hip=(0,-.44,.05),head=(48,0,20)))]
             p=get(keys);fall=0;pitch=py=pz=0
@@ -177,8 +185,8 @@ def human_pose(m,name,t):
         if air:fq=fq.slerp(hq@rot(24,s*18,0),loose)
         ik(bp,hq,m.pos('Bacia'),hip,kn,ft,g,hq@V((s*.22,0,1)),f,('Coxa'+k,'Joelho'+k,'Pé'+k),fq)
     if cranio: # a cabeça sai do pescoço, quica no chão e rola para a frente
-        q,salto,rola=cranio;c0=m.pos('Cabeça')-m.pos('Peito');preso=chest+wq@c0;chao=V((.16*rola+.05,.10+salto,preso.z*.55+.24+.32*rola)).lerp(preso,1-q)
-        P('Cabeça',*(wq.inverted()@(chao-chest)-c0));f['Cabeça','rotation']=f['Cabeça','rotation'].slerp(wq.inverted()@rot(70+250*rola,30*rola,55),q)
+        q,salto,rola,vai=cranio;c0=m.pos('Cabeça')-m.pos('Peito');preso=chest+wq@c0;chao=V((.16*rola+.05,.10+salto,preso.z*.55+vai*(.24+.32*rola))).lerp(preso,1-q)
+        P('Cabeça',*(wq.inverted()@(chao-chest)-c0));f['Cabeça','rotation']=f['Cabeça','rotation'].slerp(wq.inverted()@rot(vai*(70+250*rola),30*rola,55),q)
     if stone:S('Maos',*[max(.001,p.get('pedra',.001))]*3)
     if arch:S('Flecha',.001,.001,.001)
     return f
@@ -228,6 +236,7 @@ def wolf_pose(m,name,t):
     return f
 # ---------------------------------------------------------------- slimes: squash, lean, tilt, spin, lift, crown lag
 SM=dict(
+    Vigia=[(0,(0,0,0,0,0)),(.09,(-.07,2,0,0,0)),(.18,(.04,-1,0,0,0)),(.27,(-.05,3,-3,30,0)),(.36,(.05,-2,2,34,0)),(.45,(-.06,3,0,32,0)),(.56,(-.09,5,0,-10,0)),(.66,(.05,-3,-3,-36,0)),(.76,(-.05,2,2,-33,0)),(.88,(.04,0,0,-4,0)),(1,(0,0,0,0,0))],
     Respingo=[(0,(0,0,0,0,0)),(.2,(-.18,4,0,0,0)),(.38,(.36,-10,0,0,0)),(.45,(.44,-14,0,0,0)),(.52,(-.42,16,0,0,0)),(.62,(.12,8,0,0,0)),(.75,(-.1,0,0,0,0)),(1,(0,0,0,0,0))],
     Salto=[(0,(0,0,0,0,0)),(.34,(-.4,8,0,0,0)),(.45,(-.48,10,0,0,0)),(.5,(.5,16,0,0,0)),(.57,(.24,0,0,0,0)),(.64,(.4,-14,0,0,0)),(.69,(-.52,0,0,0,0)),(.8,(.18,0,0,0,0)),(.9,(-.07,0,0,0,0)),(1,(0,0,0,0,0))],
     Rodopio=[(0,(0,0,0,0,0)),(.36,(-.2,0,14,-70,0)),(.45,(-.26,0,17,-85,0)),(.65,(-.34,0,0,560,0)),(.78,(.14,0,-8,715,0)),(1,(0,0,0,720,0))],
@@ -257,8 +266,8 @@ def clips(name,step):
     out=dict(Idle=step*3.5,Move=step,Run=step*.694)
     extra=(HUMAN.get(name) or SLIME.get(name) or 'Uivo Bote Mordida Rasgo').split()
     slime=name.startswith('slime')
-    if not slime:out['Vigia']=6.4 if name=='golem' else 5.2
-    for k in ['Attack']+extra+['Hit','HitTras','HitEsq','HitDir','Stagger','Knockdown','Getup','Death']+(['DeathTras'] if not slime and name not in('golem','skeleton') else []):out[k]=LEN.get(k,1.3)
+    out['Vigia']=6.4 if name=='golem' else 6 if slime else 5.2
+    for k in ['Attack']+extra+['Hit','HitTras','HitEsq','HitDir','Stagger','Knockdown','Getup','Death']+(['DeathTras'] if not slime else []):out[k]=LEN.get(k,1.3)
     return out
 def roles(c):
     r={k.lower():k for k in ('Idle','Move','Run','Attack','Hit','Stagger','Knockdown','Getup','Death') if k in c}

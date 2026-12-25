@@ -151,10 +151,10 @@ Siga a ordem. Os números são medidas reais do jogo, com o instante entre parê
 - **Como deve ficar, pelas costas:** o quadril é empurrado para a frente, o peito abre e a cabeça fica para trás por um instante. A espada desce ao
   lado da perna direita, ponta para a frente e para fora, nunca cruzando o corpo. Um passo longo à frente evita a queda.
 - **Lembre:** os mesmos clipes tocam sem espada. Têm de funcionar nos dois casos.
-- **Pronto quando:** torção do pulso até 42°, flexão até 72°, lâmina a mais de 3 cm do corpo, nas cenas `hurtArmada` e `hurtBackArmada`.
+- **Pronto quando:** torção do pulso até 42°, flexão até 72°, lâmina a mais de 3 cm do corpo, nas cenas `golpeada` e `golpeadaTras`.
 
 **1.2 Pés na dor, na queda e ao levantar**
-- **Problema:** `hurtBackArmada` desliza 22,8 cm (0,08 s); `hurtArmada`, 9,2 cm (0,88 s); `hurtBack`, 5,9 cm (0,12 s); `derrubada`, 3,2 cm (1,37 s).
+- **Problema:** `derrubada` desliza 3,2 cm ao levantar (1,37 s) e `hurt`, 1,9 cm (0,62 s). As outras reações já ficam abaixo de 1 cm.
 - **Como deve ficar:** no impacto, um pé fica plantado e o outro sai do chão de verdade para dar o passo. O pé plantado não pode ser levado pelo
   empurrão: combine `travel`, `push` e as chaves de `steps`. Ao levantar, primeiro a mão e o joelho recebem o peso, depois o pé.
 - **Pronto quando:** menos de 3 cm por apoio, com e sem espada. Se o clipe estiver certo e o jogo ainda deslizar, vai para a seção 6.
@@ -308,8 +308,8 @@ Você pode sugerir as poses e os valores que gostaria de ver. Não crie clipes p
 
 ```bash
 npm run dev                                                         # deixe rodando, porta 5179
-node scripts/anim-metrics.mjs guarda,hurtArmada,hurtBackArmada      # medidas
-node scripts/anim-sheet.mjs <pasta> hurtArmada --video --gif        # folha e filme
+node scripts/anim-metrics.mjs guarda,golpeada,golpeadaTras      # medidas
+node scripts/anim-sheet.mjs <pasta> golpeada --video --gif        # folha e filme
 node scripts/anim-criaturas.mjs <pasta> golem,skeleton --medidas    # criaturas
 node scripts/combat-shots.mjs <pasta>                               # luta dentro do jogo
 npm run validate:design && npm test && npm run build                # sempre, antes de cada commit
@@ -317,7 +317,7 @@ npm run validate:design && npm test && npm run build                # sempre, an
 
 Cenas que existem: `correr, andar, parada, disparar, parar, virar180, pular, curva, esquiva, pularCorrendo, quedaAlta, guarda, rampa, andarArmada,
 degraus, saque, saqueCombo, combo5, iai, slash1` a `slash5, guardar, carregado, aereo, corteDash, azul, solar, danca, bloqueio, aparada, hurt, hurtBack,
-hurtArmada, hurtBackArmada, derrubada, morte, idle:cabelo, idle:horizonte`. Com `?demo` no endereço, o jogo mostra as animações uma a uma.
+golpeada, golpeadaTras, guardaQuebrada, arremate, derrubada, morte, idle:cabelo, idle:horizonte`. Com `?demo` no endereço, o jogo mostra as animações uma a uma.
 
 **Cuidados**
 - A medida depende da cena anterior. Meça várias em sequência e compare sempre com a mesma lista.

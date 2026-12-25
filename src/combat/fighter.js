@@ -4,6 +4,7 @@
  * M = EnemyManager: world queries, effects, sounds, projectiles and areas, the hero, turns.
  */
 import { Inercia } from '../character/inercia.js';
+import { Footing } from '../character/footing.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { opt } from '../util/opt.js';
@@ -88,11 +89,11 @@ export class Fighter {
           const clip = mv.clip && THREE.AnimationClip.findByName(gltf.animations, mv.clip);
           if (clip) this.actions[`move:${mv.name}`] = this.mixer.clipAction(clip);
         }
-        const moved = new Set(gltf.animations.flatMap((c) => c.tracks.filter((t) => t.name.endsWith('.scale')).map((t) => t.name.slice(0, -6))));
-        const bones = Object.values(this.bones);
-        this.soft = new Inercia(bones, this.bones.Root || bones[0], bones.filter((b) => moved.has(b.name)));
+        const bones = Object.values(this.bones), tracks = (what) => { const has = new Set(gltf.animations.flatMap((c) => c.tracks.filter((t) => t.name.endsWith(what)).map((t) => t.name.slice(0, -what.length)))); return bones.filter((b) => has.has(b.name)); };
+        this.soft = new Inercia(bones, this.bones.Root || bones[0], tracks('.scale'), tracks('.position'));
         this.chest = this.bones[opt(this.ai.chest, 'Peito')] || null;
       }
+      this.footing = new Footing(this.object, (n) => this.bones[n], this.height, this.radius, D.stand);
     } else {
       this.body = this.M.placeholder(this);
       this.object.add(this.body);
@@ -108,8 +109,9 @@ export class Fighter {
     if (!a) return null;
     if (a === this.anim && !restart) { a.timeScale = scale; return a; }
     // the new clip starts at once and the old pose fades into it (SCHEMA §46): two clips never blend
+    const rest = this.actions.rest, lying = rest && this.ai.rise && this.anim !== a && (this.anim === rest || a === rest);
     if (this.anim !== a) this.anim?.stop();
-    this.soft?.pede(fade * opt(this.M.look.inertia, 1.9));
+    this.soft?.pede(lying ? this.ai.rise : fade * opt(this.M.look.inertia, 1.9)); // who rests lying down takes its time to get up
     a.reset();
     a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     a.clampWhenFinished = once;
@@ -426,7 +428,7 @@ export class Fighter {
     if (this.wonder > 0) { this.wonder -= dt; this.idleT = Math.max(this.idleT, 1); if (A.state !== 'idle') A.set('idle'); return [null, 0, this.toHero]; } // stops and looks that way
     this.idleT -= dt;
     if (this.idleT <= 0) {
-      this.wander = !this.wander; this.idleT = 1.5 + Math.random() * 3.5;
+      this.wander = !this.wander; this.idleT = (1.5 + Math.random() * 3.5) * (this.wander ? 1 : opt(this.ai.still, 1));
       this.wanderYaw = home > 6 ? back : Math.random() * 6.28;
       A.set(this.wander ? 'move' : 'idle');
     }
@@ -447,7 +449,7 @@ export class Fighter {
   /** First sight of the hero: the whole group wakes up, one of them howls. */
   notice() {
     this.actor.set('aggro'); this.senses.level = 1; this.alarm = 0.9;
-    this.brain.rest = 0.3 + Math.random() * 0.6;
+    this.brain.rest = Math.max(opt(this.ai.rise, 0), 0.3 + Math.random() * 0.6);
     this.M.say('enemyNotice', this);
     this.alert();
   }
@@ -613,6 +615,10 @@ export class Fighter {
         const J = this.M.look.jolt, e = Math.exp(-this.joltT * opt(J.fade, 11)) * Math.sin(Math.min(1, this.joltT / 0.035) * Math.PI / 2) * Math.cos(this.joltT * opt(J.shake, 16));
         this.chest.quaternion.premultiply(_jq.setFromEuler(_je.set(this.joltX * e, 0, this.joltZ * e)));
       }
+    }
+    if (dt && this.footing) {
+      const low = this.alt < 0.05 && this.dist < 60, flat = low && (A.dead || A.state === 'knockdown' || A.state === 'getup');
+      this.footing.update(dt, this.pos, this.yaw, this.M, low && !flat && !this.away, flat);
     }
     if (this.hidden) for (const b of this.hidden) b.scale.setScalar(0.001);
     if (this.born > 0) this.born = Math.max(0, 1 - (this.bornT += dt) / BIRTH);

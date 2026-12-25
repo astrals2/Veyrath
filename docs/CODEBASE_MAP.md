@@ -165,7 +165,9 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `life.js` | `Life`: breathing, eye saccades, face by mood (`model.moods`), flinch of the trunk and foot placement of the model hero, after the clips and before the weapon. It runs `inercia.js` itself, before the feet, so planted soles do not slide in transitions |
 | `../dev/demo.js` | `?demo`: showcase of every hero clip and sword move, plus every clip and move of each enemy, boss and NPC (`scripts/demo-sheet.js`, `scripts/audit-moves.js`) |
 | `weapon.js` | Katana and sheath riding the clips, left hand to the hilt, writing pose, trail |
-| `inercia.js` | Inertialization: absorbs every pose jump between clips, hero and `combat/fighter.js` (SCHEMA §46). With a mixer, wrap `mixer.update` in `antes()`/`depois()` |
+| `sole.js` | One foot of the hero (pure, tested; SCHEMA §49): holds where it touched, short step when the pose runs away, height and slope of its own ground. `life.js` solves the legs with it |
+| `footing.js` | `Footing`: enemies and NPCs on uneven ground (tested; §49): two legs bend to it, bodies without legs and bodies on the floor lean with it. Runs after the clips; with a bare mixer, call `before()` first |
+| `inercia.js` | Inertialization: absorbs every pose jump between clips (rotation, and position and scale of the bones whose clips change them), hero and `combat/fighter.js` (SCHEMA §46). With a mixer, wrap `mixer.update` in `antes()`/`depois()` |
 | `ik.js` | Two-bone IK (pure) and `Rig`, bone helpers shared by the weapon and the climb |
 | `climbLimbs.js` | Hands and feet locked to the rock during the clip's `contacts` (SCHEMA §27.1) |
 | `glider.js` | Kite glider: drawn from the back, unfolds, flutters (`glider.json`) |

@@ -580,6 +580,11 @@ function fights(p, id, d) {
   event(`${p}.ai.deathBurst`, A.deathBurst); event(`${p}.ai.fallBurst`, A.fallBurst); event(`${p}.ai.explode.burst`, A.explode?.burst);
   if (A.callOnHit && !d.moves?.[A.callOnHit]) err(`${p}.ai.callOnHit`, 'golpe não existe');
   for (const f of ['stride', 'runStride', 'runFrom']) num(`${p}.ai.${f}`, A[f], { min: 0.05, max: 20, required: false });
+  num(`${p}.ai.rise`, A.rise, { min: 0.1, max: 4, required: false }); num(`${p}.ai.still`, A.still, { min: 0.2, max: 30, required: false }); // SCHEMA §46
+  if (d.stand) { // SCHEMA §49
+    const [ao, lado] = [d.stand.lean ?? 0].flat(); num(`${p}.stand.lean`, ao, { min: 0, max: 1 }); num(`${p}.stand.lean`, lado, { min: 0, max: 1, required: false });
+    if (d.stand.half) { vec(`${p}.stand.half`, d.stand.half, 2, true); for (const v of d.stand.half) num(`${p}.stand.half`, v, { min: 0.1, max: 8 }); }
+  }
   num(`${p}.ai.breakTime`, A.breakTime, { min: 0.5, max: 8, required: false }); senses(`${p}.ai.senses`, A.senses); // SCHEMA §47
   for (const f of ['glint', 'chest']) if (A[f] && !bones.has(A[f])) err(`${p}.ai.${f}`, `o modelo não tem o osso "${A[f]}"`);
   if (A.keep) vec(`${p}.ai.keep`, A.keep, 2, true);

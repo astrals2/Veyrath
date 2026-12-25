@@ -38,6 +38,8 @@ import { Senses, NOISE } from '../src/combat/senses.js';
 import { SHAKE, Shake } from '../src/player/shake.js';
 import { FINISH_VIEW, finishView, TALK, talkFov, talkShot, talkSide } from '../src/player/shots.js';
 import { Skirt } from '../src/character/skirt.js';
+import { Sole } from '../src/character/sole.js';
+import { Footing } from '../src/character/footing.js';
 import { VILLAGER, react, nextBeat, pauseOf } from '../src/game/villager.js';
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -698,6 +700,7 @@ function dummy(id = 'goblin', extra = {}, small = null) {
     nav: { heading: () => null }, moveBody: (e, x, z) => { e.pos.x = x; e.pos.z = z; }, onDeath: () => { log.died++; }, ...extra };
   const e = new Fighter(M, ENEMIES[id], D, { scene, animations }, prepareMoves(D.moves, ENEMY_DAMAGE[id]), 0, 0, 0, null, small);
   M.list.push(e);
+  e.wander = false; e.idleT = 1e9; // stands still: a stroll at random could turn its back on the hero, or bump into her
   return { e, M, log, run: (s) => { for (let i = 0; i < Math.round(s * 60); i++) e.update(1 / 60, M.hero); } };
 }
 test('an enemy killed while it lies on the ground still counts as defeated', () => {
@@ -978,4 +981,101 @@ test('an arrow sent back bursts on whoever it hits', () => {
   P.add({ kind: 'flecha', team: 'hero', pos: new THREE.Vector3(0, 0.9, 3), vel: new THREE.Vector3(0, 0, -20), gravity: 0, radius: 0.3, life: 2, burst: 'arrowHit', damage: 12 });
   const hp = e.actor.hp; for (let i = 0; i < 30 && P.list.length; i++) P.update(1 / 60, M.hero);
   assert.ok(e.actor.hp < hp, 'it hurts'); assert.ok(burst.includes('arrowHit'), 'and it is seen'); assert.equal(P.list.length, 0);
+});
+
+// ---------------------------------------------------------------- feet on the ground (SCHEMA §49)
+const PE = { footLock: 0.12, footBrush: 4 }, QUADRO = 1 / 60;
+/** One frame of a sole whose pose wants the ankle at x (up: m above a planted foot); returns where the ankle really is. */
+const pisa = (s, x, { up = 0, base = 0, turning = false, free = false } = {}) => {
+  s.update({ x, y: base + 0.144 + up, z: 0 }, { x, y: base + 0.06 + up, z: 0.13 }, base, QUADRO, PE, turning, free);
+  return x + s.dx;
+};
+
+test('a planted sole does not slide with the pose', () => {
+  const s = new Sole();
+  for (let i = 0; i <= 20; i++) assert.ok(Math.abs(pisa(s, i * 0.0025)) < 1e-9);
+  assert.ok(s.on);
+});
+
+test('a pose that jumps 20 cm away becomes a short step: slow to leave, lifted, and it holds where it lands', () => {
+  const s = new Sole(); pisa(s, 0); pisa(s, 0);
+  let last = 0, most = 0, high = 0;
+  for (let i = 0; i < 14; i++) { const x = pisa(s, 0.2); if (i < 2) assert.ok(Math.abs(x) < 0.015, `quadro ${i}: ${x}`); most = Math.max(most, Math.abs(x - last)); high = Math.max(high, s.up); last = x; }
+  assert.ok(most < 0.05, `maior passo num quadro: ${most}`);
+  assert.ok(high > 0.04 && s.up === 0);
+  assert.ok(Math.abs(last - 0.2) < 0.005 && s.on);
+  assert.ok(Math.abs(pisa(s, 0.23) - last) < 1e-9);
+});
+
+test('a planted sole forgives a 2 cm rise of the clip and lets go of a real step', () => {
+  const s = new Sole(); pisa(s, 0);
+  pisa(s, 0.01, { up: 0.02 }); assert.ok(s.on);
+  pisa(s, 0.02, { up: 0.05 }); assert.ok(!s.on);
+  pisa(s, 0.02, { up: 0.02 }); assert.ok(!s.on); // to plant again it has to come down for real
+});
+
+test('on stairs the foot goes to its own step, once: nothing is added on top of it', () => {
+  const s = new Sole(), escada = (x) => (x > 0.3 ? 0.18 : 0); let off = 0;
+  for (let i = 0; i < 30; i++) { pisa(s, 0.4); off = s.feel(escada, 0.4, 0, 0, 0.13, 0, QUADRO); }
+  assert.ok(Math.abs(off - 0.18) < 0.002 && s.rise === 0 && s.on);
+  for (let i = 0; i < 40; i++) { pisa(s, 0.4); s.feel((x, z) => (z > 0.05 ? 0.18 : 0), 0.4, 0, 0, 0.13, 0, QUADRO); }
+  assert.ok(Math.abs(s.g - 0.18) < 0.002 && Math.abs(s.tilt) < 0.01, 'toes over the edge: the sole stands on the higher side, level');
+});
+
+test('the sole lies along the slope', () => {
+  const s = new Sole(), k = Math.tan(0.35); // 20 degrees up ahead
+  for (let i = 0; i < 40; i++) { pisa(s, 0); s.feel((x, z) => z * k, 0, 0, 0, 0.13, 0, QUADRO); }
+  assert.ok(Math.abs(s.tilt - 0.35) < 0.01 && Math.abs(s.roll) < 0.01);
+});
+
+/** A body of 1.7 m with two legs (or none), as the enemies are built. */
+function corpo(pernas) {
+  const o = new THREE.Object3D(), osso = {}, por = (pai, nome, x, y, z) => { const b = new THREE.Object3D(); b.position.set(x, y, z); pai.add(b); return (osso[nome] = b); };
+  if (pernas) for (const s of [-1, 1]) por(por(por(por(o, `Raiz${s}`, 0, 0, 0), `Coxa${s}`, s * 0.13, 0.9, 0), `Joelho${s}`, 0, -0.42, 0.03), `Pé${s}`, 0, -0.38, -0.03);
+  return { o, osso, f: new Footing(o, (n) => osso[n], 1.7, 0.45) };
+}
+const apoia = (b, chao, yaw = 0, n = 60) => {
+  const W = { ground: (x, z) => chao(x, z) }, pos = new THREE.Vector3();
+  const limpa = Object.values(b.osso).map((x) => x.quaternion.clone());
+  for (let i = 0; i < n; i++) { b.o.position.copy(pos); b.o.rotation.y = yaw; Object.values(b.osso).forEach((x, j) => x.quaternion.copy(limpa[j])); b.f.update(QUADRO, pos, yaw, W, true); }
+  b.o.updateMatrixWorld(true);
+};
+
+test('two legs on a hillside: each foot reaches its own ground and the body stays upright', () => {
+  const b = corpo(true), k = Math.tan(0.35), chao = (x) => x * k;
+  apoia(b, chao);
+  for (const s of [-1, 1]) { const p = b.osso[`Pé${s}`].getWorldPosition(new THREE.Vector3()); assert.ok(Math.abs(p.y - 0.1 - chao(p.x)) < 0.012, `pé ${s}: ${p.y - 0.1 - chao(p.x)}`); }
+  assert.ok(b.o.rotation.x === 0 && b.o.rotation.z === 0 && b.f.drop < -0.02);
+});
+
+test('on level ground the footing does not touch the clip', () => {
+  const b = corpo(true); apoia(b, () => 0);
+  for (const x of Object.values(b.osso)) assert.ok(x.quaternion.angleTo(new THREE.Quaternion()) < 1e-6);
+  assert.equal(b.o.position.y, 0);
+});
+
+test('without legs the whole body leans with the slope, and a ledge is not a slope', () => {
+  const k = Math.tan(0.35), sobe = corpo(false); apoia(sobe, (x, z) => z * k);
+  assert.ok(Math.abs(sobe.o.rotation.x + 0.35) < 0.01 && Math.abs(sobe.o.rotation.z) < 0.01);
+  const lado = corpo(false); apoia(lado, (x, z) => z * k, Math.PI / 2); // facing +x, the hill rises to its right
+  assert.ok(Math.abs(lado.o.rotation.x) < 0.01 && Math.abs(Math.abs(lado.o.rotation.z) - 0.35) < 0.01);
+  const borda = corpo(false); apoia(borda, (x, z) => (z > 0.2 ? 3 : 0));
+  assert.ok(Math.abs(borda.o.rotation.x) < 1e-6);
+});
+
+test('changing clips, the hips sink together with the knees: the foot stays near the ground', () => {
+  /** Largest distance from the foot to the ground while standing turns into a deep crouch. */
+  const run = (placed) => {
+    const root = new THREE.Object3D(), hips = new THREE.Object3D(), knee = new THREE.Object3D(), foot = new THREE.Object3D(), X = new THREE.Vector3(1, 0, 0);
+    root.add(hips); hips.add(knee); knee.position.y = -0.5; knee.add(foot); foot.position.y = -0.5;
+    const pose = (a) => { hips.position.y = Math.cos(a); hips.quaternion.setFromAxisAngle(X, a); knee.quaternion.setFromAxisAngle(X, -2 * a); };
+    const I = new Inercia([root, hips, knee], root, [], placed ? [hips] : []); let worst = 0;
+    pose(0); I.update(QUADRO); pose(0); I.update(QUADRO); I.pede(0.8);
+    for (let i = 0; i < 60; i++) { pose(1); I.update(QUADRO); root.updateMatrixWorld(true); worst = Math.max(worst, Math.abs(foot.getWorldPosition(new THREE.Vector3()).y)); }
+    assert.ok(Math.abs(hips.position.y - Math.cos(1)) < 1e-3); // the new clip in the end
+    return worst;
+  };
+  const before = run(false), now = run(true); // what is left is the curve of the leg itself (angles and height change along different lines)
+  assert.ok(before > 0.4, `sem suavizar o quadril: ${before}`);
+  assert.ok(now < 0.12, `pé a ${now} m do chão`);
 });

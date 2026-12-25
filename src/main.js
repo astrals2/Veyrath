@@ -496,6 +496,7 @@ function update(dt) {
   const fwd = orbit.basis().forward;
   animator.update(hdt, {
     ground: heroGround,
+    feetY: player.pos.y,
     speed: player.speed,
     runSpeed: opt(feel.movement?.runSpeed, 5.5),
     grounded: player.grounded,
@@ -642,7 +643,7 @@ function directView(dt) {
   orbit.shot = talkView;
 }
 /** Ground under one foot, never a roof above the hero. */
-function heroGround(x, z) { return Math.max(terrain.heightAt(x, z), collision.floorAt(x, z, player.pos.y + 0.5, 1.2) ?? -Infinity); }
+function heroGround(x, z) { return Math.max(terrain.heightAt(x, z), player.colliders.topAt(x, z, 0.1, player.pos.y), collision.floorAt(x, z, player.pos.y + 0.5, 1.2) ?? -Infinity); }
 
 let frameNo = 0;
 // ?demo : showcase of the hero's animations (src/dev/demo.js)

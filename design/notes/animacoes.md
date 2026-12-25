@@ -279,9 +279,17 @@ O que NÃO era: hemisfério de quatérnio dentro dos clipes (as chaves já eram 
 - 4ª (sem grave), depois da rodada de pés e mãos: locomoção, dor, queda, golpes e combo na luta do jogo.
 - 3ª (sem grave): combo, dança e investida na luta do jogo; arcos e lâmina coincidem.
 
+## Rodada de 2026-12-25
+- Pé da heroína: era comparado com o chão errado (o do corpo, não o debaixo dele). Virou apoio próprio com altura e inclinação (`sole.js`).
+- Asas: a interpolação passava por direções quase opostas e virava de uma vez. Trocada por giros (quatérnios), com o lado espelhado.
+- Dragão deitado: barriga, queixo e cauda foram resolvidos por conta até ficarem de 1 a 5 cm do chão. A primeira versão parecia agachada, e a cauda
+  subia reta no ar: a folha do laboratório não mostrou, a captura no jogo sim.
+- Transição de clipe dos inimigos: só o giro dos ossos era suavizado; o quadril mudava de altura num quadro e as patas ficavam até 1 m no ar.
+  Agora a posição entra na mesma conta. O dragão leva 1,2 a 1,6 s para levantar (`ai.rise`).
+- Ladeira: `footing.js` para inimigos e NPCs.
+
 ## O que ainda não é AAA / próximo passo
 - Clipes feitos por script: não têm a riqueza de captura de movimento, principalmente dedos, rosto e tecido.
-- Pé ainda desliza na saída da esquiva, no toque do pulo, em degraus e no quadro do impacto da dor; um quadro da dança com fio perto de 20°.
-- Asas do dragão giram até 65° por quadro ao decolar.
+- Um quadro da dança com fio perto de 20°; pouso na rampa ainda desliza 4 cm.
 - Números temporários por quadro, a maior parte dentro da Three.js.
 - Conferir 60 fps em uma placa de vídeo de verdade.

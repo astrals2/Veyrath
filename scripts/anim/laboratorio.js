@@ -80,7 +80,7 @@
     bloqueio: { arma: true, dur: 1.2, golpe: 'block', ev: [[0, () => { tecla.block = true; }], [0.8, () => { tecla.block = false; }]] },
     aparada: { arma: true, dur: 1.3, golpe: 'deflect', ev: [[0, () => { tecla.block = true; }], [0.15, () => { S.guard(); }], [0.85, () => { tecla.block = false; }]] },
     ...Object.fromEntries(['hurt', 'hurtBack'].map((r) => [r, { dur: A.seconds(r) + 0.35, ev: [[0.05, () => A.react(r)]] }])),
-    ...Object.fromEntries(['hurt', 'hurtBack'].map((r) => [`${r}Armada`, { arma: true, dur: A.seconds(r) + 0.35, ev: [[0.05, () => A.react(r)]] }])),
+    ...Object.fromEntries(['golpeada', 'golpeadaTras', 'guardaQuebrada', 'arremate'].filter((n) => M[n]).map((n) => [n, c(n)])),
     derrubada: { dur: A.seconds('knockdown') + A.seconds('getup') + 0.4, ev: [[0, () => A.react('knockdown')], [A.seconds('knockdown'), () => A.react('getup')]] },
     morte: { dur: A.seconds('death') + 0.3, ev: [[0.05, () => A.react('death')]] },
     ...Object.fromEntries(A.variants.map((v) => [v, { dur: A.seconds(v) + 0.3, ev: [[0, () => { A.idleTimer = 0; A.lastVariant = A.variants.find((x) => x !== v); }]] }])),

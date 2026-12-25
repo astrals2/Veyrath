@@ -17,11 +17,13 @@ function giro(v, out) {
 }
 
 export class Inercia {
-  /** nodes: bones whose rotation is smoothed; root: the one whose position is smoothed too; scaled: those whose clips change the scale. */
-  constructor(nodes, root, scaled = []) {
-    this.root = root;
+  /**
+   * nodes: bones whose rotation is smoothed; root: the one whose position is smoothed too; scaled, placed: those whose clips change the
+   * scale, or the position (hips that sink while the knees bend: smoothing only the knees would leave the feet in the air).
+   */
+  constructor(nodes, root, scaled = [], placed = []) {
     this.it = nodes.map((n) => ({ n, a: n.quaternion.clone(), b: n.quaternion.clone(), x: new THREE.Vector3(), v: new THREE.Vector3() }));
-    this.p = { a: root.position.clone(), b: root.position.clone(), x: new THREE.Vector3(), v: new THREE.Vector3() };
+    this.p = [root, ...placed.filter((n) => n !== root)].map((n) => ({ n, a: n.position.clone(), b: n.position.clone(), x: new THREE.Vector3(), v: new THREE.Vector3() }));
     this.s = scaled.map((n) => ({ n, a: n.scale.clone(), x: new THREE.Vector3() }));
     this.raw = null;
     this.t = 1; this.T = 0; this.next = 0;
@@ -36,17 +38,16 @@ export class Inercia {
     if (!this.raw) return;
     for (let i = 0; i < this.it.length; i++) this.it[i].n.quaternion.copy(this.raw[i]);
     for (const o of this.s) o.n.scale.copy(o.raw);
-    this.root.position.copy(this.rawP);
+    for (const o of this.p) o.n.position.copy(o.raw);
   }
   depois() {
-    if (!this.raw) { this.raw = this.it.map(() => new THREE.Quaternion()); this.rawP = new THREE.Vector3(); for (const o of this.s) o.raw = new THREE.Vector3(); }
+    if (!this.raw) { this.raw = this.it.map(() => new THREE.Quaternion()); for (const o of this.s) o.raw = new THREE.Vector3(); for (const o of this.p) o.raw = new THREE.Vector3(); }
     for (let i = 0; i < this.it.length; i++) this.raw[i].copy(this.it[i].n.quaternion);
     for (const o of this.s) o.raw.copy(o.n.scale);
-    this.rawP.copy(this.root.position);
+    for (const o of this.p) o.raw.copy(o.n.position);
   }
 
   update(dt) {
-    const P = this.p, R = this.root.position;
     const h = Math.max(dt, 1e-3);
     if (this.next > 0 && !this.frio) {
       this.T = this.next; this.t = 0;
@@ -57,7 +58,7 @@ export class Inercia {
         vetor(_q.copy(o.b).conjugate().premultiply(o.a), o.v).divideScalar(h).clampLength(0, max * o.x.length() * 1.2);
       }
       for (const o of this.s) o.x.subVectors(o.a, o.n.scale);
-      P.x.subVectors(P.a, R); P.v.subVectors(P.a, P.b).divideScalar(h).clampLength(0, max * P.x.length() * 1.2);
+      for (const o of this.p) { o.x.subVectors(o.a, o.n.position); o.v.subVectors(o.a, o.b).divideScalar(h).clampLength(0, max * o.x.length() * 1.2); }
     }
     this.next = 0;
     if (this.t < this.T) {
@@ -65,12 +66,12 @@ export class Inercia {
       const u = Math.min(1, this.t / this.T), L = 5.5 / this.T, e = Math.exp(-L * this.t) * (1 - u * u * u);
       for (const o of this.it) o.n.quaternion.premultiply(giro(_r.copy(o.v).addScaledVector(o.x, L).multiplyScalar(this.t).add(o.x).multiplyScalar(e), _q));
       for (const o of this.s) o.n.scale.addScaledVector(o.x, e * (1 + L * this.t));
-      R.add(_b.copy(P.v).addScaledVector(P.x, L).multiplyScalar(this.t).add(P.x).multiplyScalar(e));
+      for (const o of this.p) o.n.position.add(_b.copy(o.v).addScaledVector(o.x, L).multiplyScalar(this.t).add(o.x).multiplyScalar(e));
     }
     if (dt <= 0) return;
     for (const o of this.it) { o.b.copy(this.frio ? o.n.quaternion : o.a); o.a.copy(o.n.quaternion); }
     for (const o of this.s) o.a.copy(o.n.scale);
-    P.b.copy(this.frio ? R : P.a); P.a.copy(R);
+    for (const o of this.p) { o.b.copy(this.frio ? o.n.position : o.a); o.a.copy(o.n.position); }
     this.frio = false;
   }
 }

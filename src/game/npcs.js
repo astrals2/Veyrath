@@ -4,6 +4,7 @@
  * `pos` is the anchor's own vector, so the interaction prompt and the quest markers walk with the NPC.
  */
 import { Skirt } from '../character/skirt.js';
+import { Footing } from '../character/footing.js';
 import { globalUniforms as GU } from '../render/materials.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -68,6 +69,7 @@ export class Npcs {
         (d.work || []).forEach((name, i) => clip(`work${i}`, name));
         const bone = (name) => { const b = m.getObjectByName(name); return b && { b, q: b.quaternion.clone() }; };
         n.skirt = Skirt.of(m, this.design.cloth);
+        n.footing = new Footing(object, (name) => m.getObjectByName(name), n.height, n.radius);
         n.neck = bone(d.headBone || 'Rosto'); n.chest = bone(d.chestBone || 'Tronco');
         this.play(n, 'idle', 0);
         n.mixer.update(Math.random() * 4);
@@ -254,11 +256,12 @@ export class Npcs {
     n.object.position.copy(n.pos);
     n.object.rotation.y = n.yaw;
     if (!n.mixer) return;
-    if (d > 25 && (n.skip = !n.skip)) { n.owed = dt; return; } // half rate far away
+    if (d > 25 && (n.skip = !n.skip)) { n.owed = dt; n.object.position.y += n.footing.drop; return; } // half rate far away
     for (const p of [n.neck, n.chest]) p?.b.quaternion.copy(p.q); // the mixer only writes what changed
     const full = dt + (n.owed || 0); n.owed = 0;
-    n.skirt?.before();
+    n.skirt?.before(); n.footing.before();
     n.mixer.update(full);
+    n.footing.update(full, n.pos, n.yaw, this.world, d < 45);
     if (n.skirt && d < CLOTH_RANGE) {
       const g = GU.uWindBase.value * (1.6 + Math.sin(GU.uTime.value * 1.7 + n.pos.x) + 0.6 * Math.sin(GU.uTime.value * 4.3 + n.pos.z));
       n.skirt.update(full, n.pos.y, _w.set(GU.uWindDir2.value.x * g, 0, GU.uWindDir2.value.y * g));

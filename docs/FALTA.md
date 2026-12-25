@@ -37,35 +37,24 @@ até 1,8 cm do lugar no cabo em todas as cenas. Fio do combo: média de 5°, pio
 
 ### 1.1 Prioridade alta
 
-**A. Pulso torcido quando ela leva dano com a espada na mão**
-- Medido: `hurtArmada` torce o pulso direito 97° (em 0,35 s) e antebraço mais mão somam 133°. `hurtBackArmada` dobra o pulso 94° (em 0,18 s) e
-  torce 71°. Nos golpes a torção do pulso direito fica em até 42°.
-- Causa provável, não confirmada: `hurt` e `hurtBack` foram feitos sem espada, e a lâmina é rígida no punho.
-- Caminho: fazer versões armadas em `design/blender/protagonista_gestos.py`, partindo da guarda, e escolhê-las em `src/character/modelHero.js`.
-- Pronto quando: torção e flexão ficarem no máximo no nível dos golpes (cerca de 42° e 71°), sem a lâmina tocar o corpo.
+**A. Reações com a espada na mão: resolvido em 2026-12-25**
+- Ela agora tem clipes próprios de quem está armada: `golpeada`, `golpeadaTras` e `guardaQuebrada` (cenas de medição com os mesmos nomes).
 
-**B. Pé que ainda desliza**
+**B. Pé que desliza: resolvido, sobram dois casos pequenos**
 
-| Situação | Cena | Deslize | Observação |
-|---|---|---|---|
-| Dor pelas costas, armada | `hurtBackArmada` | 22,8 cm | no quadro do impacto (0,08 s) |
-| Saída da esquiva | `esquiva` | 14,4 cm | esquiva para freada, em 0,50 s |
-| Golpe 5 isolado, saindo da guarda | `slash5` | 10,0 cm | dentro do combo não acontece |
-| Degraus | `degraus` | 9,7 cm | medido depois da última correção; o JSON ainda traz 19,9 |
-| Golpe 3 isolado, saindo da guarda | `slash3` | 9,5 cm | dentro do combo não acontece |
-| Toque da queda alta | `quedaAlta` | 9,5 cm | em outra ordem de cenas deu quase 0 |
-| Dor pela frente, armada | `hurtArmada` | 9,2 cm | na volta para a guarda (0,88 s) |
-| Toque do pulo parado | `pular` | 8,7 cm | pé direito, ao tocar o chão |
-| Primeiro passo na rampa | `rampa` | 8,3 cm | medido depois da última correção; o JSON traz 10,9 |
-| Dor pelas costas, sem arma | `hurtBack` | 5,9 cm | no impacto |
-| Saque emendado no combo | `saqueCombo` | 3,8 cm | na troca de golpe |
-| Derrubada | `derrubada` | 3,2 cm | ao levantar |
+O pé da heroína passou a ser um apoio de verdade (`src/character/sole.js`, SCHEMA §49). Deslize em centímetros, antes e agora:
 
-- Onde mexer: `lock()` e `feet()` em `src/character/life.js`; tempos de transição em `animation.inertia` no `design/character/hero.json`.
-- Quando o pé ainda está chegando ao chão, o certo é ele pousar no lugar final, e não travar no meio do caminho. Vale para pulo, queda e dor.
+| Cena | Antes | Agora | Cena | Antes | Agora |
+|---|---|---|---|---|---|
+| `esquiva` | 14,4 | 0,2 | `hurtBack` | 5,9 | 0,6 |
+| `slash5` | 10,0 | 0,1 | `saqueCombo` | 3,8 | 0,3 |
+| `degraus` | 19,9 | 0,4 | `hurt` | 0,9 | 1,9 |
+| `slash3` | 9,5 | 0,1 | `derrubada` | 3,2 | 3,2 |
+| `rampa` | 8,3 | 4,3 | andar, correr, parar, curva, pulos | até 9,5 | até 0,3 |
+
+- Sobram `rampa` (últimos quadros do pouso) e `derrubada` (ao levantar, 1,37 s).
 - **A medida depende da cena anterior.** Meça várias em sequência na mesma página, e não só uma: foi assim que uma parada "boa" de 2,4 cm
   revelou 84 cm.
-- Já tentado e reprovado: soltar a sola pela velocidade também na freada levou a parada de 2,4 para 41 cm. Por isso `footBrush` só vale na meia-volta.
 
 **C. 60 quadros por segundo nunca foram confirmados**
 - A máquina de teste não tem placa de vídeo. Só se sabe que a animação da heroína custa cerca de 2 ms de processador por quadro lá.
@@ -92,17 +81,15 @@ até 1,8 cm do lugar no cabo em todas as cenas. Fio do combo: média de 5°, pio
 - Parte é a velocidade do próprio golpe. Olhar quadro a quadro e só corrigir onde houver estalo visível.
 - A torção do pulso esquerdo chega a 83° (`azul`) e a cerca de 80° (`danca`, `slash1`, combo). O gerador corta em 65° só com a mão solta.
 
-**G. Dragões e outras criaturas**
-- Asas do dragão giram até 65° por quadro ao decolar e 46° ao morrer. Fonte: `design/blender/dragoes.py`.
-- Braço do esqueleto gira 62° em um quadro ao levar golpe pelas costas. Fonte: `design/blender/golpes.py`.
-- Golem e esqueleto não têm morte pelas costas (`DeathTras`) e usam a comum. Slimes e dragões também não têm, o que pode ser aceitável pelo corpo.
-- Slimes e dragões não têm o clipe de vigia (`Vigia`).
-- A passada dos dragões foi reajustada depois da última medição: medir de novo se a pata acompanha a velocidade.
-- O aviso antes do golpe dura menos de 0,35 s no `corte2` do goblin (golpe emendado) e nos recuos. Conferir jogando se é justo.
+**G. Dragões e outras criaturas: resolvido, sobram golpes rápidos**
+- As asas giravam até 65° por quadro porque o gerador misturava direções quase opostas. Agora mistura giros (`dragoes.py`): decolar 30°, morrer 17°,
+  rugir 23°. Golem e esqueleto ganharam morte pelas costas; dragões deitam e gosmas olham em volta quando não há ninguém (`Vigia`).
+- Os maiores giros que restam são a velocidade do próprio golpe: `estocada` do esqueleto (60°), `bote` do lobo (52°, osso pequeno da pata),
+  flechas do arqueiro (45°). Olhe quadro a quadro antes de mexer.
 
-**H. Terreno irregular**
-- As reações (dor, queda, levantar, morte) não ajustam o corpo à inclinação do chão. Está anotado desde a etapa anterior e não foi refeito.
-- Testar em rampa forte, escada da vila e beira de água.
+**H. Terreno irregular: resolvido**
+- Inimigos e NPCs dobram as pernas conforme o chão; lobo, gosma e dragão inclinam o corpo; caído ou morto deita na ladeira
+  (`src/character/footing.js`, SCHEMA §49).
 
 ### 1.3 Para chegar perto de AAA
 

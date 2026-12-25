@@ -1441,8 +1441,8 @@ ombro). O gerador grava `assets/anims/espada.glb` e só os campos de tempo de `w
 
 | Campo | Significado |
 |---|---|
-| `animation.footLock` | m que um pé apoiado aguenta parado enquanto a pose escorrega (padrão 0,12). Passou disso, ele dá um passo curto |
-| `animation.footBrush` | m/s: na meia-volta, sola que roça o chão mais rápido que isto não trava; é erguida (padrão 4) |
+| `animation.footLock` | m que um pé apoiado aguenta parado enquanto a pose escorrega (padrão 0,12). Passou disso, ele dá um passo curto (erguido, 0,15 s) e trava onde pousa. A altura da pose é lida no plano dos pés dela; degrau e ladeira entram depois (§49), então vale igual em escada e encosta |
+| `animation.footBrush` | m/s: pé apoiado cuja pose foge mais rápido que isto dá o passo curto na hora, sem esticar a perna (golpes, esquiva); na meia-volta, sola que roça o chão assim não trava, é erguida (padrão 4) |
 | `animation.startPhase` | 0..1, fase do ciclo de andar/correr em que toda largada começa (padrão 0), para sair sempre com o pé que a parada deixa livre |
 | `animation.weightShift` | m que o quadril vai para cima de uma perna e depois da outra com ela parada; os pés não saem do lugar (padrão 0) |
 | `clips.plummet` | laço da queda longa: entra quando a velocidade de queda passa de 11 m/s |
@@ -1455,10 +1455,12 @@ esqueleto ficam iguais. A troca de clipe também é por inércia.
 
 | Campo | Significado |
 |---|---|
-| `look.inertia` | multiplica o tempo de mistura de cada troca de clipe (padrão 1,9) |
+| `look.inertia` | multiplica o tempo de mistura de cada troca de clipe (padrão 1,9). Vale para giro, posição e escala dos ossos: quadril e joelhos mudam juntos, e o pé não sai do chão |
 | `look.flash` | clarão de quem é atingido: `color`, `core` e `edge` (0 a 1: quanto cobre o meio e a borda do corpo; padrão 0,35 e 0,8), `gain` (1 a 4: brilho; acima de 1 a borda estoura no bloom). A borda mais forte mantém a forma legível |
 | `look.jolt` | tremor do peito a cada golpe recebido, mesmo no meio de um ataque ou em corpo pesado: `light`/`heavy` graus, `fade` 1/s, `shake` rad/s. Ausente: sem tremor |
-| `animations.rest` | parado sem inimigo à vista. Ausente: `idle` |
+| `animations.rest` | parado sem inimigo à vista (os dragões deitam). Ausente: `idle` |
+| `ai.rise` | s para deitar ou levantar do `rest`, quando ele é deitado; quem acorda só ataca depois disso. Ausente: troca comum |
+| `ai.still` | multiplica o tempo parado entre dois passeios (padrão 1) |
 | `animations.hitBack`, `hitLeft`, `hitRight` | reação conforme o lado de onde vem o golpe. Ausente: `hit` |
 | `animations.deathBack` | morte por golpe nas costas. Ausente: `death` |
 | `ai.chest` | osso que treme (padrão `Peito`) |
@@ -1548,3 +1550,17 @@ ouvir falar ou de ver a poça (no minimapa, só por perto), e o Caderno (J) list
 
 **Eventos de VFX**: `respingoAbre`, `nomeVolta`, `nomeEntregue`, `pontoEstoura`. **Sons**: `tintaMurmura`, `tintaAcorda`, `tintaMergulha`, `tintaChama`, `respingoAbre`, `ecoDeTinta`,
 `nomeVolta`, `nomeEntregue`, `ponto`.
+
+## 49. Apoio no chão: pés e encostas — `enemies.json → enemies.<id>.stand`
+
+Ninguém fica de pé no ar. **A protagonista** (`src/character/sole.js`): cada pé vai à altura do chão embaixo dele e deita na inclinação; diferença maior que a de uma
+rampa é quina de degrau, e a sola fica no lado mais alto; o quadril desce só o que o pé que carrega o peso precisa. **Inimigos e NPCs** (`src/character/footing.js`): quem
+tem duas pernas (ossos `Coxa/Joelho/Pé ±1` ou `Perna/Canela/Sola ±1`) dobra o joelho até o chão e continua ereto; quem não tem (lobo, gosma, dragão) inclina o corpo com a
+encosta. Caído ou morto, todo corpo deita na encosta. No ar, nada disso vale.
+
+| Campo | Significado |
+|---|---|
+| `stand.lean` | 0–1: quanto da encosta o corpo acompanha, ou `[ao longo, de lado]`. Sem pernas o padrão é 1; com pernas, 0 |
+| `stand.half` | `[à frente, ao lado]` m: metade da distância entre os pontos onde o corpo toca o chão (padrão 0,9 e 0,7 do `radius`). Corpo comprido precisa de valor maior |
+
+Desligar os pés da protagonista: `feel.json → animation.footIk: false`.

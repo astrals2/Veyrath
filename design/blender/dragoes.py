@@ -271,49 +271,70 @@ def wing(m,k,s,x,R):
 
 # ---------------------------------------------------------------- poses
 def curve(t,*pts):return passa(pts,t)
-def blend(a,b,t):return [tuple(i+(j-i)*t for i,j in zip(p,q)) for p,q in zip(a,b)]
+def giros(W):
+    """Giro de cada osso da asa (lado +x) da pose do modelo, de asa aberta, até a forma pedida."""
+    O=WINGS['aberta'];return [(basis(d,W[6])@basis(o,O[6]).transposed()).to_quaternion() for d,o in zip(W[:6],O[:6])]
+ASAS={k:giros(W) for k,W in WINGS.items()}
+def perto(a,b):return b if a.dot(b)>=0 else -b
+def blend(a,b,t):
+    """Entre duas formas de asa pelo giro mais curto. (Misturar as direções passava perto de zero e virava a asa inteira num quadro.)"""
+    return [(p*(1-t)+perto(p,q)*t).normalized() for p,q in zip(a,b)]
 def asa(t,*pts):
     """A mesma curva entre formas de asa com nome."""
-    v=passa([(a,tuple(x for p in WINGS[u] for x in p)) for a,u in pts],t);return [v[i:i+3] for i in range(0,len(v),3)]
+    out=[]
+    for i in range(6):
+        ks=[];antes=None
+        for a,u in pts:q=ASAS[u][i];q=q if antes is None else perto(antes,q);antes=q;ks.append((a,tuple(q)))
+        out.append(Q(passa(ks,t)).normalized())
+    return out
+# deitado: quanto o peito desce, giro de cada osso do pescoço, do crânio e da cauda (a cauda inteira assenta no chão), e quanto as patas da frente e de trás avançam
+DEITA=dict(dragon_young=(-1.25,(59,28,-6,-45),-36,(10.2,9,-1.9,-3,-5.1,-3.1,.5,-1.5,-.9,-.5),.72,.55),dragon=(-1.09,(59,28,-6,-45),-36,(2,15.7,-1.9,-3.4,-5.1,-3.1,.3,-1.9,-1.2,-.6),.85,.55))
+LACOS=('Idle','Vigia','Move','Run','Fly','Glide')
 LEGS=[('FE',1,True),('FD',-1,True),('TE',1,False),('TD',-1,False)]
 # segundos de atraso: a cabeça segue o pescoço, a ponta da cauda e os dedos da asa chegam por último
 ATRASO={**{f'Pesc{i}':.014*i for i in range(1,4)},'Crânio':.055,**{f'Cauda{i}':.03*(i+1) for i in range(10)},**{f'Asa{s}2':.03 for s in 'ED'},**{f'Dedo{s}{i}':.05+.008*i for s in 'ED' for i in range(1,5)}}
 def dragon_pose(m,name,t):
     f=corpo_pose(m,name,t);D=CLIPS[name];feito={}
     for b,d in ATRASO.items():
-        u=t-d/D;u=u%1 if name in('Idle','Move','Run','Fly','Glide') else max(0,u)
+        u=t-d/D;u=u%1 if name in LACOS else max(0,u)
         q=round(u,5)
         if q not in feito:feito[q]=corpo_pose(m,name,u)
         if (b,'rotation') in feito[q]:f[b,'rotation']=feito[q][b,'rotation']
     return f
 def corpo_pose(m,name,t):
-    f,R,P,S=posekit();w=t*tau;loop=name in('Idle','Move','Run','Fly','Glide')
-    p=dict(chest=(0,0,0),rot=(0,0,0),hip=0,neck=(0,0,0),head=(0,0,0),jaw=0,tail=(0,0,0),wave=5,turn=0,root=(0,0,0))
-    foot={k:V() for k,*_ in LEGS};tuck=0;wl=wr=WINGS['dobrada'];breath=sin(w)
+    f,R,P,S=posekit();w=t*tau;loop=name in LACOS
+    p=dict(nuca=(0,0,0,0),rabo=[0]*10,chest=(0,0,0),rot=(0,0,0),hip=0,neck=(0,0,0),head=(0,0,0),jaw=0,tail=(0,0,0),wave=5,turn=0,root=(0,0,0))
+    foot={k:V() for k,*_ in LEGS};tuck=0;wl=wr=ASAS['dobrada'];breath=sin(w)
     fold='dobrada'
     if name=='Idle':
         p.update(chest=(0,.025*breath-.03,0),rot=(1.2*breath,0,0),neck=(3*sin(w-.6),7*sin(w),0),head=(-3*sin(w-1),5*sin(w-.7),2*sin(w)),jaw=4+3*max(0,breath),wave=7)
-        wl=wr=blend(WINGS['dobrada'],WINGS['ameaca'],.05+.05*sin(w-.4))
+        wl=wr=blend(ASAS['dobrada'],ASAS['ameaca'],.05+.05*sin(w-.4))
+    elif name=='Vigia': # deitado, respira fundo; de tempos em tempos ergue a cabeça e escuta
+        fundo=sin(3*w);ergue=curve(t,(0,0),(.3,0),(.42,1),(.68,1),(.84,0),(1,0));lado=curve(t,(0,0),(.4,0),(.49,-1),(.61,1),(.72,0),(1,0))
+        desce,nuca,cranio,rabo,zf,zt=DEITA[m.name];baixa=1-.8*ergue
+        p.update(chest=(0,desce+.03+.025*fundo+.1*ergue,0),rot=(.8*fundo-3*ergue,0,0),neck=(.4*fundo,7+8*lado-4*ergue,0),nuca=[v*baixa for v in nuca],head=(cranio*baixa,6+14*lado-6*ergue,5*(1-ergue)),jaw=2+1.5*max(0,fundo),tail=(0,9,0),rabo=rabo,wave=2)
+        for k,x,front in LEGS:foot[k]=V((x*.14,0,zf if front else zt))
+        wl=wr=blend(ASAS['dobrada'],ASAS['caida'],.1+.012*fundo)
     elif name in('Move','Run'):
         run=name=='Run';amp=.74 if run else .42;up=.42 if run else .26
         for k,x,front in LEGS:
             q=t+((0 if front else .5)+(.09 if x>0 else 0) if run else {'FE':0,'TD':.25,'FD':.5,'TE':.75}[k])
             foot[k]=V(stepping(q,.36 if run else .66,amp,up))
         p.update(chest=(0,(.1 if run else .035)*sin(2*w if not run else w)-(.12 if run else .06),0),rot=((6 if run else 1.5)*cos(w),(0 if run else 3)*sin(w),(0 if run else 2.5)*sin(w)),neck=(-3*cos(w)+(16 if run else 5),(0 if run else -4)*sin(w),0),head=(-10 if run else -3+2*sin(2*w),0,0),jaw=16 if run else 3,wave=4 if run else 8)
-        wl=wr=blend(WINGS['dobrada'],WINGS['flecha' if run else 'ameaca'],(.45+.12*sin(w)) if run else .06+.04*sin(2*w))
+        wl=wr=blend(ASAS['dobrada'],ASAS['flecha' if run else 'ameaca'],(.45+.12*sin(w)) if run else .06+.04*sin(2*w))
     elif name in('Fly','Glide'):
         tuck=1
         if name=='Fly':
             q=.5-.5*cos(w) if t<.55 else .5-.5*cos(w)
-            wl=wr=blend(WINGS['alta'],WINGS['baixa'],q) if sin(w)>0 else blend(blend(WINGS['alta'],WINGS['baixa'],q),WINGS['dobrada'],.24*-sin(w))
+            wl=wr=blend(ASAS['alta'],ASAS['baixa'],q) if sin(w)>0 else blend(blend(ASAS['alta'],ASAS['baixa'],q),ASAS['dobrada'],.24*-sin(w))
             p.update(chest=(0,.28*sin(w-1.1),0),rot=(-14+4*sin(w),0,0),neck=(8-4*sin(w-.5),0,0),head=(6,0,0),jaw=5,tail=(8,0,0),wave=6)
         else:
-            wl=wr=blend(WINGS['aberta'],WINGS['alta'],.12+.05*sin(w));p.update(chest=(0,.06*sin(w),0),rot=(2,0,4*sin(w)),neck=(12,4*sin(w),0),head=(-6,0,0),jaw=3,tail=(3,0,0),wave=6)
+            wl=wr=blend(ASAS['aberta'],ASAS['alta'],.12+.05*sin(w));p.update(chest=(0,.06*sin(w),0),rot=(2,0,4*sin(w)),neck=(12,4*sin(w),0),head=(-6,0,0),jaw=3,tail=(3,0,0),wave=6)
     elif name.startswith('Hit'):
-        q=sin(pi*t**.7);l={'HitEsq':-1.6,'HitDir':1.6}.get(name,.6);z=-1 if name!='HitTras' else 1;p.update(chest=(.06*l*q,-.08*q,.18*z*q),rot=(4*z*q,6*l*q,6*l*q),neck=(4*z*q,-12*l*q,0),head=(6*z*q,-14*l*q,-9*l*q),jaw=26*q,tail=(0,5*l*q,0));wl=wr=blend(WINGS['dobrada'],WINGS['ameaca'],.35*q)
+        q=sin(pi*t**.7);l={'HitEsq':-1.6,'HitDir':1.6}.get(name,.6);z=-1 if name!='HitTras' else 1;p.update(chest=(.06*l*q,-.08*q,.18*z*q),rot=(4*z*q,6*l*q,6*l*q),neck=(4*z*q,-12*l*q,0),head=(6*z*q,-14*l*q,-9*l*q),jaw=26*q,tail=(0,5*l*q,0));wl=wr=blend(ASAS['dobrada'],ASAS['ameaca'],.35*q)
     elif name=='Stagger':
         q=curve(t,(0,0),(.12,1),(.72,.85),(1,0));shake=sin(t*26)*(1-t)
-        p.update(chest=(-.12*q,-.62*q,-.12*q),rot=(12*q,0,9*q+2*shake),neck=(15*q,15*q*sin(t*5+1),0),head=(2*q,10*shake,14*q),jaw=22*q,tail=(-5*q,0,0));wl=blend(WINGS['dobrada'],WINGS['caida'],.8*q);wr=blend(WINGS['dobrada'],WINGS['caida'],.55*q)
+        p.update(chest=(-.12*q,-.62*q,-.12*q),rot=(12*q,0,9*q+2*shake),neck=(15*q,15*q*sin(t*5+1),0),head=(2*q,10*shake,14*q),jaw=22*q,tail=(-5*q,0,0));wl=blend(ASAS['dobrada'],ASAS['caida'],.8*q);wr=blend(ASAS['dobrada'],ASAS['caida'],.55*q)
     elif name=='Garra':
         a=curve(t,(0,0),(.36,1),(.45,1.06),(.6,-.75),(.72,-.8),(1,0));up=curve(t,(0,0),(.4,1),(.45,1),(.56,0),(1,0))
         p.update(chest=(-.12*a,.5*up-.12*(1-up)*abs(a),.1*-up+curve(t,(.45,0),(.6,.55),(.75,.5),(1,0))),rot=(-19*up+curve(t,(.45,0),(.58,9),(1,0)),-15*a,-7*a),neck=(16*up+curve(t,(.45,0),(.6,16),(1,0)),10*a,0),head=(6*up,6*a,-5*a),jaw=curve(t,(0,4),(.4,22),(.56,34),(1,3)),tail=(4*up,16*a,0))
@@ -334,8 +355,8 @@ def corpo_pose(m,name,t):
     elif name=='Mergulho':
         tuck=curve(t,(0,1),(.45,1),(.62,.25),(.66,0),(1,0));q=sin(t/.45*tau*2)
         p.update(chest=(0,(.16*q if t<.45 else 0)+curve(t,(.62,0),(.7,-.85),(.82,-.6),(1,0)),0),rot=(curve(t,(0,-16),(.36,-30),(.45,-26),(.53,36),(.6,24),(.68,-2),(1,0)),0,0),neck=(curve(t,(0,10),(.4,26),(.53,-6),(.68,16),(1,0)),0,0),head=(curve(t,(0,8),(.4,14),(.53,-22),(.7,-14),(1,0)),0,0),jaw=curve(t,(0,4),(.4,24),(.55,38),(.7,30),(1,3)),tail=(curve(t,(0,9),(.45,14),(.55,-4),(.7,8),(1,0)),0,0),wave=4)
-        base=blend(WINGS['alta'],WINGS['baixa'],.5-.5*cos(t/.45*tau*2))
-        wl=wr=base if t<.38 else blend(base,WINGS['flecha'],ease((t-.38)/.12)) if t<.52 else asa(t,(.52,'flecha'),(.6,'ameaca'),(.7,'baixa'),(.8,'ameaca'),(1,fold))
+        base=blend(ASAS['alta'],ASAS['baixa'],.5-.5*cos(t/.45*tau*2))
+        wl=wr=base if t<.38 else blend(base,ASAS['flecha'],ease((t-.38)/.12)) if t<.52 else asa(t,(.52,'flecha'),(.6,'ameaca'),(.7,'baixa'),(.8,'ameaca'),(1,fold))
     elif name=='Nova':
         a=curve(t,(0,0),(.36,1),(.45,1.08),(.5,0),(1,0));s2=curve(t,(.45,0),(.51,1),(.65,.9),(1,0));q=sin(t*120)*.8*(.12<t<.45)
         p.update(chest=(0,.62*a-.5*s2,-.3*a+.2*s2),rot=(-34*a+7*s2+q*.5,q*.4,0),neck=(curve(t,(0,0),(.4,30),(.45,32),(.52,-15),(.65,-13),(1,0)),0,0),head=(curve(t,(0,0),(.4,26),(.45,26),(.52,-22),(.65,-20),(1,0)),q,0),jaw=curve(t,(0,3),(.4,8),(.45,10),(.51,48),(.65,46),(1,3)),tail=(5*a,0,0),wave=3)
@@ -369,16 +390,14 @@ def corpo_pose(m,name,t):
     R('Root',0,p['turn'],0)
     P('Peito',*p['chest']);R('Peito',*p['rot']);R('Quadril',-p['rot'][0]*.55,-p['rot'][1]*.5,-p['rot'][2]*.3)
     nx,ny,nz=p['neck']
-    for i in range(4):R(f'Pesc{i}',nx*(1.15-.1*i),ny*.8,nz)
+    for i in range(4):R(f'Pesc{i}',nx*(1.15-.1*i)+p['nuca'][i],ny*.8,nz)
     hx,hy,hz=p['head'];R('Crânio',hx,hy,hz);R('Mandibula',p['jaw'])
     tx,ty,_=p['tail'];amp=p['wave']
-    for i in range(10):R(f'Cauda{i}',tx*(.42 if i<5 else .16)+(1.2*sin(w-.5*i) if loop else 0),ty+amp*sin((w if loop else t*tau*1.0*(0 if not loop else 1)) -.55*i+(0 if loop else .0))*(.45+.09*i),0)
+    for i in range(10):R(f'Cauda{i}',p['rabo'][i]+tx*(.42 if i<5 else .16)+(1.2*sin(w-.5*i) if loop else 0),ty+amp*sin((w if loop else t*tau*1.0*(0 if not loop else 1)) -.55*i+(0 if loop else .0))*(.45+.09*i),0)
     # wings
     for (s,x),W in zip(SIDES,(wl,wr)):
-        W=[V((a*x,b,c)) for a,b,c in W]
-        if name=='Death':back=Q().slerp(f['Peito','rotation'].inverted(),d);W=[back@v for v in W]
-        O=[V((a*x,b,c)) for a,b,c in WINGS['aberta']];par=Q()
-        q=[(basis(d,W[6])@basis(o,O[6]).transposed()).to_quaternion() for d,o in zip(W[:6],O[:6])]
+        q=[v if x>0 else Q((v.w,v.x,-v.y,-v.z)) for v in W] # o outro lado é o espelho
+        if name=='Death':back=Q().slerp(f['Peito','rotation'].inverted(),d);q=[back@v for v in q]
         f[f'Asa{s}1','rotation']=q[0];f[f'Asa{s}2','rotation']=q[0].inverted()@q[1]
         for i in range(4):f[f'Dedo{s}{i+1}','rotation']=q[1].inverted()@q[2+i]
     # legs reach their marks whatever the body does
@@ -401,5 +420,5 @@ def corpo_pose(m,name,t):
         if name=='Garra' and k=='FD':q3=turn@rot(curve(t,(0,0),(.4,-30),(.5,-10),(.62,35),(1,0)),0,0)
         f['Coxa'+k,'rotation']=pq.inverted()@q1;f['Canela'+k,'rotation']=q1.inverted()@q2;f['Garra'+k,'rotation']=q2.inverted()@q3
     return f
-CLIPS=dict(Idle=4,Move=1.5,Run=.8,Fly=1.15,Glide=3,Takeoff=.9,Land=.9,Hit=.36,HitTras=.36,HitEsq=.36,HitDir=.36,Stagger=1.6,Death=2.2,Garra=1.6,Sopro=2.6,Investida=2.2,Mergulho=2.4,Nova=2.8,Cauda=1.8,Rugido=2)
-ROLES=dict(idle='Idle',move='Move',run='Run',fly='Fly',glide='Glide',takeoff='Takeoff',land='Land',hit='Hit',hitBack='HitTras',hitLeft='HitEsq',hitRight='HitDir',stagger='Stagger',death='Death',attack='Garra',roar='Rugido',attack_claw='Garra',attack_breath='Sopro',attack_dive='Mergulho',attack_nova='Nova')
+CLIPS=dict(Idle=4,Vigia=9,Move=1.5,Run=.8,Fly=1.15,Glide=3,Takeoff=.9,Land=.9,Hit=.36,HitTras=.36,HitEsq=.36,HitDir=.36,Stagger=1.6,Death=2.2,Garra=1.6,Sopro=2.6,Investida=2.2,Mergulho=2.4,Nova=2.8,Cauda=1.8,Rugido=2)
+ROLES=dict(idle='Idle',rest='Vigia',move='Move',run='Run',fly='Fly',glide='Glide',takeoff='Takeoff',land='Land',hit='Hit',hitBack='HitTras',hitLeft='HitEsq',hitRight='HitDir',stagger='Stagger',death='Death',attack='Garra',roar='Rugido',attack_claw='Garra',attack_breath='Sopro',attack_dive='Mergulho',attack_nova='Nova')

@@ -458,14 +458,14 @@ não está pronto. Compare sempre com a versão antiga lado a lado: se a nova n�
 ### Comandos
 ```bash
 npm run dev                                                        # porta 5179
-node scripts/anim-sheet.mjs <pasta> combo5,hurtArmada --video --gif
-node scripts/anim-metrics.mjs combo5,slash1,hurtArmada             # --json=arquivo guarda o resultado
+node scripts/anim-sheet.mjs <pasta> combo5,golpeada --video --gif
+node scripts/anim-metrics.mjs combo5,slash1,golpeada             # --json=arquivo guarda o resultado
 node scripts/anim-criaturas.mjs <pasta> golem,dragon --video       # ou --medidas
 node scripts/combat-shots.mjs <pasta>                              # luta dentro do jogo
 node scripts/anim-alocacoes.mjs slash1 .                           # memória por quadro
 ```
 Cenas: `parada, andar, correr, disparar, parar, curva, virar180, esquiva, pular, pularCorrendo, quedaAlta, rampa, degraus, guarda, andarArmada, saque, saqueCombo,
-combo5, iai, slash1` a `slash5, carregado, aereo, corteDash, azul, danca, solar, bloqueio, aparada, guardar, hurt, hurtBack, hurtArmada, hurtBackArmada,
+combo5, iai, slash1` a `slash5, carregado, aereo, corteDash, azul, danca, solar, bloqueio, aparada, guardar, hurt, hurtBack, golpeada, golpeadaTras, guardaQuebrada, arremate,
 derrubada, morte, idle:<clipe>`. `?demo` mostra tudo um a um; `?bench` mede os quadros por segundo.
 
 - Escalada, nado, planador e barco não têm cena de medição: crie em `scripts/anim/laboratorio.js`.
