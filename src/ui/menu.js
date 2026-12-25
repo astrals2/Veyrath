@@ -1,4 +1,4 @@
-import { ACTIONS } from '../core/input.js';
+import { ACTIONS, keyLabel } from '../core/input.js';
 
 const STORE = 'gn.settings.v1';
 const DEFAULTS = { sensitivity: 1, invertY: false, autoResolution: true };
@@ -57,7 +57,7 @@ export class Menu {
       row.innerHTML = `<span>${a.name}</span>`;
       for (const slot of [0, 1]) {
         const b = document.createElement('button');
-        b.textContent = this.input.bindings[a.id]?.[slot] ? this.input.label(a.id, slot) : '—';
+        b.textContent = keyLabel(this.input.bindings[a.id]?.[slot]);
         b.onclick = (e) => {
           e.stopPropagation();
           b.textContent = 'pressione…';

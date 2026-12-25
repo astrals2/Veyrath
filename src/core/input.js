@@ -25,7 +25,18 @@ export const ACTIONS = [
 ];
 // standard-mapping gamepad buttons per action
 const PAD = { jump: [0], sprint: [1, 5], interact: [2], attack: [7, 3], block: [6], potion: [4], mira: [11], azul: [14], danca: [13], solar: [15], quests: [12], map: [8], walk: [10], menu: [9] };
+const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L3', 'R3', '↑', '↓', '←', '→'];
+const PAD_MOVE = 'Analógico esq.', PAD_LOOK = 'Analógico dir.';
+const LOOK_X = 840, LOOK_Y = 600; // full stick, in the mouse pixels it is worth per second
 const STORE = 'gn.bindings.v2'; // v2: right mouse blocks instead of dashing
+
+/** Stick with a round dead zone that starts from zero at its edge; `curve` > 1 gives finer control near the centre (pure). */
+export function stick(x, y, dead = 0.16, curve = 1) {
+  const l = Math.hypot(x, y);
+  if (!(l > dead)) return { x: 0, y: 0 };
+  const k = Math.min(1, (l - dead) / (1 - dead)) ** curve / l;
+  return { x: x * k, y: y * k };
+}
 
 const NAMES = {
   Space: 'Espaço', ShiftLeft: 'Shift', ShiftRight: 'Shift D', ControlLeft: 'Ctrl', ControlRight: 'Ctrl D', AltLeft: 'Alt',
@@ -53,6 +64,10 @@ export class Input {
     this.locked = false;
     this.capture = null; // rebinding: next key/button goes here
     this.padPrev = [];
+    this.pad = null; this.padRead = false; // one snapshot of the gamepad per frame
+    this.device = 'keys'; // 'keys' | 'pad': what the player touched last, for the names of the buttons on the screen
+    this.onDevice = null;
+    this.dt = 1 / 60;     // s of this frame (set by the loop), for what the sticks turn
     this.bindings = Object.fromEntries(ACTIONS.map((a) => [a.id, [...a.keys]]));
     try { Object.assign(this.bindings, JSON.parse(localStorage.getItem(STORE)) || {}); } catch { /* ignore */ }
     this.reverse();
@@ -61,6 +76,7 @@ export class Input {
       if (this.capture) { const cb = this.capture; this.capture = null; e?.preventDefault(); cb(code); return; }
       this.keys.add(code);
       this.pressed.add(code);
+      this.use('keys');
     };
     addEventListener('keydown', (e) => {
       if (['Space', 'Tab', 'AltLeft', 'AltRight'].includes(e.code) || (this.locked && e.code.startsWith('Arrow'))) e.preventDefault();
@@ -81,6 +97,7 @@ export class Input {
       if (!this.locked) return;
       this.mouseDX += e.movementX;
       this.mouseDY += e.movementY;
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) this.use('keys');
     });
     addEventListener('wheel', (e) => { if (this.locked) this.wheel += Math.sign(e.deltaY); }, { passive: true });
     document.addEventListener('pointerlockchange', () => {
@@ -107,7 +124,14 @@ export class Input {
     this.reverse();
     try { localStorage.removeItem(STORE); } catch { /* ignore */ }
   }
-  label(action, slot = 0) { return keyLabel(this.bindings[action]?.[slot]); }
+  /** Name of the button of an action on what the player is holding: keyboard and mouse, or gamepad. */
+  label(action, slot = 0) {
+    if (this.device !== 'pad') return keyLabel(this.bindings[action]?.[slot]);
+    return PAD[action] ? PAD_NAMES[PAD[action][0]] : /^(forward|back|left|right)$/.test(action) ? PAD_MOVE : keyLabel(this.bindings[action]?.[slot]);
+  }
+  /** The same for a list of actions, without repeating (the four directions are one stick). 'look' is the camera. */
+  labels(actions) { return [...new Set(actions.map((a) => (a === 'look' ? (this.device === 'pad' ? PAD_LOOK : 'Mouse') : this.label(a))))]; }
+  use(device) { if (device !== this.device) { this.device = device; this.onDevice?.(device); } }
 
   lock() { try { const p = this.canvas.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* needs a user gesture */ } }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
@@ -117,8 +141,12 @@ export class Input {
   tapped(action) { return (this.bindings[action] || []).some((c) => this.pressed.has(c)) || this.padTapped(action); }
 
   gamepad() {
-    const pads = navigator.getGamepads?.() || [];
-    return pads.find((p) => p) || null;
+    if (this.padRead) return this.pad;
+    this.padRead = true; this.pad = null;
+    for (const p of navigator.getGamepads?.() || []) if (p) { this.pad = p; break; }
+    const P = this.pad;
+    if (P && (P.buttons.some((b) => b.pressed) || P.axes.some((a) => Math.abs(a) > 0.4))) this.use('pad');
+    return P;
   }
   padHeld(action) { const gp = this.gamepad(); return !!gp && (PAD[action] || []).some((b) => gp.buttons[b]?.pressed); }
   padTapped(action) { const gp = this.gamepad(); return !!gp && (PAD[action] || []).some((b) => gp.buttons[b]?.pressed && !this.padPrev[b]); }
@@ -134,21 +162,16 @@ export class Input {
     if (this.held('right')) x += 1;
     if (this.held('left')) x -= 1;
     const gp = this.gamepad();
-    if (gp) {
-      const dz = (v) => (Math.abs(v) < 0.15 ? 0 : v);
-      x += dz(gp.axes[0]); y -= dz(gp.axes[1]);
-    }
+    if (gp) { const s = stick(gp.axes[0], gp.axes[1]); x += s.x; y -= s.y; }
     const len = Math.hypot(x, y);
     if (len > 1) { x /= len; y /= len; }
     return { x, y };
   }
+  /** Camera turn of this frame in mouse pixels; a stick turns at the same speed at any frame rate. */
   lookDelta() {
     let dx = this.mouseDX, dy = this.mouseDY;
     const gp = this.gamepad();
-    if (gp) {
-      const dz = (v) => (Math.abs(v) < 0.15 ? 0 : v);
-      dx += dz(gp.axes[2]) * 14; dy += dz(gp.axes[3]) * 10;
-    }
+    if (gp) { const s = stick(gp.axes[2], gp.axes[3], 0.16, 1.6); dx += s.x * LOOK_X * this.dt; dy += s.y * LOOK_Y * this.dt; }
     return { dx, dy };
   }
   jump() { return this.tapped('jump'); }
@@ -162,6 +185,8 @@ export class Input {
     this.mouseDX = this.mouseDY = 0;
     this.wheel = 0;
     const gp = this.gamepad();
-    this.padPrev = gp ? gp.buttons.map((b) => b.pressed) : [];
+    const prev = this.padPrev; prev.length = gp ? gp.buttons.length : 0;
+    for (let i = 0; i < prev.length; i++) prev[i] = gp.buttons[i].pressed;
+    this.padRead = false;
   }
 }

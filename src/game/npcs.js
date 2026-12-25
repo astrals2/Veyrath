@@ -121,7 +121,7 @@ export class Npcs {
   }
 
   face(n, yaw, dt, rate = 5) { n.yaw += turnTo(n.yaw, yaw) * Math.min(1, dt * rate); }
-  sound(n, ev, volume, d) { if (d < 25) this.audio?.event(ev, { volume: volume * (1 - d / 28), pitch: n.voice }); }
+  sound(n, ev, volume, d) { if (d < 25) this.audio?.event(ev, { volume, pitch: n.voice, pos: n.pos, range: 28 }); }
   shine(n, scale = 1) { if (n.d.effect) this.vfx?.emit(n.d.effect, _v.copy(n.pos).setY(n.pos.y + n.height * 0.55), null, scale, { life: 1.8 }); }
 
   // ------------------------------------------------------------------ conversation

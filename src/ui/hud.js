@@ -18,7 +18,7 @@ export class HUD {
     if (this.cfg.font) css.setProperty('--hud-font', this.cfg.font);
     if (this.cfg.textColor) css.setProperty('--hud-text', this.cfg.textColor);
     if (this.cfg.shadowColor) css.setProperty('--hud-shadow', this.cfg.shadowColor);
-    const rgba = (hex, a) => { const c = new THREE.Color(hex); return `rgba(${(c.r * 255) | 0},${(c.g * 255) | 0},${(c.b * 255) | 0},${a})`; };
+    const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
     const H = this.cfg.hint || {}, O = this.cfg.overlay || {};
     if (H.background) css.setProperty('--hud-hint-bg', rgba(H.background, opt(H.opacity, 0.35)));
     if (O.background) css.setProperty('--hud-overlay-bg', rgba(O.background, opt(O.opacity, 0.35)));
@@ -77,10 +77,10 @@ export class HUD {
 
   /** Control hints drawn as keycaps from the current bindings. */
   setHints(input) {
-    const k = (a, slot = 0) => `<span class="kc">${input.label(a, slot)}</span>`;
+    const k = (...a) => input.labels(a).map((t) => `<span class="kc">${t}</span>`).join('');
     const rows = [
-      [k('forward') + k('left') + k('back') + k('right'), 'mover'],
-      ['<span class="kc">Mouse</span>', 'câmera · roda: zoom'],
+      [k('forward', 'left', 'back', 'right'), 'mover'],
+      [k('look'), 'câmera · roda: zoom'],
       [k('jump'), 'pular · no ar: planar'],
       [k('sprint'), 'toque: dash · segurar: correr'],
       [k('walk'), 'andar / correr'],

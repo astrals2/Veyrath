@@ -22,7 +22,7 @@
   const prints = {};
   for (const [name, s] of Object.entries(cfg.sounds)) {
     const len = s.files ? Math.max(...s.files.map((f) => host.buffers.get(f)?.duration || 0)) + 0.1 : 0.1 + Math.max(0, ...(s.layers || []).map((l) => (l.delay || 0) + (l.attack || 0.005) + (l.hold || 0) + (l.decay ?? 0.1) + (l.release ?? 0.05)));
-    const d = await render(Math.max(0.3, len), (c) => { const a = new Audio(cfg); Object.assign(a, { ctx: c, noiseBuf: host.noiseBuf, pinkBuf: host.pinkBuf, buffers: host.buffers, master: c.createGain() }); a.master.gain.value = cfg.master; a.master.connect(c.destination); a.play(name); });
+    const d = await render(Math.max(0.3, len), (c) => { const a = new Audio(cfg); Object.assign(a, { noiseBuf: host.noiseBuf, pinkBuf: host.pinkBuf, buffers: host.buffers }); a.wire(c); a.master.connect(c.destination); a.play(name); });
     let peak = 0, last = 0; for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i])); for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > peak * 0.0056) last = i;
     const V = (prints[name] = print(d, last / R)); let a = 0, b = 0; V.forEach((v, i) => { a += v * F[i % 16]; b += v; });
     out.sons[name] = { lufs: +loudest(await weigh(d, false)).toFixed(1), small: +loudest(await weigh(d, true)).toFixed(1), peak: +db(peak).toFixed(1), dur: +(last / R).toFixed(2), bright: Math.round(a / (b || 1)), start: +Math.abs(d[1] - d[0] + d[0]).toFixed(3), end: +Math.abs(d[d.length - 1]).toFixed(3), file: !!s.files };

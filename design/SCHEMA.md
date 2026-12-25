@@ -352,7 +352,8 @@ Síntese procedural em WebAudio. Cada som = soma de camadas.
   "ambience": {
     "wind": { "volume": 0.15, "filterFreq": [300, 900], "gustSpeed": 0.1 },
     "water": { "volume": 0.12, "radius": 25 },              // volume cresce perto da água
-    "birds": { "sound": "nomeDoSom", "interval": [3, 9], "volume": 0.3 }
+    "birds": { "sound": "nomeDoSom", "interval": [3, 9], "volume": 0.3 },    // de dia; "sound" pode ser uma lista
+    "night": { "sound": ["grilo", "coruja"], "interval": [1, 4], "volume": 0.3 }  // de noite. Chuva cala os dois
   }
 }
 ```
@@ -491,6 +492,9 @@ Um som pode usar arquivos em vez de síntese (sorteia um por disparo):
 ```jsonc
 "footstepGrass": { "files": ["assets/sfx/grass_01.ogg", "assets/sfx/grass_02.ogg"], "volume": 0.5, "pitchVariance": 0.06 }
 ```
+Sons de inimigos e NPCs saem do lado da tela em que eles estão e somem com a distância (`src/sfx/espaco.js`). O jogador ajusta quatro
+volumes no menu: geral, música, efeitos e ambiente.
+
 Ambiente com arquivo em loop: `"ambience": { "wind": { "file": "assets/sfx/wind_loop.ogg", "volume": 0.2 },
 "water": { "file": "...", "volume": 0.2, "radius": 25 }, "birds": { "sound": "nomeDoSom", "interval": [3, 9] } }`.
 
@@ -1366,7 +1370,7 @@ Nas capturas (`?autotest`), o relógio fica parado às 10 h com céu limpo; `&ho
 | Campo | Significado |
 |---|---|
 | `id`, `texto` | identificação no save e o que se lê |
-| `teclas` | ações de `src/core/input.js`; a tecla mostrada é a que o jogador configurou. Ou `rotulo`, texto fixo |
+| `teclas` | ações de `src/core/input.js`, ou `look` (câmera). Mostra a tecla que o jogador configurou ou, se ele usa controle, o botão do controle |
 | `quando` | `sempre`, `andando`, `perto` (de algo que se usa), `ferida`, `inimigo`, `foco`, `missao`, `caindo` |
 | `feito` | ação que encerra a dica para sempre: `andou`, `olhou`, `correu`, `pulou`, `interagiu`, `bebeu`, `atacou`, `travou`, `defendeu`, `desviou`, `carregou`, `especial`, `caderno`, `mapa`, `planou` |
 
@@ -1413,6 +1417,7 @@ esqueleto ficam iguais. A troca de clipe também é por inércia.
 | Campo | Significado |
 |---|---|
 | `look.inertia` | multiplica o tempo de mistura de cada troca de clipe (padrão 1,9) |
+| `look.flash` | clarão de quem é atingido: `color`, `core` e `edge` (0 a 1: quanto cobre o meio e a borda do corpo; padrão 0,35 e 0,8). A borda mais forte mantém a forma legível |
 | `look.jolt` | tremor do peito a cada golpe recebido, mesmo no meio de um ataque ou em corpo pesado: `light`/`heavy` graus, `fade` 1/s, `shake` rad/s. Ausente: sem tremor |
 | `animations.rest` | parado sem inimigo à vista. Ausente: `idle` |
 | `animations.hitBack`, `hitLeft`, `hitRight` | reação conforme o lado de onde vem o golpe. Ausente: `hit` |

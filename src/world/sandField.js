@@ -33,8 +33,13 @@ export class SandField {
     this.ci = this.cj = null;
     this.active = [];                       // areas still avalanching
     this.marked = new Uint8Array(NB * NB);  // blocks holding any mark
-    this.cursor = 0;
+    this.cursor = 0; this.rows = 0;
     this.dirty = false;
+  }
+
+  /** Every block under a box of cells will be healed by the wind later. */
+  mark(i0, i1, j0, j1) {
+    for (let j = Math.floor(j0 / BLOCK); j <= Math.floor(j1 / BLOCK); j++) for (let i = Math.floor(i0 / BLOCK); i <= Math.floor(i1 / BLOCK); i++) this.marked[(((j % NB) + NB) % NB) * NB + (((i % NB) + NB) % NB)] = 1;
   }
 
   follow(x, z) {
@@ -62,7 +67,6 @@ export class SandField {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const k = wrap(j) * M + wrap(i);
       this.h[k] = fn((i + 0.5) * CELL - x, (j + 0.5) * CELL - z, this.h[k]);
-      this.marked[Math.floor(wrap(j) / BLOCK) * NB + Math.floor(wrap(i) / BLOCK)] = 1;
     }
     const T = this.terrain, e = 0.5;
     this.active.push({
@@ -104,9 +108,9 @@ export class SandField {
       this.active = this.active.filter((a) => a.n > 0);
       this.dirty = true;
     }
-    // recovery: a few block rows per call, the whole window about every half second
-    const rows = Math.max(1, Math.round((NB * dt) / 0.5));
-    for (let q = 0; q < rows; q++) { this.recoverRow(this.cursor, 0.5); this.cursor = (this.cursor + 1) % NB; }
+    // recovery: a few block rows per call, the whole window every half second at any frame rate
+    this.rows = Math.min(NB, this.rows + (NB * dt) / 0.5);
+    for (; this.rows >= 1; this.rows--) { this.recoverRow(this.cursor, 0.5); this.cursor = (this.cursor + 1) % NB; }
     if (!this.dirty) return;
     this.dirty = false;
     for (let k = 0; k < this.h.length; k++) this.data[k] = this.h[k] === 0 ? 0 : half(this.h[k]);
@@ -116,6 +120,7 @@ export class SandField {
   /** One relaxation pass: sand moves to lower neighbours while the step exceeds the angle of repose. */
   avalanche(a) {
     const h = this.h, lim = this.tan * CELL;
+    this.mark(a.i0, a.i1, a.j0, a.j1);
     const move = (k, q, g) => {
       const d = h[k] - h[q] - g; // g = rise of the dune from k to q
       if (d > lim) { const m = (d - lim) * 0.22; h[k] -= m; h[q] += m; } else if (d < -lim) { const m = (-d - lim) * 0.22; h[k] += m; h[q] -= m; }

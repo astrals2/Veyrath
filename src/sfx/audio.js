@@ -1,22 +1,49 @@
 import { opt, pick } from '../design/loader.js';
 import { clamp } from '../util/noise.js';
 import { loadAudio } from '../design/assets.js';
+import { ouvir } from './espaco.js';
 
-/** Procedural WebAudio synth driven by design/sfx/sounds.json recipes. */
+/**
+ * Procedural WebAudio synth driven by design/sfx/sounds.json recipes. Three buses (music, effects, ambience) meet in the
+ * master; the player sets the four volumes in the menu. A sound with `pos` comes from its side of the screen.
+ */
 export class Audio {
   constructor(cfg) {
     this.cfg = cfg || {};
     this.sounds = this.cfg.sounds || {};
     this.events = this.cfg.events || {};
     this.ctx = null;
+    this.vol = { geral: 1, musica: 1, efeitos: 1, ambiente: 1 };
+    this.ear = { x: 0, z: 0, rx: 1, rz: 0 };
+    this.zoneWant = null; // ambience of the place the player is in; it may be asked for before the sound exists
+  }
+
+  /** Volumes of the player, 0..1: { geral, musica, efeitos, ambiente }. */
+  volumes(v) {
+    Object.assign(this.vol, v);
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime, set = (g, k) => g.gain.setTargetAtTime(k, now, 0.05);
+    set(this.master, opt(this.cfg.master, 0.8) * this.vol.geral);
+    set(this.bus.music, this.vol.musica); set(this.bus.sfx, this.vol.efeitos); set(this.bus.amb, this.vol.ambiente);
+  }
+
+  /** The listener stands at the hero, turned like the camera (right: its right hand on the ground). */
+  listen(pos, right) { const E = this.ear; E.x = pos.x; E.z = pos.z; E.rx = right.x; E.rz = right.z; }
+
+  /** Puts a node on a bus, on its side of the screen when it has a place. Returns the loudness left by the distance. */
+  place(node, bus, pos, range) {
+    if (!pos) { node.connect(bus); return 1; }
+    const { pan, gain } = ouvir(this.ear, pos.x, pos.z, range), p = this.ctx.createStereoPanner();
+    p.pan.value = pan;
+    node.connect(p).connect(bus);
+    return gain;
   }
 
   /** Must be called from a user gesture. */
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
-    const ctx = (this.ctx = new AudioContext());
-    this.master = ctx.createGain();
-    this.master.gain.value = opt(this.cfg.master, 0.8);
+    const ctx = new AudioContext();
+    this.wire(ctx);
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -10;
     this.master.connect(comp).connect(ctx.destination);
@@ -24,6 +51,16 @@ export class Audio {
     this.pinkBuf = this.makeNoise(true);
     this.buffers = new Map();
     this.loadFiles().then(() => this.startAmbience());
+    this.applyZone();
+  }
+
+  /** Master and the three buses on a context (scripts/audit-sounds.js uses an offline one). */
+  wire(ctx) {
+    this.ctx = ctx;
+    this.master = ctx.createGain();
+    this.master.gain.value = opt(this.cfg.master, 0.8) * this.vol.geral;
+    this.bus = {};
+    for (const [k, v] of [['music', 'musica'], ['sfx', 'efeitos'], ['amb', 'ambiente']]) { const g = (this.bus[k] = ctx.createGain()); g.gain.value = this.vol[v]; g.connect(this.master); }
   }
 
   async loadFiles() {
@@ -35,7 +72,7 @@ export class Audio {
     }));
   }
 
-  playFile(s, volume, rate) {
+  playFile(s, volume, rate, bus, pos, range) {
     const list = (s.files || []).filter((f) => this.buffers.has(f));
     if (!list.length) return;
     // avoid repeating the same variation twice in a row
@@ -46,8 +83,8 @@ export class Audio {
     src.buffer = this.buffers.get(f);
     src.playbackRate.value = rate;
     const g = this.ctx.createGain();
-    g.gain.value = opt(s.volume, 0.5) * volume;
-    src.connect(g).connect(this.master);
+    src.connect(g);
+    g.gain.value = opt(s.volume, 0.5) * volume * this.place(g, bus, pos, range);
     src.onended = () => g.disconnect();
     src.start();
   }
@@ -68,17 +105,18 @@ export class Audio {
     return buf;
   }
 
-  play(name, { volume = 1, pitch = 1 } = {}) {
+  /** pos: {x, z} of the source (side of the screen, fades out at `range` metres); amb: true for the voices of the landscape. */
+  play(name, { volume = 1, pitch = 1, pos = null, range = 45, amb = false } = {}) {
     const s = this.sounds[name];
     if (!this.ctx || !s) return;
     const ctx = this.ctx;
     const now = ctx.currentTime;
     const pv = opt(s.pitchVariance, 0);
     const rate = pitch * (1 + (Math.random() * 2 - 1) * pv);
-    if (s.files) { this.playFile(s, volume, rate); return; }
+    const bus = amb ? this.bus.amb : this.bus.sfx;
+    if (s.files) { this.playFile(s, volume, rate, bus, pos, range); return; }
     const out = ctx.createGain();
-    out.gain.value = opt(s.volume, 0.5) * volume;
-    out.connect(this.master);
+    out.gain.value = opt(s.volume, 0.5) * volume * this.place(out, bus, pos, range);
     let end = now;
     for (const L of s.layers || []) {
       const t0 = now + opt(L.delay, 0);
@@ -142,7 +180,7 @@ export class Audio {
     src.loop = true;
     g.gain.value = 0;
     g.gain.setTargetAtTime(opt(track.volume, 0.4), this.ctx.currentTime, fade);
-    src.connect(g).connect(this.master);
+    src.connect(g).connect(this.bus.music);
     src.start();
     this.track = { src, g, name: track.file };
   }
@@ -161,7 +199,7 @@ export class Audio {
     f.type = filterType; f.frequency.value = freq; f.Q.value = q;
     const g = this.ctx.createGain();
     g.gain.value = 0;
-    src.connect(f).connect(g).connect(this.master);
+    src.connect(f).connect(g).connect(this.bus.amb);
     src.start();
     return { f, g };
   }
@@ -174,26 +212,28 @@ export class Audio {
     f.type = 'lowpass'; f.frequency.value = 20000;
     const g = this.ctx.createGain();
     g.gain.value = 0;
-    src.connect(f).connect(g).connect(this.master);
+    src.connect(f).connect(g).connect(this.bus.amb);
     src.start(0, Math.random() * src.buffer.duration);
     return { f, g, src, file: true };
   }
 
   /** Location ambience loop: crossfades to `file` at `volume` (null file fades the current one out). */
-  async zoneLoop(file, volume = 0.5) {
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    if (this.zone && this.zone.name === file) { this.zone.g.gain.setTargetAtTime(volume, now, 0.8); return; }
+  zoneLoop(file, volume = 0.5) {
+    this.zoneWant = file ? { file, volume } : null;
+    if (this.ctx) this.applyZone();
+  }
+  async applyZone() {
+    const want = this.zoneWant, now = this.ctx.currentTime;
+    if (this.zone && want && this.zone.name === want.file) { this.zone.g.gain.setTargetAtTime(want.volume, now, 0.8); return; }
     if (this.zone) { const z = this.zone; z.g.gain.setTargetAtTime(0, now, 0.8); setTimeout(() => z.src.stop(), 4000); this.zone = null; }
-    if (!file) return;
-    this.zonePending = file;
-    if (!this.buffers.has(file)) {
-      try { const b = await loadAudio(file, this.ctx); if (b) this.buffers.set(file, b); } catch (e) { console.warn(`[design] ambience: ${e.message}`); }
+    if (!want) return;
+    if (!this.buffers.has(want.file)) {
+      try { const b = await loadAudio(want.file, this.ctx); if (b) this.buffers.set(want.file, b); } catch (e) { console.warn(`[design] ambience: ${e.message}`); }
     }
-    if (this.zonePending !== file || !this.buffers.has(file)) return;
-    const l = this.loopFile(file);
-    l.g.gain.setTargetAtTime(volume, this.ctx.currentTime, 1.2);
-    this.zone = { ...l, name: file };
+    if (this.zoneWant?.file !== want.file || this.zone || !this.buffers.has(want.file)) return; // the player left while it loaded
+    const l = this.loopFile(want.file);
+    l.g.gain.setTargetAtTime(this.zoneWant.volume, this.ctx.currentTime, 1.2);
+    this.zone = { ...l, name: want.file };
   }
 
   startAmbience() {
@@ -218,8 +258,8 @@ export class Audio {
     this.rain.g.gain.setTargetAtTime(rain * volume, this.ctx.currentTime, 0.4);
   }
 
-  /** Per-frame ambience mix. waterDist = distance from the listener to the nearest water (m). */
-  update(dt, { waterDist = Infinity, speed = 0, gust = null } = {}) {
+  /** Per-frame ambience mix. waterDist = distance from the listener to the nearest water (m); noite, chuva: what the clock says. */
+  update(dt, { waterDist = Infinity, speed = 0, gust = null, noite = false, chuva = 0 } = {}) {
     if (!this.ctx) return;
     this.gust = gust;
     const now = this.ctx.currentTime;
@@ -235,13 +275,13 @@ export class Audio {
       const r = opt(this.water.cfg.radius, 25);
       this.water.g.gain.setTargetAtTime(opt(this.water.cfg.volume, 0.1) * clamp(1 - waterDist / r, 0, 1), now, 0.5);
     }
-    const birds = this.cfg.ambience?.birds;
-    if (birds) {
-      this.birdTimer -= dt;
-      if (this.birdTimer <= 0) {
-        this.birdTimer = pick(birds.interval || [3, 9]);
-        this.play(birds.sound, { volume: opt(birds.volume, 0.3) * (0.5 + Math.random() * 0.5) });
-      }
-    }
+    // birds by day, crickets and owls by night; the rain sends them all home
+    const voz = noite ? this.cfg.ambience?.night : this.cfg.ambience?.birds;
+    if (!voz || chuva > 0.25) return;
+    this.birdTimer = Math.min(this.birdTimer, Array.isArray(voz.interval) ? voz.interval[1] : 9) - dt;
+    if (this.birdTimer > 0) return;
+    this.birdTimer = pick(voz.interval || [3, 9]);
+    const list = Array.isArray(voz.sound) ? voz.sound : [voz.sound], a = Math.random() * 6.28, d = 8 + Math.random() * 16;
+    this.play(list[Math.floor(Math.random() * list.length)], { volume: opt(voz.volume, 0.3) * (0.6 + Math.random() * 0.6), amb: true, pos: { x: this.ear.x + Math.cos(a) * d, z: this.ear.z + Math.sin(a) * d } });
   }
 }

@@ -368,6 +368,7 @@ document.addEventListener('pointerlockerror', () => { if (started && !input.lock
 // the menu closes in pointerlockchange; if the browser refuses the lock (cooldown right after Esc) it stays open
 menu.onResume = () => { cursorFree = false; input.lock(); };
 menu.onChange = () => { applySettings(); hud.setHints(input); };
+input.onDevice = () => hud.setHints(input); // the hints name the buttons of what the player is holding
 function openMap() {
   mapOpen = true;
   game.dicas.fez('mapa');
@@ -462,6 +463,7 @@ function handleUIKeys() {
 
 function update(dt) {
   simTime += dt;
+  input.dt = dt;
   const t = simTime;
   globalUniforms.uTime.value = t;
   sky.material.uniforms.uTime.value = t;
@@ -564,7 +566,6 @@ function update(dt) {
   }
   sandField.update(dt);
   crown.update(dt);
-  vfx.floorY = player.grounded ? player.pos.y - 0.01 : null;
   vfx.update(dt, player.pos, windVec);
   afterimages.update(dt, {
     dash: player.dashing,
@@ -573,7 +574,8 @@ function update(dt) {
 
   waterTimer -= dt;
   if (waterTimer <= 0) { sampleWaterDist(); waterTimer = 0.4; }
-  audio.update(dt, { waterDist, speed: player.speed, gust });
+  audio.listen(player.pos, orbit.basis().right);
+  audio.update(dt, { waterDist, speed: player.speed, gust, noite: !!game.tempo?.noite, chuva: game.tempo?.w.chuva || 0 });
 
   const focus = locations.update(dt, player.pos, camera.position, { vfx, audio });
   const boatPrompt = boats.active ? 'Sair do barco' : boats.near() ? 'Navegar' : null;
@@ -647,7 +649,7 @@ if (AUTOTEST) {
   };
   window.__auto = auto; // tests may replace its functions (e.g. __auto.jump = () => true)
   started = true;
-  Object.defineProperty(input, 'locked', { get: () => true });
+  Object.defineProperty(input, 'locked', { get: () => true, set() {} });
   const real = player.update.bind(player);
   player.update = (dt, _i, b, time) => { tt += dt; real(dt, auto, b, time); };
   const realCam = orbit.update.bind(orbit);

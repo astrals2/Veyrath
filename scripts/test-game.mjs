@@ -7,6 +7,9 @@ import { SwordState } from '../src/game/swordState.js';
 import { solveTwoBone } from '../src/character/ik.js';
 import { ENEMIES, ENEMY_DAMAGE, GROUPS, PLAYER } from '../src/game/catalog.js';
 import { Actor } from '../src/combat/actor.js';
+import { Fighter } from '../src/combat/fighter.js';
+import { ouvir } from '../src/sfx/espaco.js';
+import { stick } from '../src/core/input.js';
 import { Brain, Turns } from '../src/combat/brain.js';
 import { Focus } from '../src/combat/focus.js';
 import { inShape, prepareMoves } from '../src/combat/moves.js';
@@ -34,6 +37,7 @@ import { VILLAGER, react, nextBeat, pauseOf } from '../src/game/villager.js';
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
+const ENEMY_DESIGN = JSON.parse(readFileSync(new URL('../design/game/enemies.json', import.meta.url), 'utf8'));
 const NPCS = JSON.parse(readFileSync(new URL('../design/game/npcs.json', import.meta.url), 'utf8'));
 test('harder enemies drop more coins, never overlapping downwards', () => {
   const order = ['slime_green', 'slime_blue', 'slime_red', 'goblin', 'goblin_armored', 'goblin_chief', 'dragon'];
@@ -649,4 +653,52 @@ test('the clock: night falls, waiting jumps ahead, the king without a name keeps
   assert.ok(T.local < 0.05, 'day everywhere else');
   const again = make(JSON.parse(JSON.stringify(save)));
   assert.equal(again.dia, T.dia); assert.equal(again.save.final, 'ninguem');
+});
+
+/** A fighter with a body of one bone and still clips, in a world that only counts what it is told. */
+function dummy(id = 'goblin', extra = {}) {
+  const log = { died: 0, said: [] }, D = ENEMY_DESIGN.enemies[id];
+  const bone = new THREE.Bone(); bone.name = 'Root';
+  const scene = new THREE.Group(); scene.add(bone);
+  const names = new Set([...Object.values(D.animations), ...Object.values(D.moves).map((m) => m.clip).filter(Boolean)]);
+  const animations = [...names].map((n) => new THREE.AnimationClip(n, 1, [new THREE.QuaternionKeyframeTrack('Root.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1])]));
+  const M = { look: ENEMY_DESIGN.look, list: [], turns: new Turns(2), hero: { pos: new THREE.Vector3(0, 0, 4), alive: true }, heroMove: { name: null, age: 9 },
+    fx: { play: () => null, stop() {}, aim() {} }, vfx: { emit() {}, stream() {} }, say: (ev) => log.said.push(ev), shake() {}, ground: () => 0, slowOf: () => 1, allies: () => [], open: () => true,
+    nav: { heading: () => null }, moveBody: (e, x, z) => { e.pos.x = x; e.pos.z = z; }, onDeath: () => { log.died++; }, ...extra };
+  const e = new Fighter(M, ENEMIES[id], D, { scene, animations }, prepareMoves(D.moves, ENEMY_DAMAGE[id]), 0, 0, 0, null, null);
+  M.list.push(e);
+  return { e, M, log, run: (s) => { for (let i = 0; i < Math.round(s * 60); i++) e.update(1 / 60, M.hero); } };
+}
+test('an enemy killed while it lies on the ground still counts as defeated', () => {
+  for (const id of ['goblin', 'wolf', 'goblin_armored', 'slime_green']) {
+    const { e, log, run } = dummy(id);
+    e.hurt({ damage: 1, poise: 999, heavy: true, dx: 0, dz: -1, knock: 14 }); run(0.7);
+    assert.equal(e.state, 'knockdown', id);
+    e.hurt({ damage: 1e6, poise: 0, dx: 0, dz: -1, knock: 0 });
+    assert.equal(log.died, 1, id);
+    assert.ok(e.dead);
+  }
+});
+test('a body thrown by the last blow falls with one gravity, not two', () => {
+  const { e, run } = dummy('goblin');
+  e.hurt({ damage: 1e6, poise: 0, heavy: true, dx: 0, dz: -1, knock: 10 });
+  const v = e.rise; let t = 0; run(1 / 60);
+  while (e.alt > 0 && t < 2) { run(1 / 60); t += 1 / 60; }
+  assert.ok(Math.abs(t - (2 * v) / 20) < 0.06, `in the air for ${t.toFixed(2)} s, ${((2 * v) / 20).toFixed(2)} expected`);
+});
+
+test('a sound comes from its side of the screen and dies with the distance', () => {
+  const ear = { x: 10, z: 5, rx: 1, rz: 0 };
+  assert.ok(ouvir(ear, 20, 5).pan > 0.7 && ouvir(ear, 0, 5).pan < -0.7);
+  assert.ok(Math.abs(ouvir(ear, 10, 25).pan) < 1e-6);         // straight ahead: both ears
+  assert.ok(Math.abs(ouvir(ear, 10.3, 5).pan) < 0.1);         // at the feet it does not jump to one ear
+  assert.equal(ouvir(ear, 12, 5).gain, 1);
+  assert.ok(ouvir(ear, 40, 5).gain < 0.45 && ouvir(ear, 40, 5).gain > 0.2);
+  assert.equal(ouvir(ear, 200, 5).gain, 0);
+});
+test('stick: round dead zone, no jump at its edge, full at the end', () => {
+  assert.deepEqual(stick(0.1, 0.1), { x: 0, y: 0 });
+  const near = stick(0.17, 0); assert.ok(near.x > 0 && near.x < 0.03);
+  const d = stick(0.7071, -0.7071); assert.ok(Math.abs(Math.hypot(d.x, d.y) - 1) < 1e-3 && d.x > 0 && d.y < 0);
+  assert.ok(stick(0.5, 0, 0.16, 1.6).x < stick(0.5, 0).x);
 });

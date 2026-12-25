@@ -416,8 +416,7 @@ if (sfx) {
   }
   for (const [ev, ref] of Object.entries(sfx.events || {})) if (ref !== null && !snd[ref]) err(`sfx.events.${ev}`, `som "${ref}" não existe`);
   for (const k of ['wind', 'water']) file(`sfx.ambience.${k}.file`, sfx.ambience?.[k]?.file, false);
-  const b = sfx.ambience?.birds;
-  if (b?.sound && !snd[b.sound]) err('sfx.ambience.birds.sound', `som "${b.sound}" não existe`);
+  for (const k of ['birds', 'night']) for (const q of [sfx.ambience?.[k]?.sound || []].flat()) if (!snd[q]) err(`sfx.ambience.${k}.sound`, `som "${q}" não existe`);
 }
 
 // ---------- hud ----------
@@ -549,6 +548,7 @@ for (const [id, d] of Object.entries(EN?.enemies || {})) {
   fights(`enemies.${id}`, id, d);
 }
 for (const id of Object.keys(ENEMIES)) if (EN && !EN.enemies?.[id]) warn(`enemies.${id}`, 'sem corpo nem golpes');
+if (EN?.look?.flash) { color('enemies.look.flash.color', EN.look.flash.color); for (const k of ['core', 'edge']) num(`enemies.look.flash.${k}`, EN.look.flash[k], { min: 0, max: 1, required: false }); }
 if (EN?.look) { num('enemies.look.inertia', EN.look.inertia, { min: 0, max: 6, required: false }); for (const k of ['light', 'heavy', 'fade', 'shake']) num(`enemies.look.jolt.${k}`, EN.look.jolt?.[k], { min: 0, max: 60, required: false }); }
 if (EN?.projectiles) for (const [k, q] of Object.entries(EN.projectiles)) { if (q.color) color(`enemies.projectiles.${k}.color`, q.color); if (q.tail) effect(`enemies.projectiles.${k}.tail`, q.tail); }
 const NPC = load('design/game/npcs.json', false);

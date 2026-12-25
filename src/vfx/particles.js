@@ -95,6 +95,7 @@ class Emitter {
     const n = this.max;
     this.p = new Float32Array(n * 3); this.v = new Float32Array(n * 3);
     this.age = new Float32Array(n); this.life = new Float32Array(n);
+    this.floor = new Float32Array(n); // height of the deck it was born over
     this.size0 = new Float32Array(n); this.rot = new Float32Array(n); this.rotV = new Float32Array(n);
     this.colorStart = new THREE.Color(def.colorStart || '#ffffff');
     this.colorEnd = new THREE.Color(def.colorEnd || def.colorStart || '#ffffff');
@@ -168,10 +169,11 @@ class Emitter {
   }
 
   spawn(origin, dirOverride, count, area) {
-    const d = this.def;
+    const d = this.def, floor = this.collide && this.owner.floor ? this.owner.floor(origin.x, origin.z, origin.y) : -Infinity;
     for (let k = 0; k < count; k++) {
       if (this.alive >= this.max) return;
       const i = this.alive++;
+      this.floor[i] = floor;
       // position
       if (area) {
         _tmp.set((Math.random() - 0.5) * area[0], (Math.random() - 0.5) * area[1], (Math.random() - 0.5) * area[2]);
@@ -204,7 +206,7 @@ class Emitter {
   touch(i) {
     const O = this.owner, x = this.p[i * 3], z = this.p[i * 3 + 2], y = this.p[i * 3 + 1];
     if (!O.ground) return;
-    const g = Math.max(O.ground(x, z), O.floorY ?? -Infinity), w = O.water ? O.water(x, z) : -Infinity;
+    const g = Math.max(O.ground(x, z), this.floor[i]), w = O.water ? O.water(x, z) : -Infinity;
     if (w > g && y < w) { // falls into the water: gone, leaving a tiny ring
       this.age[i] = this.life[i];
       O.onDrop?.(x, z, this.size0[i]);
@@ -229,7 +231,7 @@ class Emitter {
         const last = --this.alive;
         if (i !== last) {
           for (let k = 0; k < 3; k++) { this.p[i * 3 + k] = this.p[last * 3 + k]; this.v[i * 3 + k] = this.v[last * 3 + k]; }
-          this.age[i] = this.age[last]; this.life[i] = this.life[last]; this.size0[i] = this.size0[last];
+          this.age[i] = this.age[last]; this.life[i] = this.life[last]; this.size0[i] = this.size0[last]; this.floor[i] = this.floor[last];
           this.rot[i] = this.rot[last]; this.rotV[i] = this.rotV[last];
         }
         continue;
@@ -263,8 +265,7 @@ class Emitter {
 export class VFX {
   constructor(cfg, scene, { ground = null, water = null, onDrop = null, floor = null } = {}) {
     this.fx = new CombatFx(cfg?.effects, scene, ground || (() => 0), floor || ground || (() => 0));
-    this.ground = ground; this.water = water; this.onDrop = onDrop;
-    this.floorY = null; // structure floor under the player, so droplets land on decks too
+    this.ground = ground; this.water = water; this.onDrop = onDrop; this.floor = floor;
     this.cfg = cfg || {};
     this.events = this.cfg.events || {};
     this.emitters = {};

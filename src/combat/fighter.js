@@ -6,8 +6,8 @@
 import { Inercia } from '../character/inercia.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { opt } from '../design/loader.js';
-import { Actor } from './actor.js';
+import { opt } from '../util/opt.js';
+import { Actor, FLASH } from './actor.js';
 import { Brain } from './brain.js';
 import { inShape, reachOf, angleTo } from './moves.js';
 import { separate, around } from './steer.js';
@@ -106,7 +106,7 @@ export class Fighter {
     return a;
   }
   /** A one-shot stretched to `seconds`. */
-  shot(role, seconds, fade = 0.08) { const a = this.play(role, { once: true, fade }); if (a) a.timeScale = a.getClip().duration / Math.max(0.05, seconds); }
+  shot(role, seconds, fade = 0.08) { const a = this.play(role, { once: true, fade }); if (a) a.timeScale = a.getClip().duration / Math.max(0.05, seconds); return a; }
   /** The clip of a move: [0, .45] telegraph, [.45, .65] active, [.65, 1] recover, each stretched to its own time. */
   segment(i, seconds) {
     const a = this.anim;
@@ -310,7 +310,7 @@ export class Fighter {
       return;
     }
     this.deathT = opt(ai.deathTime, 1.5); // killed while down: it stays down, only the jolt shows
-    if (lying && this.actions?.knockdown) { const a = this.shot('knockdown', 0.5); a.time = Math.max(a.time, a.getClip().duration * 0.85); } else this.shot(this.from180 ? 'deathBack' : 'death', Math.min(this.deathT * 0.75, opt(ai.deathClip, 1.1)));
+    if (lying && this.actions?.knockdown) { const a = this.shot('knockdown', 0.5); if (a) a.time = Math.max(a.time, a.getClip().duration * 0.85); } else this.shot(this.from180 ? 'deathBack' : 'death', Math.min(this.deathT * 0.75, opt(ai.deathClip, 1.1)));
     this.M.say(ai.deathSound || 'enemyDeath', this);
     this.M.vfx?.emit(ai.deathBurst || 'enemyDeath', this.bone(null, _v), null, 1, { radius: this.radius * 2 });
     if (!this.tough && hit.knock && !lying) this.rise = 2 + Math.min(16, hit.knock) * 0.12;
@@ -537,7 +537,7 @@ export class Fighter {
 
   updateDead(dt) {
     const t = this.actor.t, T = this.deathT;
-    if (this.flight || this.alt > 0) { this.rise -= 16 * dt; this.alt = Math.max(0, this.alt + this.rise * dt); if (!this.alt) this.rise = 0; }
+    if (this.flight) { this.rise -= 16 * dt; this.alt = Math.max(0, this.alt + this.rise * dt); if (!this.alt) this.rise = 0; }
     this.walk(dt, null, 0);
     this.gone = Math.max(0, (t - T * 0.6) / (T * 0.4));
     if (this.ai.fallBurst && !this.fallen && t >= T * 0.55) { this.fallen = true; this.M.vfx?.emit(this.ai.fallBurst, _v.copy(this.pos).setY(this.pos.y + this.height * 0.2), null, 1, { radius: this.radius * 2 }); this.M.say(this.ai.fallSound || 'explosion', this); this.M.shake(0.8, this.pos); }
@@ -558,9 +558,9 @@ export class Fighter {
       }
     }
     if (this.hidden) for (const b of this.hidden) b.scale.setScalar(0.001);
-    const flash = A.flash > 0 ? 1 : 0;
+    const flash = A.flash / FLASH;
     this.skin?.set(flash, this.gone, this.hot * opt(this.D.hot, 1), 1 + this.hot * opt(this.D.brasa, 1.5));
-    if (this.body) this.M.paintPlaceholder(this, flash);
+    if (this.body) this.M.paintPlaceholder(this, flash > 0);
   }
 }
 const _push = { x: 0, z: 0 }, _jq = new THREE.Quaternion(), _je = new THREE.Euler();

@@ -63,11 +63,14 @@ export class WaterField {
     const s = this.cell, H = M / 2 - 2;
     const i0 = Math.max(this.ci - H, Math.floor((x - r) / s)), i1 = Math.min(this.ci + H, Math.ceil((x + r) / s));
     const j0 = Math.max(this.cj - H, Math.floor((z - r) / s)), j1 = Math.min(this.cj + H, Math.ceil((z + r) / s));
+    let water = false;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const d = Math.hypot((i + 0.5) * s - x, (j + 0.5) * s - z) / r;
-      if (d < 1) fn((((j % M) + M) % M) * M + (((i % M) + M) % M), d, (i + 0.5) * s - x, (j + 0.5) * s - z);
+      if (d >= 1) continue;
+      const k = (((j % M) + M) % M) * M + (((i % M) + M) % M);
+      if (this.wet[k] > 0) { water = true; fn(k, d, (i + 0.5) * s - x, (j + 0.5) * s - z); }
     }
-    this.awake = 6;
+    if (water) this.awake = 6; // rain on dry land leaves the simulation asleep
   }
 
   /** Round impact: pushes the surface down in the middle and up around it (no net volume). amount in m/s. */

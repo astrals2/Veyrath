@@ -14,12 +14,12 @@
     ]
   },
   "hint": {
-    "background": "#4a6486",
+    "background": "#11203c",
     "opacity": 0.85,
     "accent": "#ffd377"
   },
   "overlay": {
-    "background": "#101e38",
+    "background": "#01030a",
     "opacity": 0.35
   },
   "keycap": {
@@ -29,7 +29,7 @@
     "radius": 5
   },
   "prompt": {
-    "background": "#485f83",
+    "background": "#101d39",
     "opacity": 0.91,
     "color": "#fff7df"
   },
@@ -49,7 +49,7 @@
     "rotate": true
   },
   "map": {
-    "background": "#101e35",
+    "background": "#010309",
     "opacity": 0.95,
     "waterColor": "#4389a1",
     "seaColor": "#0c334c",
@@ -67,7 +67,7 @@
     "contour": 8
   },
   "menu": {
-    "background": "#485d7d",
+    "background": "#101b34",
     "opacity": 0.72,
     "panel": "#203553",
     "accent": "#ffda8e"

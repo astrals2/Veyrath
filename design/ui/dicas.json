@@ -3,7 +3,7 @@
   "vezes": 3,
   "etapas": [
     { "id": "mover", "quando": "sempre", "teclas": ["forward", "left", "back", "right"], "texto": "Andar", "feito": "andou" },
-    { "id": "camera", "quando": "sempre", "rotulo": "Mouse", "texto": "Olhar em volta", "feito": "olhou" },
+    { "id": "camera", "quando": "sempre", "teclas": ["look"], "texto": "Olhar em volta", "feito": "olhou" },
     { "id": "correr", "quando": "andando", "teclas": ["sprint"], "texto": "Segure para correr", "feito": "correu" },
     { "id": "pular", "quando": "andando", "teclas": ["jump"], "texto": "Pular", "feito": "pulou" },
     { "id": "interagir", "quando": "perto", "teclas": ["interact"], "texto": "Falar, ler, abrir", "feito": "interagiu" },

@@ -119,7 +119,7 @@ export class EnemyManager {
   slowOf(e) { return this.areas.slowAt(e.pos, 'enemy'); }
   /** Living friends of the same kin (ai.kin) within r metres. */
   allies(e, r) { return this.list.filter((o) => o !== e && !o.dead && opt(o.ai.kin, o.def.id) === opt(e.ai.kin, e.def.id) && o.pos.distanceToSquared(e.pos) < r * r); }
-  say(ev, e, volume = 1) { const d = e.pos.distanceTo(this.hero.pos); if (d < 45) this.audio?.event(ev, { volume: volume * Math.min(1, 1.2 - d / 45) }); }
+  say(ev, e, volume = 1) { const d = e.pos.distanceTo(this.hero.pos); if (d < 45) this.audio?.event(ev, { volume, pos: e.pos }); }
   shake(k, pos) { if (this.orbit) this.orbit.shake = Math.max(this.orbit.shake, k * Math.max(0, 1 - pos.distanceTo(this.hero.pos) / 28)); }
 
   shoot(e, m) { this.projectiles.fire(e, m, this.hero.pos); }

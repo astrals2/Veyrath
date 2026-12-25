@@ -1,6 +1,7 @@
 // Checks of the story files (SCHEMA §39-§44), called by validate-design.mjs: every reference exists and every name can be deduced.
 import { combina } from '../src/game/nomes.js';
 import { NOMES_ICONES } from '../src/world/pintura.js';
+import { ACTIONS } from '../src/core/input.js';
 
 const CONDICOES = ['marca', 'sem', 'item', 'semItem', 'pista', 'semPista', 'nomes', 'noite', 'clima', 'semClima', 'chefe', 'chefeVivo', 'nunca', 'semPego', 'marcaOuItem', 'missao'];
 const EFEITOS = ['marca', 'item', 'gasta', 'pista', 'recompensa', 'missao', 'folego', 'mikis', 'pocoes', 'cura', 'foco', 'hora', 'tempo', 'escrever', 'chefe', 'som', 'abrir', 'viagem', 'porDia', 'texto'];
@@ -154,6 +155,7 @@ export function validateHistoria({ load, err, num, color, file, vec }) {
   if (D) (D.etapas || []).forEach((x, i) => { text(`dicas.etapas[${i}].texto`, x.texto); if (!x.id) err(`dicas.etapas[${i}].id`, 'obrigatório');
     if (!DICA_QUANDO.includes(x.quando)) err(`dicas.etapas[${i}].quando`, `válidos: ${DICA_QUANDO.join(', ')}`);
     if (!DICA_FEITO.includes(x.feito)) err(`dicas.etapas[${i}].feito`, `válidos: ${DICA_FEITO.join(', ')}`);
-    if (!x.rotulo && !(Array.isArray(x.teclas) && x.teclas.length)) err(`dicas.etapas[${i}].teclas`, 'teclas ou rotulo'); });
+    if (!(Array.isArray(x.teclas) && x.teclas.length)) err(`dicas.etapas[${i}].teclas`, 'obrigatório');
+    for (const k of x.teclas || []) if (k !== 'look' && !ACTIONS.some((a) => a.id === k)) err(`dicas.etapas[${i}].teclas`, `ação "${k}" não existe`); });
   for (const [p, m] of marcasPedidas) if (!marcasDadas.has(m)) err(p, `ninguém dá a marca "${m}"`);
 }

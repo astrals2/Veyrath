@@ -6,7 +6,7 @@
 export const BUSY = new Set(['windup', 'active', 'recover', 'stagger', 'hurt', 'knockdown', 'getup', 'dead']);
 export const ENGAGED = new Set(['aggro', 'windup', 'active', 'recover', 'stagger', 'hurt', 'knockdown', 'getup', 'flee', 'guard']);
 const POISE_DELAY = 2, POISE_REFILL = 3; // s without being hit, s to refill
-const WHITE = 0.08;                      // s of white flash
+export const FLASH = 0.09;               // s the flash of a hit takes to fade
 
 export class Actor {
   /**
@@ -81,7 +81,7 @@ export class Actor {
     out.damage = Math.max(1, Math.round(hit.damage * (weak?.mult ?? 1) * (1 - armor)));
     this.hp = Math.max(0, this.hp - out.damage);
     this.sinceHit = 0;
-    this.flash = WHITE;
+    this.flash = FLASH;
     this.invuln = hit.tick ? 0 : this.cfg.invuln ?? 0.05;
     if (this.hp <= 0) { this.set('dead'); out.killed = true; return out; }
     const phases = this.cfg.phases;
