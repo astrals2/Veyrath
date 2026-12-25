@@ -455,7 +455,8 @@ const NULL_INPUT = {
 
 function handleUIKeys() {
   if (!started) return;
-  if (game.handleKeys()) return;
+  if (game.cena.ativa && !menu.visible && input.padTapped('menu')) { input.unlock(); menu.show(true); return; }
+  if (!mapOpen && !menu.visible && game.handleKeys()) return;
   if (input.tapped('map')) { if (mapOpen) closeMap(); else if (!menu.visible) openMap(); }
   if (input.padTapped('menu')) { if (menu.visible) menu.onResume(); else if (!mapOpen) { input.unlock(); menu.show(true); } }
   if (mapOpen || menu.visible) return;
@@ -477,7 +478,11 @@ function update(dt) {
   if (water) water.material.uniforms.uTime.value = t;
 
   handleUIKeys();
-  const active = started && input.locked && !mapOpen && !(game.dead > 0) && !game.aventura.ocupada;
+  // a scene may show another place: light, shadows, grass, people, smoke and sounds follow what the picture is about (SCHEMA §50)
+  const cena = game.cena;
+  cena.update(mapOpen || menu.visible || game.modal ? 0 : dt);
+  const cine = cena.ativa, foco = cine ? _foco.copy(cena.centro) : player.pos, corte = cena.corte, shade = cine ? cena.sombra : SH;
+  const active = started && input.locked && !mapOpen && !(game.dead > 0) && !game.aventura.ocupada && !cine;
   const basis = orbit.basis();
   player.strokePulse = animator.strokePulse || 0;
   player.climbPace = animator.climbPace || 1;
@@ -535,7 +540,7 @@ function update(dt) {
   if (boats.active) vfx.stream('boatWake', tmpDir.copy(boats.active.object.position), hdt * Math.min(1.5, Math.abs(boats.active.speed) / 4), Math.abs(boats.active.speed) > 1);
   if (chains) chains.update(hdt, clothWind);
 
-  globalUniforms.uFocus.value.copy(player.pos).setY(player.pos.y + hero.height * 0.6);
+  globalUniforms.uFocus.value.copy(foco); if (!cine) globalUniforms.uFocus.value.y += hero.height * 0.6;
   orbit.update(dt, active ? input : NULL_INPUT, player.pos, {
     sprinting: player.sprinting, moving: player.speed > 0.5, playerYaw: player.yaw, dashing: player.dashing, dashProgress: player.dashProgress,
   });
@@ -574,7 +579,7 @@ function update(dt) {
   }
   sandField.update(wdt);
   crown.update(wdt);
-  vfx.update(wdt, player.pos, windVec, hdt);
+  vfx.update(wdt, foco, windVec, hdt);
   afterimages.update(hdt, {
     dash: player.dashing,
     perfect: flow.world < 0.9 && !flow.all && game.duelo.dashAge < 0.42, // the dodge itself; afterwards she must be easy to see
@@ -584,18 +589,18 @@ function update(dt) {
 
   waterTimer -= dt;
   if (waterTimer <= 0) { sampleWaterDist(); waterTimer = 0.4; }
-  audio.listen(player.pos, orbit.basis().right);
+  audio.listen(foco, orbit.basis().right);
   audio.muffle(flow.mood);
   audio.update(dt, { waterDist, speed: player.speed, gust, noite: !!game.tempo?.noite, chuva: game.tempo?.w.chuva || 0 });
 
-  const focus = locations.update(wdt, player.pos, camera.position, { vfx, audio });
+  const focus = locations.update(wdt, player.pos, camera.position, { vfx, audio, foco, corte });
   const boatPrompt = boats.active ? 'Sair do barco' : boats.near() ? 'Navegar' : null;
   const note = game.aventura.aviso;
   hud.prompt(note ? note.text : active ? boatPrompt || focus?.label || null : null, note ? note.key : input.label('interact'));
-  game.tempo?.update(mapOpen || menu.visible ? 0 : wdt, player.pos, camera);
+  game.tempo?.update(mapOpen || menu.visible ? 0 : wdt, foco, camera, corte);
   if (game.tempo) hud.tempo(game.tempo.noite, game.tempo.clima, game.tempo.rotulo);
   game.update(mapOpen || menu.visible || game.modal ? 0 : dt, active);
-  if (game.modal) game.npcs.updateTalk(dt, player.pos);
+  if (game.modal) game.conversa(dt);
   directView(dt);
   // the dialog panel takes the lower half: the picture slides up so that who speaks stays in view
   const lift = game.modal && game.npcs.speaker ? opt(feel.camera?.talkLift, 0.24) : 0;
@@ -603,13 +608,14 @@ function update(dt) {
   if (talkLift > 0.002) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * talkLift, innerWidth, innerHeight);
   else if (camera.view?.enabled) camera.clearViewOffset();
 
-  // keep the shadow frustum centred on the player
-  sun.position.copy(player.pos).addScaledVector(sunDir, 120);
-  sun.target.position.copy(player.pos);
+  // the shadows cover the ground around the player, or what a scene shows
+  sun.position.copy(foco).addScaledVector(sunDir, 120);
+  sun.target.position.copy(foco);
+  if (sun.shadow.camera.right !== shade) { Object.assign(sun.shadow.camera, { left: -shade, right: shade, top: shade, bottom: -shade }); sun.shadow.camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
   terrain.updateLOD(camera.position);
   if (water) { water.userData.follow(camera.position); water.userData.followPlayer(player.pos); }
-  grass.update(player.pos, camera.position);
+  grass.update(player.pos, camera.position, corte ? 60 : cine ? 8 : 2);
   props.update(camera.position);
   cliffs?.userData.update?.(camera.position);
   worldMap.updateMinimap(dt, player, orbit.yaw);
@@ -620,7 +626,7 @@ function update(dt) {
   composer.setMood(flow.mood);
   input.endFrame();
 }
-const _cw = new THREE.Vector3();
+const _cw = new THREE.Vector3(), _foco = new THREE.Vector3();
 const talkCfg = { ...TALK, ...feel.camera?.talk }, talkView = { pos: [0, 0, 0], look: [0, 0, 0], fov: 34, time: talkCfg.time, back: talkCfg.time, who: null };
 /** Talking: over the hero's shoulder, looking at who speaks, on the side with more room; the hero turns to them. */
 function directView(dt) {

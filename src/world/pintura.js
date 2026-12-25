@@ -11,6 +11,11 @@ const ICONES = {
   gota(g) { g.beginPath(); g.moveTo(0, -0.7); g.bezierCurveTo(0.55, 0, 0.5, 0.6, 0, 0.6); g.bezierCurveTo(-0.5, 0.6, -0.55, 0, 0, -0.7); g.fill(); },
   gancho(g) { g.beginPath(); g.moveTo(0, -0.7); g.lineTo(0, 0.1); g.arc(-0.24, 0.1, 0.24, 0, Math.PI * 0.95); g.stroke(); g.beginPath(); g.arc(0, -0.74, 0.12, 0, TAU); g.fill(); },
   flor(g) { for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; g.beginPath(); g.ellipse(Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.3, 0.17, a, 0, TAU); g.fill(); } g.save(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, 0.15, 0, TAU); g.fill(); g.restore(); },
+  fonte(g) { // the fountain of Avelume: a crystal over four jets that rise and fall back into the bowl
+    g.beginPath(); g.moveTo(0, -1); g.lineTo(0.16, -0.72); g.lineTo(0, -0.42); g.lineTo(-0.16, -0.72); g.closePath(); g.fill();
+    for (const s of [-1, 1]) for (const [w, h] of [[0.36, 0.5], [0.74, 0.86]]) { g.beginPath(); g.moveTo(s * 0.05, 0.36); g.bezierCurveTo(s * 0.05, -h, s * w, -h, s * w, 0.28); g.stroke(); }
+    g.beginPath(); g.moveTo(-0.96, 0.42); g.lineTo(0.96, 0.42); g.quadraticCurveTo(0.8, 0.72, 0.2, 0.74); g.lineTo(0.3, 0.94); g.lineTo(-0.3, 0.94); g.lineTo(-0.2, 0.74); g.quadraticCurveTo(-0.8, 0.72, -0.96, 0.42); g.fill();
+  },
   caminhoDoSol(g) { // left end, top, right end of the arc, then an arrow under it
     g.beginPath(); g.arc(0, 0.45, 1.15, Math.PI * 1.03, -0.03 * Math.PI); g.stroke();
     for (const [x, y] of [[-1.13, 0.36], [0, -0.7], [1.13, 0.36]]) { g.beginPath(); g.arc(x, y, 0.2, 0, TAU); g.fill(); }

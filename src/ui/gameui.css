@@ -39,6 +39,11 @@
 .g-panel .box { width: min(560px, 92vw); max-height: 80vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 18px 22px; border-radius: 14px; background: var(--panel-bg, rgba(0,0,0,0.82)); }
 .g-panel h2 { margin: 0; font-size: 18px; color: var(--panel-accent, #fff); }
 .g-panel p { margin: 0 0 6px; white-space: pre-line; line-height: 1.5; font-size: 14px; }
+.g-panel p i { opacity: 0; font-style: normal; }
+.g-panel .box.correndo button { visibility: hidden; }
+.g-panel .box:is(.fala, .conto) button { animation: g-answer 0.22s ease-out; }
+.g-panel .box.correndo button { animation: none; }
+@keyframes g-answer { from { opacity: 0; } }
 .g-panel button { font: inherit; font-size: 14px; text-align: left; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: inherit; cursor: pointer; }
 .g-panel button:hover { border-color: var(--panel-accent, #fff); }
 @media (prefers-reduced-motion: reduce) { .g-drop, .g-hurt.on { animation: none; } }

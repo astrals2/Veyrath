@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { opt } from '../util/opt.js';
+import { FIGURA_GLSL, figuraUniforms } from '../render/figura.js';
 
 // The first copy of each material stays alive for good: it holds the compiled shader, so the next enemy of the kind appears without a hitch.
 const KEEP = new WeakMap();
@@ -19,6 +20,7 @@ export class Skin {
       uFlash: { value: 0 }, uGone: { value: 0 }, uHot: { value: 0 }, uHotColor: { value: new THREE.Color(look.hot || '#888888') },
       uRim: { value: new THREE.Color(look.rim || '#888888') }, uRimK: { value: opt(look.rimStrength, 0) }, uEdge: { value: new THREE.Color(look.dissolve || '#888888') },
       uInk: { value: 0 }, uInkT: { value: Math.random() * 20 }, uInkA: { value: new THREE.Color(look.ink || '#888888') }, uInkB: { value: new THREE.Color(look.inkEdge || '#888888') },
+      ...figuraUniforms(look),
     };
     this.inkCover = opt(look.inkCover, 0.85);
     this.glow = [];
@@ -39,13 +41,13 @@ export class Skin {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U, { uWet: wet });
       s.vertexShader = `varying vec3 vRest;\n${s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;')}`;
-      s.fragmentShader = `varying vec3 vRest; uniform float uFlash, uGone, uHot, uRimK, uInk, uInkT, uWet; uniform vec3 uFlashK; uniform vec3 uRim, uEdge, uHotColor, uFlashC, uInkA, uInkB;
+      s.fragmentShader = `varying vec3 vRest; uniform float uFlash, uGone, uHot, uRimK, uInk, uInkT, uWet; uniform vec3 uFlashK; uniform float uFill; uniform vec3 uBorda, uRim, uEdge, uHotColor, uFlashC, uInkA, uInkB;
         float cell(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float mist(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(mix(cell(i), cell(i + vec3(1,0,0)), f.x), mix(cell(i + vec3(0,1,0)), cell(i + vec3(1,1,0)), f.x), f.y),
             mix(mix(cell(i + vec3(0,0,1)), cell(i + vec3(1,0,1)), f.x), mix(cell(i + vec3(0,1,1)), cell(i + 1.0), f.x), f.y), f.z); }
         ${s.fragmentShader.replace('#include <opaque_fragment>', `
-        float side = max(0.0001, 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)))), rimF = pow(side, 2.6);
+        float side = max(0.0001, 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)))), rimF = pow(side, 2.6);${FIGURA_GLSL}
         if (uInk * uWet > 0.0) { // wet ink running down over the body, broken here and there, with a lit border
           float flow = mist(vRest * 4.0 + vec3(0.0, uInkT * 0.3, 0.0)) * 0.6 + mist(vRest * vec3(13.0, 4.5, 13.0) + vec3(0.0, uInkT * 1.1, 0.0)) * 0.4;
           float on = uInk * 1.05 - flow, up = normalize(normal).y;

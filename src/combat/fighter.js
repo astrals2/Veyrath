@@ -410,6 +410,34 @@ export class Fighter {
     return true;
   }
 
+  // ------------------------------------------------------------------ scenes (SCHEMA §50)
+  /** A clip the scene asked for: 'rest' and 'idle' stay, the others play once (`seconds`, or their own time) and go back to 'idle'. */
+  gesto(role, seconds) {
+    this.pose = role === 'rest' ? 'rest' : 'idle'; this.poseT = 0;
+    if (role === 'rest' || role === 'idle') { this.play(role, { fade: 0.4 }); return; }
+    const a = this.play(role, { once: true, fade: 0.25 });
+    if (!a) return;
+    this.poseT = seconds || a.getClip().duration;
+    a.timeScale = a.getClip().duration / this.poseT;
+  }
+  /** One frame of a scene: no thoughts, no steps, no blows. Whoever lies on the ground stays there. */
+  encenar(dt, hero) {
+    const A = this.actor;
+    if (this.dead) return this.update(dt, hero);
+    this.dt = dt;
+    const dx = hero.pos.x - this.pos.x, dz = hero.pos.z - this.pos.z;
+    this.dist = Math.max(0, Math.hypot(dx, dz) - this.radius); this.toHero = Math.atan2(dx, dz); this.dy = hero.pos.y - this.pos.y;
+    if (A.state !== 'knockdown' && A.state !== 'getup') {
+      if (A.busy) { this.drop(); A.set('aggro'); }
+      if (this.poseT > 0) this.poseT -= dt; else this.play(this.pose || (this.engaged || !this.actions?.rest ? 'idle' : 'rest'), { fade: 0.4 });
+      if (this.engaged && this.pose !== 'rest') this.yaw += angleTo(this.yaw, this.toHero) * Math.min(1, dt * 3);
+    }
+    this.walk(dt, null, 0);
+    this.hot += (opt(this.D.phases?.[A.phase]?.hot, 0) - this.hot) * Math.min(1, dt * 7);
+    this.sync(dt);
+    return true;
+  }
+
   /** Rested at home: the fight starts over, unless the phases tore pieces off the body. */
   calmDown() {
     if (!this.D.phases || this.D.phases.some((p) => p.hide) || this.actor.hp < this.actor.maxHp) return;

@@ -18,6 +18,8 @@ import { Projectiles } from '../src/combat/projectiles.js';
 import { rollCoins, damageTaken, inArc, tierAt, pickWeighted } from '../src/game/rules.js';
 import { Wallet } from '../src/game/economy.js';
 import { Historia } from '../src/game/historia.js';
+import { Fluxo, RITMO } from '../src/ui/fluxo.js';
+import { Roteiro, escuro, numero, ponto } from '../src/game/roteiro.js';
 import { Nomes, combina } from '../src/game/nomes.js';
 import { melhorAlvo, alvoAoLado } from '../src/game/mira.js';
 import { escolherDica } from '../src/ui/dicas.js';
@@ -914,6 +916,56 @@ test('small names: asked or seen, won, given back; the owner speaks of it afterw
   assert.equal(newStory(JSON.parse(JSON.stringify(save))).estadoMiudo(b.id), 'entregue', 'kept in the save');
   assert.ok([b.depois, ...STORY.missoes.falas.filter((f) => f.npc === b.dono).map((f) => f.texto)].includes(h.fala(b.dono).texto));
 });
+// ---- what people say (SCHEMA §40)
+test('lines: a clue first, then what is new, then around; the save remembers what was heard', () => {
+  const D = { ...STORY, missoes: { missoes: [], falas: [
+    { npc: 'a', quando: { marca: 'x' }, texto: 'Nova.' }, { npc: 'a', quando: { noite: true }, texto: 'Pista.', pista: 'ronco' }, { npc: 'a', texto: 'Velha.' }, { npc: 'b', quando: { marca: 'x' }, texto: 'Só depois.' }] }, borrados: null };
+  const save = {}, box = { noite: false }, h = new Historia(D, save, () => {}, () => box), ouvir = (n) => { const l = h.fala(n); h.disse(n, l); return l?.texto; };
+  assert.equal(h.novidade('a'), false, 'nobody calls whoever never talked to them');
+  assert.deepEqual([ouvir('a'), ouvir('a')], ['Velha.', 'Velha.']); assert.equal(ouvir('b'), undefined); assert.equal(h.novidade('a'), false);
+  h.aplicar({ marca: 'x' }); assert.ok(h.novidade('a') && h.novidade('b'));
+  assert.deepEqual([ouvir('a'), ouvir('a'), ouvir('a'), ouvir('a')], ['Nova.', 'Velha.', 'Nova.', 'Velha.']); assert.equal(h.novidade('a'), false);
+  box.noite = true; assert.equal(ouvir('a'), 'Pista.'); assert.equal(ouvir('a'), 'Pista.', 'until the clue is read'); h.aplicar({ pista: 'ronco' });
+  assert.deepEqual([ouvir('a'), ouvir('a'), ouvir('a')], ['Velha.', 'Nova.', 'Pista.']);
+  const again = new Historia(D, JSON.parse(JSON.stringify(save)), () => {}, () => box); assert.equal(again.novidade('a'), false); assert.ok(again.novidade('b'));
+});
+test('lines: every chapter gives the people of the world something new to say', () => {
+  const save = {}, h = newStory(save), gente = [...new Set(STORY.missoes.falas.map((f) => f.npc))], ouvirTudo = () => { for (const n of gente) for (let i = 0; i < 9; i++) h.disse(n, h.fala(n)); };
+  const vila = gente.filter((n) => n.startsWith('avelume/')), novos = {};
+  ouvirTudo();
+  for (const m of [['moinho'], ['ponte'], ['farol'], ['bento', 'mina'], ['astronomo'], ['selo'], ['fim', 'fim-ninguem']]) {
+    h.aplicar({ marca: m }); const quem = gente.filter((n) => h.novidade(n)); novos[m[0]] = quem.length;
+    assert.ok(quem.length >= 2 && (m[0] === 'selo' || quem.some((n) => vila.includes(n))), `${m[0]}: ${quem.join(', ') || 'ninguém'}`);
+    ouvirTudo();
+  }
+  assert.ok(novos.fim >= 8, `o final muda o mundo: ${JSON.stringify(novos)}`);
+  const textos = STORY.missoes.falas.map((f) => f.texto); assert.equal(new Set(textos).size, textos.length, 'fala repetida');
+});
+test('speech: letters come out at the pace of the voice, resting at the full stops', () => {
+  const falar = (texto, contado) => { const F = new Fluxo(texto, null, contado); let t = 0, n = 0; while (!F.fim && t < 60) { if (F.anda(1 / 60)) n++; t += 1 / 60; } return { t, n, F }; };
+  const seco = falar('a'.repeat(52)), pausa = falar(`${'a'.repeat(25)}. ${'a'.repeat(25)}`), virgula = falar(`${'a'.repeat(25)}, ${'a'.repeat(25)}`);
+  assert.ok(Math.abs(seco.t - 1) < 0.06, `${seco.t}`); assert.ok(pausa.t - seco.t > RITMO.ponto * 0.9 && virgula.t - seco.t < RITMO.ponto * 0.6);
+  assert.ok(seco.n >= 6 && seco.n <= 9, `${seco.n} sílabas em 1 s`);
+  assert.equal(falar('bcdfg').n, 0); assert.equal(falar('◆ Vá até o moinho').n, 0, 'a task has no voice');
+  const conto = falar('Ele abre a mão. “Era meu.” Vai embora.', true), so = falar('Era meu.'); assert.ok(conto.n >= 1 && conto.n <= so.n + 1, 'only what is said aloud sounds');
+  const F = new Fluxo('Uma frase inteira.'); F.anda(0.05); F.completa(); assert.ok(F.fim && !F.voz); assert.equal(F.anda(1), 0);
+  const largo = new Fluxo('Uma frase. Outra frase.'); largo.anda(30); assert.ok(largo.fim, 'one slow frame loses nothing');
+});
+
+// ---- scenes (SCHEMA §50)
+test('scenes: shots in order, each action once at its time, whatever the frame rate; a loop comes back to the start', () => {
+  const planos = [{ tempo: 1, acoes: [{ t: 0, id: 'a' }, { t: 0.5, id: 'b' }] }, { tempo: 0.5, acoes: [{ id: 'c' }, { t: 0.4, id: 'd' }] }, { tempo: 1 }];
+  for (const dt of [1 / 144, 1 / 60, 1 / 12, 0.3]) {
+    const R = new Roteiro(planos), feitas = []; let novos = 0, t = 0;
+    while (!R.fim && t < 9) { const o = R.anda(dt); novos += o.novo; feitas.push(...o.acoes.map((a) => a.id)); t += dt; }
+    assert.equal(novos, 3); assert.equal(feitas.join(''), 'abcd', `dt ${dt}`); assert.ok(t < 2.5 + 4 * dt + 0.3);
+  }
+  const L = new Roteiro(planos.slice(1), true); for (let i = 0; i < 600; i++) L.anda(1 / 60); assert.ok(!L.fim);
+  const P = new Roteiro(planos); P.anda(0.1); const o = P.passa(); assert.ok(o.novo); assert.deepEqual(o.acoes.map((a) => a.id), ['c'], 'the next shot begins whole'); P.passa(); P.passa(); assert.ok(P.fim);
+  assert.deepEqual(ponto([[0, 0, 0], [2, 4, 6]], 0.5), [1, 2, 3]); assert.deepEqual(ponto([1, 2, 3], 0.7), [1, 2, 3]); assert.equal(numero([40, 30], 0.5), 35); assert.equal(numero(42, 0.5), 42);
+  const E = { tempo: 4, entra: 1, sai: 2 }; assert.equal(escuro(E, 0), 1); assert.equal(escuro(E, 1.5), 0); assert.equal(escuro(E, 4), 1); assert.equal(escuro({ tempo: 4 }, 0), 0);
+});
+
 test('small names: won before being asked for, the owner can still take it back', () => {
   for (const b of INKED.borrados) {
     const h = newStory(); h.soltar(b.id);

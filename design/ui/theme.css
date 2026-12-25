@@ -510,3 +510,17 @@
 @media (prefers-reduced-motion: reduce) {
   #hud *,#hud ::before,#hud ::after { animation: none; transition: none }
 }
+
+/* Cenas (SCHEMA §50) */
+.g-cine .fala { font-family: var(--hud-font); text-shadow: 0 2px 4px #050a18, 0 0 18px #050a18cc }
+.g-cine .fala b { letter-spacing: .02em }
+.g-cine .placa { text-shadow: 0 3px 10px #050a18, 0 0 34px #050a18b0 }
+.g-cine .placa strong { color: #fff4d6; letter-spacing: -.012em }
+.g-cine .placa small { color: #ffe3a8; text-shadow: 0 1px 3px #050a18,0 0 10px #050a18,0 0 22px #050a18 }
+.g-cine .placa.centro { padding: 4vh 11vw 5vh; background: radial-gradient(closest-side,#0a1734a8 0%,#0a17346b 52%,#0a173400) }
+.g-cine .placa.centro strong { font-size: clamp(52px,15vh,170px) }
+.g-cine .placa.centro small { font-size: clamp(18px,3.4vh,38px) }
+.g-cine .placa.centro::after { content: ""; width: min(340px,46vw); height: 15px; margin-top: 8px; background: var(--strip) center / contain no-repeat }
+.g-cine .rolo h3 { color: #ffdf9f }
+.g-cine .rolo p { color: var(--paper) }
+.g-cine .pular { font-family: var(--small); color: var(--paper) }

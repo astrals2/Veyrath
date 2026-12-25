@@ -42,9 +42,11 @@ export class OrbitCamera {
     this.jolt.kick(dx * c - dz * s, (dx * s + dz * c) * 0.6, k);
   }
 
+  /** At once behind `target` (her feet). */
   snap(target, yaw) {
     this.yaw = yaw + Math.PI;
-    this.focus.copy(target); this.open = 1;
+    this.focus.copy(target); this.focus.y += opt(this.C.height, 1.5); // from the feet the ground itself would hide the view
+    this.open = 1; this.distance = this.targetDistance;
   }
 
   update(dt, input, target, { sprinting, moving, playerYaw, dashing = false, dashProgress = 1 }) {

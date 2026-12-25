@@ -293,7 +293,8 @@ export class Locations {
     return true;
   }
 
-  update(dt, playerPos, camPos, { vfx, audio } = {}) {
+  /** foco: what the picture is about (the player, or what a scene looks at): lights and smoke are lit around it. corte: the view has just jumped. */
+  update(dt, playerPos, camPos, { vfx, audio, foco = playerPos, corte = false } = {}) {
     const vd = this.terrain.viewDistance * 1.2;
     for (const s of this.structures) {
       const d = s.sphere.center.distanceTo(camPos) - s.sphere.radius;
@@ -303,9 +304,9 @@ export class Locations {
       s.mixer?.update(dt);
     }
     // nearest lights into the fixed pool (a fixed light count keeps shaders from recompiling)
-    if (this.lights.length && (this.lightT = (this.lightT || 0) - dt) <= 0) {
+    if (this.lights.length && ((this.lightT = (this.lightT || 0) - dt) <= 0 || corte)) {
       this.lightT = 0.12;
-      const near = this.lights.filter((l) => !l.off).map((l) => [l.pos.distanceToSquared(playerPos), l]).filter(([d2, l]) => d2 < (l.distance + 40) ** 2)
+      const near = this.lights.filter((l) => !l.off).map((l) => [l.pos.distanceToSquared(foco), l]).filter(([d2, l]) => d2 < (l.distance + 40) ** 2)
         .sort((a, b) => a[0] - b[0]).slice(0, MAX_LIGHTS);
       this.pool.forEach((pl, i) => {
         const l = near[i]?.[1];
@@ -313,7 +314,7 @@ export class Locations {
         pl.position.copy(l.pos); pl.color.copy(l.color); pl.intensity = l.intensity; pl.distance = l.distance;
       });
     }
-    if (vfx) for (const v of this.vfx) if (!v.off && v.pos.distanceToSquared(playerPos) < VFX_RANGE * VFX_RANGE) vfx.streamPreset(v.preset, v.pos, dt, v.rate, v.state);
+    if (vfx) for (const v of this.vfx) if (!v.off && v.pos.distanceToSquared(foco) < VFX_RANGE * VFX_RANGE) vfx.streamPreset(v.preset, v.pos, dt, v.rate, v.state);
 
     // discovery + current location (smallest radius containing the player)
     let cur = null;

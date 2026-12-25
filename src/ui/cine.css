@@ -1,0 +1,32 @@
+/* Scenes (SCHEMA §50): layout only. Colours come from design/ui/hud.json → cine and design/ui/theme.css; the fallbacks are neutral. */
+#hud.cine > :not(.g-cine, .hud-menu, .hud-error, .hud-fps) { visibility: hidden; }
+.g-cine { position: absolute; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; visibility: hidden; transition: visibility 0s 0.6s; }
+.g-cine.on { visibility: visible; transition: none; }
+.g-cine > i { position: absolute; }
+.g-cine .cima, .g-cine .baixo { left: 0; right: 0; height: var(--cine-h, 10vh); background: var(--cine-bar, #000); transition: transform 0.6s ease-out; }
+.g-cine .cima { top: 0; transform: translateY(-101%); }
+.g-cine .baixo { bottom: 0; transform: translateY(101%); }
+.g-cine.on:not(.nu) :is(.cima, .baixo) { transform: none; }
+.g-cine .preto { inset: 0; background: #000; opacity: 0; transition: opacity 0.6s; }
+.g-cine.on .preto { transition: none; }
+.g-cine .fala { position: absolute; left: 50%; bottom: calc(var(--cine-h, 10vh) + 2.4vh); width: min(760px, 84vw); margin: 0; transform: translateX(-50%); text-align: center; font-size: clamp(17px, 2.9vh, 30px); line-height: 1.38; text-wrap: balance; color: var(--cine-text, #fff); opacity: 0; }
+.g-cine .fala.on { animation: cine-in 0.55s ease-out both; }
+.g-cine .fala b { display: block; margin-bottom: 0.2em; font-size: 0.72em; color: var(--cine-who, #fff); }
+.g-cine .placa { position: absolute; left: 50%; bottom: calc(var(--cine-h, 10vh) + 9vh); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.6vh; white-space: nowrap; text-align: center; opacity: 0; }
+.g-cine .placa.centro { bottom: auto; top: 30%; }
+.g-cine .placa.on { animation: cine-in 0.9s ease-out both; }
+.g-cine .placa strong { font-size: clamp(34px, 8.4vh, 92px); line-height: 1; }
+.g-cine .placa small { font-size: clamp(15px, 2.7vh, 29px); }
+.g-cine .pular { position: absolute; right: 3vw; bottom: calc(var(--cine-h, 10vh) * 0.5 - 15px); display: flex; align-items: center; gap: 10px; font-size: 13px; opacity: 0; }
+.g-cine.on:not(.nu) .pular { opacity: 0.62; transition: opacity 0.6s 1.2s; }
+.g-cine .pular.hold { opacity: 1; transition: none; }
+.g-cine .pular u { width: 74px; height: 3px; border-radius: 2px; overflow: hidden; background: #ffffff3d; }
+.g-cine .pular u i { display: block; width: 0; height: 100%; background: var(--cine-who, #fff); }
+.g-cine .rolo { position: absolute; right: 6vw; top: var(--cine-h, 10vh); bottom: var(--cine-h, 10vh); width: min(420px, 40vw); overflow: hidden; visibility: hidden; text-align: center; mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent); }
+.g-cine .rolo.on { visibility: inherit; }
+.g-cine .rolo div { position: absolute; left: 0; right: 0; top: 100%; animation: cine-roll linear both; }
+.g-cine .rolo h3 { margin: 5vh 0 1vh; font-size: clamp(15px, 2.3vh, 24px); }
+.g-cine .rolo p { margin: 0.5vh 0; font-size: clamp(14px, 2vh, 21px); line-height: 1.4; }
+@keyframes cine-in { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: none; } }
+@keyframes cine-roll { to { transform: translateY(calc(-100% - 80vh)); } }
+@media (prefers-reduced-motion: reduce) { .g-cine .fala.on, .g-cine .placa.on { animation-duration: 0.01s; } }

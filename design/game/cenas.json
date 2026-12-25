@@ -1,0 +1,130 @@
+{
+  "abertura": {
+    "hora": 22.4, "clima": "vento", "volta": 1.6,
+    "planos": [
+      { "tempo": 5.6, "em": "coroa-partida", "olho": [[66, 44, 96], [50, 34, 78]], "alvo": [[0, 12, 0], [0, 13, -4]], "lente": [42, 38], "entra": 1.8, "sombra": 80,
+        "acoes": [{ "t": 0.9, "texto": "Numa noite, a tinta fugiu dos papéis." }, { "t": 1, "som": "tintaSobe" }] },
+      { "tempo": 4.6, "em": "coroa-partida", "olho": [[0, 2.2, 3], [0, 1.9, -6]], "alvo": [0, 3.1, -21], "lente": [46, 40], "sombra": 30,
+        "texto": "Levou o nome do rei.",
+        "acoes": [{ "t": 0.5, "som": "tintaMurmura" }, { "t": 1.1, "efeito": "inkBirth", "onde": [0, 1, -20.5], "raio": 1.2 }] },
+      { "tempo": 4.4, "em": "trigo", "olho": [[8.2, 1.9, 8], [10.6, 1.9, 8]], "alvo": [[9, 1.75, 4.4], [9.8, 1.75, 4.4]], "lente": 34, "sombra": 20,
+        "texto": "Depois os outros: placas, cartas, túmulos.",
+        "acoes": [{ "t": 0, "hora": 6 }] },
+      { "tempo": 4.8, "em": "trigo", "olho": [[-26, 1.9, 33], [-20, 2.2, 30]], "alvo": [[0, 7, 0], [0, 8.4, 0]], "lente": 44, "sombra": 50,
+        "texto": "O que perde o nome esquece o que era. Moinhos param.",
+        "acoes": [{ "t": 0, "hora": 6.2 }] },
+      { "tempo": 4.4, "em": "fenda", "olho": [[4, 7, 40], [4, 4.5, 33]], "alvo": [4, -1.6, 0], "lente": 42, "sombra": 50,
+        "texto": "Pontes somem pela metade.",
+        "acoes": [{ "t": 0, "hora": 7 }] },
+      { "tempo": 3.4, "em": "heroina", "olho": [[2, 0.8, 2.1], [1.5, 1.15, 2.6]], "alvo": [0.05, 1.12, 0], "lente": [40, 35], "sombra": 20,
+        "texto": "A sua lâmina bebe tinta.",
+        "acoes": [{ "t": 0, "hora": 8.2, "clima": "limpo" }, { "t": 0.35, "heroina": "saque" }] },
+      { "tempo": 5, "em": "heroina", "olho": [[-1.2, 1.7, -3.2], [-1.6, 2, -4.2]], "alvo": [[0.4, 1.6, 6], [0.7, 1.9, 8]], "lente": 50, "sombra": 30,
+        "texto": "Quem lê os sinais de um nome pode escrevê-lo de volta. Uma vez só." },
+      { "tempo": 4.6, "em": "heroina", "passagem": 1.6, "olho": [[-1.9, 2.3, -5], [-2.8, 3.6, -7.6]], "alvo": [[0.8, 2.2, 10], [1, 3, 14]], "lente": 52, "sombra": 40,
+        "acoes": [{ "t": 0.5, "nome": "Veyrath", "titulo": "A tinta que fugiu", "centro": true, "som": "nomeVolta" }] }
+    ]
+  },
+  "chefes": {
+    "capita": {
+      "folga": 0.9,
+      "planos": [
+        { "tempo": 2.4, "em": "duelo", "olho": [[0.9, 0.7, 2.3], [1.3, 0.9, 2.9]], "alvo": "chefe:Cabeça", "alto": -0.25, "lente": [40, 38], "sombra": 20, "entra": 0.35,
+          "acoes": [{ "t": 0, "chefe": "idle" }] },
+        { "tempo": 3.6, "em": "duelo", "olho": [[-1.1, 0.5, 3.2], [-1.4, 0.6, 4.2]], "alvo": "chefe:Cabeça", "alto": -0.1, "lente": 40, "sombra": 20,
+          "acoes": [{ "t": 0.05, "chefe": "roar" }, { "t": 1, "som": "chiefShout", "efeito": "shoutWave", "tremor": 0.3 }, { "t": 1.2, "nome": true, "titulo": "A chave da gaiola, do lado da faca" }, { "t": 3.1, "heroina": "saque" }] }
+      ]
+    },
+    "campeao": {
+      "folga": 0.9,
+      "planos": [
+        { "tempo": 2.6, "em": "duelo", "olho": [[9, 4.4, 13], [7, 2.6, 10]], "alvo": [0, 1.2, 0], "lente": 40, "sombra": 30,
+          "acoes": [{ "t": 0, "chefe": "surge", "som": "tintaAcorda", "efeito": "inkBirth" }] },
+        { "tempo": 3.6, "em": "duelo", "olho": [[1.2, 0.5, 3.2], [1.5, 0.6, 4.2]], "alvo": "chefe:Cabeça", "alto": -0.1, "lente": 40, "sombra": 20,
+          "acoes": [{ "t": 0.05, "chefe": "roar" }, { "t": 1, "som": "chiefShout", "efeito": "shoutWave", "tremor": 0.3 }, { "t": 1.2, "nome": true, "titulo": "O gongo ainda chama por ele" }, { "t": 3.1, "heroina": "saque" }] }
+      ]
+    },
+    "rei-de-sal": {
+      "folga": 0.9,
+      "planos": [
+        { "tempo": 3, "em": "duelo", "olho": [[1.6, 0.5, 7.4], [1.2, 0.6, 5.6]], "alvo": "chefe:Cabeça", "alto": -0.5, "lente": [42, 38], "sombra": 30, "entra": 0.35,
+          "acoes": [{ "t": 0, "chefe": "rest" }, { "t": 0.4, "som": "tintaMurmura" }] },
+        { "tempo": 1.5, "em": "duelo", "olho": [[0.5, 1.5, 3.1], [0.4, 1.6, 2.8]], "alvo": "chefe:Cabeça", "lente": 34, "sombra": 20,
+          "acoes": [{ "t": 0.1, "chefe": "idle" }, { "t": 0.3, "som": "stoneHit", "tremor": 0.12 }] },
+        { "tempo": 3.4, "em": "duelo", "olho": [[-2.4, 0.7, 5.6], [-2.9, 0.9, 6.9]], "alvo": "chefe:Cabeça", "alto": -0.4, "lente": 42, "sombra": 30,
+          "acoes": [{ "t": 0, "chefe": "move:pisao" }, { "t": 0.92, "som": "stomp", "efeito": "groundPunch", "tremor": 0.6 }, { "t": 1.1, "nome": true, "titulo": "Guarda o que bate debaixo do trono" }, { "t": 2.9, "heroina": "saque" }] }
+      ]
+    },
+    "astronomo": {
+      "folga": 1.7,
+      "planos": [
+        { "tempo": 3.4, "em": "chefe", "olho": [[2.9, 1.3, 6.9], [2.2, 1.1, 5.7]], "alvo": "chefe:Crânio", "lente": [36, 31], "sombra": 20, "entra": 0.6,
+          "acoes": [{ "t": 0, "chefe": "rest" }, { "t": 0.3, "som": "dragonInhale" }] },
+        { "tempo": 4.2, "quando": { "marca": "astronomo" }, "em": "chefe", "olho": [[1.2, 1.2, 7.2], [1, 1.5, 7.8]], "alvo": "chefe:Crânio", "lente": 36, "sombra": 30,
+          "texto": "Cassiano. Ele escuta o nome inteiro e procura as lentes no bolso.",
+          "acoes": [{ "t": 0.2, "chefe": "idle" }] },
+        { "tempo": 2.2, "quando": { "sem": "astronomo" }, "em": "duelo", "olho": [[-5.4, 0.8, 10], [-5, 1.1, 11.2]], "alvo": "chefe:Crânio", "lente": 46, "sombra": 40,
+          "acoes": [{ "t": 0, "chefe": "idle" }] },
+        { "tempo": 3.8, "em": "duelo", "olho": [[2.6, 1.4, 9.8], [3.2, 1.8, 12]], "alvo": "chefe:Crânio", "alto": -0.6, "lente": 46, "sombra": 40,
+          "acoes": [{ "t": 0, "chefe": "roar" }, { "t": 0.8, "som": "roar", "efeito": "dragonGust", "tremor": 0.5 }, { "t": 1.1, "nome": true, "titulo": "Media estrelas neste pátio" }, { "t": 3.3, "heroina": "saque" }] }
+      ]
+    }
+  },
+
+  "final": {
+    "volta": 0,
+    "planos": [
+      { "tempo": 9, "quando": { "marca": "fim-teodoro" }, "em": "coroa-partida", "olho": [[-6.6, 1.7, -6], [-6.9, 1.65, -6.6]], "alvo": [-8, 1.62, -9], "lente": [34, 31], "entra": 1, "sombra": 20,
+        "texto": "Teodoro. Era assim que minha mãe chamava da janela.", "quem": "Teodoro",
+        "acoes": [{ "t": 0, "npc": "coroa-partida/espectro", "dura": 8.6 }, { "t": 4.2, "texto": "Agora leia as sentenças em voz alta, uma por uma. Eu fico até a última.", "quem": "Teodoro" }] },
+      { "tempo": 9, "quando": { "marca": "fim-ninguem" }, "em": "coroa-partida", "olho": [[-6.6, 1.7, -6], [-6.9, 1.65, -6.6]], "alvo": [-8, 1.62, -9], "lente": [34, 31], "entra": 1, "sombra": 20,
+        "texto": "Ninguém. Então foi ninguém quem bateu no trono, e ninguém vai parar de bater.", "quem": "Ninguém",
+        "acoes": [{ "t": 0, "npc": "coroa-partida/espectro", "dura": 8.6 }, { "t": 5.6, "texto": "Apague a luz quando sair.", "quem": "Ninguém" }] },
+      { "tempo": 9, "quando": { "marca": "fim-avelume" }, "em": "coroa-partida", "olho": [[-6.6, 1.7, -6], [-6.9, 1.65, -6.6]], "alvo": [-8, 1.62, -9], "lente": [34, 31], "entra": 1, "sombra": 20,
+        "texto": "Avelume. Você deu a coroa aos tintureiros. Eles vão usá-la para medir farinha.", "quem": "O que restou do rei",
+        "acoes": [{ "t": 0, "npc": "coroa-partida/espectro", "dura": 8.6 }, { "t": 5.6, "texto": "Ótimo. Está mais leve assim.", "quem": "O que restou do rei" }] },
+
+      { "tempo": 5.4, "quando": { "marca": "fim-teodoro" }, "em": "coroa-partida", "olho": [[-78, 24, 118], [-66, 28, 104]], "alvo": [0, 14, 0], "lente": 32, "sombra": 80,
+        "texto": "A tinta volta aos decretos, e o reino amanhece com a culpa no lugar certo.",
+        "acoes": [{ "t": 0, "hora": 6.6, "clima": "limpo" }, { "t": 0.2, "som": "escritaCerta" }] },
+      { "tempo": 4.6, "quando": { "marca": "fim-teodoro" }, "em": "trigo", "olho": [[-25, 1.7, 35], [-20, 2, 32]], "alvo": [[-6, 4, 8], [-2, 6, 4]], "lente": 42, "sombra": 40,
+        "texto": "O vermelho deixa a água, o fio e o trigo.", "acoes": [{ "t": 0, "hora": 7 }] },
+      { "tempo": 5.4, "quando": { "marca": "fim-ninguem" }, "em": "coroa-partida", "olho": [[0, 2.4, 3], [0, 2, -7]], "alvo": [0, 3, -21], "lente": [48, 40], "sombra": 30,
+        "texto": "O trono fica vazio, e a noite se instala sobre a Coroa.",
+        "acoes": [{ "t": 0, "hora": 22, "clima": "limpo" }, { "t": 1.2, "som": "stoneHit", "volume": 0.5 }, { "t": 2.6, "som": "stoneHit", "volume": 0.4 }] },
+      { "tempo": 4.6, "quando": { "marca": "fim-ninguem" }, "em": "coroa-partida", "olho": [[1.7, 1, -9.6], [1.3, 1.2, -9.2]], "alvo": [-0.1, 1.25, -12], "lente": 40, "sombra": 20,
+        "texto": "A tinta que era dele fica na sua lâmina.", "acoes": [{ "t": 0, "leva": { "em": "coroa-partida", "ponto": [0, 0, -12], "rotacao": 8 } }, { "t": 0.3, "heroina": "saque" }] },
+      { "tempo": 5.4, "quando": { "marca": "fim-avelume" }, "em": "coroa-partida", "olho": [[0, 1.7, 53.5], [0, 1.9, 49]], "alvo": [0, 6.5, 30], "lente": 52, "sombra": 40,
+        "texto": "Os estandartes da vila sobem na Coroa.",
+        "acoes": [{ "t": 0, "hora": 17, "clima": "limpo" }, { "t": 0.2, "som": "escritaCerta" }] },
+      { "tempo": 4.6, "quando": { "marca": "fim-avelume" }, "em": "avelume", "olho": [[-1, 1.7, 17], [1.6, 2.3, 15.4]], "alvo": [[0, 2.7, 0], [0, 3, 0]], "lente": 42, "sombra": 40,
+        "texto": "As fontes voltam a correr, e a festa atravessa a noite.", "acoes": [{ "t": 0, "hora": 18.2, "leva": { "em": "avelume", "ponto": [0, 10], "rotacao": 193 } }] },
+
+      { "tempo": 4.8, "em": "trigo", "olho": [[34, 8, 42], [28, 7, 36]], "alvo": [0, 8, 0], "lente": 34, "sombra": 60,
+        "acoes": [{ "t": 0, "hora": 8.4, "clima": "vento" }, { "t": 0.4, "nome": "{moinho}", "titulo": "o moinho do Trigo Rubro" }, { "t": 1.2, "texto": "A pedra canta de novo. Dinis bate o pé no compasso." }] },
+      { "tempo": 4.8, "em": "fenda", "olho": [[-34, 15, 27], [-28, 12, 23]], "alvo": [6, -2, 0], "lente": 42, "sombra": 50,
+        "acoes": [{ "t": 0, "hora": 11, "clima": "limpo" }, { "t": 0.4, "nome": "{ponte}", "titulo": "a ponte da Fenda" }, { "t": 1.2, "texto": "A primeira carroça atravessou devagar. Ninguém teve pressa." }] },
+      { "tempo": 4.8, "em": "pavio", "olho": [[31, 31, 35], [25, 33, 29]], "alvo": [0, 26.5, 0], "lente": 40, "sombra": 60,
+        "acoes": [{ "t": 0, "hora": 21.6 }, { "t": 0.4, "nome": "{farol}", "titulo": "a chama do Pavio Azul" }, { "t": 1.2, "texto": "No cais, contaram os cascos duas vezes. Não falta nenhum." }] },
+      { "tempo": 5.4, "em": "sal-violeta", "olho": [[1.6, 3.4, -23], [1.1, 2.8, -26.5]], "alvo": [0.8, 1.5, -40], "lente": 44, "sombra": 20,
+        "acoes": [{ "t": 0.4, "nome": "{mina}", "titulo": "a galeria norte" }, { "t": 1.2, "texto": "A porta ficou aberta. Bento desce com doze lanternas e conta doze." }] },
+      { "tempo": 6, "em": "meridiano", "olho": [[-13, 7.6, 23], [-10, 8.4, 19]], "alvo": [0, 10, -3], "lente": 50, "sombra": 50,
+        "acoes": [{ "t": 0, "hora": 5.5 }, { "t": 0.4, "nome": "{astronomo}", "titulo": "o mestre das lentes" }, { "t": 1.2, "texto": "As lentes estão limpas. Alguém anota outra vez a hora em que a estrela passa." }] },
+      { "tempo": 4.8, "quando": { "marca": "todos-miudos" }, "em": "avelume", "olho": [[7, 1.75, 1.2], [7.9, 1.65, 0.4]], "alvo": [10.2, 1.25, -3], "lente": 44, "sombra": 30,
+        "texto": "Doze nomes pequenos voltaram a ter dono. Na feira, agora, pedem por eles.", "acoes": [{ "t": 0, "hora": 9.5, "npc": "avelume/feirante", "dura": 4.6 }] },
+
+      { "tempo": 9.4, "quando": { "marca": "fim-teodoro" }, "em": "avelume", "olho": [[3.2, 1.35, 14.8], [2.2, 1.45, 13.4]], "alvo": "heroina", "lente": 38, "sombra": 30,
+        "texto": "Elias lê as sentenças na praça, uma por noite. Um velho sem coroa escuta de pé.",
+        "acoes": [{ "t": 0, "hora": 6.8, "leva": { "em": "avelume", "ponto": [0, 10], "rotacao": 13 } }, { "t": 5, "texto": "E a sua lâmina, pela primeira vez, amanheceu limpa." }] },
+      { "tempo": 9.4, "quando": { "marca": "fim-ninguem" }, "em": "avelume", "olho": [[3.2, 1.35, 14.8], [2.2, 1.45, 13.4]], "alvo": "heroina", "lente": 38, "sombra": 30,
+        "texto": "De noite, quem passa pela Coroa ouve bater na pedra. Ninguém responde.",
+        "acoes": [{ "t": 0, "hora": 20.5, "leva": { "em": "avelume", "ponto": [0, 10], "rotacao": 13 } }, { "t": 5, "texto": "A sua lâmina nunca mais secou." }] },
+      { "tempo": 9.4, "quando": { "marca": "fim-avelume" }, "em": "avelume", "olho": [[3.2, 1.35, 14.8], [2.2, 1.45, 13.4]], "alvo": "heroina", "lente": 38, "sombra": 30,
+        "texto": "Na feira, uma coroa mede farinha. Ninguém mais se lembra de ter tido medo dela.",
+        "acoes": [{ "t": 0, "hora": 17, "leva": { "em": "avelume", "ponto": [0, 10], "rotacao": 13 } }, { "t": 5, "texto": "A sua lâmina, pela primeira vez, amanheceu limpa." }] },
+
+      { "tempo": 33, "em": "avelume", "olho": [[-15, 13, 54], [-22, 27, 74]], "alvo": [[9, 4, 0], [13, 8, 0]], "lente": 46, "sombra": 60, "sai": 1.6,
+        "acoes": [{ "t": 0.8, "creditos": 26 }, { "t": 27.6, "nome": "Veyrath", "titulo": "O mundo continua aberto", "centro": true, "som": "nomeVolta" }] }
+    ]
+  }
+}

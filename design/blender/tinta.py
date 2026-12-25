@@ -83,10 +83,11 @@ for i in range(5):
 box(None,0,.15,0,3,.3,3); peca('Selo')
 lathe('2b2444',0,0,0,[(0,.95),(.25,1.0),(.8,.9),(1.05,.5),(1.3,.46),(1.42,.6),(1.4,.4),(1.2,.36)],16,True); lathe(gold,0,.5,0,[(0,1.0),(.09,1.0)],16)
 lathe('6b4bff',0,1.24,0,[(0,.37),(.02,.37)],16,g='_luz'); peca('Tinteiro')
-beam(wood,(0,0,0),(0,5.4,0),.09); gem(0,5.5,0,.16,gold); beam(gold,(-.95,5.05,0),(.95,5.05,0),.05)
-for i in range(8):
-    a=i*.5; box(ivory if i not in (0,7) else gold,0,4.8-i*.44,.05+.05*sin(a),1.7,.46,.05)
-for s in (-1,1):box(ivory,s*.55,1.3,.04,.5,.3,.05,R=rz(radians(45)))
+beam(wood,(0,0,0),(0,5.4,0),.09); gem(0,5.5,0,.16,gold); beam(gold,(-.95,5.04,.15),(.95,5.04,.15),.05); beam(gold,(0,5.04,0),(0,5.04,.15),.04)
+def pano(c,ys,meio=lambda y:0,larg=lambda y:.85): # faixa de pano com uma onda leve, sempre à frente do mastro
+    mesh(c,loft([[(meio(y)+i*larg(y),y,.15+.02*sin(y*3.1)+k*.015) for i,k in [(1,1),(1,-1),(-1,-1),(-1,1)]] for y in ys]))
+for c,a,b in ((jade,1.5,1.86),(gold,1.86,1.94),(ivory,1.94,4.56),(gold,4.56,4.64),(jade,4.64,5.0)):pano(c,np.linspace(a,b,max(2,round((b-a)/.2)+1)))
+for s in (-1,1):pano(jade,(.96,1.5),lambda y:s*(.425+.2*(1.5-y)),lambda y:.425*(y-.94)/.56) # rabo de andorinha
 peca('Estandarte')
 # --- tear da Tecedeira, e o pano que nasce nele
 for s in (-1,1):box(wood,s*1.3,1.3,0,.18,2.6,.24); box(wood,s*1.3,.06,0,.26,.12,1.1)

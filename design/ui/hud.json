@@ -94,5 +94,89 @@
     "badColor": "#ff9a86",
     "inkColor": "#7fd4ff",
     "threatColor": "#ff5c4d"
-  }
+  },
+  "fala": {
+    "letras": 52,
+    "virgula": 0.09,
+    "ponto": 0.24,
+    "silaba": 0.115
+  },
+  "cine": {
+    "barra": "#070b16",
+    "altura": 0.105,
+    "quem": "#ffd98f",
+    "texto": "#fff9e9"
+  },
+  "creditos": [
+    {
+      "titulo": "Veyrath",
+      "linhas": [
+        "A tinta que fugiu"
+      ]
+    },
+    {
+      "titulo": "Mundo, criaturas e gente",
+      "linhas": [
+        "Modelados e animados para o jogo"
+      ]
+    },
+    {
+      "titulo": "Heroína",
+      "linhas": [
+        "Base de pixiv e VRoid Studio",
+        "Roupa, cabelo e golpes feitos para o jogo"
+      ]
+    },
+    {
+      "titulo": "Vegetação e passos",
+      "linhas": [
+        "Quaternius"
+      ]
+    },
+    {
+      "titulo": "Texturas",
+      "linhas": [
+        "Charlotte Baglioni",
+        "Rob Tuytel",
+        "eye-candy.xyz",
+        "zookeeper"
+      ]
+    },
+    {
+      "titulo": "Gravações",
+      "linhas": [
+        "Fantozzi e qubodup",
+        "Delta12 Studio",
+        "Peludo",
+        "pyranostudios",
+        "rubberduck",
+        "Thimras"
+      ]
+    },
+    {
+      "titulo": "Música e efeitos",
+      "linhas": [
+        "Compostos e sintetizados para o jogo"
+      ]
+    },
+    {
+      "titulo": "Letra",
+      "linhas": [
+        "Fraunces, de The Fraunces Project Authors"
+      ]
+    },
+    {
+      "titulo": "Ferramentas",
+      "linhas": [
+        "Three.js, three-vrm, three-mesh-bvh",
+        "meshoptimizer, Vite, Blender"
+      ]
+    },
+    {
+      "titulo": "E você",
+      "linhas": [
+        "que leu os sinais até o fim"
+      ]
+    }
+  ]
 }

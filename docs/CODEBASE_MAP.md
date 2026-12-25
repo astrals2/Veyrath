@@ -90,7 +90,7 @@ design/
   assets/             binaries + CREDITS.md
   blender/            asset generation scripts (Blender 5.3)
   notes/  reference/  design log, engine requests, proofs, reference images
-scripts/              validator, tests, headless screenshot, floor audit
+scripts/              validator (+ `validate-historia.mjs`, `validate-cenas.mjs`), tests, headless screenshot, floor audit
 docs/                 this map, pedidos/ (old design requests), superpowers/specs/
 ```
 
@@ -118,6 +118,7 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `escrita.js`, `traco.js` | Writing mode (camera, blade as a pen, phases) and the gesture (pure) | `Escrita`, `Traco` |
 | `catalog.js` | Enemy/player stats, spawn groups, camps, shop, merchants, greetings | `ENEMIES`, `GROUPS`, `PLAYER`, `SHOP`, ... |
 | `swordState.js` | Draw/combo/sheathe state machine (pure) | `SwordState` |
+| `cena.js`, `roteiro.js` | Scenes (SCHEMA §50): `Cena` puts the shots of `cenas.json` in the world (camera, subtitles, gestures, staged hour); `Roteiro` is the timeline (pure, tested) | `Cena`, `Roteiro` |
 | `duelo.js` | The duel in the world (§47): perfect dodge and counter, reactions and fall, broken guard, open enemy and finishing blow with its cameras, noise of the steps, face | `Duelo` |
 | `npcs.js` | NPCs: routine between stops, greeting, head look, talking, fleeing/helping in fights. `pos` is the anchor's own vector | `Npcs` |
 | `villager.js` | What an NPC decides (pure): roles, answer to a fight, idle beats | `VILLAGER`, `react`, `nextBeat` |
@@ -131,6 +132,8 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 - Sword moves are data: `weapon.json` `moves` (SCHEMA §26). Every move is a full-body `clip` (`modelHero.addMoveClips`); the sword is rigid in the right hand (`weapon.hold`). Armed idle and running arm are `weapon.stance` (SCHEMA §46). Clip changes are hidden by `inercia.js`. Missing moves are not offered. Guard/deflect in `Game.hurt`; attacks root the hero via `player.moveScale`.
 - A cut may end in its follow-through: the engine blends to `stance.guard` by inertia, walking after `cancel` leaves it early. Attack steps use `player.drive` (exact distance); `hitStop`, `shake` and `burst` are applied in `Game.strike`.
 - With a weapon, attack timing comes from `SwordState` events; without one, from `PLAYER.comboTime` / `hitAt`.
+- A scene (§50) runs in `cena.update`, the first call of `update()` in `main.js`: `cena.centro` replaces the hero as centre of light, grass, people and sounds, `cena.corte` says that the camera jumps in this frame (anything that eases must settle at once). `Game.hurt` ignores blows, `enemies.encenar` holds the fighters. In `?autotest` scenes and flowing text start only by hand (`cena.auto`, `game.random`).
+- What people say (§40): `historia.falas` lists what is valid, `fala` picks the next, `disse` remembers it in the save (`historia.ditas`).
 - Ink elites (§48): `enemies.pools` → `standUp` gives the fighter a `small` with `tinta`; `fighter.ink` (`Tinta`) runs its powers and `e.away` means untouchable (skip it when aiming or hitting). Story callbacks: `returned`, `onPool`, `onStandUp`, `onName`; marks live in `historia.marcas`, so the save format did not change.
 - Enemy states: `idle, wander, chase, return, windup, recover, hurt, dead`; leash 40 m. At rest it does not know about the hero: `Senses` (cone of sight, noise) fills before it attacks; tests and scenes that need it at once call `e.wakeUp()` or `e.actor.set('aggro')`.
 - Roaming: up to 6 groups in a 40-80 m ring, despawn at 130 m, tier by distance from spawn. Camps activate at 75 m.
@@ -218,6 +221,7 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `terrainMaterial.js` | Splatted terrain shader: GPU displacement, layer borders cut by the textures (`terrain.edge`), larger rock far away (`rock.far`), sand marks, wetness, caustics |
 | `water.js` | Three water layers: near patch, 512 m inner grid, flat outer |
 | `grass.js` | Streamed instanced 16 m chunks of clumps, lit in the vertex shader with the scene lights and the sun shadow (same toon bands as the ground), two shapes by distance. `quality` 0-1 thins it on slow machines |
+| `figura.js` | Light that keeps people and enemies readable in the shade (`look.fill/edge`, §24), chained on their materials |
 | `sky.js` | Gradient sky, sun, clouds; also the env map source |
 | `post.js` | Render, bloom, grade, output, FXAA. `composer.setAntialias(n)`: n samples in the target where the scene is drawn, or FXAA when 0 |
 | `governor.js` | `Governor`: trades edge samples, then pixel ratio, then shadow rate and grass for frame rate (pure, tested; `map.json → performance`). `src/util/bench.js` is the `?bench` tour that measures a real machine |
@@ -245,6 +249,8 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `util/opt.js` | `opt`, `deg`, `vec3`, `pick`; import from here in modules that the tests load (the loader needs Vite) |
 | `ui/hud.js` | Stamina ring, hour and weather, full control list (H), prompt, toast, overlay, error, FPS |
 | `ui/gameui.js` | HP, coins, quest tracker, world tags, damage numbers, dialog |
+| `ui/cine.js` | Bars, subtitles, name plate, black, credits and "hold to skip" of the scenes (§50) |
+| `ui/fluxo.js` | `Fluxo`: text at the pace of speech and its syllables (pure, tested; §24) |
 | `ui/mapui.js` | Fullscreen map, fog, teleport, minimap |
 | `ui/menu.js` | Pause menu, rebinding, camera settings |
 | `design/loader.js` | Eager JSON glob; `loadDesign`, `opt`, `deg`, `vec3`, `pick` |
@@ -266,6 +272,7 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `world/locations.json` | 15 locations, 135 anchors (optional) | `world/{locations,terrain}.js`, `game/*` |
 | `game/feel.json` | Camera, movement, animation | `player/*`, `character/*` |
 | `game/enemies.json`, `game/npcs.json` | Bodies, moves, AI, phases (§24, §35) | `game/enemies.js`, `npcs.js` |
+| `game/cenas.json` | Opening, boss entrances, endings and credits as camera shots (§50, optional) | `game/cena.js` |
 | `game/borrados.json` | The twelve small names: pools, powers, lines, prizes (§48, optional) | `game/{enemies,historia,aventura}.js`, `combat/tinta.js` |
 | `vfx/presets.json` | Particle presets and events | `vfx/*`, `main.js`, `game.js` |
 | `sfx/sounds.json` | Sounds, events, ambience | `sfx/audio.js`, `main.js`, `game.js` |
@@ -337,7 +344,7 @@ sequenceDiagram
     participant W as World fields
     participant G as Game
     participant R as Composer
-    F->>F: time uniforms, UI keys
+    F->>F: scene director (cena.update), time uniforms, UI keys
     F->>P: update (NULL_INPUT if inactive)
     F->>W: delayed effects, sand/water follow, wind
     F->>A: animate (fires onStep/onStroke)
@@ -465,6 +472,7 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 | Enemy type | `catalog.ENEMIES` + `GROUPS`/`CAMP_BY_TYPE`/`BOSS_BY_ANCHOR`; moves, AI and look in `enemies.json` (§35), damage in `catalog.ENEMY_DAMAGE`; behaviour code in `src/combat/fighter.js` |
 | Name swallowed by the ink (elite, owner, lines, prize) | `design/game/borrados.json` only (§48); new power: `src/combat/tinta.js` (`PODERES`) + numbers + validator |
 | Mission, line, point effect, puzzle | `design/game/{missoes,interacoes,enigmas}.json` only; new condition or effect: `historia.js` + `scripts/validate-historia.mjs` + SCHEMA §40 |
+| Scene, camera shot, credits | `design/game/cenas.json`, `hud.json → creditos` (§50); new action: `cena.js → agir` + `scripts/validate-cenas.mjs` |
 | New name to deduce | `design/game/nomes.json` + clues in `design/world/cenario.json` (validator checks that each clue drops exactly one candidate) |
 | Thing in the world that the story shows, hides, opens | `design/world/cenario.json` (`src/world/cenario.js`), models in `design/blender/tinta.py` |
 | Shop item / merchant | `catalog.SHOP` / `MERCHANTS`; apply in `Game`, `Wallet.buy` |

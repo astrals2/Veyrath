@@ -2184,6 +2184,9 @@
     }
   },
   "look": {
+    "fill": 0.2,
+    "edge": "#fff1dc",
+    "edgeStrength": 0.08,
     "warn": "avisoInimigo",
     "rim": "#ffe2c0",
     "rimStrength": 0.22,

@@ -12,6 +12,7 @@ import { Aventura } from './aventura.js';
 import { EnemyManager } from './enemies.js';
 import { Npcs } from './npcs.js';
 import { Mira } from './mira.js';
+import { Cena } from './cena.js';
 import { Duelo } from './duelo.js';
 import { Dicas } from '../ui/dicas.js';
 import { GameUI } from '../ui/gameui.js';
@@ -45,7 +46,7 @@ export class Game {
     this.aventura = new Aventura(this);
     this.npcs.passing = (n) => this.aventura.dePassagem(n);
     this.enemies.gone = (id) => this.aventura.h.s.chefes.includes(id);
-    this.enemies.trueName = (id) => this.aventura.h.nomeDoChefe(id); // once written, the bar shows who it was
+    this.enemies.trueName = (id) => this.aventura.h.nomeDoChefe(id) || this.design.interacoes?.chefes?.[id]?.nome; // once written, the bar shows who it was
     this.enemies.phaseCut = (id) => this.aventura.h.semFases(id);
     this.enemies.returned = (id) => this.aventura.h.marca(`nome-${id}`); // those that swallowed a name (SCHEMA §48)
     this.enemies.onPool = (b) => this.aventura.viuPoca(b);
@@ -70,6 +71,7 @@ export class Game {
     this.hitStop = 0; this.guardT = 0; this.plunge = null;
     this.duelo = new Duelo(this);
     this.flow = this.duelo.flow; // clock of the world and of the hero, read by main.js
+    this.cena = new Cena(this);
     this.enemies.onDeflected = (e, dmg, dx, dz) => this.damage(e, { damage: dmg, dx, dz, knock: 6, poise: 30, kind: 'sword', reach: 9 });
     this.combo = 0; this.attackT = 0; this.sinceAttack = 9; this.hitIn = -1; this.calm = 99; this.dead = 0; this.saveT = 10;
     this.sinceDash = 9; this.combatT = 0;
@@ -396,7 +398,7 @@ export class Game {
   /** A blow reaches the hero. Returns 'dodge', 'deflect', 'block', 'hit' or null. */
   hurt(dmg, from, attacker, move, projectile) {
     const p = this.player, A = this.actor, D = this.duelo, tick = !!move?.tick;
-    if (this.dead > 0 || D.safe) return null;
+    if (this.dead > 0 || D.safe || this.cena.ativa) return null;
     if (p.dashing) return D.dodged(tick, projectile || attacker); // dashing dodges everything
     if (A.invuln > 0 && !tick) return null;
     // the guard only covers the front
@@ -483,9 +485,16 @@ export class Game {
     else this.aventura.tocar(ev);
   }
 
+  /** kind: 'fala' (someone speaks: the text comes out at that pace), 'conto' (the same, and only what is between quotes has a voice), 'loja'. */
   openPanel(title, text, options, kind) {
     if (!this.modal) { this.modal = true; this.onModal(true); }
-    this.ui.panel(title, text, options, kind);
+    this.ui.panel(title, text, options, kind, !this.random);
+  }
+  /** Real seconds, while a panel is open: the text runs, with the voice and the gestures of who speaks. */
+  conversa(dt) {
+    const f = this.ui.flui(dt), n = this.npcs.speaker;
+    if (f?.tom && n) this.npcs.silaba(n, f.tom);
+    this.npcs.updateTalk(dt, this.player.pos, f && (f.voz ? 'fala' : 'conta'));
   }
   closePanel() { if (this.modal) this.ui.close(); }
 
@@ -496,7 +505,8 @@ export class Game {
     if (r) this.ui.damage(e.pos.x, e.pos.y + e.alt + e.height, e.pos.z, r.damage, 'sword');
   }
 
-  talk(npc) {
+  /** back: from the shop, to the same conversation. */
+  talk(npc, back = false) {
     if (!npc) return;
     const bye = { label: 'Até logo', fn: () => this.closePanel() };
     let { text, options } = this.aventura.falar(npc);
@@ -508,14 +518,14 @@ export class Game {
           this.save.license = true;
           this.persist();
           this.audio.event('license');
-          this.openPanel(npc.name, 'Pronto, a licença é sua. Chegue perto de um barco e aperte o botão de interagir.', [bye]);
+          this.openPanel(npc.name, 'Pronto, a licença é sua. Chegue perto de um barco e aperte o botão de interagir.', [bye], 'fala');
         },
       });
     }
     if (npc.id === this.design.boats?.licenseNpc && this.aventura.h.marca('farol')) options.push({ label: 'Fazer uma travessia longa', fn: () => this.aventura.viajar('“Com a Lucerna acesa, eu levo até de olho fechado.”') });
     if (MERCHANTS.includes(npc.id)) options.push({ label: 'Comprar', fn: () => this.shop(npc) });
     options.push(bye);
-    this.openPanel(npc.name, text, options);
+    this.openPanel(npc.name, text, options, back ? '' : 'fala');
   }
 
   shop(npc, note = 'O que vai levar?') {
@@ -539,7 +549,7 @@ export class Game {
           this.shop(npc, 'Bom negócio!');
         },
       })),
-      { label: 'Voltar', fn: () => this.talk(npc) },
+      { label: 'Voltar', fn: () => this.talk(npc, true) },
     ], 'loja');
   }
 
@@ -574,12 +584,14 @@ export class Game {
 
   /** Keys handled before the other UI ones; true = swallow the frame. */
   handleKeys() {
-    if (this.aventura.ocupada) return true; // writing a name
+    if (this.aventura.ocupada || this.cena.ativa) return true; // writing a name, watching a scene
     if (this.modal) {
       const I = this.input, d = (I.tapped('back') || I.hit('ArrowDown') || I.padHit(13) ? 1 : 0) - (I.tapped('forward') || I.hit('ArrowUp') || I.padHit(12) ? 1 : 0);
       if (I.tapped('quests') || I.hit('Escape')) { this.closePanel(); return true; }
+      const yes = I.tapped('interact') || I.tapped('jump') || I.hit('Enter');
+      if (this.ui.correndo) { if (d || yes || I.tapped('attack')) this.ui.completa(); return true; } // the first press brings the rest of the text
       if (d) this.ui.move(d);
-      if (I.tapped('interact') || I.tapped('jump') || I.hit('Enter')) { this.ui.confirm(); return true; }
+      if (yes) { this.ui.confirm(); return true; }
       for (let i = 0; i < 9; i++) if (this.input.hit(`Digit${i + 1}`)) { this.ui.choose(i); break; }
       return true;
     }
@@ -607,6 +619,15 @@ export class Game {
     }
     if (fight) { this.combatT = 5; this.bossFight = boss; } else this.combatT -= dt;
     this.audio.music(this.combatT > 0 ? (this.bossFight ? 'boss' : 'combat') : 'explore');
+  }
+
+  /** The first time a boss sees the hero, a scene says who it is (cenas.json → chefes). Waits for both feet on the ground. */
+  apresentar() {
+    const b = this.bossNow, id = b?.camp?.boss && b.camp.id, p = this.player, H = this.aventura.h;
+    if (!id || !this.cena.auto || this.cena.ativa || H.marca(`cena-${id}`) || !this.cena.dados(`chefes.${id}`)) return;
+    if (this.dead > 0 || !p.grounded || p.swimming || p.climbing || p.mantling || p.gliding || p.boating || this.duelo.fall.on || this.sword?.finishing) return;
+    H.aplicar({ marca: [`cena-${id}`] });
+    this.cena.tocar(`chefes.${id}`, { chefe: b });
   }
 
   specialKeys() { return (this.keyLabels ||= {}, ['azul', 'danca', 'solar'].map((n) => [n, this.input.label(n)])); }
@@ -672,7 +693,8 @@ export class Game {
       } else if (this.calm > PLAYER.regenDelay) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * PLAYER.regen * dt);
       p.slow = this.enemies.areas.slowAt(p.pos, 'hero');
       this.enemies.update(gdt, p, this.dead <= 0);
-      this.npcs.update(world, p.pos, this.camera.position);
+      this.npcs.update(world, p.pos, this.camera.position, this.cena.ativa ? this.cena.centro : p.pos);
+      this.apresentar();
       this.frame(dt);
       this.ensinar(dt, active);
       if ((this.saveT -= dt) <= 0) { this.saveT = 10; this.persist(); }

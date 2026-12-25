@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { opt, deg } from '../design/loader.js';
 import { loadModel } from '../design/assets.js';
 import { toToon } from './locations.js';
+import { globalUniforms } from '../render/materials.js';
 import { makeFrame } from './frame.js';
 import { pintar } from './pintura.js';
 
@@ -143,6 +144,7 @@ export class Cenario {
       m.receiveShadow = true;
       if (!it.root) { it.root = new THREE.Group(); it.root.position.copy(it.pos); it.root.rotation.y = it.yaw; this.group.add(it.root); }
       it.root.add(m);
+      if (D.verso !== undefined) { const b = m.clone(); b.position.z = D.verso; b.rotation.y += Math.PI; it.root.add(b); } // cloth: painted on both sides
       it.letters = { D, cv, tex, last: null };
     }
     if (p.luz) { const l = { pos: up(opt(p.luz.y, 1)), color: new THREE.Color(p.luz.cor || '#ffffff'), intensity: opt(p.luz.intensidade, 2), distance: opt(p.luz.distancia, 8), quando: p.luz.quando }; it.lights.push(l); if (l.intensity > 0) this.locations.lights.push(l); }
@@ -169,6 +171,15 @@ export class Cenario {
     });
     const g = new THREE.Group();
     for (const r of [0, Math.PI]) { const m = new THREE.Mesh(geo, mat); m.rotation.set(deg(opt(F.baixa, 4)), r, 0, 'YXZ'); g.add(m); }
+    if (F.clarao) { // the lamp dazzles whoever the light turns to
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+        uniforms: { uColor: { value: new THREE.Color(F.cor || '#ffffff') }, uSize: { value: F.clarao } },
+        vertexShader: 'varying vec2 vP; varying float vK; uniform float uSize; void main(){ vP = position.xy * 2.0; vec3 c = modelMatrix[3].xyz, d = normalize(cameraPosition - c); vec2 a = normalize(modelMatrix[2].xz), b = normalize(d.xz); vK = pow(abs(dot(a, b)), 90.0); vec4 p = viewMatrix * vec4(c + d * 1.5, 1.0); p.xy += position.xy * uSize * (0.3 + 0.7 * vK); gl_Position = projectionMatrix * p; }',
+        fragmentShader: 'varying vec2 vP; varying float vK; uniform vec3 uColor; void main(){ float r = length(vP), g = pow(max(0.0, 1.0 - r), 3.0) + 0.5 * pow(max(0.0, 1.0 - abs(vP.x)), 3.0) * exp(-abs(vP.y) * 34.0); gl_FragColor = vec4(uColor * g * (0.35 + 2.4 * vK), 1.0); }',
+      }));
+      m.frustumCulled = false; g.add(m);
+    }
     g.position.copy(it.pos);
     this.group.add(g);
     it.beam = { g, speed: deg(opt(F.velocidade, 14)), quando: F.quando };
@@ -179,7 +190,7 @@ export class Cenario {
   draft(it, C) {
     const h = C.altura, r = C.raio, geo = new THREE.CylinderGeometry(r * 0.8, r * 0.55, h, 28, 1, true).translate(0, h / 2, 0);
     const mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { uColor: { value: new THREE.Color(C.cor || '#ffffff') }, uK: { value: opt(C.forcaVisual, 0.22) }, uTime: { value: 0 } },
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { uColor: { value: new THREE.Color(C.cor || '#ffffff') }, uK: { value: opt(C.forcaVisual, 0.22) }, uTime: globalUniforms.uTime },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: 'varying vec2 vUv; uniform vec3 uColor; uniform float uK, uTime; void main(){ float x = vUv.x * 14.0 + vUv.y * 2.4; float c = floor(x), s = fract(sin(c * 91.7) * 437.5); float line = smoothstep(0.42, 0.5, fract(x)) * smoothstep(0.62, 0.52, fract(x)); float run = fract(vUv.y * 1.6 - uTime * (0.35 + s * 0.4) + s); float a = line * smoothstep(0.0, 0.35, run) * smoothstep(1.0, 0.5, run); a *= smoothstep(0.0, 0.1, vUv.y) * smoothstep(1.0, 0.7, vUv.y); gl_FragColor = vec4(uColor, a * uK); }',
     });
@@ -259,7 +270,7 @@ export class Cenario {
     if (it.p.abre) r.rotation.y = it.yaw + deg(it.p.abre.giro) * ease(it.giro);
   }
 
-  update(dt, t, camPos) {
+  update(dt) {
     for (const it of this.list) {
       const goal = it.on ? 1 : 0, open = it.aberto ? 1 : 0;
       if (it.k !== goal || (it.p.abre && it.giro !== open)) {
@@ -275,7 +286,6 @@ export class Cenario {
         if (it.speed > 0.002) it.root.rotateOnAxis((it.axis ||= new THREE.Vector3(...G.eixo)), deg(G.velocidade) * it.speed * dt);
       }
       if (it.beam?.g.visible) it.beam.g.rotation.y += it.beam.speed * dt;
-      if (it.draft?.m.visible) it.draft.m.material.uniforms.uTime.value = t;
     }
   }
 }

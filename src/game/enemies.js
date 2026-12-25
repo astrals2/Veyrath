@@ -251,9 +251,17 @@ export class EnemyManager {
   }
 
   // ------------------------------------------------------------------ frame
+  /** A scene begins or ends (SCHEMA §50): what was in the air vanishes, nobody moves, and afterwards they all take a breath. */
+  encenar(on, breath = 0.8) {
+    this.cena = on;
+    if (on) { this.projectiles.clear(); this.areas.clear(); }
+    for (const e of this.list) { e.pose = null; e.poseT = 0; if (!on && e.engaged) e.brain.rest = Math.max(e.brain.rest, breath); }
+  }
+
   update(dt, player, alive = true) {
     if (dt <= 0) return;
     this.hero.pos.copy(player.pos); this.hero.yaw = player.yaw; this.hero.alive = alive;
+    if (this.cena) { for (let i = this.list.length - 1; i >= 0; i--) if (!this.list[i].encenar(dt, this.hero)) this.remove(this.list[i]); return; }
     this.heroMove.age += dt;
     this.nav.tick();
     this.updateSpawning(dt, player);

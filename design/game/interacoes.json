@@ -121,10 +121,10 @@
     "primeira-neve/neve": { "pocoes": 1, "mikis": 80 }
   },
   "chefes": {
-    "capita": { "item": { "chave": 1 }, "texto": "A chave cai do cinto dela, do lado da faca." },
-    "campeao": { "pocoes": 2, "mikis": 120, "texto": "Severina risca um nome da lista e escreve o seu." },
-    "rei-de-sal": { "pocoes": 2, "mikis": 100, "texto": "O sal se desfaz. As batidas debaixo do trono ficam mais altas." },
-    "astronomo": { "recompensa": "lamina-noite", "texto": "A tinta que o prendia escorre pela sua lâmina." }
+    "capita": { "nome": "Capitã das Raposas", "item": { "chave": 1 }, "texto": "A chave cai do cinto dela, do lado da faca." },
+    "campeao": { "nome": "Campeão da Nona Lua", "pocoes": 2, "mikis": 120, "texto": "Severina risca um nome da lista e escreve o seu." },
+    "rei-de-sal": { "nome": "Rei de Sal", "pocoes": 2, "mikis": 100, "texto": "O sal se desfaz. As batidas debaixo do trono ficam mais altas." },
+    "astronomo": { "nome": "Dragão do Meridiano", "recompensa": "lamina-noite", "texto": "A tinta que o prendia escorre pela sua lâmina." }
   },
   "trocas": [
     { "npc": "avelume/ferreira", "quando": { "item": "eixo" }, "rotulo": "Mostrar o eixo da carroça", "texto": "“Este ferro é da torre, sim.” Ela bate três vezes e devolve a lâmina. “Segure o golpe até ela puxar sozinha. Depois solte, e saia da frente.”", "efeitos": { "gasta": { "eixo": 1 }, "marca": ["forjou-eixo"], "recompensa": "traco-longo" } },

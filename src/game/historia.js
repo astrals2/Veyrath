@@ -5,6 +5,8 @@
 import { Nomes } from './nomes.js';
 
 const arr = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+/** Short mark of a line in the save. */
+const selo = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 
 export class Historia {
   /** design: { nomes, interacoes, missoes, enigmas, recompensas, borrados? }; ctx: () => ({ noite, clima, chefeVivo(id) }) */
@@ -17,6 +19,7 @@ export class Historia {
     this.persist = persist;
     this.ctx = ctx;
     this.nomes = new Nomes(design.nomes, this.s.nomes, persist);
+    this.ultima = {}; // the last line of each person in this session
     this.versao = 0; // grows with every change: scenery and panels only look again when it moves
   }
   marca(id) { return !!this.s.marcas[id]; }
@@ -131,13 +134,27 @@ export class Historia {
   }
   get ativas() { return (this.d.missoes?.missoes || []).filter((m) => ['ativa', 'pronta'].includes(this.estadoMissao(m.id))); }
 
-  /** What someone says instead of the usual greeting, or null. */
-  fala(npc) {
-    const f = this.d.missoes?.falas.find((q) => q.npc === npc && this.vale(q.quando));
-    if (f) return f;
-    const b = this.miudoEntregue(npc);
-    return b ? { npc, texto: b.depois } : null;
+  /** All that someone can say now, the most particular first; what the name given back brought comes before the line that has no condition. */
+  falas(npc) {
+    const out = (this.d.missoes?.falas || []).filter((q) => q.npc === npc && this.vale(q.quando)), b = this.miudoEntregue(npc), last = out[out.length - 1];
+    if (b) out.splice(last && !last.quando ? out.length - 1 : out.length, 0, { npc, texto: b.depois });
+    return out;
   }
+  /** The next thing to hear from someone: a clue still to be read, then what is new, then around again. Null: only the usual greeting. */
+  fala(npc) {
+    const l = this.falas(npc), D = this.s.ditas || {};
+    if (!l.length) return null;
+    return l.find((q) => q.pista && !this.nomes.tem(q.pista)) || l.find((q) => !D[selo(q.texto)]) || l[(l.findIndex((q) => q.texto === this.ultima[npc]) + 1) % l.length];
+  }
+  /** Someone said it (null: the usual greeting). Only the first time goes to the save. */
+  disse(npc, line) {
+    const D = (this.s.ditas ||= {}), novas = [npc, line && selo(line.texto)].filter((k) => k && !D[k]);
+    this.ultima[npc] = line?.texto;
+    for (const k of novas) D[k] = 1;
+    if (novas.length) this.mudou();
+  }
+  /** Someone she has already talked to has something new to say. */
+  novidade(npc) { const D = this.s.ditas || {}; return !!D[npc] && this.falas(npc).some((q) => !D[selo(q.texto)]); }
   trocas(npc) { return [...(this.d.interacoes?.trocas || []).filter((t) => t.npc === npc && this.vale(t.quando)), ...this.conversaMiuda(npc)]; }
 
   // ------------------------------------------------------------------ small names (borrados.json, SCHEMA §48)

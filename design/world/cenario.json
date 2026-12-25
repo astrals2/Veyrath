@@ -34,7 +34,7 @@
       "desenho": { "y": 1.72, "z": 0.19, "largura": 2.8, "altura": 0.9, "cor": "#2a1f4a", "passos": false, "textos": [{ "quando": { "marca": "farol" }, "texto": "{farol}" }, { "icones": ["gancho", "gancho", "gancho", "gancho", "gancho", "gancho", "gancho"] }] },
       "acao": { "id": "ganchos", "texto": "Contar os ganchos", "raio": 2.4, "frente": 0.9, "pista": "ganchos", "depois": "“Lucerna.” As sete letras estão penduradas, e nenhuma balança." } },
     { "id": "farol-aceso", "local": "pavio", "posicao": [0, 0], "y": 28.5, "quando": { "marca": "farol" }, "luz": { "y": 0, "cor": "#ffcf7a", "intensidade": 7, "distancia": 20 }, "vfx": { "preset": "brasas", "y": 0, "rate": 1 },
-      "facho": { "cor": "#ffdf9c", "alcance": 150, "fim": 9, "forca": 0.55, "baixa": 3, "velocidade": 13, "quando": { "noite": true } } },
+      "facho": { "cor": "#ffdf9c", "alcance": 150, "fim": 9, "forca": 0.55, "baixa": 3, "velocidade": 13, "clarao": 15, "quando": { "noite": true } } },
     { "id": "lanterna-1", "local": "pavio", "no": "Lanterna", "posicao": [3.4, 18], "rotacao": -90, "quando": { "marca": "farol" }, "luz": { "y": 1.9, "cor": "#ffd68a", "intensidade": 5, "distancia": 11, "quando": { "noite": true } } },
     { "id": "lanterna-2", "local": "pavio", "no": "Lanterna", "posicao": [-3.4, 25], "rotacao": 90, "quando": { "marca": "farol" }, "luz": { "y": 1.9, "cor": "#ffd68a", "intensidade": 5, "distancia": 11, "quando": { "noite": true } } },
     { "id": "lanterna-3", "local": "pavio", "no": "Lanterna", "posicao": [3.4, 32], "rotacao": -90, "quando": { "marca": "farol" }, "luz": { "y": 1.9, "cor": "#ffd68a", "intensidade": 5, "distancia": 11, "quando": { "noite": true } } },
@@ -87,9 +87,9 @@
 
     { "id": "espigas-douradas", "local": "trigo", "no": "EspigaDourada", "quando": { "marca": "fim-teodoro" },
       "copias": { "linhas": [[[-19, 31], [-14, 20.5], [-9, 31]], [[-17, 27], [-11, 27]], [[-9.4, 16.4], [-11.4, 18.2], [-14, 20.5]]], "passo": 0.62, "escala": [0.85, 1.2] } },
-    { "id": "estandarte-1", "local": "coroa-partida", "no": "Estandarte", "posicao": [-3.6, 44], "quando": { "marca": "fim-avelume" } },
-    { "id": "estandarte-2", "local": "coroa-partida", "no": "Estandarte", "posicao": [3.6, 44], "quando": { "marca": "fim-avelume" } },
-    { "id": "estandarte-3", "local": "coroa-partida", "no": "Estandarte", "posicao": [-3.2, -20], "y": 0, "quando": { "marca": "fim-avelume" } },
-    { "id": "estandarte-4", "local": "coroa-partida", "no": "Estandarte", "posicao": [3.2, -20], "y": 0, "quando": { "marca": "fim-avelume" } }
+    { "id": "estandarte-1", "local": "coroa-partida", "no": "Estandarte", "posicao": [-3.6, 44], "desenho": { "y": 3.25, "z": 0.195, "verso": 0.105, "largura": 1.5, "altura": 1.7, "cor": "#1f6b5a", "icones": ["fonte"] }, "quando": { "marca": "fim-avelume" } },
+    { "id": "estandarte-2", "local": "coroa-partida", "no": "Estandarte", "posicao": [3.6, 44], "desenho": { "y": 3.25, "z": 0.195, "verso": 0.105, "largura": 1.5, "altura": 1.7, "cor": "#1f6b5a", "icones": ["fonte"] }, "quando": { "marca": "fim-avelume" } },
+    { "id": "estandarte-3", "local": "coroa-partida", "no": "Estandarte", "posicao": [-3.2, -20], "y": 0, "desenho": { "y": 3.25, "z": 0.195, "verso": 0.105, "largura": 1.5, "altura": 1.7, "cor": "#1f6b5a", "icones": ["fonte"] }, "quando": { "marca": "fim-avelume" } },
+    { "id": "estandarte-4", "local": "coroa-partida", "no": "Estandarte", "posicao": [3.2, -20], "y": 0, "desenho": { "y": 3.25, "z": 0.195, "verso": 0.105, "largura": 1.5, "altura": 1.7, "cor": "#1f6b5a", "icones": ["fonte"] }, "quando": { "marca": "fim-avelume" } }
   ]
 }

@@ -460,9 +460,12 @@ if (sfx) {
 const hud = load('design/ui/hud.json');
 if (hud) {
   color('hud.textColor', hud.textColor); color('hud.stamina.color', hud.stamina?.color);
-  for (const sec of ['keycap', 'prompt', 'toast', 'minimap', 'map', 'menu']) {
+  for (const sec of ['keycap', 'prompt', 'toast', 'minimap', 'map', 'menu', 'cine']) {
     for (const [k, v] of Object.entries(hud[sec] || {})) if (typeof v === 'string' && v.startsWith('#')) color(`hud.${sec}.${k}`, v);
   }
+  nums('hud.fala', hud.fala, { letras: [10, 300], virgula: [0, 1], ponto: [0, 2], silaba: [0.05, 1] }); // SCHEMA §24
+  num('hud.cine.altura', hud.cine?.altura, { min: 0, max: 0.25, required: false }); // SCHEMA §50
+  (hud.creditos || []).forEach((c, i) => { if (!Array.isArray(c.linhas) || c.linhas.some((l) => typeof l !== 'string')) err(`hud.creditos[${i}].linhas`, 'lista de textos'); });
   if (hud.map) {
     num('hud.map.fogOpacity', hud.map.fogOpacity, { min: 0, max: 1, required: false });
     num('hud.map.contour', hud.map.contour, { min: 0, max: 50, required: false });
@@ -551,6 +554,7 @@ function shape(p, s) {
 function boneNames(rel) {
   try { const b = readFileSync(resolve(root, 'design', rel)); return new Set(JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')).nodes.map((n) => n.name)); } catch { return { has: () => true }; } // no model: nothing to check
 }
+function figureLight(p, l) { nums(p, l, { fill: [0, 1], edgeStrength: [0, 1] }); if (l?.edge !== undefined) color(`${p}.edge`, l.edge); } // SCHEMA §24
 function senses(p, s) { nums(p, s, { cone: [10, 360], near: [0, 20], quick: [0.01, 5], slow: [0.05, 20], hear: [0, 5], doubt: [0.05, 0.95], decay: [0, 5], wary: [0, 60] }); }
 function fights(p, id, d) {
   const names = Object.keys(d.moves || {}), dmg = ENEMY_DAMAGE[id] || {}, bones = boneNames(d.model);
@@ -602,11 +606,13 @@ for (const id of Object.keys(ENEMIES)) if (EN && !EN.enemies?.[id]) warn(`enemie
 if (EN?.look?.flash) { color('enemies.look.flash.color', EN.look.flash.color); for (const k of ['core', 'edge']) num(`enemies.look.flash.${k}`, EN.look.flash[k], { min: 0, max: 1, required: false }); num('enemies.look.flash.gain', EN.look.flash.gain, { min: 1, max: 4, required: false }); }
 if (EN?.look) { num('enemies.look.inertia', EN.look.inertia, { min: 0, max: 6, required: false }); for (const k of ['light', 'heavy', 'fade', 'shake']) num(`enemies.look.jolt.${k}`, EN.look.jolt?.[k], { min: 0, max: 60, required: false }); }
 if (EN?.look) { nums('enemies.look', EN.look, { exposed: [1, 4] }); nums('enemies.look.surprise', EN.look.surprise, { damage: [1, 6], poise: [1, 6] }); senses('enemies.look.senses', EN.look.senses); }
+if (EN?.look) figureLight('enemies.look', EN.look);
 if (EN?.projectiles) for (const [k, q] of Object.entries(EN.projectiles)) { if (q.color) color(`enemies.projectiles.${k}.color`, q.color); if (q.tail) effect(`enemies.projectiles.${k}.tail`, q.tail); }
 const NPC = load('design/game/npcs.json', false);
 if (NPC) {
   const anchors = new Set((LOC?.locations || []).flatMap((L) => (L.anchors || []).filter((a) => a.kind === 'npc').map((a) => `${L.id}/${a.id}`)));
   if (NPC.default) body('npcs.default', NPC.default);
+  figureLight('npcs.look', NPC.look);
   for (const [k, v] of Object.entries(NPC.cloth || {})) {
     const lim = { stiffness: [0, 200], damping: [0, 30], gravity: [0, 30], thigh: [0, 0.4], shin: [0, 0.4], spread: [0.01, 0.5], stretch: [1, 3], wind: [0, 10] }[k];
     if (!lim) err(`npcs.cloth.${k}`, 'campo desconhecido'); else num(`npcs.cloth.${k}`, v, { min: lim[0], max: lim[1] });
@@ -624,6 +630,7 @@ if (NPC) {
     for (const r of ['idle', 'walk', 'talk', 'gesture', 'flee', 'greet']) if (!d.animations?.[r]) warn(`${p}.animations.${r}`, 'papel ausente');
     if (d.role && !NPC.roles?.[d.role]) err(`${p}.role`, `"${d.role}" não existe em roles`);
     (d.route || []).forEach((q, i) => vec(`${p}.route[${i}]`, q, 2));
+    num(`${p}.voz`, d.voz, { min: 0.4, max: 1.8, required: false });
     for (const r of ['walk', 'flee']) num(`${p}.gait.${r}`, d.gait?.[r], { min: 0.1, max: 8, required: false });
     if (d.effect) event(`${p}.effect`, d.effect);
   }
@@ -778,7 +785,7 @@ if (MU) for (const k of ['explore', 'combat', 'boss']) {
   num(`sounds.music.${k}.volume`, MU[k].volume, { min: 0, max: 1, required: false });
 }
 
-validateHistoria({ load, err, num, color, file, vec });
+validateHistoria({ load, err, num, color, file, vec, boneNames });
 
 // ---------- assets folder size ----------
 function dirSize(d) { let n = 0; if (!existsSync(d)) return 0; for (const e of readdirSync(d, { withFileTypes: true })) n += e.isDirectory() ? dirSize(resolve(d, e.name)) : statSync(resolve(d, e.name)).size; return n; }

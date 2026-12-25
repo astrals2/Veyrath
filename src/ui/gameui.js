@@ -5,8 +5,10 @@
 import * as THREE from 'three';
 import './gameui.css';
 import { assetUrl } from '../design/assets.js';
+import { Fluxo } from './fluxo.js';
 
 const DROP_SECONDS = 3.2;
+const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 const SPECIAL_NAMES = { azul: 'Lâmina Azul', danca: 'Círculo Incandescente', solar: 'Investida Solar' };
 const el = (tag, cls, parent, text) => {
   const e = document.createElement(tag);
@@ -63,6 +65,8 @@ export class GameUI {
     this.flash = el('div', 'g-hurt', root);
     this.bannerEl = el('div', 'g-banner', root);
     this.panelEl = el('div', 'g-panel', root);
+    this.panelEl.onclick = () => this.completa();
+    this.ritmo = design.hud?.fala; this.trechos = []; // pace of the conversations
     this.tags = [];
     this.numbers = [];
     this.threats = [];
@@ -173,19 +177,51 @@ export class GameUI {
     fill.style.width = `${100 * (A.broken ? Math.max(0, 1 - A.t / A.end) : Math.max(0, A.poise / A.maxPoise))}%`;
   }
 
-  /** kind: extra class of the box ('loja' puts an icon on each ware). */
-  panel(title, text, options, kind = '') {
+  /**
+   * kind: extra class of the box ('loja' puts an icon on each ware). In 'fala' and 'conto' the text comes out at the pace of speech
+   * and the answers wait for its end, unless `inteiro` (or who prefers less motion) wants all of it at once.
+   */
+  panel(title, text, options, kind = '', inteiro = false) {
     this.options = options; this.sel = options.length === 1 ? 0 : -1; // a list waits for a choice; a single answer is one key away
+    this.fluxo = kind === 'fala' || kind === 'conto' ? new Fluxo(text, this.ritmo, kind === 'conto') : null;
+    this.correndo = !!this.fluxo && !inteiro && !this.imediato && !CALM.matches;
     this.panelEl.textContent = '';
     const box = el('div', `box ${kind}`, this.panelEl);
     el('h2', title.length > 30 ? 'longo' : '', box, title);
-    el('p', '', box, text);
+    const p = el('p', '', box);
+    let from = 0;
+    this.trechos = text.split(/(◆[^\n]*)/).filter(Boolean).map((s) => { // each stretch: what is out, and what is still to come (keeps its place, unseen)
+      const e = el('span', s[0] === '◆' ? 'tarefa' : '', p), out = e.appendChild(document.createTextNode('')), rest = el('i', '', e), a = from;
+      return { s, a, b: (from += s.length), out, rest };
+    });
+    this.escreve(this.correndo ? 0 : text.length);
+    box.classList.toggle('correndo', this.correndo);
     options.forEach((o, i) => {
       const b = el('button', '', box, `${i + 1}. ${o.label}`);
       b.onclick = (ev) => { ev.stopPropagation(); this.choose(i); };
       b.classList.toggle('sel', i === this.sel);
     });
     this.panelEl.classList.add('on');
+  }
+  escreve(n) {
+    for (const t of this.trechos) {
+      const k = Math.max(0, Math.min(t.s.length, n - t.a));
+      if (t.k !== k) { t.k = k; t.out.nodeValue = t.s.slice(0, k); t.rest.textContent = t.s.slice(k); }
+    }
+  }
+  /** Lets the text run. Returns { tom: pitch of a syllable that starts now or 0, voz: someone speaks at this point }, or null when it is over. */
+  flui(dt) {
+    const F = this.fluxo;
+    if (!F || F.fim) return null;
+    const tom = F.anda(dt);
+    if (this.correndo) { this.escreve(F.n); if (F.fim) this.completa(); }
+    return { tom, voz: F.voz };
+  }
+  /** All of the text, and the answers. */
+  completa() {
+    if (!this.correndo) return;
+    this.fluxo.completa(); this.correndo = false; this.escreve(Infinity);
+    this.panelEl.firstChild?.classList.remove('correndo');
   }
   /** Keyboard and gamepad: moves the highlighted answer. */
   move(d) {
@@ -198,7 +234,7 @@ export class GameUI {
   choose(i) { this.options[i]?.fn(); }
   close() {
     this.panelEl.classList.remove('on');
-    this.options = [];
+    this.options = []; this.fluxo = null; this.correndo = false;
     this.onClose?.();
   }
 

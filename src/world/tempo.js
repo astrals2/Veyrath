@@ -52,6 +52,18 @@ export class Tempo {
     this.save.clima = c; this.save.resta = d[0] + Math.random() * (d[1] - d[0]);
     if (now) { Object.assign(this.w, this.numbers(c)); this.apply(); }
   }
+  /** A scene wears its own hour and weather, at once, while the clock of the save waits (SCHEMA §50). Without arguments: back to it. */
+  encenar(hora, clima) {
+    if (hora === undefined && !clima) {
+      if (this.vida) { Object.assign(this, this.vida); this.vida = null; this.apply(); }
+      return;
+    }
+    this.vida ||= { save: this.save, w: this.w, jump: this.jump };
+    this.save = { ...this.vida.save, hora: opt(hora, this.save.hora), clima: this.C.climas[clima] ? clima : this.save.clima };
+    this.w = { ...this.numbers(this.save.clima) };
+    this.jump = null;
+    this.apply();
+  }
   sortear() {
     const list = Object.entries(this.C.climas).filter(([k]) => k !== this.save.clima);
     let r = Math.random() * list.reduce((s, [, k]) => s + opt(k.peso, 1), 0);
@@ -67,7 +79,8 @@ export class Tempo {
     if (F.clima) this.mudar(F.clima);
   }
 
-  update(dt, pos, camera) {
+  /** corte: the view has just jumped to another place. */
+  update(dt, pos, camera, corte = false) {
     const S = this.save;
     if (this.jump) {
       const J = this.jump; J.t = Math.min(1, J.t + dt / opt(this.C.avanco, 2.5));
@@ -75,7 +88,7 @@ export class Tempo {
       if (h >= 24 && S.hora > 12) S.dia++;
       S.hora = h % 24;
       if (J.t >= 1) this.jump = null;
-    } else if (!this.parado) {
+    } else if (!this.parado && !this.vida) {
       const a = opt(this.C.amanhecer, 6), b = opt(this.C.anoitecer, 19), day = b - a;
       S.hora += dt * (this.noite ? (24 - day) / this.C.duracao.noite : day / this.C.duracao.dia);
       if (S.hora >= 24) { S.hora -= 24; S.dia++; }
@@ -91,7 +104,7 @@ export class Tempo {
       const L = (this.place ||= this.locations.list.find((l) => l.id === F.local)).position;
       near = 1 - THREE.MathUtils.smoothstep(Math.hypot(pos.x - L[0], pos.z - L[1]), F.raio * 0.6, F.raio);
     }
-    this.local += (near - this.local) * Math.min(1, dt * 0.8);
+    this.local += (near - this.local) * (corte ? 1 : Math.min(1, dt * 0.8));
     this.apply();
     this.drops.update(dt, camera, w.chuva, pos);
   }

@@ -6,6 +6,7 @@
 import { Skirt } from '../character/skirt.js';
 import { Footing } from '../character/footing.js';
 import { globalUniforms as GU } from '../render/materials.js';
+import { figura, figuraUniforms } from '../render/figura.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { loadModel } from '../design/assets.js';
@@ -41,12 +42,13 @@ export class Npcs {
       const stops = [home, ...(d.route || []).map(([x, z]) => new THREE.Vector3(home.x + x * c + z * s, home.y, home.z - x * s + z * c))];
       return {
         id, loc: an.loc.id, d, cfg, name: d.name || titleCase(an.a.id), pos: an.pos, home, yaw: an.yaw, homeYaw: an.yaw, stops, stop: 0, mark: null, say: null,
-        alt: 0, radius: 0.35, height: opt(d.height, 1.9), state: 'post', t: pauseOf(cfg), beatT: 1 + (i % 7) * 0.7, last: 'idle', greetT: 2, foe: null, foeT: (i % 5) * 0.1, calmT: 0, side: 1, lookX: 0, lookY: 0, voice: 0.82 + ((i * 7) % 10) * 0.045,
+        alt: 0, radius: 0.35, height: opt(d.height, 1.9), state: 'post', t: pauseOf(cfg), beatT: 1 + (i % 7) * 0.7, last: 'idle', greetT: 2, foe: null, foeT: (i % 5) * 0.1, calmT: 0, side: 1, lookX: 0, lookY: 0, voice: opt(d.voz, 0.82 + ((i * 7) % 10) * 0.045),
       };
     });
   }
 
   async load() {
+    const luz = (this.luz = figuraUniforms(this.design.look));
     await Promise.all(this.list.map(async (n) => {
       const d = n.d;
       let gltf = null;
@@ -56,7 +58,7 @@ export class Npcs {
       if (gltf) {
         const m = cloneSkinned(gltf.scene);
         m.scale.setScalar(opt(d.scale, 1));
-        m.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+        m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = Array.isArray(o.material) ? o.material.map((q) => figura(q, luz)) : figura(o.material, luz); } });
         object.add(m);
         n.mixer = new THREE.AnimationMixer(m);
         const clip = (role, name) => {
@@ -135,7 +137,7 @@ export class Npcs {
     this.speaker = n;
     n.state = 'talk'; n.t = 0; n.shineT = 0; n.greetT = n.cfg.greetEvery;
     n.say = { text: text || n.d.greeting || '…', t: Infinity };
-    this.sound(n, 'npcTalk', 1, 0);
+    n.modo = null; n.until = 0;
   }
 
   endTalk() {
@@ -145,35 +147,52 @@ export class Npcs {
     this.play(n, 'idle');
   }
 
-  /** The world stands still while the panel is open; who is speaking does not. */
-  updateTalk(dt, playerPos) {
+  /** A scene asks someone for a clip, for some seconds (SCHEMA §50). */
+  encenar(id, role, seconds) {
+    const n = this.list.find((q) => q.id === id);
+    if (!n) return;
+    n.say = null; n.state = 'cena'; n.t = seconds;
+    this.play(n, role);
+  }
+
+  /** One syllable in someone's own voice. */
+  silaba(n, tom) { this.audio?.event('npcTalk', { pitch: n.voice * tom, pos: n.pos, range: 28 }); }
+  /**
+   * The world stands still while the panel is open; who is speaking does not.
+   * modo: 'fala' while the voice goes on, 'conta' while the text tells what they do, null while they wait for an answer.
+   */
+  updateTalk(dt, playerPos, modo = null) {
     const n = this.speaker;
     if (!n?.object) return;
     n.t += dt;
     this.face(n, Math.atan2(playerPos.x - n.pos.x, playerPos.z - n.pos.z), dt);
-    if (n.d.gestureInTalk !== false && n.role === 'gesture' && n.t < n.until) { /* the trade gesture plays through */ } else if (n.t % 9 > 6 && n.role !== 'gesture' && n.actions.gesture) n.until = n.t + this.play(n, 'gesture') - 0.3;
-    else this.play(n, 'talk');
+    const tells = modo === 'conta' && n.modo !== 'conta'; // the text says they do something: the gesture of their trade
+    n.modo = modo;
+    if (n.role === 'gesture' && n.t < n.until) { /* plays through */ } else if (n.d.gestureInTalk !== false && n.actions.gesture && (tells || (modo === 'fala' && n.t % 9 > 6 && n.role !== 'gesture'))) n.until = n.t + this.play(n, 'gesture') - 0.3;
+    else this.play(n, modo === 'fala' ? 'talk' : 'idle');
     if ((n.shineT -= dt) <= 0) { n.shineT = 1.5; this.shine(n); }
     this.settle(n, dt, playerPos, Math.hypot(playerPos.x - n.pos.x, playerPos.z - n.pos.z));
   }
 
   // ------------------------------------------------------------------ frame
-  update(dt, playerPos, eye) {
+  /** centro: what the picture shows, when a scene looks somewhere else (SCHEMA §50). People are drawn around it; they only greet the player. */
+  update(dt, playerPos, eye, centro = playerPos) {
     this.hush -= dt;
     if (this.speaker) this.endTalk();
     for (const n of this.list) {
       if (!n.object) continue;
-      const d = Math.hypot(playerPos.x - n.pos.x, playerPos.z - n.pos.z);
-      n.object.visible = d < SHOWN && !(eye && d < 12 && Math.hypot(eye.x - n.pos.x, eye.z - n.pos.z) < 0.9 && eye.y - n.pos.y < 2.4); // never a back across the whole screen
+      const d = Math.hypot(playerPos.x - n.pos.x, playerPos.z - n.pos.z), far = centro === playerPos ? d : Math.hypot(centro.x - n.pos.x, centro.z - n.pos.z);
+      n.object.visible = far < SHOWN && !(eye && far < 12 && Math.hypot(eye.x - n.pos.x, eye.z - n.pos.z) < 0.9 && eye.y - n.pos.y < 2.4); // never a back across the whole screen
       if (n.say && (n.say.t -= dt) <= 0) n.say = null;
-      if (d > LIVE) continue;
+      if (far > LIVE) continue;
       this.think(n, dt, playerPos, d);
-      this.settle(n, dt, playerPos, d);
+      this.settle(n, dt, playerPos, d, far);
     }
   }
 
   think(n, dt, player, d) {
     const cfg = n.cfg;
+    if (n.state === 'cena') { if ((n.t -= dt) <= 0) { n.state = 'post'; n.t = pauseOf(cfg); n.beatT = 1; this.play(n, 'idle'); } return; }
     n.greetT -= dt; n.t -= dt;
     if ((n.foeT -= dt) <= 0) { // the closest enemy that is fighting
       n.foeT = 0.4; n.foe = null; n.foeD = Infinity;
@@ -252,17 +271,17 @@ export class Npcs {
   }
 
   /** Places the body, plays the clip and turns the head on top of it. */
-  settle(n, dt, player, d) {
+  settle(n, dt, player, d, far = d) {
     n.object.position.copy(n.pos);
     n.object.rotation.y = n.yaw;
     if (!n.mixer) return;
-    if (d > 25 && (n.skip = !n.skip)) { n.owed = dt; n.object.position.y += n.footing.drop; return; } // half rate far away
+    if (far > 25 && (n.skip = !n.skip)) { n.owed = dt; n.object.position.y += n.footing.drop; return; } // half rate far away
     for (const p of [n.neck, n.chest]) p?.b.quaternion.copy(p.q); // the mixer only writes what changed
     const full = dt + (n.owed || 0); n.owed = 0;
     n.skirt?.before(); n.footing.before();
     n.mixer.update(full);
-    n.footing.update(full, n.pos, n.yaw, this.world, d < 45);
-    if (n.skirt && d < CLOTH_RANGE) {
+    n.footing.update(full, n.pos, n.yaw, this.world, far < 45);
+    if (n.skirt && far < CLOTH_RANGE) {
       const g = GU.uWindBase.value * (1.6 + Math.sin(GU.uTime.value * 1.7 + n.pos.x) + 0.6 * Math.sin(GU.uTime.value * 4.3 + n.pos.z));
       n.skirt.update(full, n.pos.y, _w.set(GU.uWindDir2.value.x * g, 0, GU.uWindDir2.value.y * g));
     }

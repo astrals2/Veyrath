@@ -1,4 +1,9 @@
 {
+  "look": {
+    "fill": 0.4,
+    "edge": "#fff1dc",
+    "edgeStrength": 0.14
+  },
   "cloth": {
     "stiffness": 26,
     "damping": 3.2,
@@ -50,6 +55,7 @@
     "avelume/mestra-ines": {
       "name": "Mestra Inês",
       "greeting": "Há quarenta anos acerto o relógio pela fonte. Hoje a sombra parou na direção da Coroa.",
+      "voz": 0.94,
       "model": "assets/npcs/mestra-ines.glb",
       "scale": 1,
       "height": 1.81,
@@ -75,6 +81,7 @@
     "avelume/feirante": {
       "name": "Dália, a feirante",
       "greeting": "Guardei alguns frascos debaixo da banca. Depois do anoitecer, até os guardas vêm me pedir um.",
+      "voz": 1.12,
       "model": "assets/npcs/feirante.glb",
       "scale": 1,
       "height": 1.69,
@@ -100,6 +107,7 @@
     "avelume/ferreira": {
       "name": "Brígida, a ferreira",
       "greeting": "Deixe a lâmina na bigorna. Quero ver se o fio aguenta o ferro que veio da torre.",
+      "voz": 0.86,
       "model": "assets/npcs/ferreira.glb",
       "scale": 1,
       "height": 1.83,
@@ -127,6 +135,7 @@
     "avelume/tomas": {
       "name": "Tomás",
       "greeting": "Fui buscar água pra oficina. O balde voltou cheio de cinza.",
+      "voz": 0.72,
       "model": "assets/npcs/tomas.glb",
       "scale": 1,
       "height": 1.72,
@@ -157,6 +166,7 @@
     "avelume/lia": {
       "name": "Lia",
       "greeting": "Este fio era branco. Bastou mergulhar a ponta na fonte pra ficar cor de sangue.",
+      "voz": 1.2,
       "model": "assets/npcs/lia.glb",
       "scale": 1,
       "height": 1.56,
@@ -184,6 +194,7 @@
     "avelume/nilo": {
       "name": "Nilo",
       "greeting": "Se vir uma luz no caminho da torre, conte os passos. Ontem dei cem e voltei à praça.",
+      "voz": 1.02,
       "model": "assets/npcs/nilo.glb",
       "scale": 1,
       "height": 1.66,
@@ -211,6 +222,7 @@
     "avelume/guardia": {
       "name": "Raquel, a guardiã",
       "greeting": "Passe pelo portão antes do sino. Depois do terceiro toque, eu abaixo a grade.",
+      "voz": 0.9,
       "model": "assets/npcs/guardia.glb",
       "scale": 1,
       "height": 1.94,
@@ -241,6 +253,7 @@
     "avelume/arquivista": {
       "name": "Elias, o arquivista",
       "greeting": "A tinta sumiu de todos os decretos do rei. Só restaram as sentenças de morte.",
+      "voz": 0.68,
       "model": "assets/npcs/arquivista.glb",
       "scale": 1,
       "height": 1.84,
@@ -268,6 +281,7 @@
     "coroa-partida/espectro": {
       "name": "O rei sem nome",
       "greeting": "Ouço alguém bater debaixo do trono. Conheço esse anel contra a pedra. É o meu.",
+      "voz": 0.5,
       "model": "assets/npcs/espectro.glb",
       "scale": 1,
       "height": 2.06,
@@ -295,6 +309,7 @@
     "coroa-partida/batedora": {
       "name": "Mara, a batedora",
       "greeting": "Entre pela torre leste. Na escada, pise junto à parede. O meio dos degraus cede.",
+      "voz": 1.02,
       "model": "assets/npcs/batedora.glb",
       "scale": 1,
       "height": 1.77,
@@ -322,6 +337,7 @@
     "quatro-fontes/barqueira": {
       "name": "Célia, a barqueira",
       "greeting": "Fale baixo. Desde a queda da estrela, o lago devolve as vozes de quem se afogou.",
+      "voz": 0.98,
       "model": "assets/npcs/barqueira.glb",
       "scale": 1,
       "height": 1.79,
@@ -347,6 +363,7 @@
     "quatro-fontes/sacerdote": {
       "name": "Irmão Gaspar",
       "greeting": "Deixei as quatro taças vazias ao entardecer. Ao nascer da lua, uma delas transbordou.",
+      "voz": 0.6,
       "model": "assets/npcs/sacerdote.glb",
       "scale": 1,
       "height": 1.93,
@@ -374,6 +391,7 @@
     "primeira-neve/eremita": {
       "name": "Amaro, o eremita",
       "greeting": "Amarrei sinos aos arcos pra ouvir o degelo. Se tocarem sem vento, procure abrigo.",
+      "voz": 0.58,
       "model": "assets/npcs/eremita.glb",
       "scale": 1,
       "height": 1.89,
@@ -401,6 +419,7 @@
     "tecedeira/romeira": {
       "name": "Constança, a romeira",
       "greeting": "Vim seguindo um fio de cobre desde o rio. Aqui ele se enfia debaixo da pedra.",
+      "voz": 1.06,
       "model": "assets/npcs/romeira.glb",
       "scale": 1,
       "height": 1.75,
@@ -428,6 +447,7 @@
     "tecedeira/oleiro": {
       "name": "Simão, o oleiro",
       "greeting": "Encoste o ouvido neste jarro. Toda peça que queimo aqui guarda o barulho do rio.",
+      "voz": 0.66,
       "model": "assets/npcs/oleiro.glb",
       "scale": 1,
       "height": 1.77,
@@ -458,6 +478,7 @@
     "pavio/faroleira": {
       "name": "Luzia, a faroleira",
       "greeting": "Já troquei o pavio três vezes. Assim que a chama fica azul, vem um sopro da escada.",
+      "voz": 1,
       "model": "assets/npcs/faroleira.glb",
       "scale": 1,
       "height": 1.81,
@@ -485,6 +506,7 @@
     "raposas/prisioneiro": {
       "name": "Bento, o prisioneiro",
       "greeting": "Não olhe pra cá. A capitã traz a chave presa ao cinto, do lado da faca.",
+      "voz": 0.62,
       "model": "assets/npcs/prisioneiro.glb",
       "scale": 1,
       "height": 1.74,
@@ -509,6 +531,7 @@
     "agulhas/mestre": {
       "name": "Mestre Baltasar",
       "greeting": "Reconheço cada casco deste cais pelo rangido. Hoje de madrugada ouvi um a mais.",
+      "voz": 0.56,
       "model": "assets/npcs/mestre.glb",
       "scale": 1,
       "height": 1.95,
@@ -534,6 +557,7 @@
     "agulhas/aprendiz": {
       "name": "Rui, o aprendiz",
       "greeting": "O mestre mandou conferir as amarras. Alguém cortou as cordas por baixo da água.",
+      "voz": 1.1,
       "model": "assets/npcs/aprendiz.glb",
       "scale": 1,
       "height": 1.67,
@@ -566,6 +590,7 @@
     "agulhas/peixeira": {
       "name": "Rosa, a peixeira",
       "greeting": "Abra a barriga de qualquer peixe da banca. Vai achar uma agulha preta lá dentro.",
+      "voz": 1.04,
       "model": "assets/npcs/peixeira.glb",
       "scale": 1,
       "height": 1.74,
@@ -596,6 +621,7 @@
     "agulhas/mercador": {
       "name": "Duarte, o mercador",
       "greeting": "A última jangada trouxe aço e remédios. O barqueiro deixou a carga e se recusou a pisar no cais.",
+      "voz": 0.74,
       "model": "assets/npcs/mercador.glb",
       "scale": 1,
       "height": 1.91,
@@ -621,6 +647,7 @@
     "mil-cartas/espirito": {
       "name": "A última carta",
       "greeting": "Ainda lembro a primeira palavra. Se eu lembrar o nome no envelope, talvez consiga partir.",
+      "voz": 1.3,
       "model": "assets/npcs/espirito.glb",
       "scale": 1,
       "height": 1.89,
@@ -648,6 +675,7 @@
     "mil-cartas/druida": {
       "name": "Íria, a druida",
       "greeting": "Ande entre as raízes. Se uma flor chamar pelo seu nome, espere que ela termine de ler.",
+      "voz": 1.08,
       "model": "assets/npcs/druida.glb",
       "scale": 1,
       "height": 1.98,
@@ -675,6 +703,7 @@
     "nona-lua/juiza": {
       "name": "Juíza Severina",
       "greeting": "Guarde a lâmina até o gongo soar. Na última disputa precisei enterrar os dois.",
+      "voz": 0.84,
       "model": "assets/npcs/juiza.glb",
       "scale": 1,
       "height": 1.94,
@@ -702,6 +731,7 @@
     "trigo/moleiro": {
       "name": "Dinis, o moleiro",
       "greeting": "Tranquei a mó antes de dormir. De manhã havia farinha vermelha até na soleira.",
+      "voz": 0.64,
       "model": "assets/npcs/moleiro.glb",
       "scale": 1,
       "height": 1.85,
@@ -732,6 +762,7 @@
     "trigo/lavradora": {
       "name": "Alda, a lavradora",
       "greeting": "Olhe a fileira vermelha. Plantei o trigo em linha reta, e agora ele faz uma curva até o poço.",
+      "voz": 0.96,
       "model": "assets/npcs/lavradora.glb",
       "scale": 1,
       "height": 1.82,
@@ -762,6 +793,7 @@
     "trigo/caseiro": {
       "name": "Vicente, o caseiro",
       "greeting": "Deixei a porteira aberta pra você. Feche quando passar. O gado anda fugindo do moinho.",
+      "voz": 0.7,
       "model": "assets/npcs/caseiro.glb",
       "scale": 1,
       "height": 1.79,
@@ -789,6 +821,7 @@
     "agulhas/barqueiro": {
       "name": "Damião, o barqueiro",
       "greeting": "Vê as duas andorinhas no fim do cais? Leve a que quiser. Só preciso carimbar sua licença antes de você soltar as amarras.",
+      "voz": 0.7,
       "model": "assets/npcs/barqueiro.glb",
       "scale": 1,
       "height": 1.88,

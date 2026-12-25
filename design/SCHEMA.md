@@ -886,6 +886,7 @@ A chave é `<id do local>/<id da âncora npc>` de `locations.json`. Campos de ro
 | `route` | outras paradas `[x, z]` em metros a partir da âncora (+z = para onde o NPC olha, +x = esquerda dele) |
 | `greeting`, `call`, `alarm` | fala da conversa, chamada ao herói que passa (sem ela usa `greeting`) e grito quando há luta |
 | `effect` | evento de `vfx.events` ao cumprimentar e conversar |
+| `voz` | 0,4–1,8: altura da voz (multiplica o tom de cada sílaba e do cumprimento). Sem ela, cada pessoa ganha uma pela ordem |
 
 `roles.<nome>`: `react` (`flee` foge, `hide` se esconde no posto, `help` vai ajudar, `watch` observa), `notice` (6 m, vira a cabeça e cumprimenta),
 `fight` (15 m), `tooClose` (5 m, quem se esconde passa a fugir), `leash` (14 m do posto), `calm` (4 s), `pause` (`[5, 20]` s por parada),
@@ -895,8 +896,20 @@ A chave é `<id do local>/<id da âncora npc>` de `locations.json`. Campos de ro
 `gravity` (5), `thigh`/`shin` (raio da coxa e da canela em m, que empurram o pano), `spread` (0,11 m: até onde a perna empurra as tiras
 vizinhas), `stretch` (1,3: quanto o pano cede entre duas tiras) e `wind` (1). O modelo precisa dos ossos `Pano0..7` → `Barra0..7` → `Fim0..7`,
 filhos de `Quadril` (feitos por `romaria.py`), e de `Perna±1`, `Canela±1`, `Sola±1`; sem eles a roupa segue só o clipe. A capa (`Manto`) repousa sobre a saia.
-Sons: eventos `npcGreet`, `npcTalk`, `npcScared`, `npcHelp`, `npcStrike`. Ossos esperados: `Rosto` e `Tronco` (ou `headBone`, `chestBone`).
+`look` (na raiz): luz que mantém a pessoa legível na sombra e à noite (`src/render/figura.js`): `fill` (0–1, padrão 0: quanto da própria cor volta no lado escuro), `edge` (cor da
+borda) e `edgeStrength` (0–1). Os mesmos três campos valem em `enemies.json → look` (§35).
+Sons: eventos `npcGreet`, `npcTalk` (uma sílaba), `npcScared`, `npcHelp`, `npcStrike`. Ossos esperados: `Rosto` e `Tronco` (ou `headBone`, `chestBone`).
 `hud.json → game.speechBackground / speechColor` pintam o balão de fala; `feel.json → camera.talkLift` (0,24 da tela) sobe a imagem durante a conversa.
+
+**Fala corrida** (`src/ui/fluxo.js`): o texto de quem conversa sai no ritmo da voz, com pausa na pontuação, e as respostas aparecem no fim. A primeira tecla ou clique
+completa o texto; a seguinte escolhe. A voz (evento `npcTalk`) soa nas vogais, a boca só se mexe enquanto há voz, e o que está depois de `◆` (tarefa) sai mudo. Nos relatos
+(trocas e nomes devolvidos) só soa o que está entre aspas “ ”. Loja, caderno e pistas aparecem inteiros, e tudo aparece inteiro com `prefers-reduced-motion`.
+
+| `hud.json → fala` | Padrão | Significado |
+|---|---|---|
+| `letras` | 52 | letras por segundo |
+| `virgula`, `ponto` | 0,09 e 0,24 s | pausa depois de `, ; —` e de `. ! ? … :` |
+| `silaba` | 0,115 s | menor tempo entre duas sílabas |
 
 ### `hud.json → game`
 `mikiIcon` (caminho do logo dos mikis, .svg ou .png quadrado), e cores: `mikiColor`, `hpColor`, `hpBackground`,
@@ -1171,7 +1184,7 @@ Herói, inimigos e chefes usam o mesmo módulo, `src/combat/`. O **dano** de cad
 o inimigo tem um golpe simples. Um golpe passa por `telegraph` → `active` → `recover` (s).
 
 **Raiz**: `turns` (quantos inimigos comuns atacam ao mesmo tempo, padrão 2), `look` (padrão de todos: `warn`, `rim`,
-`rimStrength`, `hot`, `dissolve`, `buffTempo`) e `projectiles.<tipo>`: `shape` (`arrow`, `stone`, `drop`, `none`), `color`,
+`rimStrength`, `hot`, `dissolve`, `buffTempo`, e a luz da figura `fill`, `edge`, `edgeStrength` do §24) e `projectiles.<tipo>`: `shape` (`arrow`, `stone`, `drop`, `none`), `color`,
 `headColor`, `glow`, `size`, `tail` (efeito).
 
 **`moves.<nome>`**
@@ -1341,9 +1354,14 @@ As mesmas **condições** (`quando`) e **efeitos** valem em todos os arquivos, n
 - `interacoes.json`: `itens` (nome e uso), `interacoes["<local>/<âncora>"].casos` (o primeiro caso cujo `quando` vale responde; o último não
   tem condição), `baus`, `chefes`, `trocas` (opções extras na conversa; os donos de nomes miúdos ganham as deles do §48), `travessias` (portos do barqueiro). Todo ponto `interact`, `item` ou `door` precisa estar aqui.
 - `missoes.json`: `missoes[] { id, nome, de, local, depois, titulo, inicio, passos: [{ texto, conta: [pistas] | quando, local? }], fim, efeitos }`,
-  `prologo`, `falas[] { npc, quando, texto, pista? }` (a última que vale substitui a fala de costume), `moradas[] { npc, quando, local?, posicao?, rotacao?, nome? }` (personagens que mudam de lugar ou de nome).
+  `prologo`, `falas[] { npc, quando, texto, pista? }` (as que valem substituem a fala de costume; ver abaixo), `moradas[] { npc, quando, local?, posicao?, rotacao?, nome? }` (personagens que mudam de lugar ou de nome).
 - `enigmas.json`: por local, `ordem` fixa dos mecanismos, `pista`, `certo[]`, `errado`, `resolvido`, `efeitos` e, opcional, `pistaQuando` +
   `pistaOculta`. O desenho da pista é uma peça do cenário com `acao.enigma`; tocar nela também recomeça o enigma.
+
+**Rodízio de falas.** Na conversa sai, nesta ordem: a fala com `pista` ainda não lida; a primeira que a jogadora ainda não ouviu (escreva da mais particular para a mais geral; sem
+`quando`, por último); depois, uma de cada vez, em roda. O que o dono diz do nome miúdo devolvido (§48) entra antes da fala sem condição. O save guarda o que já foi ouvido, e quem já
+conversou e tem fala nova mostra `“` sobre a cabeça. Ao mudar um texto ele volta a contar como novo. Cada capítulo (`moinho`, `ponte`, `farol`, `mina`, `astronomo`, `selo`, `fim-*`)
+precisa dar fala nova a duas pessoas ou mais, uma delas na vila (o teste confere; no `selo`, só no castelo).
 
 ## 41. Cenário que a história move — `design/world/cenario.json`
 
@@ -1358,12 +1376,12 @@ separado por `design/blender/separar.py`). `COL_<nó>` vira colisão que liga e 
 | `copias` | `{ pontos: [[x, z, giro, escala]] }` ou `{ linhas, passo, escala: [min, max] }` |
 | `abre` | `{ giro, quando }`: gira na própria origem e deixa de bloquear |
 | `gira` | `{ eixo, velocidade (graus/s), quando }` |
-| `letreiro` / `desenho` | `{ y, z, largura, altura, cor, texto, icones, passos, textos: [{ quando, texto, icones }] }`; `{moinho}` vira o nome escrito |
+| `letreiro` / `desenho` | `{ y, z, largura, altura, cor, texto, icones, passos, textos: [{ quando, texto, icones }] }`; `{moinho}` vira o nome escrito. `verso`: z de uma segunda cópia virada para trás (pano) |
 | `luz`, `vfx` | `{ y, cor, intensidade, distancia, quando }`; `{ preset, y, rate, quando }` |
-| `facho`, `corrente` | luz giratória do farol; coluna de ar que levanta o planador `{ altura, raio, forca (m/s) }` |
+| `facho`, `corrente` | luz giratória do farol `{ cor, alcance, fim, forca, baixa, velocidade (graus/s), clarao (m: brilho da lâmpada quando a luz aponta para quem olha), quando }`; coluna de ar que levanta o planador `{ altura, raio, forca (m/s) }` |
 | `acao` | ponto de interação `{ id, texto, raio, frente, quando, pista | escrever | enigma | efeitos, depois, cena }` |
 
-Ícones: `sol`, `solSobe`, `solDesce`, `mareCheia`, `mareBaixa`, `gota`, `gancho`, `flor`, `caminhoDoSol`.
+Ícones: `sol`, `solSobe`, `solDesce`, `mareCheia`, `mareBaixa`, `gota`, `gancho`, `flor`, `fonte`, `caminhoDoSol`.
 
 ## 42. Recompensas — `design/game/recompensas.json`
 
@@ -1541,7 +1559,7 @@ os poderes) e `src/game/enemies.js` (poças). Sem o arquivo, nada disso existe.
 Posições: a menos de 130 m do `local`, a mais de 40 m uma da outra, em chão plano e livre (raio de 5 m; 9 m para dragão).
 
 **Marcas** que o jogo grava (valem em `quando`, §40): `ouvido-<id>` (o dono contou), `viu-<id>` (viu a poça), `nome-<id>` (venceu), `entregue-<id>` (devolveu). Vencer antes
-de perguntar também vale: o dono recebe o nome do mesmo jeito. Depois da entrega, `depois` é o que o dono diz quando nenhuma fala de `missoes.json` vale.
+de perguntar também vale: o dono recebe o nome do mesmo jeito. Depois da entrega, `depois` entra no rodízio de falas do dono (§40).
 
 **Na tela**: `hud.json → game.inkColor` pinta a barra e as gotas do mapa. O nome na barra começa ilegível e clareia conforme a vida cai. A gota aparece no mapa depois de
 ouvir falar ou de ver a poça (no minimapa, só por perto), e o Caderno (J) lista os nomes miúdos.
@@ -1564,3 +1582,44 @@ encosta. Caído ou morto, todo corpo deita na encosta. No ar, nada disso vale.
 | `stand.half` | `[à frente, ao lado]` m: metade da distância entre os pontos onde o corpo toca o chão (padrão 0,9 e 0,7 do `radius`). Corpo comprido precisa de valor maior |
 
 Desligar os pés da protagonista: `feel.json → animation.footIk: false`.
+
+## 50. Cenas — `design/game/cenas.json`
+
+Cenas curtas feitas com o próprio mundo: câmera, legenda, placa de nome, gestos, sons, efeitos e hora do dia (`src/game/cena.js`; tempo em `roteiro.js`, faixas e texto em
+`src/ui/cine.js`). Enquanto uma toca, ninguém ataca nem é ferido, e vento, água e pessoas continuam. **Só apresentação**: toda cena pode ser pulada, então nada da história depende dela.
+Tocar em interagir ou pular passa ao plano seguinte; segurar 0,7 s pula tudo.
+
+| Cena | Quando toca |
+|---|---|
+| `abertura` | no primeiro começo (marca `prologo` ao terminar ou ser pulada). Sem ela, o painel `missoes.prologo` |
+| `chefes.<id>` | na primeira vez em que o chefe vê a heroína (marca `cena-<id>`) |
+| `final` | depois de escrever o nome do rei; os planos com `quando` escolhem o final |
+
+**Cena**: `{ hora?, clima?, volta?, folga?, nu?, laco?, planos: [] }`. `hora` e `clima` só valem durante a cena. `volta` (0,9 s): a câmera desliza de volta para ela; 0 corta (e acima de
+40 m sempre corta, com um piscar preto). `folga` (0,8 s): respiro antes de os inimigos agirem. `nu`: sem faixas e sem pular (tela inicial). `laco`: recomeça no fim.
+
+**Plano**
+
+| Campo | Significado |
+|---|---|
+| `tempo` | s |
+| `em` | de onde os metros são contados: id do local (sobre o piso dele), `heroina`, `chefe` (x à esquerda do corpo, z à frente) ou `duelo` (do chefe, com z apontando para ela). Sem `em`: metros do mapa sobre o chão |
+| `olho`, `alvo` | `[x, y, z]`, ou dois pontos por onde a câmera viaja durante o plano. `alvo` também aceita `"heroina"`, `"chefe"` e `"chefe:<osso>"`, com `alto` (m a mais) |
+| `lente` | graus na vertical (42), ou `[começo, fim]` |
+| `suave` | acelera e freia o movimento; sem ele, constante |
+| `passagem` | s deslizando do plano anterior; sem ela, corte |
+| `texto`, `quem` | legenda e quem fala. `{moinho}` vira o nome escrito. Precisa caber em 17 letras por segundo (o validador confere) |
+| `segue` | mantém a legenda e a placa do plano anterior |
+| `entra`, `sai` | s saindo do preto e indo para o preto |
+| `mao` | 0,35: respiro da mão que segura a câmera |
+| `sombra` | m em volta do alvo que fazem sombra (padrão pela distância, de 20 a 90) |
+| `livre` | tira a câmera de dentro de paredes |
+| `quando` | condição do §40: o plano só existe quando vale |
+| `acoes` | em ordem de `t` (s no plano) |
+
+**Ação**: `som` (evento) e `volume`; `efeito` (evento de VFX), `onde`, `escala`, `raio`; `tremor`; `hora`, `clima`; `texto`, `quem`; `nome` (texto, `{moinho}` ou `true` = nome do chefe),
+`titulo` e `centro` (placa no meio, para títulos); `creditos` (s que `hud.json → creditos` leva para subir); `chefe` (`"surge"`, um papel de `animations` ou `"move:<golpe>"`) e `dura`;
+`npc` (`<local>/<id>`), `gesto` (`talk`) e `dura` (3 s); `leva` `{ em, ponto: [x, z] ou [x, y, z] dentro de construção, rotacao }`; `heroina` (`"saque"` ou um papel de clipe).
+
+`interacoes.json → chefes.<id>.nome`: como o chefe se chama antes de o nome verdadeiro ser escrito (barra de vida e placa).
+`hud.json → cine { barra, altura (fração da tela), quem, texto }` pinta as faixas e a legenda; `creditos[] { titulo?, linhas[] }`.

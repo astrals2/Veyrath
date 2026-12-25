@@ -54,7 +54,7 @@ export class Aventura {
     if (key !== this.seen) { this.seen = key; this.refresh(); this.g.applyRewards?.(); }
     if (this.vermelho && (this.vermelho.t -= dt) <= 0) { this.luzEnigma(this.vermelho.loc); this.vermelho = null; }
     this.escrita.update(dt, this.g.input);
-    this.cenario?.update(dt, this.g.player.pos);
+    this.cenario?.update(dt);
   }
 
   /** Line above the interaction key while writing. */
@@ -149,8 +149,13 @@ export class Aventura {
   }
 
   final(c) {
-    const G = this.g;
+    const G = this.g, A = G.locations.list.find((l) => l.id === 'avelume');
     G.tempo?.escolher(c.id);
+    const depois = () => { // the scene leaves her in the village; whoever skipped it goes there too
+      if (A && Math.hypot(G.player.pos.x - A.position[0], G.player.pos.z - A.position[1]) > A.radius) G.onTravel?.(A.id);
+      G.ui.banner('O mundo continua aberto', 'e as pessoas vão falar com você de outro jeito', 6);
+    };
+    if (G.cena.tocar('final', {}, depois)) return;
     G.openPanel(c.texto, `“${c.fala}”`, [{ label: 'Abrir os olhos', fn: () => G.openPanel('A tinta que fugiu', `${c.mundo}\n\nSeis nomes voltaram. O mundo continua aberto, e as pessoas vão falar com você de outro jeito.`, [{ label: 'Continuar andando', fn: () => G.closePanel() }]) }]);
   }
 
@@ -216,8 +221,8 @@ export class Aventura {
   // ------------------------------------------------------------------ people
   fala(npc) { return this.h.fala(npc.id); }
   falar(npc) {
-    const G = this.g, H = this.h, bye = { label: 'Até logo', fn: () => G.closePanel() }, options = [];
-    const line = H.fala(npc.id), greet = line?.texto || G.design.npcs?.npcs?.[npc.id]?.greeting || '…';
+    const G = this.g, H = this.h, bye = { label: 'Até logo', fn: () => G.closePanel() }, options = [], again = G.modal && this.dito?.npc === npc; // back from the shop: the same conversation
+    const line = again ? this.dito.line : H.fala(npc.id), greet = line?.texto || G.design.npcs?.npcs?.[npc.id]?.greeting || '…';
     let text = greet;
     const M = H.missaoDe(npc.id);
     if (M?.estado === 'aberta') { H.aceitar(M.m.id); if (H.estadoMissao(M.m.id) === 'pronta') M.estado = 'pronta'; } // the name was written before the talk
@@ -236,9 +241,11 @@ export class Aventura {
     let clue = null;
     if (line?.pista && text.startsWith(greet)) clue = H.aplicar({ pista: line.pista }).novas[0];
     if (clue) G.audio.event('pistaNova');
+    H.disse(npc.id, text.startsWith(greet) ? line : null);
+    this.dito = { npc, line };
     for (const t of H.trocas(npc.id)) options.push({ label: t.rotulo, fn: () => {
       const o = H.aplicar(t.efeitos, this.hoje), P = t.miudo ? H.premioMiudo() : null;
-      G.openPanel(npc.name, P ? `${t.texto}\n\n${P.texto}` : t.texto, [bye]);
+      G.openPanel(npc.name, P ? `${t.texto}\n\n${P.texto}` : t.texto, [bye], 'conto');
       if (t.miudo) G.vfx.emit('nomeEntregue', _v.copy(npc.pos).setY(npc.pos.y + npc.height + 0.25));
       this.executar(o, npc.name);
       if (P) this.executar(H.aplicar(P.efeitos, this.hoje), 'Nomes miúdos');
@@ -247,14 +254,14 @@ export class Aventura {
     return { text, options };
   }
   /** Said in passing, in the balloon: what the story put in their mouth, if anything. */
-  dePassagem(npc) { const b = this.h.miudoEntregue(npc.id), l = b && Math.random() < 0.5 ? { texto: b.depois } : this.h.fala(npc.id); return l ? short(l.texto, 96) : null; }
-  /** Mark over the head: a mission to give, in course or to finish. */
+  dePassagem(npc) { const l = this.h.fala(npc.id); return l ? short(l.texto, 96) : null; }
+  /** Mark over the head: a mission to give (!), to finish (?) or in course (…), or something new to say (“). */
   sinal(npc) {
     const M = this.h.missaoDe(npc.id);
     if (M && M.estado !== 'ativa') return { aberta: '!', pronta: '?' }[M.estado];
     if (this.h.miudos.some((b) => b.dono === npc.id && this.h.estadoMiudo(b.id) === 'solto')) return '?'; // there is a name to give back
     if (M) return '…';
-    return this.h.trocas(npc.id).some((t) => t.quando?.item) ? '!' : null;
+    return this.h.trocas(npc.id).some((t) => t.quando?.item) ? '!' : this.h.novidade(npc.id) ? '“' : null;
   }
 
   /** What to do now: the mission in course, or who has the next one. */
@@ -309,8 +316,10 @@ export class Aventura {
   }
 
   comecar() {
-    if (this.h.marca('prologo')) return;
-    this.h.aplicar({ marca: ['prologo'] });
+    if (this.h.marca('prologo') || this.g.cena.ativa) return;
+    const visto = () => this.h.aplicar({ marca: ['prologo'] });
+    if (this.g.cena.tocar('abertura', {}, visto)) return;
+    visto();
     const P = this.h.d.missoes?.prologo;
     if (P) this.g.openPanel(P.titulo, P.texto, [{ label: P.botao || 'Começar', fn: () => this.g.closePanel() }]);
   }

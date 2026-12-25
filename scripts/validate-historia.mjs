@@ -3,6 +3,7 @@ import { combina } from '../src/game/nomes.js';
 import { NOMES_ICONES } from '../src/world/pintura.js';
 import { ACTIONS } from '../src/core/input.js';
 import { PODERES } from '../src/combat/tinta.js';
+import { validateCenas } from './validate-cenas.mjs';
 
 const CONDICOES = ['marca', 'sem', 'item', 'semItem', 'pista', 'semPista', 'nomes', 'noite', 'clima', 'semClima', 'chefe', 'chefeVivo', 'nunca', 'semPego', 'marcaOuItem', 'missao'];
 const EFEITOS = ['marca', 'item', 'gasta', 'pista', 'recompensa', 'missao', 'folego', 'mikis', 'pocoes', 'cura', 'foco', 'hora', 'tempo', 'escrever', 'chefe', 'som', 'abrir', 'viagem', 'porDia', 'texto'];
@@ -11,7 +12,7 @@ const DICA_FEITO = ['andou', 'olhou', 'correu', 'pulou', 'interagiu', 'bebeu', '
 export const CLIMAS = ['limpo', 'vento', 'chuva'];
 const arr = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 
-export function validateHistoria({ load, err, num, color, file, vec }) {
+export function validateHistoria({ load, err, num, color, file, vec, boneNames }) {
   const N = load('design/game/nomes.json', false), I = load('design/game/interacoes.json', false), M = load('design/game/missoes.json', false), E = load('design/game/enigmas.json', false);
   const R = load('design/game/recompensas.json', false), C = load('design/world/cenario.json', false), T = load('design/world/tempo.json', false), D = load('design/ui/dicas.json', false), B = load('design/game/borrados.json', false);
   const locs = load('design/world/locations.json', false)?.locations || [], sfx = load('design/sfx/sounds.json', false)?.events || {};
@@ -86,7 +87,7 @@ export function validateHistoria({ load, err, num, color, file, vec }) {
   }
   for (const [id, a] of anchors) if (['interact', 'item', 'door'].includes(a.kind) && !I.interacoes[id] && !a.escrever) err(`interacoes.${id}`, 'ponto sem efeito registrado');
   for (const [id, b] of Object.entries(I.baus || {})) { ref(`interacoes.baus.${id}`, anchors, id, 'baú'); efeitos(`interacoes.baus.${id}`, b); }
-  for (const [id, b] of Object.entries(I.chefes || {})) { ref(`interacoes.chefes.${id}`, bosses, id, 'chefe'); efeitos(`interacoes.chefes.${id}`, b); }
+  for (const [id, { nome, ...b }] of Object.entries(I.chefes || {})) { ref(`interacoes.chefes.${id}`, bosses, id, 'chefe'); if (nome !== undefined) text(`interacoes.chefes.${id}.nome`, nome); efeitos(`interacoes.chefes.${id}`, b); }
   (I.trocas || []).forEach((t, i) => { const p = `interacoes.trocas[${i}]`; ref(`${p}.npc`, anchors, t.npc, 'personagem'); quando(`${p}.quando`, t.quando); efeitos(`${p}.efeitos`, t.efeitos); text(`${p}.rotulo`, t.rotulo); text(`${p}.texto`, t.texto); });
   (I.travessias || []).forEach((id) => { if (!locs.find((l) => l.id === id)?.waypoint) err('interacoes.travessias', `"${id}" não tem ponto de chegada`); });
 
@@ -155,6 +156,8 @@ export function validateHistoria({ load, err, num, color, file, vec }) {
     for (const [k, v] of Object.entries(B.premios || {})) { const p = `borrados.premios.${k}`; if (!(+k >= 1 && +k <= B.borrados.length)) err(p, `de 1 a ${B.borrados.length}`); text(`${p}.texto`, v.texto); efeitos(`${p}.efeitos`, v.efeitos); }
   }
 
+  validateCenas({ load, err, num, vec, quando, climas: CLIMAS, L, anchors, nomes, sfx, boneNames });
+
   // rewards
   const V2 = load('design/vfx/presets.json', false) || {}, peca = (id, k, faixa) => {
     const o = R.golpes?.[id]?.[k], p = `recompensas.golpes.${id}.${k}`; if (!o) return;
@@ -180,8 +183,9 @@ export function validateHistoria({ load, err, num, color, file, vec }) {
       if (x.ancora) ref(`${p}.ancora`, anchors, `${x.local}/${x.ancora}`, 'âncora'); else if (!x.estrutura && !x.copias) vec(`${p}.posicao`, x.posicao, 2, true);
       if (x.estrutura) file(`${p}.estrutura`, x.estrutura);
       if (x.acao) { text(`${p}.acao.texto`, x.acao.texto); if (x.acao.pista) ref(`${p}.acao.pista`, pistas, x.acao.pista, 'pista'); if (x.acao.escrever) ref(`${p}.acao.escrever`, nomes, x.acao.escrever, 'nome'); if (x.acao.enigma) ref(`${p}.acao.enigma`, E, x.acao.enigma, 'enigma'); efeitos(`${p}.acao.efeitos`, x.acao.efeitos); }
-      for (const d of [x.letreiro, x.desenho].filter(Boolean)) { num(`${p}.largura`, d.largura, { min: 0.1, max: 10 }); num(`${p}.altura`, d.altura, { min: 0.1, max: 10 }); color(`${p}.cor`, d.cor, false); quando(`${p}.desenho.quando`, d.quando); (d.textos || []).forEach((t) => quando(`${p}.textos`, t.quando)); (d.icones || []).forEach((k) => { if (!NOMES_ICONES.includes(k)) err(`${p}.icones`, `"${k}" (${NOMES_ICONES.join(', ')})`); }); }
+      for (const d of [x.letreiro, x.desenho].filter(Boolean)) { num(`${p}.largura`, d.largura, { min: 0.1, max: 10 }); num(`${p}.altura`, d.altura, { min: 0.1, max: 10 }); num(`${p}.verso`, d.verso, { min: -5, max: 5, required: false }); color(`${p}.cor`, d.cor, false); quando(`${p}.desenho.quando`, d.quando); (d.textos || []).forEach((t) => quando(`${p}.textos`, t.quando)); (d.icones || []).forEach((k) => { if (!NOMES_ICONES.includes(k)) err(`${p}.icones`, `"${k}" (${NOMES_ICONES.join(', ')})`); }); }
       if (x.luz) color(`${p}.luz.cor`, x.luz.cor, false);
+      if (x.facho) { const F = x.facho; color(`${p}.facho.cor`, F.cor, false); quando(`${p}.facho.quando`, F.quando); for (const [k, min, max] of [['alcance', 5, 400], ['fim', 0.5, 40], ['forca', 0, 3], ['baixa', -20, 40], ['velocidade', 0, 180], ['clarao', 0, 40]]) num(`${p}.facho.${k}`, F[k], { min, max, required: false }); }
     });
     // every clue is somewhere: scenery, an interaction or someone's words
     const onde = new Set([...C.pecas.map((x) => x.acao?.pista), ...Object.values(I.interacoes).flatMap((x) => x.casos.map((c) => c.efeitos?.pista)), ...(M.falas || []).map((f) => f.pista)]);
