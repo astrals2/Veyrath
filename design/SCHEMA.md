@@ -600,6 +600,7 @@ colisão de estruturas logo abaixo).
         { "model": "assets/structures/castelo.glb",   // obrigatório (glb/gltf)
           "position": [x, z], "y": 0, "rotation": 0, "scale": 1,   // y relativo a baseHeight; sem y: no terreno
           "collision": "mesh",         // mesh (default) | none. Com mesh: anda-se sobre/dentro da geometria.
+          "roofs": true,               // default false: o telhado desenhado também segura quem pousa ou escala (útil quando `COL_*` para na altura das paredes)
                                        //   Se o arquivo tiver nós com nome começando por "COL_", SÓ eles viram
                                        //   colisão e ficam invisíveis (recomendado acima de 5k triângulos).
           "shading": "toon",           // toon (default) | original

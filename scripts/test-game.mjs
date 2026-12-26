@@ -49,6 +49,7 @@ import { VILLAGER, react, nextBeat, pauseOf } from '../src/game/villager.js';
 import { casca, cascaPronta, contorno, recorta, traco } from '../src/render/contorno.js';
 import { copies, instanced, lodReady } from '../src/world/lod.js';
 import { still, whenShown } from '../src/util/parado.js';
+import { roofTriangles } from '../src/world/telhado.js';
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
@@ -1352,4 +1353,12 @@ test('what never moves is left alone; what is hidden waits, and is in place agai
   man.visible = false; man.position.x = 5; stone.position.y = 9; scene.updateMatrixWorld();
   assert.equal(hand.matrixWorld.elements[12], 0); assert.equal(stone.matrixWorld.elements[13], 2);
   man.visible = true; scene.updateMatrixWorld(); assert.equal(hand.matrixWorld.elements[12], 5);
+});
+
+test('roofs: the two slopes hold, the ceiling under them, the low table and the walls do not', () => {
+  const quad = (a, b, c, d) => [...a, ...b, ...c, ...a, ...c, ...d];
+  const slopes = [...quad([0, 3, 0], [0, 3, 4], [2, 5, 4], [2, 5, 0]), ...quad([2, 5, 0], [2, 5, 4], [4, 3, 4], [4, 3, 0])];
+  const rest = [...quad([0, 2.9, 0], [0, 2.9, 4], [4, 2.9, 4], [4, 2.9, 0]), ...quad([6, 1, 0], [6, 1, 2], [8, 1, 2], [8, 1, 0]), ...quad([0, 0, 0], [0, 3, 0], [4, 3, 0], [4, 0, 0])];
+  assert.deepEqual([...roofTriangles(new Float32Array([...slopes, ...rest]), () => 0, () => 0)], slopes);
+  assert.equal(roofTriangles(new Float32Array(slopes), (x, z, y) => y - 0.3, () => 0).length, 0, 'already solid: nothing to add');
 });

@@ -4,6 +4,10 @@ import { loadModel, assetUrl } from '../design/assets.js';
 import { addWind, createOutlineMaterial } from '../render/materials.js';
 import { clamp } from '../util/noise.js';
 import { makeFrame } from './frame.js';
+import { roofTriangles } from './telhado.js';
+import { MeshBVH } from 'three-mesh-bvh';
+
+const _down = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
 
 const STORE = 'gn.world.v1';
 const MAX_LIGHTS = 4;
@@ -77,8 +81,16 @@ export class Locations {
   save() { if (this.fechado) return; try { localStorage.setItem(STORE, JSON.stringify(this.state)); } catch { /* private mode */ } }
   base(L) { return this.terrain.locationBase.get(L.id) ?? this.terrain.heightAt(L.position[0], L.position[1]); }
   isDiscovered(id) { return this.state.discovered.includes(id); }
-  /** Topmost surface at (x, z): terrain or structure collision. */
-  ground(x, z) { return Math.max(this.terrain.heightAt(x, z), this.collision.floorAt(x, z, 1e4)); }
+  /** Topmost surface at (x, z), terrain or structure collision, where things are put down: the roofs of `raiseRoofs` do not count. */
+  ground(x, z) {
+    let h = this.collision.floorAt(x, z, 1e4);
+    for (let i = 0; i < 6 && this.roofs && h > -1e3; i++) {
+      _down.origin.set(x, h + 0.05, z);
+      if (!this.roofs.raycastFirst(_down, THREE.DoubleSide, 0, 0.1)) break;
+      h = this.collision.floorAt(x, z, h - 0.1);
+    }
+    return Math.max(this.terrain.heightAt(x, z), h);
+  }
 
   async build(onProgress) {
     for (const L of this.list) {
@@ -115,7 +127,27 @@ export class Locations {
         this.lights.push({ pos: p, color: new THREE.Color(l.color || '#ffffff'), intensity: opt(l.intensity, 2), distance: opt(l.distance, 8) });
       }
     }
+    this.raiseRoofs(); // after the anchors: who stands under an eave was put on the floor
     if (this.debug) this.addDebugMarkers();
+  }
+
+  /** Structures with `roofs: true`: the roof that is drawn also holds who lands or climbs there. */
+  raiseRoofs() {
+    const T = this.terrain, C = this.collision, all = [], p = new THREE.Vector3();
+    for (const s of this.structures) {
+      if (!s.st.roofs || !s.collide) continue;
+      const tris = [], turns = new Set(s.spins.map((q) => q.node));
+      s.root.traverse((o) => {
+        for (let q = o; q; q = q.parent) if (turns.has(q)) return;
+        if (!o.isMesh || !o.visible || o.userData.hull) return;
+        const P = o.geometry.attributes.position, I = o.geometry.index, N = I ? I.count : P.count;
+        for (let i = 0; i < N; i++) { p.fromBufferAttribute(P, I ? I.getX(i) : i).applyMatrix4(o.matrixWorld); tris.push(p.x, p.y, p.z); }
+      });
+      if (tris.length) for (const q of roofTriangles(new Float32Array(tris), (x, z, y) => C.floorAt(x, z, y), (x, z) => T.heightAt(x, z))) all.push(q);
+    }
+    if (all.length) this.roofs = new MeshBVH(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(all, 3)));
+    C.extend(new Float32Array(all));
+    console.log(`[load] telhados: ${all.length / 9} triângulos ganharam colisão`);
   }
 
   /**

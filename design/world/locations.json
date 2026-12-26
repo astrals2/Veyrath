@@ -61,6 +61,7 @@
       "structures": [
         {
           "model": "assets/structures/vila.glb",
+          "roofs": true,
           "floor": "rock",
           "position": [
             0,
@@ -433,6 +434,7 @@
       "structures": [
         {
           "model": "assets/structures/castelo.glb",
+          "roofs": true,
           "position": [
             0,
             0
@@ -772,6 +774,7 @@
       "structures": [
         {
           "model": "assets/structures/templo.glb",
+          "roofs": true,
           "position": [
             0,
             0
@@ -1592,6 +1595,7 @@
       "structures": [
         {
           "model": "assets/structures/farol.glb",
+          "roofs": true,
           "position": [
             0,
             0
@@ -5134,6 +5138,7 @@
       "structures": [
         {
           "model": "assets/structures/moinho.glb",
+          "roofs": true,
           "floor": "wood",
           "position": [
             0,

@@ -518,6 +518,7 @@ if (LOC) {
       file(`${q}.model`, st.model);
       if (st.model && !/\.(glb|gltf)$/i.test(st.model)) err(`${q}.model`, 'use .glb ou .gltf');
       xz(`${q}.position`, st.position);
+      if (st.roofs !== undefined && typeof st.roofs !== 'boolean') err(`${q}.roofs`, 'use true ou false');
       if (st.collision !== undefined && !['mesh', 'none'].includes(st.collision)) err(`${q}.collision`, `inválido "${st.collision}"`);
       if (st.shading !== undefined && !['toon', 'original'].includes(st.shading)) err(`${q}.shading`, `inválido "${st.shading}"`);
       if (st.floor !== undefined && !['rock', 'wood', 'sand', 'dirt'].includes(st.floor)) err(`${q}.floor`, `inválido "${st.floor}"`);

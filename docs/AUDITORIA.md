@@ -7,7 +7,7 @@ As medidas vêm de um contêiner sem placa de vídeo. Elas servem para comparar 
 
 | Área | Antes | Agora |
 |---|---|---|
-| Testes automáticos | 53 | 108 |
+| Testes automáticos | 53 | 109 |
 | Processador para preparar um quadro (vila e floresta) | 24 ms | 11,3 ms |
 | Triângulos por quadro: campo / floresta / vila | 3,16 / 2,83 / 1,97 milhões | 2,39 / 2,14 / 1,48 milhões |
 | Pé da heroína deslizando na esquiva | 14,4 cm | 0,2 cm |
