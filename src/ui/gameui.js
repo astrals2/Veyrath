@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import './gameui.css';
 import { assetUrl } from '../design/assets.js';
 import { Fluxo } from './fluxo.js';
+import { arruma, forca } from './rotulos.js';
 
 const DROP_SECONDS = 3.2;
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -57,6 +58,7 @@ export class GameUI {
     this.bossMarks = el('div', 'marks', bar);
     this.bossPoise = el('i', '', el('div', 'poise', this.bossEl));
     this.potions = el('div', 'g-potions', root);
+    this.potionKey = el('span', 'kc', this.potions); this.potionN = el('b', '', this.potions); this.potionWord = el('span', '', this.potions);
     this.drops = el('div', 'g-drops', root);
     this.world = el('div', 'g-world', root);
     this.wordEl = el('div', 'g-word', this.world); this.wordT = 0;
@@ -67,7 +69,8 @@ export class GameUI {
     this.panelEl = el('div', 'g-panel', root);
     this.panelEl.onclick = () => this.completa();
     this.ritmo = design.hud?.fala; this.trechos = []; // pace of the conversations
-    this.tags = [];
+    this.tagOf = new Map(); this.livres = []; this.quadro = 0; // tags over the bodies: each keeps its own while it is on the screen
+    this.fila = []; // names of this frame, nearest first (reused)
     this.numbers = [];
     this.threats = [];
     this.options = [];
@@ -181,7 +184,8 @@ export class GameUI {
    * kind: extra class of the box ('loja' puts an icon on each ware). In 'fala' and 'conto' the text comes out at the pace of speech
    * and the answers wait for its end, unless `inteiro` (or who prefers less motion) wants all of it at once.
    */
-  panel(title, text, options, kind = '', inteiro = false) {
+  /** pessoa: somebody stands before the camera; a list too tall to leave the face in view goes to the left (`aoLado`: how far the picture slides, in widths). */
+  panel(title, text, options, kind = '', inteiro = false, pessoa = false) {
     this.options = options; this.sel = options.length === 1 ? 0 : -1; // a list waits for a choice; a single answer is one key away
     this.fluxo = kind === 'fala' || kind === 'conto' ? new Fluxo(text, this.ritmo, kind === 'conto') : null;
     this.correndo = !!this.fluxo && !inteiro && !this.imediato && !CALM.matches;
@@ -201,7 +205,11 @@ export class GameUI {
       b.onclick = (ev) => { ev.stopPropagation(); this.choose(i); };
       b.classList.toggle('sel', i === this.sel);
     });
-    this.panelEl.classList.add('on');
+    this.panelEl.className = 'g-panel on'; this.aoLado = 0;
+    if (!pessoa || box.offsetHeight < innerHeight * 0.5) return;
+    this.panelEl.classList.add('lado');
+    const right = box.getBoundingClientRect().right;
+    if (innerWidth - right > innerHeight * 0.34) this.aoLado = right / innerWidth / 2; else this.panelEl.classList.remove('lado'); // room for a person beside it
   }
   escreve(n) {
     for (const t of this.trechos) {
@@ -228,8 +236,10 @@ export class GameUI {
     const n = this.options.length;
     if (!n) return;
     this.sel = this.sel < 0 ? (d > 0 ? 0 : n - 1) : (this.sel + d + n) % n;
-    this.panelEl.querySelectorAll('button').forEach((b, i) => b.classList.toggle('sel', i === this.sel));
+    this.panelEl.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('sel', i === this.sel); if (i === this.sel) b.scrollIntoView({ block: 'nearest' }); });
   }
+  /** A long text goes up or down by most of what is in view. */
+  rola(d) { const b = this.panelEl.firstChild; b?.scrollBy({ top: d * b.clientHeight * 0.7, behavior: CALM.matches ? 'auto' : 'smooth' }); }
   confirm() { if (this.sel >= 0) this.choose(this.sel); }
   choose(i) { this.options[i]?.fn(); }
   close() {
@@ -238,16 +248,26 @@ export class GameUI {
     this.onClose?.();
   }
 
-  tag(i) {
-    if (!this.tags[i]) {
-      const e = el('div', 'g-tag', this.world);
-      this.tags[i] = { e, mark: el('em', '', e), name: el('span', '', e), bar: el('u', '', e), fill: null, poise: null, say: el('q', '', null), kind: '' };
-      e.prepend(this.tags[i].say);
-      this.tags[i].fill = el('i', '', this.tags[i].bar);
-      this.tags[i].poise = el('i', '', el('u', 'poise', e));
+  /** Mark, name and bars over a body. */
+  tag(who) {
+    let t = this.tagOf.get(who);
+    if (!t) {
+      t = this.livres.pop();
+      if (!t) {
+        const e = el('div', 'g-tag', this.world);
+        t = { e, mark: el('em', '', e), name: el('span', '', e), bar: el('u', '', e), fill: null, poise: null, say: el('q', '', null), kind: '' };
+        e.prepend(t.say);
+        t.fill = el('i', '', t.bar);
+        t.poise = el('i', '', el('u', 'poise', e));
+      }
+      t.e.style.display = t.name.style.opacity = ''; t.k = t.w = 0; t.olho = 0; t.visto = false; t.o = -1; // nothing left of whoever had it before
+      this.tagOf.set(who, t);
     }
-    return this.tags[i];
+    t.quadro = this.quadro;
+    return t;
   }
+  /** The size of the text changed: the names are measured again. */
+  remede() { for (const t of this.tagOf.values()) t.w = 0; }
 
   /** Screen position of a world point, or null when behind / off screen. */
   project(camera, x, y, z, edge = 1.1) {
@@ -286,7 +306,12 @@ export class GameUI {
     this.coins.textContent = s.mikis;
     this.hpFill.style.width = `${(100 * s.hp) / s.maxHp}%`;
     this.hpText.textContent = `${Math.ceil(s.hp)} / ${s.maxHp}`;
-    this.potions.textContent = `${s.potionKey} · poções: ${s.potions}`;
+    const pot = `${s.potionKey}|${s.potions}`;
+    if (pot !== this.potionShown) {
+      this.potionShown = pot;
+      this.potionKey.textContent = s.potionKey; this.potionN.textContent = s.potions; this.potionWord.textContent = s.potions === 1 ? 'poção' : 'poções';
+      this.potions.classList.toggle('none', !s.potions);
+    }
     const key = s.tracker === this.trackerOf ? this.trackerKey : JSON.stringify((this.trackerOf = s.tracker));
     if (key !== this.trackerKey) {
       this.trackerKey = key;
@@ -298,31 +323,48 @@ export class GameUI {
       }
     }
 
-    let n = 0;
-    const place = (x, y, z, name, mark, ratio, say = '', kind = '', foe = null) => {
+    this.quadro++;
+    const place = (who, x, y, z, name, mark, ratio, say = '', kind = '', foe = null) => {
       const at = this.project(s.camera, x, y, z);
-      if (!at) return;
-      const t = this.tag(n++);
+      if (!at) return null;
+      const t = this.tag(who);
       if (t.kind !== kind) t.e.className = `g-tag ${(t.kind = kind)}`;
       if (foe && ratio !== null) this.poise(t.poise, foe); else t.poise.parentNode.hidden = true;
-      t.e.style.display = '';
+      t.x = at[0]; t.y = at[1] - 10; // middle of the name
       t.e.style.transform = `translate(${at[0]}px, ${at[1]}px) translate(-50%, -100%)`;
-      if (t.name.textContent !== name) t.name.textContent = name;
+      if (t.name.textContent !== name) { t.name.textContent = name; t.w = 0; }
       if (t.mark.textContent !== mark) t.mark.textContent = mark;
       t.bar.style.display = ratio === null ? 'none' : '';
       if (t.said !== say) { t.said = say; t.say.textContent = say; t.say.classList.toggle('on', !!say); }
       if (ratio !== null) t.fill.style.width = `${Math.max(0, ratio) * 100}%`;
+      return t;
     };
     for (const e of s.enemies) {
       // only the wounded and the unbalanced show a bar (bosses have theirs at the top); '?' while it wonders, '!' when it finds out
       if (e.dead || e.away || e.downed || e === s.boss || e.pos.distanceToSquared(s.playerPos) > 30 * 30) continue;
       const mark = e.alarm > 0 ? '!' : !e.engaged && e.senses.doubting ? '?' : '', hurt = e.hp < e.maxHp || (e.engaged && e.actor.poise < e.actor.maxPoise && !!e.actor.cfg.breakTime);
-      if (mark || hurt) place(e.pos.x, e.pos.y + e.alt + e.height + 0.3, e.pos.z, '', mark, hurt ? e.hp / e.maxHp : null, '', mark === '!' ? 'alert' : mark ? 'doubt' : '', e);
+      if (mark || hurt) place(e, e.pos.x, e.pos.y + e.alt + e.height + 0.3, e.pos.z, '', mark, hurt ? e.hp / e.maxHp : null, '', mark === '!' ? 'alert' : mark ? 'doubt' : '', e);
     }
+    let n = 0;
     for (const c of s.npcs) {
-      if (c.pos.distanceToSquared(s.playerPos) < 25 * 25) place(c.pos.x, c.pos.y + c.height + 0.2, c.pos.z, c.name, c.mark || '', null, c.say?.text || '');
+      const d = c.pos.distanceTo(s.playerPos), t = d < 25 && place(c, c.pos.x, c.pos.y + c.height + 0.2, c.pos.z, c.name, c.mark || '', null, c.say?.text || '');
+      if (!t) continue;
+      if (!t.w) { t.w = t.name.offsetWidth; t.h = t.name.offsetHeight; }
+      t.d = d;
+      if ((t.olho -= dt) <= 0) { t.olho = 0.2 + Math.random() * 0.1; t.visto = !s.avista || s.avista(c); } // a few looks a second are enough
+      this.fila[n++] = t;
     }
-    for (let i = n; i < this.tags.length; i++) this.tags[i].e.style.display = 'none';
+    this.fila.length = n;
+    if (n && (this.mede = (this.mede || 0) - dt) <= 0) { // the corners of the screen that are taken: names go under them, not through them
+      this.mede = 1;
+      this.fixos = [...this.root.querySelectorAll('.hud-minimap, .hud-region, .g-tracker')].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }));
+    }
+    arruma(this.fila.sort(MAIS_PERTO), this.fixos);
+    for (const t of this.fila) {
+      const want = t.cabe && t.visto ? forca(t.d) : 0, k = Math.round((t.k += (want - t.k) * Math.min(1, dt * 9)) * 50) / 50;
+      if (k !== t.o) t.name.style.opacity = t.o = k;
+    }
+    for (const [who, t] of this.tagOf) if (t.quadro !== this.quadro) { t.e.style.display = 'none'; this.tagOf.delete(who); this.livres.push(t); }
 
     this.updateThreats(s);
 
@@ -352,3 +394,4 @@ export class GameUI {
   }
 }
 const _p = new THREE.Vector3();
+const MAIS_PERTO = (a, b) => a.d - b.d;

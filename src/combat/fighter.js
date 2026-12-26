@@ -650,7 +650,7 @@ export class Fighter {
     }
     if (this.hidden) for (const b of this.hidden) b.scale.setScalar(0.001);
     if (this.born > 0) this.born = Math.max(0, 1 - (this.bornT += dt) / BIRTH);
-    const flash = A.flash / FLASH;
+    const flash = (A.flash / FLASH) * opt(this.M.glare, 1);
     this.skin?.set(flash, Math.max(this.gone, this.born), this.hot * opt(this.D.hot, 1), 1 + this.hot * opt(this.D.brasa, 1.5));
     if (this.body) this.M.paintPlaceholder(this, flash > 0);
   }

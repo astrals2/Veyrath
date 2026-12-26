@@ -83,8 +83,20 @@ export const PLAYER = {
   blockReduction: 0.75, comboTime: [0.36, 0.36, 0.62], hitAt: 0.14, comboReset: 0.9, regen: 0.04, regenDelay: 6,
 };
 
+/**
+ * Difficulty chosen in the options (src/core/ajustes.js). hurt: damage the hero takes; window: how much longer the perfect dodge and the
+ * deflect stay open; turns: enemies that may attack at once, over `enemies.json → turns`; regen: life that comes back by itself.
+ * The enemies keep their life and their moves: what changes is how much an error costs.
+ */
+export const DIFFICULTY = {
+  historia: { hurt: 0.5, window: 1.5, turns: -1, regen: 2 },
+  equilibrado: { hurt: 1, window: 1, turns: 0, regen: 1 },
+  desafio: { hurt: 1.6, window: 0.85, turns: 1, regen: 0 },
+};
+
+/** `{potion}` in a name becomes the key or button that drinks it. */
 export const SHOP = [
-  { id: 'potion', name: 'Poção de cura (+60% de vida, tecla R)', price: 60, grow: 1, max: 99 },
+  { id: 'potion', name: 'Poção de cura (+60% de vida, {potion})', price: 60, grow: 1, max: 99 },
   { id: 'attack', name: 'Lâmina afiada (+5 de ataque)', price: 200, grow: 1.6, max: 10 },
   { id: 'hp', name: 'Coração de ferro (+20 de vida)', price: 180, grow: 1.6, max: 10 },
   { id: 'stamina', name: 'Fôlego extra (+15 de energia)', price: 150, grow: 1.6, max: 8 },

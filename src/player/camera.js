@@ -30,8 +30,7 @@ export class OrbitCamera {
     this.fight = { distance: 1, lift: 0, side: 0 }; // wanted by the fight (Game.frame), eased here
     this.fightK = 1; this.fightLift = 0; this.fightSide = 0; this.fightRate = 3;
     this.world = null;       // StaticCollision (structures) for camera pull-in
-    this.sensitivityMul = 1; // player settings
-    this.invertY = false;
+    this.invertY = false;    // player setting
   }
 
   get shake() { return this.jolt.power; }
@@ -52,7 +51,7 @@ export class OrbitCamera {
   update(dt, input, target, { sprinting, moving, playerYaw, dashing = false, dashProgress = 1 }) {
     const C = this.C;
     const { dx, dy } = input.lookDelta();
-    const sens = opt(C.sensitivity, 0.0025) * this.sensitivityMul;
+    const sens = opt(C.sensitivity, 0.0025); // what the player chose is already in dx and dy (Input.sens)
     const L = this.lock; // held on an enemy (src/game/mira.js): { yaw, pitch, rate }
     if (!L) this.yaw -= dx * sens;
     const lim = C.pitchLimits || [-35, 70];

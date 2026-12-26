@@ -10,6 +10,7 @@ const REEL = /^(golpeada|golpeadaTras|guardaQuebrada)$/;                        
 export class SwordState {
   constructor(cfg) {
     this.cfg = cfg;
+    this.ease = 1; // difficulty: the deflect stays open this much longer
     this.combos = Object.keys(cfg.moves).filter((n) => /^slash\d+$/.test(n)).sort();
     this.reset();
   }
@@ -109,7 +110,7 @@ export class SwordState {
   /** An attack lands while guarding: 'deflect' (inside the window), 'block' or null. A breath (stream) is only blocked. */
   guard(stream = false) {
     if (!this.guarding) return null;
-    if (!stream && this.guardAge <= (this.cfg.deflectWindow ?? 0.18)) {
+    if (!stream && this.guardAge <= (this.cfg.deflectWindow ?? 0.18) * this.ease) {
       if (this.has('deflect')) this.start('deflect');
       return 'deflect';
     }

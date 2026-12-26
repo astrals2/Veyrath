@@ -28,6 +28,7 @@ export class Tempo {
     this.w = { ...this.numbers(S.clima) };
     this.drops = new Chuva(cfg.chuva, this.scene, this);
     this.parado = false;  // tests: the clock stands still
+    this.brilho = 1;      // option "brilho": multiplies the exposure
     this.jump = null;     // fast forward { from, to, t }
     this.local = 0;       // 0..1: inside the place that kept its night (king without a name)
     this.apply();
@@ -136,7 +137,7 @@ export class Tempo {
     const lightK = w.luz * (dark > 0.01 ? 1 - dark * 0.35 : 1);
     this.sun.color.copy(N.luz); this.sun.intensity = N.forca * lightK;
     this.hemi.color.copy(N.ceu); this.hemi.groundColor.copy(N.solo); this.hemi.intensity = N.ambiente * (0.75 + 0.25 * w.luz);
-    this.renderer.toneMappingExposure = N.exposicao;
+    this.renderer.toneMappingExposure = N.exposicao * this.brilho;
     if (this.scene.fog) { this.scene.fog.color.copy(N.nevoa); this.scene.fog.density = this.base.fog * w.nevoa; }
     const u = this.sky.material.uniforms, M = this.C.lua || {}, night = sunUp ? 0 : Math.min(1, N.forca / 1.2);
     u.uZenith.value.copy(N.zenite); u.uHorizon.value.copy(N.horizonte); u.uGround.value.copy(N.chao); u.uCloudColor.value.copy(N.nuvem);

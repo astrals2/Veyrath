@@ -1,5 +1,5 @@
 /* Scenes (SCHEMA §50): layout only. Colours come from design/ui/hud.json → cine and design/ui/theme.css; the fallbacks are neutral. */
-#hud.cine > :not(.g-cine, .hud-menu, .hud-error, .hud-fps) { visibility: hidden; }
+#hud.cine > :not(.g-cine, .hud-menu, .hud-overlay, .hud-error, .hud-fps) { visibility: hidden; }
 .g-cine { position: absolute; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; visibility: hidden; transition: visibility 0s 0.6s; }
 .g-cine.on { visibility: visible; transition: none; }
 .g-cine > i { position: absolute; }
@@ -9,7 +9,7 @@
 .g-cine.on:not(.nu) :is(.cima, .baixo) { transform: none; }
 .g-cine .preto { inset: 0; background: #000; opacity: 0; transition: opacity 0.6s; }
 .g-cine.on .preto { transition: none; }
-.g-cine .fala { position: absolute; left: 50%; bottom: calc(var(--cine-h, 10vh) + 2.4vh); width: min(760px, 84vw); margin: 0; transform: translateX(-50%); text-align: center; font-size: clamp(17px, 2.9vh, 30px); line-height: 1.38; text-wrap: balance; color: var(--cine-text, #fff); opacity: 0; }
+.g-cine .fala { position: absolute; left: 50%; bottom: calc(var(--cine-h, 10vh) + 2.4vh); width: min(760px, 84vw); margin: 0; transform: translateX(-50%); text-align: center; font-size: calc(clamp(17px, 2.9vh, 30px) * var(--txt, 1)); line-height: 1.38; text-wrap: balance; color: var(--cine-text, #fff); opacity: 0; }
 .g-cine .fala.on { animation: cine-in 0.55s ease-out both; }
 .g-cine .fala b { display: block; margin-bottom: 0.2em; font-size: 0.72em; color: var(--cine-who, #fff); }
 .g-cine .placa { position: absolute; left: 50%; bottom: calc(var(--cine-h, 10vh) + 9vh); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.6vh; white-space: nowrap; text-align: center; opacity: 0; }

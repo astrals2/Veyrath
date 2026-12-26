@@ -1,6 +1,17 @@
 {
+  "titulo": {
+    "nu": true, "laco": true, "hora": 18.2, "clima": "limpo", "musica": "titulo",
+    "planos": [
+      { "tempo": 15, "em": "coroa-partida", "olho": [[66, 34, 96], [57, 30.5, 90]], "alvo": [[-27.5, 13, 18.9], [-25, 13.6, 17]], "lente": 42, "sombra": 90, "sai": 1.2, "acoes": [{ "hora": 18.2 }] },
+      { "tempo": 13, "em": "agulhas", "olho": [[24, 9, 50], [29.5, 7.2, 44]], "alvo": [[-15.1, 4, 7.2], [-12, 4.4, 5]], "lente": 44, "entra": 1.2, "sai": 1.2, "acoes": [{ "hora": 18.4 }] },
+      { "tempo": 13, "em": "avelume", "olho": [[-14, 6, 34], [-8.5, 5, 32]], "alvo": [[-10.8, 5, -4.4], [-9.6, 5, -4]], "lente": 46, "entra": 1.2, "sai": 1.2, "acoes": [{ "hora": 20.4 }] },
+      { "tempo": 13, "em": "meridiano", "olho": [[40, 16, 62], [32, 13.5, 58]], "alvo": [[-18.7, 14, 12.1], [-18, 14, 10]], "lente": 44, "entra": 1.2, "sai": 1.2, "acoes": [{ "hora": 5.7 }] },
+      { "tempo": 13, "em": "trigo", "olho": [[-24, 2.2, 33], [-18.5, 2.6, 31]], "alvo": [[-10, 8.4, -7.2], [-9, 8.6, -7]], "lente": 44, "entra": 1.2, "sai": 1.2, "acoes": [{ "hora": 6.3 }] },
+      { "tempo": 13, "em": "quatro-fontes", "olho": [[30, 14, 62], [21, 11, 60]], "alvo": [[-17.8, 7, 8.6], [-18, 7, 7]], "lente": 42, "entra": 1.2, "sai": 1.2, "acoes": [{ "hora": 9.5 }] }
+    ]
+  },
   "abertura": {
-    "hora": 22.4, "clima": "vento", "volta": 1.6,
+    "hora": 22.4, "clima": "vento", "volta": 1.6, "musica": "titulo",
     "planos": [
       { "tempo": 5.6, "em": "coroa-partida", "olho": [[66, 44, 96], [50, 34, 78]], "alvo": [[0, 12, 0], [0, 13, -4]], "lente": [42, 38], "entra": 1.8, "sombra": 80,
         "acoes": [{ "t": 0.9, "texto": "Numa noite, a tinta fugiu dos papéis." }, { "t": 1, "som": "tintaSobe" }] },
@@ -72,7 +83,7 @@
   },
 
   "final": {
-    "volta": 0,
+    "volta": 0, "musica": "titulo",
     "planos": [
       { "tempo": 9, "quando": { "marca": "fim-teodoro" }, "em": "coroa-partida", "olho": [[-6.6, 1.7, -6], [-6.9, 1.65, -6.6]], "alvo": [-8, 1.62, -9], "lente": [34, 31], "entra": 1, "sombra": 20,
         "texto": "Teodoro. Era assim que minha mãe chamava da janela.", "quem": "Teodoro",

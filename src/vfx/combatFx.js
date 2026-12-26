@@ -393,6 +393,7 @@ export class CombatFx {
     this.scene = scene;
     this.height = height; this.floor = floor;
     this.time = 0;
+    this.glare = 1; // strength of the flash lights (option "menos clarões")
     this.group = new THREE.Group(); this.group.name = 'combat-fx';
     scene.add(this.group);
     this.pools = {}; this.live = []; this.geos = {};
@@ -467,7 +468,7 @@ export class CombatFx {
   flash(pos, def, scale = 1) {
     const l = this.lights.reduce((a, b) => (a.userData.t / a.userData.life > b.userData.t / b.userData.life ? a : b));
     l.color.set(def.color || '#ffffff'); l.distance = opt(def.distance, 12); l.position.copy(pos); l.position.y += opt(def.lift, 1);
-    l.userData.t = 0; l.userData.life = opt(def.life, 0.3); l.userData.power = opt(def.intensity, 20) * scale;
+    l.userData.t = 0; l.userData.life = opt(def.life, 0.3); l.userData.power = opt(def.intensity, 20) * scale * this.glare;
   }
 
   /** dt: seconds of the world; own: seconds of the hero, for the effects of her own blade (`clock: "hero"`), which do not hang in slow time. */

@@ -1,7 +1,7 @@
 /** Glue of the gameplay systems: combat, enemies, loot, economy, NPC dialogs, saving. The story is in aventura.js. */
 import * as THREE from 'three';
 import { opt } from '../design/loader.js';
-import { ENEMIES, PLAYER, SHOP, MERCHANTS } from './catalog.js';
+import { DIFFICULTY, ENEMIES, PLAYER, SHOP, MERCHANTS } from './catalog.js';
 import { rollCoins } from './rules.js';
 import { Actor } from '../combat/actor.js';
 import { Focus } from '../combat/focus.js';
@@ -20,7 +20,7 @@ import { SwordState } from './swordState.js';
 import { createWeapon } from '../character/weapon.js';
 import { FIGHT, frameFight } from '../combat/framing.js';
 
-const STORE = 'gn.game.v1';
+const STORE = 'gn.game.v1', WORLD = 'gn.world.v1', BEFORE = '.antes'; // the journey before this one waits under the same names + BEFORE
 
 export class Game {
   constructor(ctx) {
@@ -35,6 +35,7 @@ export class Game {
     this.ui = new GameUI(this.hudRoot, this.design);
     this.ui.onClose = () => { this.modal = false; this.onModal(false); };
     this.modal = false;
+    this.dif = DIFFICULTY.equilibrado;
 
     this.enemies = new EnemyManager({
       scene: this.scene, terrain: this.terrain, collision: this.collision, rocks: this.player.colliders, locations: this.locations, design: this.design,
@@ -101,7 +102,45 @@ export class Game {
     if (list?.length) this.enemies.spawnGroup(list, this.player.pos.x + Math.sin(this.player.yaw) * 7, this.player.pos.z + Math.cos(this.player.yaw) * 7);
   }
 
-  persist() { try { localStorage.setItem(STORE, JSON.stringify(this.save)); } catch { /* private mode */ } }
+  persist() { if (this.fechado) return; try { localStorage.setItem(STORE, JSON.stringify(this.save)); } catch { /* private mode */ } }
+
+  // ------------------------------------------------------------------ the journey: where it goes on, begin again
+  /** Remembers where to begin next time: the last place where she stood safe. */
+  marcarLugar() {
+    const p = this.player, q = p.pos, n = (v) => Math.round(v * 100) / 100;
+    if (this.dead > 0 || this.combatT > 0 || this.cena.ativa || this.aventura.ocupada || !p.grounded || p.swimming || p.climbing || p.mantling || p.gliding || p.sliding || p.boating || this.duelo.fall.on) return;
+    this.save.lugar = { x: n(q.x), y: n(q.y), z: n(q.z), yaw: n(p.yaw) };
+  }
+  guardar() { this.marcarLugar(); this.persist(); }
+  /** One line about the journey, for "Continuar"; null before it begins. */
+  resumo() {
+    const H = this.aventura.h, T = this.tempo, q = this.player.pos;
+    if (!H.marca('prologo')) return null;
+    const n = H.nomes.total + H.entregues, L = this.locations.list.filter((l) => this.locations.isDiscovered(l.id)).map((l) => [Math.hypot(l.position[0] - q.x, l.position[1] - q.z) - l.radius, l.name]).sort((a, b) => a[0] - b[0])[0];
+    return [T && `Dia ${T.dia + 1}`, n ? `${n} ${n > 1 ? 'nomes devolvidos' : 'nome devolvido'}` : 'nenhum nome ainda', L && L[0] < 60 ? L[1] : ''].filter(Boolean).join(' · ');
+  }
+  get haAntes() { try { return !!localStorage.getItem(STORE + BEFORE); } catch { return false; } }
+  /** Begins again. Nothing is lost: this journey takes the place of the one before, which comes back when `trazer`. Then the page loads anew. */
+  novaViagem(trazer = false) {
+    this.guardar();
+    this.fechado = this.locations.fechado = true; // from here on nobody writes over what is being put away
+    for (const k of [STORE, WORLD]) {
+      const now = localStorage.getItem(k), old = localStorage.getItem(k + BEFORE), put = (key, v) => (v === null ? localStorage.removeItem(key) : localStorage.setItem(key, v));
+      put(k + BEFORE, now); put(k, trazer ? old : null);
+    }
+    location.reload();
+  }
+
+  /** What the options change in the fight and in the talks (src/core/ajustes.js). */
+  ajustar(V) {
+    const D = (this.dif = DIFFICULTY[V.difficulty] || DIFFICULTY.equilibrado), E = this.enemies;
+    E.turns.max = Math.max(1, opt(E.design.turns, 2) + D.turns);
+    this.duelo.ease = D.window; if (this.sword) this.sword.ease = D.window;
+    E.glare = this.vfx.fx.glare = V.calm ? 0.3 : 1;
+    this.ui.imediato = V.instantText; this.ui.remede(); this.dicas.calada = !V.tips;
+  }
+  /** Shakes the gamepad: name in feel.json → rumble (SCHEMA §51). */
+  vibrar(what) { const r = this.design.feel?.rumble?.[what]; if (r) this.input.rumble?.(...r); }
 
   get maxHp() { return PLAYER.hp + this.wallet.count('hp') * 20; }
   get hp() { return this.actor.hp; }
@@ -361,7 +400,7 @@ export class Game {
     } else { this.ui.damage(e.pos.x, e.pos.y + e.height, e.pos.z, 'bloqueado', 'blocked'); if (!hit.heavy) this.audio.event('block'); }
     return true;
   }
-  landed(stop) { this.hitStop = Math.max(this.hitStop, stop); this.punch = this.fightCam.hitTime; }
+  landed(stop) { this.hitStop = Math.max(this.hitStop, stop); this.punch = this.fightCam.hitTime; if (!this.sword?.finishing) this.vibrar(stop > 0.085 ? 'heavy' : 'hit'); }
 
   /** Camera for the fight: back and up for big ones, wider for a breath or a charge, closer when the blade lands. */
   frame(dt) {
@@ -399,6 +438,7 @@ export class Game {
   hurt(dmg, from, attacker, move, projectile) {
     const p = this.player, A = this.actor, D = this.duelo, tick = !!move?.tick;
     if (this.dead > 0 || D.safe || this.cena.ativa) return null;
+    dmg *= this.dif.hurt;
     if (p.dashing) return D.dodged(tick, projectile || attacker); // dashing dodges everything
     if (A.invuln > 0 && !tick) return null;
     // the guard only covers the front
@@ -408,7 +448,7 @@ export class Game {
       A.invuln = 0.25;
       this.guardT = 1;
       this.hitStop = Math.max(this.hitStop, 0.06);
-      this.audio.event('deflect');
+      this.audio.event('deflect'); this.vibrar('deflect');
       this.vfx.emit('deflect', _at(p, 1.1).add(_v.set(front[0] * 0.5, 0, front[2] * 0.5)), front);
       if (attacker && !projectile && this.enemies.stagger(attacker, 1.4, PLAYER.deflectPoise)) D.opened(attacker);
       return 'deflect';
@@ -432,7 +472,7 @@ export class Game {
     else { p.vel.x += (dx / d) * push; p.vel.z += (dz / d) * push; if (!tick) D.flinched(dx / d, dz / d, guard ? 0.45 : 1); }
     if (!tick || (this.hurtT = (this.hurtT || 0) - 1) <= 0) {
       this.hurtT = 2;
-      this.ui.hurt();
+      this.ui.hurt(); this.vibrar(r.killed ? 'death' : guard ? 'block' : 'hurt');
       if (guard !== 'block') { this.audio.event('playerHurt'); this.vfx.emit(move?.element === 'fire' ? 'playerBurn' : 'playerHurt', _at(p, 1)); }
       if (this.orbit) { this.orbit.shake = Math.max(this.orbit.shake, guard ? 0.25 : 0.5); this.orbit.kick(dx / d, dz / d, guard ? 0.5 : 1.1); }
     }
@@ -488,7 +528,7 @@ export class Game {
   /** kind: 'fala' (someone speaks: the text comes out at that pace), 'conto' (the same, and only what is between quotes has a voice), 'loja'. */
   openPanel(title, text, options, kind) {
     if (!this.modal) { this.modal = true; this.onModal(true); }
-    this.ui.panel(title, text, options, kind, !this.random);
+    this.ui.panel(title, text, options, kind, !this.random, !!this.npcs.speaker);
   }
   /** Real seconds, while a panel is open: the text runs, with the voice and the gestures of who speaks. */
   conversa(dt) {
@@ -496,6 +536,8 @@ export class Game {
     if (f?.tom && n) this.npcs.silaba(n, f.tom);
     this.npcs.updateTalk(dt, this.player.pos, f && (f.voz ? 'fala' : 'conta'));
   }
+  /** Is somebody talking, in a panel or in a scene? The music steps back. */
+  get falando() { return this.modal ? !!this.npcs.speaker : this.cena.ativa && this.cena.falando; }
   closePanel() { if (this.modal) this.ui.close(); }
 
   /** A guard lends a hand: small blow, no reward for the hero beyond the help. */
@@ -529,10 +571,10 @@ export class Game {
   }
 
   shop(npc, note = 'O que vai levar?') {
-    const W = this.wallet;
+    const W = this.wallet, nome = (it) => it.name.replace('{potion}', `${this.input.device === 'pad' ? 'botão' : 'tecla'} ${this.input.label('potion')}`);
     this.openPanel(npc.name, `${note}\nVocê tem ${W.mikis} mikis e ${this.save.wallet.potions} poções.`, [
       ...SHOP.map((it) => ({
-        label: it.id !== 'potion' && W.count(it.id) >= it.max ? `${it.name} — esgotado` : `${it.name} — ${W.price(it)} mikis`,
+        label: it.id !== 'potion' && W.count(it.id) >= it.max ? `${nome(it)} — esgotado` : `${nome(it)} — ${W.price(it)} mikis`,
         fn: () => {
           const ok = W.buy(it);
           if (ok) { this.applyUpgrades(); if (it.id === 'hp') this.hp = this.maxHp; this.audio.event('purchase'); }
@@ -586,12 +628,12 @@ export class Game {
   handleKeys() {
     if (this.aventura.ocupada || this.cena.ativa) return true; // writing a name, watching a scene
     if (this.modal) {
-      const I = this.input, d = (I.tapped('back') || I.hit('ArrowDown') || I.padHit(13) ? 1 : 0) - (I.tapped('forward') || I.hit('ArrowUp') || I.padHit(12) ? 1 : 0);
-      if (I.tapped('quests') || I.hit('Escape')) { this.closePanel(); return true; }
-      const yes = I.tapped('interact') || I.tapped('jump') || I.hit('Enter');
-      if (this.ui.correndo) { if (d || yes || I.tapped('attack')) this.ui.completa(); return true; } // the first press brings the rest of the text
-      if (d) this.ui.move(d);
-      if (yes) { this.ui.confirm(); return true; }
+      const I = this.input, N = I.nav(), yes = N.ok || (I.device !== 'pad' && I.tapped('interact'));
+      if (N.back || I.tapped('quests')) { this.closePanel(); return true; }
+      if (this.ui.correndo) { if (N.y || yes || I.tapped('attack')) this.ui.completa(); return true; } // the first press brings the rest of the text
+      if (N.tab && !yes) this.ui.rola(N.tab); // E is both
+      if (N.y) { this.ui.move(N.y); this.audio.event('uiHover'); }
+      if (yes) { if (this.ui.sel >= 0) this.audio.event('uiClick'); this.ui.confirm(); return true; }
       for (let i = 0; i < 9; i++) if (this.input.hit(`Digit${i + 1}`)) { this.ui.choose(i); break; }
       return true;
     }
@@ -609,7 +651,7 @@ export class Game {
   }
   goals() { return (this._goals ||= this.aventura.objetivos()); }
 
-  /** Exploration, combat or boss theme (sounds.json → music). */
+  /** What a scene asks for, or the theme of exploration, combat or boss (sounds.json → music). */
   updateMusic(dt) {
     let fight = false, boss = false;
     for (const e of this.enemies.list) {
@@ -618,7 +660,7 @@ export class Game {
       if (e.boss || e.ink) boss = true;
     }
     if (fight) { this.combatT = 5; this.bossFight = boss; } else this.combatT -= dt;
-    this.audio.music(this.combatT > 0 ? (this.bossFight ? 'boss' : 'combat') : 'explore');
+    this.audio.music(this.cena.musica || (this.combatT > 0 ? (this.bossFight ? 'boss' : 'combat') : 'explore'));
   }
 
   /** The first time a boss sees the hero, a scene says who it is (cenas.json → chefes). Waits for both feet on the ground. */
@@ -690,14 +732,14 @@ export class Game {
       if (this.dead > 0) {
         p.vel.set(0, p.vel.y, 0);
         if ((this.dead -= dt) <= 0) this.respawn();
-      } else if (this.calm > PLAYER.regenDelay) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * PLAYER.regen * dt);
+      } else if (this.calm > PLAYER.regenDelay) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * PLAYER.regen * this.dif.regen * dt);
       p.slow = this.enemies.areas.slowAt(p.pos, 'hero');
       this.enemies.update(gdt, p, this.dead <= 0);
       this.npcs.update(world, p.pos, this.camera.position, this.cena.ativa ? this.cena.centro : p.pos);
       this.apresentar();
       this.frame(dt);
       this.ensinar(dt, active);
-      if ((this.saveT -= dt) <= 0) { this.saveT = 10; this.persist(); }
+      if ((this.saveT -= dt) <= 0) { this.saveT = 10; this.guardar(); }
     }
     this.aventura.frame();
     this.mira.draw(dt, this.camera);
@@ -715,7 +757,7 @@ export class Game {
     this.ui.update(dt, {
       camera: this.camera, hp: this.hp, maxHp: this.maxHp, mikis: this.wallet.mikis, potions: this.save.wallet.potions,
       potionKey: this.input.label('potion'), focus: this.focus.value, focusMax: this.focus.max, costs: PLAYER.focus.cost, specialKeys: this.specialKeys(), boss: this.boss(), finish: this.duelo.near, finishKey: this.input.label('attack'), enemies: this.enemies.list, npcs: this.npcs.list, playerPos: p.pos,
-      tracker: this.tracker,
+      tracker: this.tracker, avista: (this.avista ||= (n) => this.mira.livre(this.camera.position, _v.set(n.pos.x, n.pos.y + n.height * 0.9, n.pos.z), 0.7)),
     });
   }
 }

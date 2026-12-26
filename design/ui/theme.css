@@ -1,4 +1,4 @@
-/* Atlas da Aurora • folha de bordo da cartógrafa */
+/* Folha de bordo da cartógrafa: marfim, azul-noite e ouro */
 @font-face {
   font-family: Fraunces;
   src: url('../assets/fonts/fraunces-latin-600-normal.woff2') format('woff2');
@@ -32,60 +32,28 @@
 #hud :is(b,strong,h2,h3,h4) { font-weight: 600 }
 #hud button:focus-visible, #hud input:focus-visible { outline: 3px solid #008a88; outline-offset: 2px }
 #hud button:active { transform: translateY(1px) }
+.hud-menu :focus-visible { outline: none !important } /* here the focus is `.foco`, the same for mouse, keyboard and gamepad */
 .hud-error { z-index: 100 }
 .hud-fps { top: 5px; right: 9px; font-size: 10px; opacity: .7 }
 
-/* A abertura usa a mesma camada durante a carga e ao pedir captura do mouse. */
+/* Título e carga (SCHEMA §51). As letras ficam no mesmo lugar nas duas telas: a ilustração se abre e elas permanecem. */
+.letreiro h1 {
+  font-family: var(--hud-font);
+  color: #fff4d6;
+  letter-spacing: -.022em;
+  text-shadow: 0 3px 10px #050a18,0 0 38px #050a1899;
+}
+.letreiro p { color: #ffe3a8; text-shadow: 0 1px 3px #050a18,0 0 12px #050a18 }
 .hud-overlay {
-  z-index: 50;
-  background: linear-gradient(0deg,#10244188, transparent 38%), url('../assets/ui/aurora.svg') center center / cover, #1d4167;
-  padding-top: 52vh;
-  font: 600 clamp(14px,2.34vmin,23px)/1.2 var(--hud-font);
-  letter-spacing: .16em;
-  color: #fff8dc;
+  background: linear-gradient(90deg,#0a1b38f0 0%,#0a1b38ad 36%,#0a1b3800 70%),
+    linear-gradient(0deg,#0a1b38c9,transparent 34%),
+    url('../assets/ui/aurora.svg') 72% center / cover, #1d4167;
+  color: var(--paper);
 }
-.hud-overlay::before {
-  content: "Atlas da Aurora";
-  position: absolute;
-  top: 9%;
-  width: 100%;
-  padding: 19vh 0 6vh;
-  background: url('../assets/ui/astrolabio.svg') center top / auto 18vh no-repeat,
-              var(--strip) center bottom / min(44vw,59vh) auto no-repeat;
-  text-align: center;
-  font-size: min(8.4vw,10vh);
-  letter-spacing: -.048em;
-  color: #fff6d9;
-  text-shadow: 0 2px #c48548,0 4px #203e61,0 6px 18px #16355faf;
-  filter: drop-shadow(0 3px 6px #1e497994);
-}
-.hud-overlay::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: calc(76% - 1.37em);
-  transform: translateY(-50%);
-  width: min(22em,90vw);
-  height: 3.25em;
-  background: var(--mark) left 1em center / 1.55em no-repeat, var(--mark) right 1em center / 1.55em no-repeat,
-              linear-gradient(90deg,#1d3554,#254c6a,#1d3554);
-  border: 2px solid #ffe4a1;
-  outline: 1px solid #c8ad76;
-  outline-offset: -6px;
-  border-radius: 6px 36px;
-  box-shadow: 0 5px 14px #0c2f4a70;
-  transition: filter .22s;
-}
-.hud-overlay:hover::after { filter: brightness(1.17) }
-.hud-overlay small {
-  font: 600 max(13px,.81em)/1.3 var(--small);
-  margin-top: 2.05em;
-  color: #fffbec;
-  opacity: 1;
-  text-shadow: 0 1px 2px #112542,0 0 5px #10294b,0 0 10px #10294b;
-}
-.hud-overlay[style*="wait"]::after { animation: tide-breathe 1.8s ease-in-out infinite alternate }
-@keyframes tide-breathe { to { filter: brightness(1.34) } }
+.hud-overlay .carga { font: 600 15px/1.3 var(--small) }
+.hud-overlay .carga u { background: #fff6df38; box-shadow: 0 0 0 1px #0a1b3866 }
+.hud-overlay .carga u i { background: linear-gradient(90deg,var(--gold),#ffe9b0) }
+.hud-overlay .frase { font: 500 15px/1.5 var(--small); padding-left: 16px; border-left: 2px solid var(--gold) }
 
 /* Rosa dos ventos, diário de campo e bolsa */
 .hud-minimap {
@@ -135,8 +103,8 @@
     linear-gradient(to left,#122948ed,#122948c9 calc(100% - 27px),transparent);
   border-right: 2px solid var(--gold);
 }
-.g-tracker b { color: var(--panel-accent); font-size: 15px; line-height: 1.25 }
-.g-tracker span,.g-drop small { font: 600 13px/1.4 var(--small); opacity: 1; color: #f2f4f2 }
+.g-tracker b { color: var(--panel-accent); font-size: calc(15px * var(--txt,1)); line-height: 1.25 }
+.g-tracker span,.g-drop small { font: 600 calc(13px * var(--txt,1))/1.4 var(--small); opacity: 1; color: #f2f4f2 }
 .g-drops { z-index: 3; right: 22px; max-width: min(38vw,395px); bottom: 12vh }
 .g-drop { padding: 5px 14px; gap: 5px; border-radius: 16px 4px; line-height: 1.3 }
 .g-drop small { border-left: var(--fine); padding-left: 9px; margin-left: 4px }
@@ -166,12 +134,15 @@
 .g-hp::before { width: 32px; height: 32px; z-index: 1; left: -20px; top: -9px }
 .g-hp::after { width: 23px; height: 25px; top: -5px; right: -13px; background-image: var(--mark) }
 .g-hp span { color: white; font: 700 12px/15px var(--small); text-shadow: 0 1px 2px #003138,0 0 3px #013835,0 0 2px #013835 }
-.g-potions { bottom: 70px; padding: 4px 13px 4px 28px; font-size: 13px; opacity: 1; white-space: nowrap }
+.g-potions { bottom: 68px; display: flex; align-items: center; gap: 6px; padding: 4px 14px 5px 29px; font: 600 13px/1 var(--small); opacity: 1; white-space: nowrap }
+.g-potions .kc { margin: 0 2px 0 0 }
+.g-potions b { font: 600 16px/1 var(--hud-font) }
+.g-potions.none { opacity: .62 }
 .g-potions::before { width: 31px; height: 32px; top: -4px; left: -6px; background-image: var(--potion); transform: rotate(-16deg) }
 .hud-stamina { filter: drop-shadow(0 1px 2px #1b324a99) }
 .hud-stamina circle:first-child { stroke-width: 6; opacity: .8 }
 .hud-stamina::after { width: 18px; height: 22px; left: -9px; top: -11px; background-image: var(--quill) }
-.g-tag { font-size: 14px; text-shadow: 0 1px 3px #0b213d,0 0 3px #0b213d,0 0 5px #0b213d }
+.g-tag { font-size: calc(14px * var(--txt,1)); text-shadow: 0 1px 3px #0b213d,0 0 3px #0b213d,0 0 5px #0b213d }
 .g-tag em:not(:empty) { color: #ffe69a; font: 600 24px/1.1 var(--hud-font); padding: 0 8px; background: #173453d9; border: 1px solid var(--gold); border-radius: 50% }
 .g-tag u { height: 6px; width: 74px; border: 1px solid #17233d; box-shadow: 0 1px 2px #12223777 }
 .g-tag u i { background: linear-gradient(#ffad7a,var(--enemy-hp) 60%,#d14550); transition: width .16s }
@@ -251,7 +222,7 @@
   box-shadow: var(--shade);
 }
 .hud-prompt .kc { font-size: 14px; border-radius: 10px 3px }
-.hud-dica { font: 600 16px/1.2 var(--small); border: var(--fine); border-radius: 5px 20px; box-shadow: var(--shade) }
+.hud-dica { font: 600 calc(16px * var(--txt,1))/1.3 var(--small); border: var(--fine); border-radius: 5px 20px; box-shadow: var(--shade) }
 .hud-dica .kc { font-size: 14px; min-width: 26px; height: 26px }
 .hud-tempo { color: var(--hud-text); font: 600 12px/1 var(--small) }
 .hud-tempo svg { color: var(--hud-accent) }
@@ -271,7 +242,7 @@
   background: var(--strip) center / contain no-repeat;
 }
 .g-banner { top: 29%; font-size: clamp(19px,3vh,32px); color: var(--panel-accent) }
-.g-banner small { font-size: 15px; color: var(--paper); opacity: 1; margin-top: 4px }
+.g-banner small { font-size: calc(15px * var(--txt,1)); color: var(--paper); opacity: 1; margin-top: 4px }
 .g-banner small:empty,.hud-toast small:empty { margin: 0 }
 
 /* Capa azul, páginas de marfim. Os diálogos, o comércio e o diário
@@ -282,7 +253,8 @@
   background: linear-gradient(0deg,#0a1e3cb8,transparent 92%);
   padding-bottom: 6vh;
 }
-.hud-menu .box,.hud-map .panel,.g-panel .box {
+.g-panel.lado { background: linear-gradient(90deg,#0a1e3cb8,transparent 80%); padding-bottom: 0 }
+.hud-menu .folha.livro,.hud-map .panel,.g-panel .box {
   text-shadow: none;
   background: var(--book);
   color: var(--ink);
@@ -300,7 +272,7 @@
   gap: 8px;
 }
 .g-panel .box > * { flex: none }
-.g-panel h2,.hud-menu h2 {
+.g-panel h2 {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -309,11 +281,11 @@
   background: var(--strip) right 18px center / 30% auto no-repeat,var(--night);
   color: var(--panel-accent);
   border-bottom: 3px double var(--gold);
-  font-size: clamp(21px,3vh,29px);
+  font-size: calc(clamp(21px,3vh,29px) * var(--txt,1));
   line-height: 1.2;
   letter-spacing: .005em;
 }
-.g-panel h2::before,.hud-menu h2::before,.hud-map .title::before {
+.g-panel h2::before,.hud-map .title::before {
   content: "";
   display: inline-block;
   width: 32px;
@@ -323,11 +295,11 @@
 }
 .g-panel .box:has(button:only-of-type) h2::before { background-image: var(--book-icon) }
 .g-panel .box.loja h2::before { background-image: url('../assets/ui/miki.svg') }
-.g-panel h2.longo { font-size: 18px }
+.g-panel h2.longo { font-size: calc(18px * var(--txt,1)) }
 .g-panel h2.longo::after { display: none }
-.g-panel p,.hud-map .panel p,.hud-menu p { font: 500 16px/1.53 var(--small); opacity: 1 }
+.g-panel p,.hud-map .panel p { font: 500 calc(16px * var(--txt,1))/1.53 var(--small); opacity: 1 }
 .g-panel p { margin: 2px 3px 6px; overflow-wrap: anywhere }
-.g-panel .box.loja p::first-line { font: 600 17px/1.65 var(--hud-font); color: var(--jade) }
+.g-panel .box.loja p::first-line { font: 600 calc(17px * var(--txt,1))/1.65 var(--hud-font); color: var(--jade) }
 .g-panel .box:has(button:only-of-type) p {
   border-left: 2px solid var(--gold);
   padding-left: 14px;
@@ -341,7 +313,7 @@
   border: 1px solid #b69965a3;
   border-radius: 16px 4px;
   background: #fffaf0b3;
-  font: 600 15px/1.35 var(--hud-font);
+  font: 600 calc(15px * var(--txt,1))/1.35 var(--hud-font);
   padding: 9px 16px;
   transition: color .15s,background-color .15s,border-color .15s,box-shadow .15s;
 }
@@ -359,13 +331,14 @@
 .g-panel .box.loja button:nth-of-type(2)::before { background-image: url('../assets/ui/lamina.svg') }
 .g-panel .box.loja button:nth-of-type(3)::before { background-image: var(--heart) }
 .g-panel .box.loja button:nth-of-type(4)::before { background-image: var(--quill) }
-.g-panel .box button:is(:hover,:focus-visible,.sel),.hud-btn:is(:hover,:focus-visible,.primary) {
+.g-panel .box button:is(:hover,:focus-visible,.sel),.hud-btn:is(:hover,:focus-visible,.foco,.primary) {
   color: var(--paper);
   border-color: #ae8c50;
   background: var(--ink);
   box-shadow: inset 0 0 0 2px var(--ink),inset 0 0 0 3px #daba796b;
 }
 .hud-btn.primary:hover { background: var(--jade) }
+.hud-btn:has(.kc)::before { display: none } /* the key takes the place of the mark */
 #hud:has(.g-panel.on) :is(.hud-hint,.hud-dica,.hud-tempo,.g-mira,.hud-prompt,.hud-stamina,.g-world,.g-hp,.g-focus,.g-specials,.g-boss,.g-potions,.g-tracker,.hud-cursor,.hud-toast,.g-banner,.g-reward,.hud-minimap,.hud-region) { visibility: hidden }
 #hud:has(.hud-menu.on,.hud-map.on) > :is(.g-top,.g-world,.g-hp,.g-focus,.g-specials,.g-boss,.g-potions,.g-drops,.g-banner,.hud-toast,.hud-hint,.hud-dica,.hud-tempo,.g-mira,.hud-prompt,.hud-stamina,.hud-minimap,.hud-region,.hud-cursor) { visibility: hidden }
 
@@ -396,7 +369,7 @@
 }
 .hud-map .title { font-size: 23px; letter-spacing: .02em; gap: 9px; padding: 7px 29px 7px 17px }
 .hud-map .title::before { background-image: var(--book-icon) }
-.hud-map .legend { display: block; font: 600 14px/1.6 var(--small); padding: 9px 18px; max-width: calc(100vw - 235px) }
+.hud-map .legend { flex-wrap: wrap; gap: 4px 20px; font: 600 14px/1.6 var(--small); padding: 9px 18px; max-width: calc(100vw - 235px) }
 .hud-map .panel { width: min(320px,42vw); max-height: 70vh; overflow: auto; padding: 0 20px 20px }
 .hud-map .panel .type { margin: 0 -20px 15px; padding: 13px 20px; background: var(--night); color: var(--panel-accent); opacity: 1 }
 .hud-map .panel h3 { font-size: 22px }
@@ -404,41 +377,73 @@
 .hud-map .btns { border-top: var(--fine); padding-top: 4px }
 .hud-map .btns button { width: 100%; justify-content: center }
 
-/* Pausa e remapeamento */
-.hud-menu .box { width: min(960px,92vw); padding: 0 25px 20px; max-height: 90vh }
-.hud-menu h2 { margin-bottom: 0; min-height: 70px; background: var(--night) }
-.hud-menu h2::before { background-image: var(--mark) }
-.hud-menu h2 + .actions { margin: -57px 0 28px; justify-content: flex-end }
-.hud-menu .actions { margin-top: 16px; gap: 8px }
-.hud-menu .hud-btn { margin: 0 }
-.hud-menu .actions .primary { border-color: var(--gold); color: var(--paper) }
-.hud-menu h4 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--jade);
-  font-size: 17px;
-  margin: 15px 0 7px;
-  opacity: 1;
-  letter-spacing: .004em;
-  text-transform: none;
+/* Título, pausa e opções: a lista escrita sobre a paisagem, a folha de marfim ao lado */
+.hud-menu.titulo::before { background: linear-gradient(90deg,#071730e8 0%,#071730a6 30%,#07173000 64%),linear-gradient(0deg,#07173099,transparent 30%) }
+.hud-menu.pausa::before { background: linear-gradient(90deg,#0a1a36f2 0%,#0a1a36cc 42%,#0a1a36b0) }
+.hud-menu.titulo:has(.livro.on)::before { background: #071730c4 }
+.hud-menu h2 { font-family: var(--hud-font); color: #fff4d6; letter-spacing: -.012em }
+.hud-menu header p { font: 600 16px/1.4 var(--small); color: #ffe3a8 }
+.hud-menu header > .letreiro p { font: 600 clamp(17px,3.3vh,36px)/1.2 var(--hud-font) }
+.hud-menu .item { position: relative; font-family: var(--hud-font); line-height: 1.25; color: #fff9e9; transition: color .16s,transform .16s }
+.hud-menu .item::before {
+  content: "";
+  position: absolute;
+  left: -32px;
+  top: 11px;
+  width: 21px;
+  height: 23px;
+  background: var(--mark) center / contain no-repeat;
+  opacity: 0;
+  transform: translateX(-9px);
+  transition: opacity .16s,transform .16s;
 }
-.hud-menu h4::after { content: ""; height: 1px; background: var(--rule); flex: 1 }
-.hud-menu .opt,.hud-menu .bind { font: 600 14px/1.32 var(--small) }
-.hud-menu .opt { margin: 5px 0 }
-.hud-menu .opt input { accent-color: var(--jade); min-width: 55px; cursor: pointer }
-.hud-menu .opt input[type=checkbox] { min-width: 0; margin: 0 }
-.hud-menu .binds { display: grid; gap: 0 26px; grid-template-columns: repeat(2,minmax(0,1fr)) }
-.hud-menu .bind { grid-template-columns: minmax(0,1fr) 23% 23%; border-bottom: var(--fine); padding: 6px 0; gap: 5px }
-.hud-menu .bind button { font-size: 12px; padding: 6px 2px; border-radius: 5px; overflow-wrap: anywhere; white-space: normal }
-.hud-menu .bind button:is(:hover,.wait) { background: var(--jade); border-color: var(--ink); color: white }
-.hud-menu .bind button.wait { background: #82532c }
-.hud-menu p { margin: 0 }
+.hud-menu .item > span { background: linear-gradient(90deg,var(--gold),#d8ad6500) left bottom / 0 2px no-repeat; padding-bottom: 3px; transition: background-size .22s ease-out }
+.hud-menu .item.foco { color: #ffdf9f }
+.hud-menu .item.foco::before { opacity: 1; transform: none }
+.hud-menu .item.foco > span { background-size: 100% 2px }
+.hud-menu .item small { font: 600 14px/1.5 var(--small); color: #d7e3ee }
+.hud-menu .nota { font: 600 14px/1.45 var(--small); color: #ffcf9c }
+.hud-menu .pe { font: 600 13px/1.2 var(--small); color: #e8eef4 }
+.hud-menu .folha.agora { padding: 20px 24px 22px; background: linear-gradient(100deg,#122948f0,#1b3a5cdb); border: 1px solid #d8ad6580; border-radius: 4px 22px; box-shadow: var(--shade) }
+.hud-menu .folha.agora h3 { margin: 0; font: 600 21px/1.2 var(--hud-font); color: #fff4d6 }
+.hud-menu .folha.agora div { padding-top: 12px; border-top: var(--fine) }
+.hud-menu .folha.agora strong { font: 600 16px/1.3 var(--hud-font); color: var(--panel-accent) }
+.hud-menu .folha.agora span { font: 600 14px/1.5 var(--small); color: #f2f4f2 }
+.hud-menu .livro { overflow: hidden }
+.hud-menu .livro h3 { margin: 0 0 10px; font: 600 24px/1.25 var(--hud-font) }
+.hud-menu .livro > p { margin: 0; font: 500 16px/1.6 var(--small) }
+.hud-menu .abas { background: var(--night); border-bottom: 3px double var(--gold) }
+.hud-menu .aba { font: 600 17px/1.2 var(--hud-font); color: #cfdbe6; border-bottom: 3px solid transparent; transition: color .15s }
+.hud-menu .aba:hover { color: #fff }
+.hud-menu .aba.on { color: var(--panel-accent); border-color: var(--gold); background: linear-gradient(0deg,#ffffff1c,transparent 80%) }
+.hud-menu .corpo { scrollbar-color: #ad8654 #ebdab6; scrollbar-width: thin; overscroll-behavior: contain }
+.hud-menu .linha { font: 600 15px/1.35 var(--small); border-bottom: var(--fine) }
+.hud-menu .linha.foco { background: #17616521; box-shadow: inset 4px 0 var(--jade) }
+.hud-menu .linha output { color: var(--jade) }
+.hud-menu input[type=range] { appearance: none; height: 24px; background: linear-gradient(90deg,var(--jade) var(--k,50%),#20375236 var(--k,50%)) center / 100% 6px no-repeat }
+.hud-menu input[type=range]::-webkit-slider-thumb { appearance: none; width: 17px; height: 17px; rotate: 45deg; border-radius: 3px; background: #fffaf0; border: 3px solid var(--jade); box-shadow: 0 1px 4px #20375277 }
+.hud-menu input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 17px; height: 17px; rotate: 45deg; border-radius: 3px; background: #fffaf0; border: 3px solid var(--jade); box-shadow: 0 1px 4px #20375277 }
+.hud-menu .linha.foco input[type=range]::-webkit-slider-thumb { background: var(--gold) }
+.hud-menu .linha.foco input[type=range]::-moz-range-thumb { background: var(--gold) }
+.hud-menu .escolha { border: 1px solid #20375266; border-radius: 3px 12px; overflow: hidden }
+.hud-menu .escolha button + button { border-left: 1px solid #20375233 }
+.hud-menu .escolha button { transition: background-color .15s,color .15s }
+.hud-menu .escolha button:hover:not(.on) { background: #2037521f }
+.hud-menu .escolha button.on { background: var(--ink); color: var(--paper) }
+.hud-menu .chave i { border-radius: 3px 9px; border-color: var(--ink); background: #20375226; transition: background-color .15s }
+.hud-menu .chave i::after { border-radius: 2px 7px; background: var(--ink) }
+.hud-menu .chave.on i { background: var(--jade); border-color: var(--jade) }
+.hud-menu .chave.on i::after { background: #fffaf0 }
+.hud-menu h4 { font: 600 17px/1.3 var(--hud-font); color: var(--jade) }
+.hud-menu .bind { font: 600 14px/1.3 var(--small); border-bottom: var(--fine) }
+.hud-menu .bind button { font: 700 12px/1.1 var(--small); border-radius: 5px; overflow-wrap: anywhere; white-space: normal }
+.hud-menu .bind button.foco { background: var(--jade); border-color: var(--ink); color: #fff }
+.hud-menu .bind button.espera { background: #82532c; border-color: #4e2f14; color: #fff }
+.hud-menu .hud-btn { margin: 0 }
+.hud-menu .ajuda { font: 500 14px/1.45 var(--small); color: #43566b; border-top: var(--fine); background: #fffaf080 }
 
 /* A escala dos elementos ancorados em 3D fica sob controle da câmera. */
 @media (max-width: 940px) {
-  .hud-menu .box { width: min(650px,92vw) }
-  .hud-menu .binds { grid-template-columns: 1fr }
   .hud-hint { transform-origin: bottom left; scale: .84; left: 10px; bottom: 12px }
   .hud-map .legend { font-size: 12px; left: 14px; bottom: 14px }
   .g-hp { width: 25vw }
@@ -451,30 +456,23 @@
   .hud-hint .row { margin: 1px 0; min-height: 21px }
   .g-panel .box { padding-bottom: 12px; gap: 5px }
   .g-panel h2 { padding-block: 8px }
-  .g-panel p,.g-panel button { font-size: 14px }
+  .g-panel p,.g-panel button { font-size: calc(14px * var(--txt,1)) }
   .g-panel button { padding-block: 5px }
   .g-banner { top: 33% }
   .g-tracker div { padding-top: 4px; padding-bottom: 4px }
-  .g-tracker b { font-size: 13px }
-}
-@media (max-aspect-ratio: 4/3) {
-  .hud-overlay { background-position: center, 72% center; padding-top: 65vh }
-  .hud-overlay::after { top: calc(82.5% - 1.37em) }
+  .g-tracker b { font-size: calc(13px * var(--txt,1)) }
 }
 @media (max-width: 800px) {
   .g-hp,.g-focus { width: 34vw; left: auto; transform: none; right: 25px }
   .g-specials { left: auto; right: 25px; bottom: 6px; scale: .8; transform-origin: right bottom }
   .g-potions { left: auto; transform: none; right: 25px }
+  .hud-dica { bottom: 96px; max-width: 52vw }
 }
 @media (max-width: 720px) {
   .g-tracker,.g-drops { max-width: 49vw }
-  .g-panel h2,.hud-menu h2 { background: var(--night); font-size: 18px; padding-inline: 14px; gap: 5px }
-  .g-panel .box,.hud-menu .box { padding-inline: 15px }
-  .g-panel h2,.hud-menu h2 { margin-inline: -15px }
-  .hud-menu .hud-btn { font-size: 13px; padding: 8px 10px }
-  .hud-menu h2 + .actions { margin: -54px 0 26px }
-  .hud-menu .bind { font-size: 12px }
-  .hud-menu .opt { flex-wrap: wrap }
+  .g-panel h2 { background: var(--night); font-size: 18px; padding-inline: 14px; gap: 5px }
+  .g-panel .box { padding-inline: 15px }
+  .g-panel h2 { margin-inline: -15px }
   .hud-prompt { top: 62%; left: 46%; max-width: 49vw; font-size: 13px }
   .hud-map .panel { width: 82vw; right: 9vw; max-height: 56vh }
   .hud-map .legend { max-width: calc(100vw - 30px); bottom: 57px }
@@ -482,7 +480,6 @@
   .hud-toast,.g-banner { width: 90vw; left: 50% }
   .hud-toast { top: 24% }
   .g-banner { top: 39% }
-  .hud-overlay::before { padding-top: 17vh; background-size: min(54vw,30vh) auto,74vw auto; background-position: center 2vh,center bottom }
 }
 @media (max-width: 470px) {
   .hud-map .panel { top: auto; bottom: 7vh; transform: none; max-height: 36vh }
@@ -494,7 +491,6 @@
   .g-hp,.g-focus { width: 65vw; left: 17.5vw }
   .g-potions { left: 50%; right: auto; transform: translateX(-50%) }
   .g-drops { bottom: 15vh; max-width: 90vw }
-  .hud-overlay { letter-spacing: .08em; font-size: 13px }
   .g-tracker { max-width: 52vw }
 }
 @media (max-height: 426px) {

@@ -20,6 +20,7 @@ export class Duelo {
     this.C = { dodge: { ...DODGE, ...C.dodge }, end: { ...END, ...C.end }, finish: { ...FINISH, ...C.finish }, view: { rush: { ...FINISH_VIEW.rush, ...C.finish?.rush }, pose: { ...FINISH_VIEW.pose, ...C.finish?.pose } }, noise: { ...NOISE, ...C.noise } };
     this.flow = new Flow();
     this.fall = new Fall(C.fall);
+    this.ease = 1;         // difficulty: the perfect dodge stays open this much longer
     this.since = 9;        // s since the last perfect dodge
     this.dashAge = 9;      // s since the dodge started
     this.counter = 0;      // s left to answer it
@@ -43,11 +44,11 @@ export class Duelo {
   dashed() {
     this.dashAge = 0;
     this.noise(this.C.noise.dash, 0.3);
-    const threat = this.g.enemies.menace(this.g.player.pos, this.C.dodge.window);
+    const threat = this.g.enemies.menace(this.g.player.pos, this.C.dodge.window * this.ease);
     if (threat) this.perfect(threat);
   }
   /** A blow went through the dash. */
-  dodged(tick, threat) { if (!tick && this.dashAge <= this.C.dodge.window) this.perfect(threat); return 'dodge'; }
+  dodged(tick, threat) { if (!tick && this.dashAge <= this.C.dodge.window * this.ease) this.perfect(threat); return 'dodge'; }
 
   /** Dodged at the last instant: the world slows down and the next blow is worth more. */
   perfect(threat) {
@@ -60,7 +61,7 @@ export class Duelo {
     g.focus.add(PLAYER.focus.dodge);
     this.counter = D.counter;
     g.vfx.emit('perfectDodge', _v.copy(g.player.pos).setY(g.player.pos.y + 1));
-    this.say('perfectDodge');
+    this.say('perfectDodge'); g.vibrar('dodge');
     g.ui.word('Esquiva perfeita', 'dodge');
     g.dicas.fez('esquivou');
   }
@@ -190,7 +191,7 @@ export class Duelo {
     e.held = false;
     _d[0] = D.x; _d[1] = 0.5; _d[2] = D.z;
     g.vfx.emit(M.burst, at, _d, 1, { radius: Math.max(1.6, e.radius * 2.4) });
-    this.say('finisherHit');
+    this.say('finisherHit'); g.vibrar('finish');
     g.focus.add(PLAYER.focus.finish);
     g.landed(M.hitStop);
     if (g.orbit) g.orbit.shake = Math.max(g.orbit.shake, M.shake ?? 0.6);

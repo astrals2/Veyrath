@@ -1,0 +1,81 @@
+/* Title screen, pause and options (SCHEMA §51): layout only. Colours, letter and paper come from design/ui/hud.json and design/ui/theme.css. */
+.hud-menu { position: absolute; inset: 0; z-index: 12; overflow: hidden; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.25s, visibility 0s 0.25s; }
+.hud-menu.on { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity 0.25s; }
+.hud-menu::before { content: ''; position: absolute; inset: 0; background: var(--menu-bg, rgba(0,0,0,0.6)); }
+.hud-menu.titulo::before { background: linear-gradient(90deg, rgba(0,0,0,0.75), transparent 55%); }
+.hud-menu .lado { position: absolute; left: clamp(26px, 6.5vw, 128px); top: 0; bottom: 0; width: min(400px, 82vw); display: flex; flex-direction: column; justify-content: center; }
+.hud-menu.titulo .lado { justify-content: flex-start; padding-top: 24vh; }
+.hud-menu h2 { margin: 0; font-size: 40px; }
+.hud-menu header p { margin: 0.3em 0 0; }
+.hud-menu nav { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 4.5vh; transition: opacity 0.3s, visibility 0.3s; }
+.hud-menu .item { display: flex; flex-direction: column; align-items: flex-start; padding: 7px 18px 7px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 24px; text-align: left; text-shadow: inherit; cursor: pointer; }
+.hud-menu .item small { font-size: 14px; }
+.hud-menu .nota { min-height: 1.5em; margin: 14px 0 0; font-size: 14px; }
+.hud-menu .pe { position: absolute; left: clamp(26px, 6.5vw, 128px); bottom: 3.4vh; display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; }
+
+.letreiro { position: relative; width: max-content; transform-origin: left bottom; transition: transform 0.3s ease-out; }
+.hud-menu:has(.livro.on) .letreiro { transform: scale(0.6); } /* makes room for the sheet */
+.letreiro h1 { margin: 0; font-size: clamp(44px, min(17vh, 9.5vw), 190px); font-weight: 600; line-height: 1; white-space: nowrap; }
+.letreiro canvas { position: absolute; left: 0; pointer-events: none; }
+.letreiro p { margin: 0.35em 0 0; font-size: clamp(17px, 3.3vh, 36px); line-height: 1.2; }
+
+.hud-menu .folha { position: absolute; right: clamp(18px, 5vw, 96px); top: 50%; transform: translateY(-50%); width: min(740px, 57vw); max-height: 84vh; display: none; flex-direction: column; }
+.hud-menu .folha.on { display: flex; }
+.hud-menu .folha.livro { background: var(--menu-panel, rgba(20,20,30,0.9)); }
+.hud-menu .folha.agora { width: min(380px, 34vw); gap: 14px; }
+.hud-menu .folha.agora div { display: flex; flex-direction: column; gap: 3px; }
+.hud-menu .folha.opcoes { height: min(620px, 84vh); }
+.hud-menu .folha.pergunta { width: min(520px, 57vw); padding: 24px 28px; }
+.hud-menu .abas { display: flex; flex: none; }
+.hud-menu .aba { flex: 1; padding: 12px 6px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.hud-menu .corpo { flex: 1; min-height: 0; overflow: auto; padding: 14px 24px; }
+.hud-menu .linha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 18px; min-height: 46px; padding: 5px 12px; }
+.hud-menu .linha > :last-child { justify-self: end; }
+.hud-menu .linha:has(input) { grid-template-columns: minmax(0, 1fr) minmax(0, 0.98fr) 62px; gap: 12px; }
+.hud-menu .linha input { width: 100%; margin: 0; cursor: pointer; }
+.hud-menu .linha output { text-align: right; }
+.hud-menu .escolha { display: flex; }
+.hud-menu .escolha button, .hud-menu .chave { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.hud-menu .escolha button { padding: 7px 13px; }
+.hud-menu .chave { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.hud-menu .chave i { position: relative; width: 44px; height: 22px; border: 1px solid currentColor; }
+.hud-menu .chave i::after { content: ''; position: absolute; top: 2px; bottom: 2px; left: 2px; width: 18px; background: currentColor; transition: transform 0.15s; }
+.hud-menu .chave.on i::after { transform: translateX(20px); }
+.hud-menu .chave span { min-width: 2.2em; text-align: left; }
+.hud-menu h4 { margin: 16px 12px 6px; }
+.hud-menu .binds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; padding: 0 12px; }
+.hud-menu .bind { display: grid; grid-template-columns: minmax(0, 1fr) 74px 74px; align-items: center; gap: 6px; padding: 4px 0; }
+.hud-menu .bind button { min-height: 28px; padding: 4px 2px; font: inherit; cursor: pointer; }
+.hud-menu .binds.pad .bind { grid-template-columns: 118px minmax(0, 1fr); min-height: 34px; }
+.hud-menu .botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.hud-menu .corpo .botoes { padding: 0 12px 4px; }
+.hud-menu .ajuda { flex: none; min-height: 3.6em; margin: 0; padding: 11px 26px 13px; }
+.hud-menu.rolando nav { opacity: 0; visibility: hidden; }
+
+@media (max-width: 1180px) { .hud-menu .binds { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .hud-menu .folha.livro { left: 3vw; right: 3vw; width: auto; }
+  .hud-menu:has(.folha.livro.on) :is(.lado, .pe) { visibility: hidden; }
+  .hud-menu .folha.agora { display: none; }
+}
+@media (max-width: 520px) { /* the choices go under their name */
+  .hud-menu .linha:has(.escolha) { grid-template-columns: 1fr; gap: 6px; padding-block: 9px; }
+  .hud-menu .linha:has(.escolha) > :last-child { justify-self: start; }
+}
+@media (max-height: 520px) {
+  .hud-menu.titulo .lado { padding-top: 12vh; }
+  .hud-menu nav { margin-top: 2vh; }
+  .hud-menu .item { padding-block: 3px; font-size: 18px; }
+  .hud-menu .pe { bottom: 1.5vh; }
+}
+@media (prefers-reduced-motion: reduce) { .hud-menu, .hud-menu.on, .hud-menu * { transition: none; } }
+
+/* Loading: the same letters at the same place, over the illustration; then the picture opens under them. */
+.hud-overlay { position: absolute; inset: 0; z-index: 50; background: #000; transition: opacity 0.9s 0.1s, visibility 0s 1s; }
+.hud-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.hud-overlay .lado { position: absolute; left: clamp(26px, 6.5vw, 128px); top: 0; width: min(400px, 82vw); padding-top: 24vh; }
+.hud-overlay .carga { width: min(360px, 74vw); margin-top: 7vh; font-size: 15px; }
+.hud-overlay .carga u { display: block; height: 3px; margin-bottom: 12px; overflow: hidden; background: rgba(255,255,255,0.25); }
+.hud-overlay .carga u i { display: block; width: 100%; height: 100%; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 0.35s ease-out; }
+.hud-overlay .frase { position: absolute; left: clamp(26px, 6.5vw, 128px); bottom: 5vh; max-width: min(560px, 84vw); margin: 0; font-size: 15px; line-height: 1.5; }
+@media (max-height: 520px) { .hud-overlay .lado { padding-top: 12vh; } }

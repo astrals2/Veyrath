@@ -276,7 +276,7 @@ export class Aventura {
     }
     if (!out.length) {
       const m = (H.d.missoes?.missoes || []).find((q) => H.estadoMissao(q.id) === 'aberta'), who = m && G.npcs.list.find((n) => n.id === m.de);
-      if (who) out.push({ titulo: 'Alguém precisa de ajuda', texto: `Fale com ${who.name}, em ${G.locations.list.find((l) => l.id === who.loc)?.name}`, pos: { x: who.pos.x, z: who.pos.z }, glyph: '!' });
+      if (who) out.push({ titulo: 'Alguém precisa de ajuda', texto: `Fale com ${who.name} · ${G.locations.list.find((l) => l.id === who.loc)?.name}`, pos: { x: who.pos.x, z: who.pos.z }, glyph: '!' });
     }
     for (const b of H.miudos.filter((q) => H.estadoMiudo(q.id) === 'solto').slice(0, 2)) {
       const who = G.npcs.list.find((n) => n.id === b.dono);

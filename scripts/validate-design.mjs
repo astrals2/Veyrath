@@ -386,6 +386,11 @@ if (feel) {
   for (const k of ['rush', 'pose']) nums(`feel.combat.finish.${k}`, C.finish?.[k], { along: [-8, 8], side: [0.5, 10], height: [0.1, 5], aim: [0, 4], body: [0, 4], lead: [-6, 6], fov: [15, 90], room: [0, 4], far: [2, 16], hand: [-1, 1] });
   nums('feel.combat.end', C.end, { slow: [0.05, 1], time: [0, 3], bossTime: [0, 4], out: [0, 3] });
   nums('feel.combat.noise', C.noise, { still: [0, 10], walk: [0, 20], run: [0, 40], sprint: [0, 40], attack: [0, 60], swim: [0, 40], land: [0, 40], dash: [0, 40] });
+  const TREME = ['hit', 'heavy', 'finish', 'deflect', 'dodge', 'block', 'hurt', 'death', 'land']; // SCHEMA §51
+  for (const [k, v] of Object.entries(feel.rumble || {})) {
+    if (!TREME.includes(k)) err(`feel.rumble.${k}`, `use ${TREME.join(', ')}`);
+    if (!isVec(v, 3) || v[0] < 0 || v[0] > 1 || v[1] < 0 || v[1] > 1 || v[2] <= 0 || v[2] > 2) err(`feel.rumble.${k}`, '[forte 0 a 1, fraco 0 a 1, segundos até 2]');
+  }
   if (C.noise && !((C.noise.walk ?? 1.6) < (C.noise.run ?? 7))) warn('feel.combat.noise', 'andar deveria fazer menos barulho que correr');
 }
 
@@ -471,6 +476,18 @@ if (hud) {
     num('hud.map.contour', hud.map.contour, { min: 0, max: 50, required: false });
   }
   if (hud.map?.fitWorld !== undefined && typeof hud.map.fitWorld !== 'boolean') err('design/ui/hud.json', 'map.fitWorld deve ser true/false');
+  if (hud.overlay !== undefined) warn('hud.overlay', 'não é mais lido: a tela inicial está em titulo e carga (SCHEMA §51)');
+  const HT = hud.titulo;
+  if (HT) { // SCHEMA §51
+    if (typeof HT.nome !== 'string' || !HT.nome.trim()) err('hud.titulo.nome', 'o nome do jogo');
+    if (HT.sub !== undefined && typeof HT.sub !== 'string') err('hud.titulo.sub', 'texto');
+    nums('hud.titulo', HT, { gotas: [0, 120], altura: [0.2, 2] });
+    if (HT.tempo !== undefined && !(isRange(HT.tempo) && HT.tempo[0] >= 0.5 && HT.tempo[0] <= HT.tempo[1] && HT.tempo[1] <= 12)) err('hud.titulo.tempo', '[menor, maior] em segundos, entre 0,5 e 12');
+  }
+  if (hud.carga) {
+    if (!Array.isArray(hud.carga.frases) || !hud.carga.frases.length) err('hud.carga.frases', 'lista de textos');
+    else hud.carga.frases.forEach((f, i) => { if (typeof f !== 'string' || !f.trim() || f.length > 110) err(`hud.carga.frases[${i}]`, 'texto de até 110 letras'); });
+  }
   if (hud.minimap) { num('hud.minimap.size', hud.minimap.size, { min: 80, max: 400, required: false }); num('hud.minimap.range', hud.minimap.range, { min: 20, max: 600, required: false }); }
 }
 
@@ -779,7 +796,8 @@ if (BO) {
   (BO.boats || []).forEach((x, i) => { vec(`boats.boats[${i}].position`, x.position, 2, true); num(`boats.boats[${i}].rotation`, x.rotation, { required: false }); });
 }
 const MU = load('design/sfx/sounds.json', false)?.music;
-if (MU) for (const k of ['explore', 'combat', 'boss']) {
+num('sounds.music.talk', MU?.talk, { min: 0, max: 1, required: false }); num('sounds.music.crossfade', MU?.crossfade, { min: 0, max: 20, required: false });
+if (MU) for (const k of ['explore', 'combat', 'boss', 'titulo']) {
   if (!MU[k]) { if (k === 'explore') err('sounds.music.explore', 'obrigatório quando há música'); continue; }
   file(`sounds.music.${k}.file`, MU[k].file);
   num(`sounds.music.${k}.volume`, MU[k].volume, { min: 0, max: 1, required: false });

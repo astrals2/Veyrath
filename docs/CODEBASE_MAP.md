@@ -65,12 +65,12 @@ fallbacks stay neutral (grey or magenta).
 ## Directory Structure
 
 ```
-index.html            canvas#game + div#hud, loads src/main.js
-vite.config.js        port 5179 (strict), host: true (LAN), open: true
+index.html            canvas#game + div#hud with the name and the loading bar (there before any code), loads src/main.js
+vite.config.js        port 5179 (strict), host: true (LAN), open: true; puts `hud.json → titulo` in index.html
 src/
   main.js             composition root, event wiring, frame loop, debug harness
   design/             JSON loader, asset URL glob and loaders
-  core/input.js       keyboard, mouse, gamepad, rebinding
+  core/               `input.js` keyboard, mouse, gamepad, rebinding, menu steps; `ajustes.js` options of the player (SCHEMA §51)
   player/             movement controller, orbit camera
   character/          VRM hero, sword, fallback primitive hero
   combat/             shared combat of hero, enemies and bosses (SCHEMA §35): `actor.js` life/poise/states, `moves.js` hit shapes,
@@ -82,7 +82,7 @@ src/
   world/              terrain, locations, props, collision, waves, water/sand fields, wind
   render/             materials, terrain/water shaders, grass, sky, post
   vfx/  sfx/          particles, splash, afterimages; WebAudio
-  ui/                 HUD, gameplay HUD, map/minimap, pause menu (+ CSS)
+  ui/                 title, pause and options, HUD, gameplay HUD, map/minimap (+ CSS)
   util/noise.js       seeded RNG, simplex/fbm, math helpers
 design/
   SCHEMA.md           the data contract
@@ -101,7 +101,11 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 **Boot:** URL params, `loadDesign()`, HUD, renderer/scene/lights, then (yielding between stages)
 `MaterialLibrary`, `Wind`, `Waves`, `Terrain`, sky, `StaticCollision` + `Locations.build()`, `SandField`, terrain mesh,
 `WaterField` + water, `Props`, `Grass`, hero, `PlayerController`. Then input, camera, VFX, audio, post, map, menu,
-`Game`, autotest, `window.__game`.
+`Game`, the title screen (`abrirTitulo`) or the autotest, `window.__game`.
+
+**Who has the player's hands** (block "UI state" of `main.js`): `input.live` = mouse captured, or a gamepad in the lead (no capture). `espera()` = the
+world waits (map, dialog, pause, free cursor); the title screen shows it alive. Everything that wants the hands back calls `pede()`; whatever opens over
+the game sets `quer = false`, because the browser may answer a capture late and would close the new screen.
 
 **Order constraint:** `Locations.build()` and `Terrain.settle` must run before the terrain height texture is uploaded.
 
@@ -126,7 +130,8 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `economy.js` | Coins and potions (pure) | `Wallet` |
 | `rules.js` | Damage, arcs, tiers, weighted pick (pure) | functions |
 
-- `Game` does `Object.assign(this, ctx)`. `Wallet` and `QuestBoard` mutate the save and call an injected `persist`.
+- `Game` does `Object.assign(this, ctx)`. `Wallet` and `Historia` mutate the save and call an injected `persist`.
+- Difficulty (`catalog.DIFFICULTY`, `Game.ajustar`) changes what an error costs: damage taken, windows of dodge and deflect, attackers at once, life that comes back.
 - Two clocks (§47): `game.flow` slows the world (`wdt` in `main.js`) and, only in a finishing blow or at the end of a fight, the hero too (`hdt`). Everything of the hero's body, sword and streams gets `hdt`; world fields, enemies, NPCs, weather get `wdt`; camera, HUD and audio get the real `dt`. A new `update` call must pick one.
 - A blow on the hero goes through `Game.hurt`: dodge (perfect inside `dodge.window`), deflect, block or broken guard, thrown (`launch`), reel (poise gone) or `flinched`. What moves her body then is the clip's own `push`, not the blow's `knock`.
 - Sword moves are data: `weapon.json` `moves` (SCHEMA §26). Every move is a full-body `clip` (`modelHero.addMoveClips`); the sword is rigid in the right hand (`weapon.hold`). Armed idle and running arm are `weapon.stance` (SCHEMA §46). Clip changes are hidden by `inercia.js`. Missing moves are not offered. Guard/deflect in `Game.hurt`; attacks root the hero via `player.moveScale`.
@@ -148,7 +153,8 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `player/camera.js` | Orbit camera with terrain/structure pull-in (at once in, slowly out), clamped above water. `kick(dx, dz, k)` pushes the view along a blow; `shot` hands it over to a directed view (talk, cutscene) and back |
 | `player/shake.js` | `Shake`: smooth noise plus a spring (pure, tested; `feel.camera.shake`). `scale` 0 turns it off |
 | `player/shots.js` | `talkShot`: over-the-shoulder view of a talk (`feel.camera.talk`), applied by `directView` in `main.js`; `talkSide` picks the side and how far around the speaker when walls are behind; `finishView`: the two views of the finishing blow (`feel.combat.finish`), applied by `duelo.js`. Pure, tested. `orbit.clear(shot)` keeps any of them out of walls |
-| `core/input.js` | Keyboard, mouse, gamepad, rebinding (`ACTIONS`). `device` is what the player is using and `label()` names the key or button of that device; `stick()` is the dead zone and curve (pure, tested) |
+| `core/input.js` | Keyboard, mouse, gamepad, rebinding (`ACTIONS`). `device` is what the player is using and `label()` names the key or button of that device (Xbox, PlayStation or Nintendo names); `live`, `lock()`, `swallow()`; `nav()` = steps of a menu from any device; `rumble()`; `stick()` is the dead zone and curve (tested with a simulated browser) |
+| `core/ajustes.js` | Every option: tab, name, limits, default, help; `Ajustes` keeps them (pure, tested). `aplicar` in `main.js` takes each one to who obeys |
 
 - Keep `NULL_INPUT` in `main.js` and the autotest mocks in step with the duck-typed input interface.
 - Climbing: the physics follows the `COL_` proxy (`updateClimb`), the drawn body follows the **visible** rock (`followWall`,
@@ -237,7 +243,7 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `vfx/bladeFire.js` | Sword fire (SCHEMA §32): flame sheets from the blade's recent positions and the burning arc of a cut; world space, driven by `weapon.updateFire` |
 | `vfx/splashCrown.js` | Pool of 3 water sheets for big impacts |
 | `vfx/afterimage.js` | Frozen-pose skinned ghosts for dash/sprint |
-| `sfx/audio.js` | WebAudio synth recipes, file playback, ambience by hour and weather, zone loops. Buses `music`, `sfx`, `amb` (`volumes()`); `play(name, { pos, range })` places a sound around the hero |
+| `sfx/audio.js` | WebAudio synth recipes, file playback, ambience by hour and weather, zone loops. Buses `music`, `sfx`, `amb` (`volumes()`); `play(name, { pos, range })` places a sound around the hero; `music(state)`: a scene may ask for its own loop (`cenas.json → musica`); `recuar` lowers the music under a voice |
 | `sfx/espaco.js` | `ouvir`: side and volume of a sound at a point (pure, tested) |
 | `vfx/tintaNoAr.js` | Ink written in the air (one quad, SDF shader) | `TintaNoAr` |
 
@@ -247,12 +253,15 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 |---|---|
 | `ui/dicas.js` | Control tips one at a time (SCHEMA §44); `Game.ensinar` feeds what is happening, `dicas.fez(...)` what was done |
 | `util/opt.js` | `opt`, `deg`, `vec3`, `pick`; import from here in modules that the tests load (the loader needs Vite) |
-| `ui/hud.js` | Stamina ring, hour and weather, full control list (H), prompt, toast, overlay, error, FPS |
-| `ui/gameui.js` | HP, coins, quest tracker, world tags, damage numbers, dialog |
+| `ui/hud.js` | Stamina ring, hour and weather, full control list (H), prompt, toast, loading bar, error, FPS |
+| `ui/gameui.js` | HP, coins, quest tracker, world tags (one per body, reused), damage numbers, dialog |
+| `ui/rotulos.js` | Which names are read over the heads and where the names of the regions go on the map (pure, tested) |
 | `ui/cine.js` | Bars, subtitles, name plate, black, credits and "hold to skip" of the scenes (§50) |
 | `ui/fluxo.js` | `Fluxo`: text at the pace of speech and its syllables (pure, tested; §24) |
-| `ui/mapui.js` | Fullscreen map, fog, teleport, minimap |
-| `ui/menu.js` | Pause menu, rebinding, camera settings |
+| `ui/mapui.js` | Fullscreen map (mouse, keyboard, gamepad), fog, teleport, minimap |
+| `ui/menu.js`, `menu.css` | Title, pause, options, rebinding, questions, credits (§51); what each choice does is `menu.on`, filled in `main.js` |
+| `ui/foco.js` | `vizinho`: which control gets the focus in a direction, from the boxes on the screen (pure, tested) |
+| `ui/letreiro.js` | The name of the game in ink that rises from the letters |
 | `design/loader.js` | Eager JSON glob; `loadDesign`, `opt`, `deg`, `vec3`, `pick` |
 | `design/assets.js` | `assetUrl`, `loadModel`, `loadTexture`, `loadAudio` (cached) |
 | `util/noise.js` | `mulberry32`, `createNoise2D`, `fbm`, `clamp`, `lerp`, `smoothstep`, `damp`, `dampAngle` |
@@ -276,10 +285,10 @@ docs/                 this map, pedidos/ (old design requests), superpowers/spec
 | `game/borrados.json` | The twelve small names: pools, powers, lines, prizes (§48, optional) | `game/{enemies,historia,aventura}.js`, `combat/tinta.js` |
 | `vfx/presets.json` | Particle presets and events | `vfx/*`, `main.js`, `game.js` |
 | `sfx/sounds.json` | Sounds, events, ambience | `sfx/audio.js`, `main.js`, `game.js` |
-| `ui/hud.json` | HUD, map, menu, `game` colours/logo | `ui/*` |
+| `ui/hud.json` | HUD, map, menu, `game` colours/logo, `titulo`, `carga`, `creditos` | `ui/*`, `vite.config.js` |
 | `ui/theme.css` | Optional UI theme, loaded after `src/ui/*.css` (imported last by `main.js`) | `src/ui/theme.js` |
 | `character/glider.json`, `world/cliffs.json`, `world/boats.json` | Optional, SCHEMA §27-29 | `glider.js`, `cliffs.js`, `boats.js` |
-| `sfx/sounds.json → music` | explore / combat / boss loops (§31) | `audio.music`, `game.updateMusic` |
+| `sfx/sounds.json → music` | explore / combat / boss / titulo loops (§31) | `audio.music`, `game.updateMusic` |
 
 Required by the loader: `materials`, `hero`, `map`, `props`, `feel`, `vfx`, `sfx`, `hud`.
 
@@ -303,7 +312,13 @@ anchor up to 90k), 700k total; enemy 25k tris; VFX emitter 200 particles; SFX 2 
 | 10 | Assets rules | 23 | v5: interactive water, sand, swim |
 | 11 | Model hero, retargeting | 24 | Enemies, NPCs, mikis, events |
 | 12 | Model prefab | 25 | Weapon |
-| 13 | Terrain textures | | |
+| 13 | Terrain textures | 26, 32, 33, 46 | Sword moves, fire, long blade, fencing and inertia |
+| 27 | Climb, slide, glide | 28, 29 | Cliffs, boats |
+| 30, 31 | `theme.css`, music and events | 35, 36 | Fight data (moves, AI, phases), combat effects |
+| 37, 45 | Performance, size of the build | 38, 49 | The heroine's acting, feet on the ground |
+| 39, 40, 42 | Names, story, rewards | 41, 43 | Scenery the story moves, day and weather |
+| 44 | Tips and lock-on | 47, 48 | Duel, small names and ink elites |
+| 50 | Scenes | 51 | Title, options, gamepad, names over the heads |
 
 ## Asset Pipeline
 
@@ -370,7 +385,7 @@ graph LR
     Enemies -->|onDeath| Game
     Enemies -->|onHurtPlayer| Game
     Enemies -->|onCampCleared| Game
-    Game --> QuestBoard
+    Game --> Aventura
     Weapon -->|onStow| SwordState
 ```
 
@@ -378,12 +393,13 @@ graph LR
 
 | Key | Owner | Content |
 |---|---|---|
-| `gn.game.v1` | `game.js` | wallet, chests, `historia` (marks, items, names, missions, puzzles, bosses, rewards) |
+| `gn.game.v1` | `game.js` | wallet, chests, `lugar` (where to go on), `historia` (marks, items, names, missions, puzzles, bosses, rewards) |
 | `gn.world.v1` | `locations.js` | discovered, waypoints |
+| `gn.game.v1.antes`, `gn.world.v1.antes` | `Game.novaViagem` | the journey put away by "Novo jogo"; "Trazer a viagem anterior" swaps the two |
 | `gn.bindings.v2` | `input.js` | key bindings |
-| `gn.settings.v1` | `menu.js` | sensitivity, invert Y |
+| `gn.settings.v1` | `core/ajustes.js` | the options (§51); a missing or broken value falls back to its default |
 
-HP, position, stamina and camp respawn timers are not saved.
+HP, stamina and camp respawn timers are not saved.
 
 ## Commands and Testing
 
@@ -418,7 +434,7 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 ## Gotchas
 
 - `npm run build` packs every `.glb` (`scripts/compactar-glb.mjs`, SCHEMA §45); dev serves the raw files. `assets.js → soltar` makes both look the same to the game. Check a build with `npx vite preview`.
-- `cantigas.py` writes the music as `.wav`; the game uses the `.ogg` (`ffmpeg -c:a libvorbis -q:a 5`).
+- `cantigas.py` (`musica`, `titulo`, `efeitos`) writes `.wav`; the game uses the `.ogg` of the music (`ffmpeg -c:a libvorbis -q:a 5`).
 - The light is owned by `tempo.js` after boot: `map.json → lighting/sky/fog/wind` only sets the base. A new shader without scene lights must multiply by `globalUniforms.uLuz`, or it glows at night.
 - `?autotest` stops the clock at 10:00, clear sky (`&hora=`, `&clima=`).
 
@@ -443,17 +459,13 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 
 ### Risks
 
-- Enemies keep acting while the cursor is freed or before the first click.
-- Race timer freezes with the map open; abandoning a quest has no cooldown.
 - Terrain fragment shader is near the 16 texture unit limit.
 - Water field stability is unclamped (speeds above ~4.8 m/s at this cell size).
 - Per-frame allocations in location lights, `modelHero` retarget, `weapon.apply`.
 
 ### Missing content and gameplay
 
-- Combat/economy events have no sounds or VFX mapped; unknown names are ignored silently and the validator passes.
-  The request is in `docs/pedidos/`.
-- `item`, `door`, `interact` and `viewpoint` anchors have no gameplay, though some show prompts.
+- `door` and `viewpoint` anchors have no gameplay, though some show prompts.
 
 ### Repo and tooling
 
@@ -484,7 +496,10 @@ Not covered by tests: `main.js`, `game.js`, `enemies.js`, `combat/fighter.js` (u
 | Climbing feel | Clips, `contacts`, `pace` in `hero.json`; `feel.movement.climb`; `controller.updateClimb`, `climbLimbs.js` |
 | Weapon move | `weapon.json` `moves`, `swordState.js` order, `weapon.js` special cases |
 | Sword fire, grip | `weapon.fire` / `weapon.grip`; `vfx/bladeFire.js`, `weapon.js` `curl`/`hand` |
-| Pausing UI | Paused expression and pointer-lock handler in `main.js` |
+| Pausing UI | `espera()`, `pede()` and `input.onLive` in `main.js` |
+| Option of the player | `OPCOES` in `core/ajustes.js` (the screen builds itself) + `aplicar` in `main.js` or `Game.ajustar`; SCHEMA §51 |
+| Title screen, loading, credits | `hud.json → titulo, carga, creditos`; background shots in `cenas.json → titulo` |
+| Music of a scene | `cenas.json → <cena>.musica`, loops in `sounds.json → music` |
 | Terrain shape | `Terrain.applyShape`, SCHEMA |
 | Surface/color layer | `SURFACE`, `COLOR_LAYERS`, `buildSurface`, `mapImage`, `terrainMaterial.js` (sampler budget), `FOOT_SOUND` |
 | Prop/vegetation | Prefab in `props.json` + `map.scatter`/`placed` or `location.props` |

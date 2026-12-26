@@ -35,16 +35,16 @@ export class Mira {
   }
   ponto(e, out) { return out.set(e.pos.x, e.pos.y + e.alt + e.height * 0.58, e.pos.z); }
 
-  /** Nothing solid between the hero's eyes and the enemy. */
-  ve(e) {
-    const p = this.g.player.pos, W = this.g.collision, T = this.g.terrain;
-    _a.set(p.x, p.y + 1.45, p.z); this.ponto(e, _b); _d.subVectors(_b, _a);
-    const len = _d.length();
+  /** Nothing solid from one point to another, up to `folga` m before it. */
+  livre(a, b, folga = 0) {
+    const W = this.g.collision, T = this.g.terrain, len = _d.subVectors(b, a).length();
     if (len < 0.5) return true;
-    if (W?.bvh && W.raycast(_a, _p.copy(_d).divideScalar(len), len) < len - e.radius) return false;
-    for (let i = 1; i < 7; i++) { const k = i / 7; if (T.heightAt(_a.x + _d.x * k, _a.z + _d.z * k) > _a.y + _d.y * k + 0.1) return false; }
+    if (W?.bvh && W.raycast(a, _p.copy(_d).divideScalar(len), len) < len - folga) return false;
+    for (let i = 1; i < 7; i++) { const k = i / 7; if (T.heightAt(a.x + _d.x * k, a.z + _d.z * k) > a.y + _d.y * k + 0.1) return false; }
     return true;
   }
+  /** Do the hero's eyes reach the enemy? */
+  ve(e) { const p = this.g.player.pos; return this.livre(_a.set(p.x, p.y + 1.45, p.z), this.ponto(e, _b), e.radius); }
   candidatos() {
     const p = this.g.player.pos, yaw = this.g.orbit.yaw + Math.PI;
     this.quem = this.g.enemies.list.filter((e) => !e.dead && !e.away);

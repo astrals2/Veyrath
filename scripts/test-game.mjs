@@ -5,11 +5,14 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { SwordState } from '../src/game/swordState.js';
 import { solveTwoBone } from '../src/character/ik.js';
-import { ENEMIES, ENEMY_DAMAGE, GROUPS, PLAYER } from '../src/game/catalog.js';
+import { DIFFICULTY, ENEMIES, ENEMY_DAMAGE, GROUPS, PLAYER } from '../src/game/catalog.js';
 import { Actor } from '../src/combat/actor.js';
 import { Fighter } from '../src/combat/fighter.js';
 import { ouvir } from '../src/sfx/espaco.js';
-import { stick } from '../src/core/input.js';
+import { ACTIONS, Input, PAD, Repeat, padBrand, stick } from '../src/core/input.js';
+import { Ajustes, ITENS, OPCOES, PADRAO, acerta, completos, muda } from '../src/core/ajustes.js';
+import { vizinho } from '../src/ui/foco.js';
+import { arruma, desvia, forca } from '../src/ui/rotulos.js';
 import { Brain, Turns } from '../src/combat/brain.js';
 import { Focus } from '../src/combat/focus.js';
 import { inShape, prepareMoves } from '../src/combat/moves.js';
@@ -330,6 +333,8 @@ test('guard deflects only inside the window', () => {
   assert.equal(s.guard(), 'block');
   s.block(false);
   assert.equal(s.state, 'ready');
+  const late = (ease) => { const q = new SwordState(combat); q.ease = ease; q.block(true); step(q, 0.25); return q.guard(); }; // 0.05 s after the window of 0.2
+  assert.equal(late(1), 'block'); assert.equal(late(1.5), 'deflect', 'an easier difficulty holds it open longer');
 });
 
 test('attacking in the air uses the air move', () => {
@@ -732,6 +737,135 @@ test('a sound comes from its side of the screen and dies with the distance', () 
   assert.ok(ouvir(ear, 40, 5).gain < 0.45 && ouvir(ear, 40, 5).gain > 0.2);
   assert.equal(ouvir(ear, 200, 5).gain, 0);
 });
+test('options: every default is a value the item accepts, and what was saved is made whole', () => {
+  for (const [id, i] of ITENS) assert.equal(acerta(i, i.padrao), i.padrao, id);
+  assert.equal(new Set(OPCOES.flatMap((a) => a.itens.map((i) => i.id))).size, ITENS.size, 'no id twice');
+  // a save from before the options: what it had stays, the rest is the default
+  assert.deepEqual(completos({ sensitivity: 1.5, invertY: true, autoResolution: false }), { ...PADRAO, sensitivity: 1.5, invertY: true, autoResolution: false });
+  assert.deepEqual(completos(null), PADRAO);
+  assert.deepEqual(completos({ sensitivity: 'x', shake: 9, music: -1, difficulty: 'nada', calm: 1 }), { ...PADRAO, shake: 1, music: 0 });
+});
+
+test('options: presses stop at the ends of a scale, go round a choice, and are kept', () => {
+  const mem = {}, store = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } }, seen = [];
+  const A = new Ajustes(store); A.aoMudar = (v, id) => seen.push(id);
+  const S = ITENS.get('shake'), D = ITENS.get('difficulty'), I = ITENS.get('invertY');
+  assert.equal(muda(S, 1, 1), 1); assert.equal(muda(S, 0.3, -1), 0.2); assert.equal(muda(S, 0, -1), 0);
+  assert.equal(muda(D, 'desafio', 1), 'historia'); assert.equal(muda(D, 'historia', -1), 'desafio'); assert.equal(muda(I, false, 1), true);
+  let v = 0.2; for (let i = 0; i < 56; i++) v = muda(ITENS.get('sensitivity'), v, 1);
+  assert.equal(v, 3); // steps add up without crumbs
+  A.por('music', 0.5); A.por('music', 0.5); A.por('difficulty', 'desafio');
+  assert.deepEqual(seen, ['music', 'difficulty']);
+  const B = new Ajustes(store); assert.equal(B.v.music, 0.5); assert.equal(B.v.difficulty, 'desafio');
+  B.restaurar('som'); assert.equal(B.v.music, 1); assert.equal(B.v.difficulty, 'desafio');
+  assert.deepEqual(new Ajustes({ getItem() { throw new Error('private'); }, setItem() { throw new Error('private'); } }).v, PADRAO);
+});
+
+test('focus: the nearest control that way, in lists and in grids', () => {
+  // the boxes carry the names of a DOMRect: the menu hands over what getBoundingClientRect() returns
+  const lista = [0, 1, 2, 3].map((i) => ({ x: 0, y: i * 40, width: 200, height: 36 }));
+  assert.equal(vizinho(lista, -1, 0, 1), 0); assert.equal(vizinho(lista, 0, 0, 1), 1); assert.equal(vizinho(lista, 3, 0, 1), 0); assert.equal(vizinho(lista, 0, 0, -1), 3);
+  assert.equal(vizinho(lista, 1, 1, 0), -1, 'nothing to the side of a list');
+  // two columns of actions, two keys each
+  const grade = []; for (let r = 0; r < 3; r++) for (const x of [100, 160, 400, 460]) grade.push({ x, y: r * 30, width: 50, height: 24 });
+  assert.equal(vizinho(grade, 0, 1, 0), 1); assert.equal(vizinho(grade, 1, 1, 0), 2); assert.equal(vizinho(grade, 2, -1, 0), 1);
+  assert.equal(vizinho(grade, 5, 0, 1), 9); assert.equal(vizinho(grade, 9, 0, 1), 1, 'round in the same column'); assert.equal(vizinho(grade, 3, 1, 0), -1);
+  // from the last row to a wide button under the grid, and back
+  const g2 = [...grade, { x: 100, y: 100, width: 200, height: 30 }];
+  assert.equal(vizinho(g2, 8, 0, 1), 12); assert.equal(vizinho(g2, 11, 0, 1), 12); assert.equal(vizinho(g2, 12, 0, -1), 9);
+});
+
+test('gamepad: names by brand, one step at once and then a steady pace, every button known', () => {
+  assert.equal(padBrand('DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)'), 'sony');
+  assert.equal(padBrand('Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)'), 'nintendo');
+  assert.equal(padBrand('Xbox 360 Controller (XInput STANDARD GAMEPAD)'), 'xbox'); assert.equal(padBrand(), 'xbox');
+  for (const [a, list] of Object.entries(PAD)) { assert.ok(a === 'menu' || ACTIONS.some((x) => x.id === a), a); for (const b of list) assert.ok(b >= 0 && b < 16); }
+  const R = new Repeat({ first: 0.36, every: 0.11 }); let n = 0;
+  for (let i = 0; i < 60; i++) n += R.step(1, 1 / 60);
+  assert.equal(n, 7); // 1 at once, then at 0.36 s and every 0.11 s until 1 s
+  assert.equal(R.step(0, 1 / 60), 0); assert.equal(R.step(-1, 1 / 60), -1);
+});
+
+/** A browser just big enough for Input: events, capture of the mouse and gamepads. `volta()` takes it away again. */
+function navegador() {
+  const ev = {}, dv = {}, on = (m) => (t, f) => { (m[t] ||= []).push(f); }, dispara = (m, t, e = {}) => { for (const f of m[t] || []) f({ preventDefault() {}, ...e }); };
+  const pads = [], antes = {}, treme = [];
+  const document = { addEventListener: on(dv), pointerLockElement: null, exitPointerLock() { document.pointerLockElement = null; dispara(dv, 'pointerlockchange'); } };
+  const canvas = { requestPointerLock() { document.pointerLockElement = canvas; dispara(dv, 'pointerlockchange'); } };
+  const mundo = { addEventListener: on(ev), document, navigator: { getGamepads: () => pads }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
+  for (const [k, value] of Object.entries(mundo)) { antes[k] = Object.getOwnPropertyDescriptor(globalThis, k); Object.defineProperty(globalThis, k, { value, configurable: true, writable: true }); }
+  const controle = (axes = [0, 0, 0, 0]) => { const p = { connected: true, mapping: 'standard', id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', axes, buttons: Array.from({ length: 17 }, () => ({ pressed: false })), vibrationActuator: { playEffect: (_, o) => { treme.push(o); } } }; pads.push(p); return p; };
+  const volta = () => { for (const [k, d] of Object.entries(antes)) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; };
+  return { canvas, controle, treme, volta, evento: (t, e) => dispara(ev, t, e) };
+}
+
+test('input: the mouse is captured, keys count once, and leaving lets every key go', () => {
+  const B = navegador();
+  try {
+    const I = new Input(B.canvas), vivo = []; I.onLive = (v) => vivo.push(v);
+    B.evento('mousedown', { button: 0 }); assert.ok(!I.tapped('attack'), 'a click outside the game does not attack');
+    I.lock(); assert.ok(I.live && I.locked);
+    B.evento('keydown', { code: 'KeyW' }); B.evento('mousedown', { button: 0 }); B.evento('mousemove', { movementX: 5, movementY: -2 });
+    assert.ok(I.tapped('attack') && I.held('forward')); assert.deepEqual(I.axes(), { x: 0, y: 1 }); assert.deepEqual(I.lookDelta(), { dx: 5, dy: -2 });
+    I.sens.mouse = 2; assert.equal(I.lookDelta().dx, 10);
+    I.endFrame(); assert.ok(!I.tapped('attack') && I.held('attack')); assert.equal(I.lookDelta().dx, 0);
+    B.evento('keydown', { code: 'KeyW', repeat: true }); assert.ok(!I.hit('KeyW'), 'the repeat of the keyboard is not a press');
+    I.unlock(); assert.ok(!I.live && !I.held('forward')); assert.deepEqual(vivo, [true, false]);
+    // rebinding takes the key from whoever had it, and Esc is only a key while capturing
+    I.bind('jump', 0, 'KeyF'); assert.deepEqual(I.bindings.interact, ['KeyE']); assert.equal(I.label('jump'), 'F'); assert.equal(I.label('interact'), 'E');
+  } finally { B.volta(); }
+});
+
+test('input: in a slow frame no tap of a menu is lost, and a held key still counts once', () => {
+  const B = navegador();
+  try {
+    const I = new Input(B.canvas), toque = (code) => { B.evento('keydown', { code }); B.evento('keyup', { code }); };
+    toque('ArrowDown'); assert.equal(I.nav().y, 1, 'pressed and let go before the frame'); I.endFrame();
+    toque('ArrowDown'); assert.equal(I.nav().y, 1, 'and again in the next one'); I.endFrame();
+    assert.equal(I.nav().y, 0); I.endFrame();
+    B.evento('keydown', { code: 'ArrowUp' }); assert.equal(I.nav().y, -1); I.endFrame(); assert.equal(I.nav().y, 0, 'still down'); I.endFrame(); B.evento('keyup', { code: 'ArrowUp' });
+    toque('Enter'); assert.ok(I.nav().ok); I.endFrame(); assert.ok(!I.nav().ok);
+  } finally { B.volta(); }
+});
+
+test('input: a gamepad plays without capture, menus take their presses, and pedals at rest are not hands', () => {
+  const B = navegador();
+  try {
+    const P = B.controle([-1, 0, -1, 0]), I = new Input(B.canvas), vivo = []; I.onLive = (v) => vivo.push(v);
+    const quadro = () => { I.endFrame(); };
+    I.nav(); assert.equal(I.device, 'keys', 'axes that rest away from zero say nothing'); quadro();
+    P.axes = [0, 0, 0, 0]; P.id = 'Xbox outro'; I.nav(); quadro();
+    P.buttons[0].pressed = true; assert.ok(I.nav().ok, 'A confirms'); assert.equal(I.device, 'pad'); assert.equal(I.label('jump'), 'A');
+    I.lock(); assert.ok(I.live && I.padLead && !I.locked); assert.ok(!I.jump(), 'the press that closed the menu does not jump');
+    quadro(); assert.ok(!I.jump()); quadro();
+    P.buttons[0].pressed = false; I.gamepad(); quadro(); P.buttons[0].pressed = true; assert.ok(I.jump(), 'the next one does'); quadro(); assert.ok(!I.jump() && I.jumpHeld());
+    P.buttons[0].pressed = false; I.gamepad(); quadro();
+    P.axes = [0, 1, 0, 0]; let n = 0; for (let i = 0; i < 30; i++) { n += I.nav().y; quadro(); } assert.equal(n, 3, 'half a second down the list: three steps');
+    assert.ok(I.axes().y < -0.99);
+    I.rumble(0.5, 0.2, 0.1); assert.deepEqual(B.treme, [{ startDelay: 0, duration: 100, strongMagnitude: 0.5, weakMagnitude: 0.2 }]);
+    I.vibrate = false; I.rumble(1); assert.equal(B.treme.length, 1);
+    B.evento('blur'); assert.ok(!I.live); assert.deepEqual(vivo, [true, false]);
+    P.axes = [0, 0, 0, 0]; I.gamepad(); quadro(); I.gamepad(); B.evento('keydown', { code: 'KeyD' }); assert.equal(I.device, 'keys'); I.rumble(1); assert.equal(B.treme.length, 1);
+  } finally { B.volta(); }
+});
+
+test('difficulty: the middle one changes nothing, the others pull to their side', () => {
+  assert.deepEqual(DIFFICULTY.equilibrado, { hurt: 1, window: 1, turns: 0, regen: 1 });
+  const { historia: H, desafio: D } = DIFFICULTY;
+  assert.ok(H.hurt < 1 && H.window > 1 && H.turns < 0 && H.regen > 1); assert.ok(D.hurt > 1 && D.window < 1 && D.turns > 0 && D.regen < 1);
+  assert.deepEqual(Object.keys(DIFFICULTY), ITENS.get('difficulty').valores.map(([id]) => id), 'the options offer each of them');
+});
+
+test('names over the heads: the nearest has the space, far ones fade, and names of the map leave the badges free', () => {
+  assert.equal(forca(5), 1); assert.equal(forca(30), 0); assert.ok(forca(14) > forca(20));
+  const nome = (x, y) => ({ x, y, w: 60, h: 18 }), l = arruma([nome(100, 100), nome(120, 104), nome(120, 130), nome(170, 104)]);
+  assert.deepEqual(l.map((q) => q.cabe), [true, false, true, true], 'one that gave way does not push the next');
+  assert.deepEqual(arruma([nome(100, 100), nome(400, 100)], [{ x: 380, y: 90, w: 90, h: 90 }]).map((q) => q.cabe), [true, false], 'the minimap was there first');
+  assert.deepEqual(desvia(100, 100, 80, 18, [[300, 100]], 20), [0, 0]);
+  const [dx, dy] = desvia(100, 100, 80, 18, [[100, 100]], 20); assert.ok(Math.abs(dx) >= 60 || Math.abs(dy) >= 29, 'clear of the badge');
+  const p = desvia(100, 100, 80, 18, [], 20, [{ x: 100, y: 100, w: 80, h: 18 }]); assert.ok(Math.abs(p[1]) >= 20 || Math.abs(p[0]) >= 86);
+});
+
 test('stick: round dead zone, no jump at its edge, full at the end', () => {
   assert.deepEqual(stick(0.1, 0.1), { x: 0, y: 0 });
   const near = stick(0.17, 0); assert.ok(near.x > 0 && near.x < 0.03);

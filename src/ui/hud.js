@@ -19,9 +19,8 @@ export class HUD {
     if (this.cfg.textColor) css.setProperty('--hud-text', this.cfg.textColor);
     if (this.cfg.shadowColor) css.setProperty('--hud-shadow', this.cfg.shadowColor);
     const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
-    const H = this.cfg.hint || {}, O = this.cfg.overlay || {};
+    const H = this.cfg.hint || {};
     if (H.background) css.setProperty('--hud-hint-bg', rgba(H.background, opt(H.opacity, 0.35)));
-    if (O.background) css.setProperty('--hud-overlay-bg', rgba(O.background, opt(O.opacity, 0.35)));
     if (this.cfg.hint?.accent) css.setProperty('--hud-accent', this.cfg.hint.accent);
     // v3 sections -> CSS variables (missing values keep the neutral fallbacks in hud.css)
     const set = (v, val) => { if (val !== undefined && val !== null) css.setProperty(v, val); };
@@ -61,13 +60,14 @@ export class HUD {
     this.toastEl = el('div', 'hud-toast');
     root.appendChild(this.toastEl);
     this.cursorEl = el('div', 'hud-cursor');
-    this.cursorEl.textContent = 'Cursor livre: clique na tela para voltar ao jogo';
+    this.cursorEl.textContent = 'O jogo espera. Clique na tela para voltar';
     root.appendChild(this.cursorEl);
     this.lastPrompt = null;
 
-    this.overlay = el('div', 'hud-overlay');
-    this.overlay.innerHTML = 'CLIQUE PARA JOGAR<small>Esc libera o mouse</small>';
+    this.overlay = root.querySelector('.hud-overlay') || el('div', 'hud-overlay'); // the page brings it, so there is a picture before the code
     root.appendChild(this.overlay);
+    const [frase, frases] = [this.overlay.querySelector('.frase'), this.cfg.carga?.frases];
+    if (frase && frases?.length) frase.textContent = frases[Math.floor(Math.random() * frases.length)];
 
     this.fps = el('div', 'hud-fps');
     root.appendChild(this.fps);
@@ -82,11 +82,11 @@ export class HUD {
       [k('forward', 'left', 'back', 'right'), 'mover'],
       [k('look'), 'câmera · roda: zoom'],
       [k('jump'), 'pular · no ar: planar'],
-      [k('sprint'), 'toque: dash · segurar: correr'],
+      [k('sprint'), 'toque: esquivar · segurar: correr'],
       [k('walk'), 'andar / correr'],
       [k('interact'), 'interagir'],
       [k('attack'), 'atacar · segurar: carregado'],
-      [k('block'), 'defender · no tempo: desviar'],
+      [k('block'), 'defender · no instante: aparar'],
       [k('mira'), 'travar a mira'],
       [k('potion') + k('quests'), 'poção · caderno'],
       [k('map'), 'mapa'],
@@ -115,13 +115,15 @@ export class HUD {
 
   cursorHint(v) { this.cursorEl.classList.toggle('on', v); }
 
-  loading(v) {
-    this.overlay.innerHTML = v ? 'CARREGANDO…<small>modelos, texturas e sons</small>' : 'CLIQUE PARA JOGAR<small>Esc libera o mouse</small>';
-    this.overlay.style.cursor = v ? 'wait' : 'pointer';
+  /** Loading: share done (0..1) and what is being made now. */
+  carga(k, text) {
+    const box = this.overlay.querySelector('.carga');
+    if (!box) return;
+    box.setAttribute('aria-valuenow', Math.round(k * 100));
+    box.querySelector('i').style.transform = `scaleX(${k})`;
+    if (text) box.querySelector('span').textContent = text;
   }
-
   showOverlay(v) { this.overlay.classList.toggle('hidden', !v); }
-  loadingStage(text) { this.overlay.innerHTML = `CARREGANDO…<small>${text}</small>`; }
   /** Whole list of controls: only when asked (H). */
   toggleHint() { this.hint.classList.toggle('on'); }
 

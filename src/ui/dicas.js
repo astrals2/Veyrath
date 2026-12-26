@@ -20,6 +20,7 @@ export class Dicas {
     this.el.className = 'hud-dica';
     root.appendChild(this.el);
     this.cur = null; this.t = 0; this.clock = 0; this.later = {}; this.rest = 1.2; this.ctx = {};
+    this.calada = false; // option "dicas de controle" off
   }
   get total() { return this.C.etapas.length; }
 
@@ -50,14 +51,14 @@ export class Dicas {
         const u = escolherDica(this.urgentes, contexto, this.save, opt(this.C.vezes, 3), this.clock, this.later);
         if (u) return this.show(u);
       }
-      if (gone || this.t > opt(this.C.tempo, 12) || !livre) {
+      if (gone || this.calada || this.t > opt(this.C.tempo, 12) || !livre) {
         if (livre) this.save[this.cur.id] = (this.save[this.cur.id] || 0) + 1;
         this.later[this.cur.id] = this.clock + (gone ? 4 : 25);
         this.cur = null; this.rest = 1.5; this.hide();
       }
       return;
     }
-    if (!livre || (this.rest -= dt) > 0) return;
+    if (!livre || this.calada || (this.rest -= dt) > 0) return;
     const e = escolherDica(this.urgentes, contexto, this.save, opt(this.C.vezes, 3), this.clock, this.later) || escolherDica(this.C.etapas, contexto, this.save, opt(this.C.vezes, 3), this.clock, this.later);
     if (e) this.show(e);
   }

@@ -1,6 +1,6 @@
-# design/SCHEMA.md — Contrato Programador ⇄ Designer
+# design/SCHEMA.md — Contrato dos dados
 
-Mantido pelo **programador** (Claude). O **designer** (Astra / Codex) preenche os arquivos abaixo.
+Quem muda o código que lê um dado atualiza este arquivo e o validador no mesmo commit (Claude: `CLAUDE.md`; Codex: `AGENTS.md`).
 A engine lê tudo em `design/**/*.json`. Salvar um JSON com `npm run dev` rodando recarrega o jogo.
 
 ## Convenções globais
@@ -22,7 +22,7 @@ A engine lê tudo em `design/**/*.json`. Salvar um JSON com `npm run dev` rodand
 | `design/game/feel.json` | Câmera, movimento, animação procedural |
 | `design/vfx/presets.json` | Presets de partículas + mapeamento de eventos |
 | `design/sfx/sounds.json` | Receitas de síntese + ambiente + mapeamento de eventos |
-| `design/ui/hud.json` | Estilo do HUD |
+| `design/ui/hud.json` | Cores do HUD, nome do jogo, tela de carregar, créditos |
 
 ---
 
@@ -296,6 +296,8 @@ Uma parte com `mirror: true` pisca junto: basta listar o `name` dela uma vez.
 }
 ```
 
+`rumble` (vibração do controle): §51.
+
 ## 7. VFX — `design/vfx/presets.json`
 
 ```jsonc
@@ -382,10 +384,11 @@ Síntese procedural em WebAudio. Cada som = soma de camadas.
   "textColor": "#...", "shadowColor": "#...",
   "stamina": { "color": "#...", "lowColor": "#...", "background": "#...", "radius": 26, "thickness": 5,
                "offset": [60, -40] },   // px em relação ao jogador na tela
-  "hint": { "background": "#...", "opacity": 0.35, "accent": "#..." },   // caixa de dicas (canto)
-  "overlay": { "background": "#...", "opacity": 0.35 }                 // tela "Clique para jogar"
+  "hint": { "background": "#...", "opacity": 0.35, "accent": "#..." }    // lista de comandos (canto)
 }
 ```
+
+`titulo` (nome do jogo) e `carga` (frases da tela de carregar): §51. `overlay` não existe mais.
 
 ---
 
@@ -709,6 +712,7 @@ URL de desenvolvimento: `http://localhost:5179/`. Parâmetros:
 - `&at=<id-do-local>` — nasce no waypoint (ou centro) do local; `&at=x,z` — nasce na coordenada
 - `&view=dist,altura` — câmera livre olhando o ponto de nascimento de longe (ex. `&view=120,60`)
 - `&map=1` — abre o mapa (M) para screenshot; `&debug=anchors` — mostra âncoras e raios dos locais
+- `&titulo=1` — fica na tela inicial (§51) em vez de entrar no jogo
 - `node scripts/shot.mjs "<url>" saida.png` captura a tela depois que o jogo carrega
 - No Chrome headless o jogo desenha **um único quadro** depois do autotest (não há requestAnimationFrame).
   Efeitos que dependem de tempo real (fantasmas, partículas) aparecem como estavam no último passo do autotest.
@@ -900,6 +904,7 @@ filhos de `Quadril` (feitos por `romaria.py`), e de `Perna±1`, `Canela±1`, `So
 borda) e `edgeStrength` (0–1). Os mesmos três campos valem em `enemies.json → look` (§35).
 Sons: eventos `npcGreet`, `npcTalk` (uma sílaba), `npcScared`, `npcHelp`, `npcStrike`. Ossos esperados: `Rosto` e `Tronco` (ou `headBone`, `chestBone`).
 `hud.json → game.speechBackground / speechColor` pintam o balão de fala; `feel.json → camera.talkLift` (0,24 da tela) sobe a imagem durante a conversa.
+Painel de alguém com mais de meia tela de altura (loja, texto grande) encosta à esquerda, e a imagem desliza até a pessoa ficar no meio do que sobrou.
 
 **Fala corrida** (`src/ui/fluxo.js`): o texto de quem conversa sai no ritmo da voz, com pausa na pontuação, e as respostas aparecem no fim. A primeira tecla ou clique
 completa o texto; a seguinte escolhe. A voz (evento `npcTalk`) soa nas vogais, a boca só se mexe enquanto há voz, e o que está depois de `◆` (tarefa) sai mudo. Nos relatos
@@ -1102,7 +1107,9 @@ Fontes (licença OFL, woff2/ttf) em `design/assets/fonts/`, ícones SVG em `desi
 ## 31. Música e eventos novos
 
 `sounds.json → music`: `{ "crossfade": 2, "explore": { "file": "assets/music/explorar.ogg", "volume": 0.4 },
-"combat": {…}, "boss": {…} }` (loops; .ogg, .mp3 ou .wav).
+"combat": {…}, "boss": {…}, "titulo": {…} }` (loops; .ogg, .mp3 ou .wav). `titulo` toca na tela inicial, na abertura e
+no final: cada cena diz a sua em `musica` (§50); sem ela, vale o momento (`explore`, `combat`, `boss`).
+`talk` (0,5): parte do volume da música que fica enquanto alguém fala.
 
 Eventos novos em `sounds.json → events`: `block`, `deflect`, `charge`, `chargedAttack`, `glideOpen`, `glideClose`,
 `leap`, `climb`, `boatBoard`, `license`, `uiHover`, `uiClick`.
@@ -1431,6 +1438,8 @@ Nas capturas (`?autotest`), o relógio fica parado às 10 h com céu limpo; `&ho
 | `quando` | `sempre`, `andando`, `perto` (de algo que se usa), `ferida`, `inimigo`, `foco`, `missao`, `caindo`, `postura` (inimigo que pode ser aberto, na luta), `espreita` (inimigo por perto que ainda não a viu) |
 | `feito` | ação que encerra a dica para sempre: `andou`, `olhou`, `correu`, `pulou`, `interagiu`, `bebeu`, `atacou`, `travou`, `defendeu`, `desviou`, `carregou`, `especial`, `caderno`, `mapa`, `planou`, `esquivou` (esquiva perfeita), `arrematou`, `surpreendeu` |
 
+A opção "Dicas de controle" (§51) cala todas.
+
 `camera.lock`: `range` (m para travar, padrão 26), `loseRange` (m para soltar, 38), `blind` (s atrás de uma parede até soltar, 1,4), `rate` (giro da
 câmera, 6), `pitch` (graus, 12), `angle` (graus que a câmera sai da linha heroína-inimigo quando eles estão perto, 0), `flick` (px de mouse para trocar de alvo, 130), `marker` (cor da mira).
 
@@ -1591,11 +1600,12 @@ Tocar em interagir ou pular passa ao plano seguinte; segurar 0,7 s pula tudo.
 
 | Cena | Quando toca |
 |---|---|
+| `titulo` | atrás da tela inicial, com `nu` e `laco` (§51). O assunto de cada plano fica à direita: o menu ocupa a esquerda |
 | `abertura` | no primeiro começo (marca `prologo` ao terminar ou ser pulada). Sem ela, o painel `missoes.prologo` |
 | `chefes.<id>` | na primeira vez em que o chefe vê a heroína (marca `cena-<id>`) |
 | `final` | depois de escrever o nome do rei; os planos com `quando` escolhem o final |
 
-**Cena**: `{ hora?, clima?, volta?, folga?, nu?, laco?, planos: [] }`. `hora` e `clima` só valem durante a cena. `volta` (0,9 s): a câmera desliza de volta para ela; 0 corta (e acima de
+**Cena**: `{ hora?, clima?, musica?, volta?, folga?, nu?, laco?, planos: [] }`. `musica`: laço de `sounds.json → music` enquanto ela dura. `hora` e `clima` só valem durante a cena. `volta` (0,9 s): a câmera desliza de volta para ela; 0 corta (e acima de
 40 m sempre corta, com um piscar preto). `folga` (0,8 s): respiro antes de os inimigos agirem. `nu`: sem faixas e sem pular (tela inicial). `laco`: recomeça no fim.
 
 **Plano**
@@ -1623,3 +1633,39 @@ Tocar em interagir ou pular passa ao plano seguinte; segurar 0,7 s pula tudo.
 
 `interacoes.json → chefes.<id>.nome`: como o chefe se chama antes de o nome verdadeiro ser escrito (barra de vida e placa).
 `hud.json → cine { barra, altura (fração da tela), quem, texto }` pinta as faixas e a legenda; `creditos[] { titulo?, linhas[] }`.
+
+## 51. Título, opções, controle e nomes na tela — `hud.json → titulo, carga`, `cenas.json → titulo`, `feel.json → rumble`
+
+A página já abre com o nome do jogo e uma barra de carregar, antes de qualquer código: estão no `index.html`, e o `vite.config.js` põe neles `titulo.nome` e `titulo.sub`.
+Com tudo carregado, a cena `titulo` (§50) roda atrás do menu. Código: `src/ui/menu.js` (título, pausa, opções, perguntas, créditos), `letreiro.js` (a tinta que foge das
+letras), `foco.js` (para onde vai o foco), `src/core/ajustes.js` (o que se pode escolher). Cores: `hud.menu` e `theme.css`.
+
+| Campo | Significado |
+|---|---|
+| `hud.titulo.nome`, `.sub` | nome do jogo (também o da aba do navegador) e a linha debaixo dele |
+| `hud.titulo.gotas` (40), `.altura` (0,9), `.tempo` ([2,2, 4,4]) | gotas ao mesmo tempo (0 desliga), até onde sobem, em alturas das letras, e s que cada uma dura |
+| `hud.carga.frases[]` | uma, sorteada, aparece enquanto o jogo carrega. Até 110 letras |
+| `feel.rumble.<quando>` | `[forte, fraco, s]`: motor grave e motor agudo (0 a 1) e duração. `hit`, `heavy` (golpe que segura a imagem mais de 0,085 s), `finish`, `deflect`, `dodge` (esquiva perfeita), `block`, `hurt`, `death`, `land`. Sem o campo, não treme |
+
+**Navegação.** Setas, WASD, Tab, cruz ou analógico movem o foco; Enter, espaço, F ou A confirmam; Esc, Backspace ou B voltam; Q e E, Page Up e Down, LB e RB trocam de aba
+(`input.nav()`). O mouse acende o mesmo foco. Os nomes dos botões seguem o controle em uso (Xbox, PlayStation, Nintendo). Com o controle, o jogo não captura o mouse
+(`input.live`). Na pausa e no mapa o mundo espera.
+
+**Opções**, em `localStorage → gn.settings.v1`. Valor ausente ou inválido volta ao padrão:
+
+| Aba | Campos |
+|---|---|
+| Jogo | `difficulty` (`historia`, `equilibrado`, `desafio`), `textScale` (0,9 a 1,5), `instantText`, `tips` |
+| Câmera | `sensitivity` (0,2 a 3), `padSensitivity` (0,3 a 2,5), `invertY`, `shake` (0 a 1) |
+| Imagem | `brightness` (0,7 a 1,5), `autoResolution`, `calm` (menos clarões), `showFps` |
+| Som | `master`, `music`, `effects`, `ambience` (0 a 1) |
+| Controles | `vibration`; as teclas ficam em `gn.bindings.v2` |
+
+A dificuldade não muda a vida nem os golpes dos inimigos, só o preço do erro (`catalog.js → DIFFICULTY`): `hurt` (dano que ela leva), `window` (quanto a esquiva perfeita e
+o aparar ficam abertos), `turns` (inimigos a mais ou a menos atacando juntos) e `regen` (vida que volta sozinha).
+Texto que muda de tamanho usa `calc(<px> * var(--txt, 1))` no CSS.
+
+**Onde a viagem continua.** `gn.game.v1 → lugar { x, y, z, yaw }` guarda o último lugar seguro (no chão, sem luta, sem cena), a cada 10 s, na pausa e ao sair da página. Quem morre
+continua voltando ao ponto de teleporte. "Novo jogo" não apaga nada: `gn.game.v1` e `gn.world.v1` vão para as mesmas chaves com `.antes`, e "Trazer a viagem anterior" troca as duas.
+
+**Nomes sobre as cabeças** (`src/ui/rotulos.js`): inteiros até 10 m, somem até 24 m, não atravessam parede, e o mais perto fica com o espaço. Os sinais de missão e as falas aparecem sempre.

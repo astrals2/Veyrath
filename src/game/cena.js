@@ -28,6 +28,9 @@ export class Cena {
     this.relogio = 0; this.segura = 0; this.fixo = [0, 0, 0];
   }
   get ativa() { return !!this.r; }
+  /** The loop this scene asks for (sounds.json → music), over whatever the game would play. */
+  get musica() { return this.r ? this.C.musica : undefined; }
+  get falando() { return !!this.ui.said && !this.C.nu; }
   /** "abertura", "chefes.capita", "finais.avelume"... */
   dados(id) { return id.split('.').reduce((o, k) => o?.[k], this.D); }
 
@@ -55,7 +58,7 @@ export class Cena {
     if (!C.nu) { if (e) p.yaw = Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z); G.orbit.snap(p.pos, p.yaw); }
     G.enemies.encenar(false, opt(C.folga, 0.8)); G.tempo?.encenar();
     this.r = this.depois = null; this.corte = back <= 0;
-    this.ui.fechar(far && !C.nu);
+    this.ui.fechar(far);
     f?.();
   }
 

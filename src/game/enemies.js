@@ -43,6 +43,7 @@ export class EnemyManager {
     this.materials = {};
     this.moves = Object.fromEntries(Object.keys(ENEMIES).map((id) => [id, prepareMoves(this.design.enemies?.[id]?.moves || FALLBACK, ENEMY_DAMAGE[id] || { golpe: ENEMIES[id].damage })]));
     this.turns = new Turns(opt(this.design.turns, 2));
+    this.glare = 1; // how strong a body flashes when it is hit (option "menos clarões")
     this.projectiles = new Projectiles(this, this.design.projectiles);
     this.areas = new Areas(this);
     this.hero = { pos: new THREE.Vector3(), yaw: 0, alive: true, noise: 0 }; // noise: metres its steps are heard at

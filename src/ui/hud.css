@@ -15,28 +15,26 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   backdrop-filter: blur(4px); transition: opacity 0.3s; opacity: 0;
 }
 .hud-hint.on { opacity: 1; }
+/* in the corner of the control list, never over the hero; the list takes its place when it is open */
 .hud-dica {
-  position: absolute; left: 50%; bottom: 148px; transform: translate(-50%, 12px); display: flex; align-items: center; gap: 12px; padding: 8px 20px 8px 10px;
-  border-radius: 999px; font-size: 16px; background: var(--prompt-bg, rgba(0,0,0,0.5)); color: var(--prompt-color, #fff); opacity: 0; transition: opacity 0.3s, transform 0.3s;
+  position: absolute; left: 20px; bottom: 22px; transform: translateY(12px); display: flex; align-items: center; gap: 12px; padding: 8px 20px 8px 10px; max-width: min(400px, 30vw);
+  border-radius: 999px; font-size: calc(16px * var(--txt, 1)); background: var(--prompt-bg, rgba(0,0,0,0.5)); color: var(--prompt-color, #fff); opacity: 0; transition: opacity 0.3s, transform 0.3s;
 }
-.hud-dica.on { opacity: 1; transform: translate(-50%, 0); }
+.hud-dica .keys { flex: none; }
+.hud-dica.on { opacity: 1; transform: none; }
+.hud-hint.on ~ .hud-dica { visibility: hidden; }
 .hud-dica.ok { filter: brightness(1.35); }
 .hud-tempo { position: absolute; left: 14px; top: 240px; width: 152px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; }
 .hud-tempo svg { width: 16px; height: 16px; }
 .hud-hint b { color: var(--hud-accent, #fff); font-weight: 600; }
-.hud-overlay {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  pointer-events: auto; cursor: pointer; background: var(--hud-overlay-bg, rgba(0,0,0,0.35));
-  font-size: 22px; letter-spacing: 0.08em; transition: opacity 0.4s;
-}
-.hud-overlay small { margin-top: 10px; font-size: 13px; opacity: 0.75; letter-spacing: 0.02em; }
-.hud-overlay.hidden { opacity: 0; pointer-events: none; }
 .hud-error {
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%); max-width: 90vw;
   background: #400; color: #fff; font: 12px monospace; padding: 8px 12px; border-radius: 6px; white-space: pre-wrap;
   pointer-events: auto; text-shadow: none;
 }
-.hud-fps { position: absolute; right: 10px; top: 8px; font: 11px monospace; opacity: 0.6; }
+.hud-fps { position: absolute; right: 10px; top: 8px; font: 11px monospace; opacity: 0.6; display: none; }
+.com-fps .hud-fps { display: block; }
+.no-controle, .no-controle * { cursor: none !important; } /* a gamepad leads: the pointer comes back when the mouse moves */
 
 /* ---- v3: keycaps, prompt, toast, minimap, map, menu (layout only; colors are CSS variables from hud.json) ---- */
 .kc {
@@ -49,7 +47,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 .hud-hint .keys { display: inline-flex; min-width: 5.2em; }
 .hud-prompt {
   position: absolute; left: 58%; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 10px;
-  padding: 8px 18px 8px 8px; border-radius: 999px; font-size: 15px; background: var(--prompt-bg, rgba(0,0,0,0.5));
+  padding: 8px 18px 8px 8px; border-radius: 999px; font-size: calc(15px * var(--txt, 1)); background: var(--prompt-bg, rgba(0,0,0,0.5));
   color: var(--prompt-color, #fff); transition: opacity 0.18s, transform 0.18s; opacity: 0;
 }
 .hud-prompt.on { opacity: 1; transform: translate(6px, -50%); }
@@ -84,21 +82,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   font: inherit; font-size: 14px; padding: 9px 16px; border-radius: 999px; margin-top: 8px; transition: background 0.15s, color 0.15s;
 }
 .hud-btn:hover, .hud-btn.primary { background: var(--menu-accent, #fff); color: var(--menu-panel-solid, #111); text-shadow: none; }
-.hud-menu {
-  position: absolute; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: auto;
-  background: var(--menu-bg, rgba(0,0,0,0.6)); backdrop-filter: blur(3px);
-}
-.hud-menu.on { display: flex; }
-.hud-menu .box { width: min(640px, 92vw); max-height: 86vh; overflow: auto; padding: 26px 30px; border-radius: 16px; background: var(--menu-panel, rgba(20,20,30,0.9)); }
-.hud-menu h2 { margin: 0 0 14px; font-size: 22px; font-weight: 600; letter-spacing: 0.08em; }
-.hud-menu h4 { margin: 20px 0 8px; font-size: 12px; letter-spacing: 0.25em; text-transform: uppercase; opacity: 0.75; }
-.hud-menu .bind { display: grid; grid-template-columns: 1fr 120px 120px; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.08); }
-.hud-menu .bind button { pointer-events: auto; cursor: pointer; font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--kc-border, rgba(255,255,255,0.35)); background: var(--kc-bg, rgba(255,255,255,0.08)); color: var(--kc-color, #fff); }
-.hud-menu .bind button.wait { border-color: var(--menu-accent, #fff); }
-.hud-menu .opt { display: flex; align-items: center; gap: 12px; font-size: 14px; margin: 8px 0; }
-.hud-menu input[type=range] { flex: 1; accent-color: var(--menu-accent, #fff); }
-.hud-menu input[type=checkbox] { accent-color: var(--menu-accent, #fff); width: 18px; height: 18px; }
-.hud-menu .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
 .hud-bench { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); max-width: 94vw; padding: 16px 22px; border-radius: 14px; pointer-events: auto; font-size: 13px; background: var(--menu-panel, rgba(20,20,30,0.9)); }
 .hud-bench h3 { margin: 0 0 8px; font-size: 16px; }
 .hud-bench pre { margin: 0 0 12px; white-space: pre-wrap; font: inherit; line-height: 1.6; user-select: text; }

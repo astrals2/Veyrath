@@ -3,12 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GameNew</title>
+    <title>%NOME%</title>
+    <link rel="icon" href="/design/assets/ui/miki.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/ui/hud.css" />
+    <link rel="stylesheet" href="/src/ui/menu.css" />
   </head>
   <body>
     <canvas id="game"></canvas>
-    <div id="hud"></div>
+    <!-- the name of the game and the line under it come from design/ui/hud.json → titulo (vite.config.js) -->
+    <div id="hud">
+      <div class="hud-overlay">
+        <div class="lado">
+          <div class="letreiro"><h1>%NOME%</h1><p>%SUB%</p></div>
+          <div class="carga" role="progressbar" aria-label="Carregando o jogo" aria-valuemin="0" aria-valuemax="100"><u><i></i></u><span>Abrindo o jogo</span></div>
+        </div>
+        <p class="frase"></p>
+      </div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

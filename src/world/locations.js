@@ -74,7 +74,7 @@ export class Locations {
     this.loose = new Set(); // COL_ nodes that belong to pieces the story moves (src/world/cenario.js)
   }
 
-  save() { try { localStorage.setItem(STORE, JSON.stringify(this.state)); } catch { /* private mode */ } }
+  save() { if (this.fechado) return; try { localStorage.setItem(STORE, JSON.stringify(this.state)); } catch { /* private mode */ } }
   base(L) { return this.terrain.locationBase.get(L.id) ?? this.terrain.heightAt(L.position[0], L.position[1]); }
   isDiscovered(id) { return this.state.discovered.includes(id); }
   /** Topmost surface at (x, z): terrain or structure collision. */
@@ -293,8 +293,11 @@ export class Locations {
     return true;
   }
 
-  /** foco: what the picture is about (the player, or what a scene looks at): lights and smoke are lit around it. corte: the view has just jumped. */
-  update(dt, playerPos, camPos, { vfx, audio, foco = playerPos, corte = false } = {}) {
+  /**
+   * foco: what the picture is about (the player, or what a scene looks at): lights and smoke are lit around it. corte: the view has just jumped.
+   * descobre: false while the player cannot see the news of a place found (title screen, scenes); it is found as soon as they can.
+   */
+  update(dt, playerPos, camPos, { vfx, audio, foco = playerPos, corte = false, descobre = true } = {}) {
     const vd = this.terrain.viewDistance * 1.2;
     for (const s of this.structures) {
       const d = s.sphere.center.distanceTo(camPos) - s.sphere.radius;
@@ -321,7 +324,7 @@ export class Locations {
     for (const L of this.list) {
       const d = Math.hypot(playerPos.x - L.position[0], playerPos.z - L.position[1]);
       if (d < L.radius) {
-        this.discover(L);
+        if (descobre) this.discover(L);
         if (!cur || L.radius < cur.radius) cur = L;
       }
     }

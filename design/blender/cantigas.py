@@ -1,6 +1,7 @@
-"""Atlas da Aurora • partituras e sonoplastia originais. Python + NumPy, sem samples.
-Execute com 'musica' ou 'efeitos'. Compassos de quatro tempos, alturas MIDI.
-A cauda dos instrumentos e a sala são circulares nas três peças.
+"""Veyrath • partituras e sonoplastia originais. Python + NumPy, sem samples.
+Execute com 'musica', 'titulo' ou 'efeitos'. Compassos de quatro tempos, alturas MIDI.
+A cauda dos instrumentos e a sala são circulares em todas as peças: o laço não tem emenda.
+Depois: ffmpeg -i <nome>.wav -c:a libvorbis -q:a 5 <nome>.ogg
 """
 import sys, wave
 from pathlib import Path
@@ -143,6 +144,7 @@ def sound(inst,n,d):
         z+=.16*band(t,850,3200)*exp(-93*t)
         return z*np.minimum(1,390*t)*np.minimum(1,(t[-1]-t)*6)
     t=time(d+.25)
+    if inst=='sopro':return band(t,1500,7200)*curve(t,0,0,d,1,d+.25,0)**2.4
     phase=rng.uniform(0,tau)
     vib=sin(tau*rng.uniform(4.6,5.45)*t+phase)*np.minimum(1,t*3.6)
     a=tau*f/R*np.cumsum(1+.0033*vib-.016*exp(-38*t))
@@ -151,6 +153,15 @@ def sound(inst,n,d):
         z=sin(a)+.22*sin(2*a+.4)+.062*sin(3*a)+.038*sin(4*a)
         z+=band(t,1200,3600)*(.034+.13*exp(-36*t))
         return z*env*(1+.043*vib)
+    if inst=='coro': # quatro vozes em "a": harmônicos pesados pelas formantes
+        z=np.zeros_like(a)
+        for j in [-1.5,-.5,.5,1.5]:
+            angle=a*(1+j*.0024)+.35*sin(phase+j+tau*(.41+.12*j)*t)+rng.uniform(-3,3)
+            for k in range(1,24):
+                q=k*f
+                if q>5200:break
+                z+=k**-.8*(exp(-((q-720)/230)**2)+.6*exp(-((q-1180)/270)**2)+.2*exp(-((q-2650)/420)**2)+.07)*sin(angle*k+.7*k*j)
+        return z*.5*curve(t,0,0,min(d*.45,.7),1,d,.82,d+.25,0)
     short=inst=='arco'
     horn=inst=='trompa'
     env=curve(t,0,0,min(d*.32,.019 if short else .16),1,d,.34 if short else .83,d+(.086 if short else .24),0)
@@ -188,11 +199,11 @@ crown=[
  '74:.5 76:.5 77:1 81:2','82:1 81:.5 79:.5 77:1 74:1','75:1.5 79:.5 82:1 86:1','85:1 81:1 76:2',
  '82:1.5 81:.5 77:1 74:1','79:.75 77:.25 76:1 72:1 67:1','69:1 73:1 76:1 79:1','81:3 -:1']
 
-def piece(mode,bpm,score,melody):
+def desk(bpm,bars):
+    """Pista estéreo em laço e a mão que põe as notas: o que passa do fim volta ao começo."""
     beat=60/bpm
-    frames=round(R*beat*4*len(score))
+    frames=round(R*beat*4*bars)
     mix=np.zeros((frames,2))
-    fight=mode!='explorar'; boss=mode=='coroa'
     def put(inst,at,n,length,level,pan=0):
         i=round((at*beat+rng.uniform(-.009,.009))*R)%frames
         z=sound(inst,n,length*beat)*level*rng.uniform(.93,1.07)
@@ -200,6 +211,53 @@ def piece(mode,bpm,score,melody):
         cut=min(len(z),frames-i)
         mix[i:i+cut]+=z[:cut]
         if cut<len(z):mix[:len(z)-cut]+=z[cut:]
+    return mix,put
+
+# Tela inicial: o motivo da viagem (lá, dó, ré) nasce na harpa, a flauta o canta e as cordas o levam ao alto.
+name=[
+ '69:1.5 72:.5 74:2','-:4','69:1.5 72:.5 67:2','-:4',
+ '69:1.5 72:.5 74:1 77:1','77:1.5 74:.5 70:2','72:1.5 70:.5 69:2','69:1 67:1 64:2',
+ '74:2 77:1 76:1','79:1.5 76:.5 72:2','74:1.5 72:.5 69:2','72:1 69:1 67:2',
+ '70:1.5 72:.5 74:1 70:1','77:2 76:1 74:1','76:1.5 74:.5 72:1 67:1','73:2.5 -:1.5',
+ '69:1.5 72:.5 74:2','76:1.5 74:.5 72:1 69:1','77:1.5 79:.5 81:2','79:1 77:1 72:2',
+ '82:1.5 81:.5 79:1 77:1','74:1.5 77:.5 76:1 74:1','73:1 76:1 79:2','69:3 -:1']
+def title(score='dbfcdgbabcdfgbcadhbfgbaa',bpm=66):
+    mix,put=desk(bpm,len(score))
+    for b,key in enumerate(score):
+        root,*c=chords[key]
+        start=4*b; part=b//8; bar=b%8 # três partes de oito compassos: harpa, flauta, cordas
+        def play(inst,at,n,d,l,pan=0):put(inst,at+start,n,d,l,pan)
+        play('corda',0,root,3.9,[.19,.24,.33][part])
+        for j in range(3):
+            if part or j!=1:play('corda',j*.05,c[j],3.8,[.085,.125,.15][part],[-.6,.25,.62][j])
+        if part or bar>3:
+            for j in range(2):play('coro',.02+j*.06,c[j+1],3.9,[.05,.075,.115][part],[-.36,.4][j])
+        for j,k in enumerate([0,2,3,1] if not part else [0,1,2,3,4,3,2,1]):
+            play('harpa',j*(1 if not part else .5),c[k],1.2,(.2 if j==0 else .13)*(1 if part<2 else .86),-.42+.17*k)
+        if part==0 and bar in [1,3]: # o eco do motivo, longe
+            for at,n in [(0,81),(1.5,84),(2,86 if bar==1 else 79)]:play('sino',at,n,1,.058,.45)
+        if part and bar in [3,7]:play('sino',2.5,c[3]+12,1,.05,.42)
+        if part==2 and bar%2==0:play('taiko',0,36,1,.2 if bar else .3,-.1)
+        if (part,bar) in [(0,7),(1,7),(2,7)]:play('sopro',.6,60,3.3,[.02,.034,.02][part],.1)
+        t=0
+        for token in name[b].split():
+            note,d=token.split(':'); d=float(d)
+            if note!='-':
+                n=int(note)
+                if part==0:play('harpa',t,n,d,.36,-.1)
+                if part==0 and bar>3:play('flauta',t,n,d*.95,.12,.2)
+                if part==1:play('flauta',t,n,d*.95,.25,-.12)
+                if part==2:
+                    play('corda',t,n,d*.96,.3,.18);play('flauta',t,n,d*.95,.12,-.25)
+                    if d>=1:play('trompa',t,n-12,d*.95,.17,-.3)
+            t+=d
+        assert t==4
+    for channel in range(2):mix[:,channel]=room(mix[:,channel],3,.38,True)
+    save('music/titulo',np.tanh(mix*(.19/np.std(mix))),.83)
+
+def piece(mode,bpm,score,melody):
+    mix,put=desk(bpm,len(score))
+    fight=mode!='explorar'; boss=mode=='coroa'
     for b,key in enumerate(score):
         root,*c=chords[key]
         start=4*b; section=b//8; bar=b%8
@@ -264,6 +322,7 @@ def piece(mode,bpm,score,melody):
     save('music/'+mode,mix,.83)
 if __name__=='__main__':
     if 'efeitos' in sys.argv:effects()
+    if 'titulo' in sys.argv:title()
     if 'musica' in sys.argv:
         piece('explorar',80,'dbfcghcd'+'fbchgcad'+'dbfcghcd'+'fbchgcad'+'dbfcghcd',tide)
         piece('combate',128,'dbcadbca'+'dbcf gcha'.replace(' ','')+'dbcadbca'+'dbcfgcha',battle)

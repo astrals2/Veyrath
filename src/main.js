@@ -23,6 +23,7 @@ import { buildModelHero } from './character/modelHero.js';
 import { Chains } from './character/chains.js';
 import { Animator } from './character/animator.js';
 import { Input } from './core/input.js';
+import { Ajustes } from './core/ajustes.js';
 import { OrbitCamera } from './player/camera.js';
 import { PlayerController } from './player/controller.js';
 import { VFX } from './vfx/particles.js';
@@ -59,8 +60,8 @@ if (missing.length) fatal(`Arquivos de design ausentes (tarefa do designer):\n${
 if (!document.createElement('canvas').getContext('webgl2')) {
   fatal('Seu navegador está com WebGL desativado ou indisponível.\nUse Chrome/Edge, ou no LibreWolf/Firefox abra about:config e defina webgl.disabled = false.');
 }
-hud.loading(true);
-const frameYield = () => new Promise((r) => setTimeout(r, 0)); // lets the loading text repaint between stages
+/** Lets the loading screen repaint between stages: share of the work done so far, and what comes now. */
+const frameYield = (k, text) => { hud.carga(k, text); return new Promise((r) => setTimeout(r, 0)); };
 
 // ---------- renderer / scene ----------
 const map = design.map;
@@ -110,8 +111,7 @@ try {
   const materials = new MaterialLibrary(design.materials);
   wind = new Wind(map);
   waves = new Waves(map.water || {});
-  hud.loadingStage('gerando o terreno');
-  await frameYield();
+  await frameYield(0.04, 'Erguendo o terreno');
   terrain = new Terrain(map, design.locations.locations || []);
   waves.setShore((x, z) => terrain.heightAt(x, z), opt(map.water?.shore?.waveDepth, 1.6));
   stage(`terrain ${terrain.N}x${terrain.N}`);
@@ -119,14 +119,15 @@ try {
   scene.add(sky);
   scene.userData.sky = sky;
   // structures come before the terrain is sent to the GPU: the ground settles under their floors
-  hud.loadingStage('construindo os locais');
-  await frameYield();
+  await frameYield(0.34, 'Construindo os lugares');
   collision = new StaticCollision();
   locations = new Locations(design, terrain, collision, { debug: DEBUG.includes('anchors'), envMap: skyReflections(sky) });
   cenario = new Cenario(design.cenario, { locations, collision, terrain, fonte: design.hud?.font });
-  await locations.build((id) => stage(`location ${id}`));
+  let made = 0;
+  await locations.build((id) => { stage(`location ${id}`); hud.carga(0.34 + (0.12 * ++made) / locations.list.length); });
   scene.add(locations.group);
   stage(`locations (${collision.triangles || 0} collision tris)`);
+  await frameYield(0.46, 'Assentando as rochas');
   cliffs = await buildCliffs(design.cliffs, terrain, collision);
   scene.add(cliffs);
   stage('cliffs');
@@ -146,8 +147,7 @@ try {
     scene.add(water);
   }
   stage('water');
-  hud.loadingStage('espalhando a vegetação');
-  await frameYield();
+  await frameYield(0.58, 'Plantando o mato');
   const colliders = new Colliders();
   props = new Props(design, terrain, materials, colliders, {
     ground: (x, z) => locations.ground(x, z),
@@ -159,8 +159,7 @@ try {
   scene.add(grass.group);
 
   // ---------- hero: real model (VRM/GLB) when the designer provides one, primitives otherwise ----------
-  hud.loadingStage('carregando a personagem');
-  await frameYield();
+  await frameYield(0.7, 'Vestindo a heroína');
   const feel = design.feel || {};
   if (design.hero.model) {
     hero = await buildModelHero(design.hero, feel);
@@ -192,7 +191,7 @@ try {
   console.error(e);
   fatal(`Erro ao montar o jogo: ${e.message}`);
 }
-hud.loading(false);
+await frameYield(0.76, 'Chamando a gente e os bichos');
 
 const feel = design.feel || {};
 const sky = scene.userData.sky;
@@ -211,17 +210,27 @@ const afterimages = new Afterimages(hero.root, design.vfx.afterimages, scene);
 const audio = new Audio(design.sfx);
 const composer = createPost(renderer, scene, camera, map.post || {});
 const worldMap = new WorldMap(hudRoot, design.hud, terrain, locations);
-const menu = new Menu(hudRoot, input);
+const ajustes = new Ajustes(AUTOTEST ? { getItem: () => null, setItem() {} } : undefined); // captures always look the same
+const menu = new Menu(hudRoot, input, ajustes, design.hud);
 hud.setHints(input);
-const applySettings = () => { orbit.sensitivityMul = menu.settings.sensitivity; orbit.invertY = menu.settings.invertY; if (!menu.settings.autoResolution) setQuality(governor.max, 1, governor.maxSamples); else setQuality(governor.ratio, governor.shadowEvery, governor.samples); };
+/** Takes each option to who obeys it; `id` is the one that changed (none: all of them). */
+function aplicar(V = ajustes.v, id = null) {
+  input.sens.mouse = V.sensitivity; input.sens.pad = V.padSensitivity; input.vibrate = V.vibration;
+  orbit.invertY = V.invertY; orbit.jolt.scale = V.shake;
+  audio.volumes({ geral: V.master, musica: V.music, efeitos: V.effects, ambiente: V.ambience });
+  hudRoot.style.setProperty('--txt', V.textScale); hudRoot.classList.toggle('calmo', V.calm); hudRoot.classList.toggle('com-fps', V.showFps);
+  game.ajustar(V);
+  if (game.tempo) { game.tempo.brilho = V.brightness; game.tempo.apply(); } else renderer.toneMappingExposure = opt(L.exposure, 1) * V.brightness;
+  if (id === 'vibration') input.rumble(0.6, 0.6, 0.2); // what it feels like
+  if (id && id !== 'autoResolution') return;
+  if (V.autoResolution) setQuality(governor.ratio, governor.shadowEvery, governor.samples); else setQuality(governor.max, 1, governor.maxSamples);
+}
 function setQuality(ratio, shadowEvery, samples) {
   Object.assign(governor, { ratio, shadowEvery, samples });
   composer.setAntialias(samples); grass.quality = shadowEvery > 1 ? 0.6 : 1;
   if (Math.abs(renderer.getPixelRatio() - ratio) < 1e-3) return;
   renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio);
 }
-applySettings();
-grass.update(player.pos, player.pos, Infinity);
 
 // ---------- gameplay events → VFX / SFX / ripples ----------
 const footPos = new THREE.Vector3();
@@ -294,7 +303,7 @@ player.on('land', ({ pos, impact, hard, fall }) => {
     sandField.crater(pos.x, pos.z, 0.28 + impact * 0.3, 1 + impact * 1.4);
     vfx.emit(design.vfx.events?.sandLand ? 'sandLand' : 'land', pos, null, 0.6 + impact);
   } else vfx.emit(hard ? 'landHard' : 'land', pos, null, 0.6 + impact);
-  if (hard) orbit.shake = 0.6;
+  if (hard) { orbit.shake = 0.6; game.vibrar('land'); }
 });
 const tmpDir = new THREE.Vector3();
 player.on('dash', ({ dir }) => {
@@ -335,6 +344,7 @@ function teleport(wp) {
   vfx.emit('teleport', player.pos);
 }
 worldMap.onTeleport = (wp) => { teleport(wp); closeMap(); };
+worldMap.onFoco = () => audio.event('uiHover');
 
 // distance to nearest water (for ambience), sampled sparsely
 let waterDist = Infinity, waterTimer = 0;
@@ -352,30 +362,73 @@ function sampleWaterDist() {
   waterDist = best;
 }
 
-// ---------- UI state: start overlay, pause menu, map, free cursor ----------
-let started = false, mapOpen = false, cursorFree = false;
-hud.overlay.addEventListener('click', () => { input.lock(); audio.start(); started = true; });
-canvas.addEventListener('click', () => {
-  if (started && !input.locked && !mapOpen && !menu.visible && !game.modal) { cursorFree = false; hud.cursorHint(false); input.lock(); }
+// ---------- UI state: title, pause, map, free cursor ----------
+let started = false, mapOpen = false, cursorFree = false, again = 0; // started: past the title screen
+/** The world waits: something is open over it, or the cursor is free. The title screen shows it alive. */
+const espera = () => mapOpen || game.modal || (menu.visible ? menu.modo !== 'titulo' : cursorFree && !input.live);
+
+let quer = false; // the game is waiting for the mouse: an answer that comes after something else opened is let go
+const pede = () => { quer = true; input.lock(); };
+/** Into the game. The browser keeps the mouse for about a second after Esc: asks again by itself. */
+function entrar() { audio.start(); cursorFree = false; again = 5; menu.aviso(''); pede(); }
+document.addEventListener('pointerlockerror', () => {
+  if (input.live || !quer) return;
+  if (menu.visible && again-- > 0) { setTimeout(() => { if (quer && menu.visible && !input.live) input.lock(); }, 350); return; }
+  if (menu.visible) menu.aviso('O navegador ainda segura o mouse. Clique em Continuar ou aperte Enter.');
+  else if (started && !mapOpen && !game.modal) { cursorFree = true; hud.cursorHint(true); } // or the game would run without mouse and without a word
 });
-document.addEventListener('pointerlockchange', () => {
-  if (input.locked) { hud.showOverlay(false); menu.show(false); hud.cursorHint(false); game.closePanel(); if (!AUTOTEST) game.aventura.comecar(); return; }
+canvas.addEventListener('click', () => { if (started && !input.locked && !mapOpen && !menu.visible && !game.modal) entrar(); });
+input.onLive = (live) => {
+  if (live) {
+    if (!quer) { input.unlock(); return; }
+    started = true; cursorFree = false;
+    if (menu.modo === 'titulo') game.cena.acabar();
+    menu.fechar(); hud.cursorHint(false); game.closePanel();
+    if (!AUTOTEST) game.aventura.comecar();
+    return;
+  }
   game.aventura.escrita.cancelar();
-  if (!started) { hud.showOverlay(true); return; }
-  if (mapOpen || game.modal) return;
-  if (cursorFree) hud.cursorHint(true);
-  else menu.show(true);
+  if (!started || mapOpen || game.modal || menu.visible) return;
+  if (cursorFree) hud.cursorHint(true); else pausar();
+};
+input.onDevice = (device) => { // the names on the screen are those of what the player is holding
+  hud.setHints(input); menu.dispositivo(); worldMap.dispositivo(input);
+  document.body.classList.toggle('no-controle', device === 'pad');
+  if (input.padLead && !input.locked) hud.cursorHint(device !== 'pad');
+};
+function pausar() {
+  quer = false;
+  input.swallow(); // the press that opened it is not an answer to it
+  game.guardar();
+  audio.event('uiOpen');
+  const T = game.tempo, h = T && Math.floor(T.hora);
+  menu.abrir('pausa', { cena: game.cena.ativa, agora: game.tracker, sub: T ? `Dia ${T.dia + 1}, ${h} ${h === 1 ? 'hora' : 'horas'}` : '' });
+}
+function abrirTitulo() {
+  if (started) game.guardar();
+  started = quer = false;
+  game.cena.acabar();
+  game.cena.tocar('titulo');
+  menu.abrir('titulo', { resumo: game.resumo(), antes: game.haAntes });
+}
+Object.assign(menu.on, {
+  continuar: entrar, titulo: abrirTitulo,
+  pular: () => { game.cena.acabar(); entrar(); },
+  novo: () => game.novaViagem(), trazer: () => game.novaViagem(true),
+  caderno: () => { menu.fechar(); game.journal(); }, mapa: () => { menu.fechar(); openMap(); },
+  creditos: (on, seconds) => game.cena.ui.creditos(on ? design.hud.creditos : null, seconds),
+  som: (ev) => audio.event(ev), teclas: () => hud.setHints(input),
 });
-// a refused capture (no recent key or click) would leave the game running without mouse and without a word
-document.addEventListener('pointerlockerror', () => { if (started && !input.locked && !mapOpen && !menu.visible && !game.modal) { cursorFree = true; hud.cursorHint(true); } });
-// the menu closes in pointerlockchange; if the browser refuses the lock (cooldown right after Esc) it stays open
-menu.onResume = () => { cursorFree = false; input.lock(); };
-menu.onChange = () => { applySettings(); hud.setHints(input); };
-input.onDevice = () => hud.setHints(input); // the hints name the buttons of what the player is holding
+ajustes.aoMudar = aplicar;
+// a browser only lets sound begin with a gesture: any of them will do, already on the title screen
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => audio.start(), { once: true });
+document.addEventListener('visibilitychange', () => { audio.dormir(document.hidden); if (document.hidden && started) game.guardar(); });
+addEventListener('pagehide', () => { if (started) game.guardar(); });
+
 function openMap() {
-  mapOpen = true;
+  mapOpen = true; quer = false;
   game.dicas.fez('mapa');
-  worldMap.open(player);
+  worldMap.open(player, input);
   audio.event('uiOpen');
   input.unlock();
 }
@@ -384,22 +437,21 @@ function closeMap() {
   mapOpen = false;
   worldMap.close();
   audio.event('uiClose');
-  input.lock();
+  pede();
 }
-addEventListener('keydown', (e) => { if (mapOpen && e.code === 'Escape') closeMap(); });
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
-  if (mapOpen) { worldMap.cv.width = innerWidth; worldMap.cv.height = innerHeight; }
+  if (mapOpen) worldMap.medir();
 });
 
 // ---------- enemies, combat, quests, economy ----------
 const game = new Game({
   design, scene, camera, orbit, hud, hudRoot, hero, animator, player, terrain, collision, locations, vfx, audio, input, cenario,
   spawnPoint: map.spawn?.position || [0, 0], random: !AUTOTEST || params.has('spawn'),
-  onModal: (open) => { if (open) input.unlock(); else input.lock(); },
+  onModal: (open) => { if (open) { quer = false; input.unlock(); } else pede(); },
   onRespawn: (wp) => { if (wp) teleport(wp); else { player.spawn(...(map.spawn?.position || [0, 0]), map.spawn?.rotation); orbit.snap(player.pos, player.yaw); } },
 });
 if (design.tempo) {
@@ -430,9 +482,17 @@ player.on('leap', ({ pos, dolphin }) => {
   vfx.emit('leap', tmpDir.set(pos.x, surfaceY(), pos.z), null, dolphin ? 1 : 0.6);
   bigSplash(pos.x, pos.z, dolphin ? 8 : 5);
 });
-// interface sounds
-hudRoot.addEventListener('pointerover', (e) => { if (e.target.closest?.('button')) audio.event('uiHover'); });
-hudRoot.addEventListener('click', (e) => { if (e.target.closest?.('button')) audio.event('uiClick'); });
+// interface sounds (the menu has its own, the same for mouse, keyboard and gamepad)
+for (const [on, ev] of [['pointerover', 'uiHover'], ['click', 'uiClick']]) hudRoot.addEventListener(on, (e) => { if (e.target.closest?.('button') && !e.target.closest('.hud-menu')) audio.event(ev); });
+aplicar();
+// goes on from where she was
+const lugar = !AUTOTEST && !BENCH && !params.has('at') && game.save.lugar;
+if (lugar && Number.isFinite(lugar.x + lugar.y + lugar.z)) {
+  const ground = player.groundHeight(lugar.x, lugar.z, lugar.y + 0.3);
+  player.spawnAt(lugar.x, Math.abs(ground - lugar.y) < 0.8 ? lugar.y : null, lugar.z, lugar.yaw || 0); // the floor may have changed since
+  orbit.snap(player.pos, player.yaw);
+}
+grass.update(player.pos, player.pos, Infinity);
 
 function interact() {
   if (boats.active) { boats.leave(); return; }
@@ -446,20 +506,21 @@ function interact() {
 // ---------- loop ----------
 const clock = new THREE.Clock();
 const windVec = new THREE.Vector3();
-let talkLift = 0;
+let talkLift = 0, talkAside = 0;
 let idleRippleT = 0, slideT = 0;
 const NULL_INPUT = {
   axes: () => ({ x: 0, y: 0 }), jump: () => false, jumpHeld: () => false, sprintHeld: () => false, dash: () => false, walkToggle: () => false,
   held: () => false, tapped: () => false, down: () => false, lookDelta: () => ({ dx: 0, dy: 0 }), wheel: 0,
 };
 
-function handleUIKeys() {
+function handleUIKeys(dt) {
+  if (menu.visible) { menu.update(dt); return; }
   if (!started) return;
-  if (game.cena.ativa && !menu.visible && input.padTapped('menu')) { input.unlock(); menu.show(true); return; }
-  if (!mapOpen && !menu.visible && game.handleKeys()) return;
-  if (input.tapped('map')) { if (mapOpen) closeMap(); else if (!menu.visible) openMap(); }
-  if (input.padTapped('menu')) { if (menu.visible) menu.onResume(); else if (!mapOpen) { input.unlock(); menu.show(true); } }
-  if (mapOpen || menu.visible) return;
+  if (mapOpen) { if (worldMap.comandos(dt, input, player) || input.tapped('map')) closeMap(); return; }
+  if (input.live && (input.padTapped('menu') || input.hit('Escape'))) { cursorFree = false; input.unlock(); return; } // opens the pause; Esc only gets here in full screen or with a gamepad in the lead
+  if (cursorFree && !input.live && (input.hit('Escape') || input.padTapped('menu'))) { cursorFree = false; hud.cursorHint(false); pausar(); return; }
+  if (game.handleKeys()) return;
+  if (input.tapped('map')) { openMap(); return; }
   if (input.tapped('hints')) hud.toggleHint();
   if (input.tapped('cursor') && input.locked) { cursorFree = true; input.unlock(); }
   if (input.tapped('interact') && !(game.dead > 0)) interact();
@@ -477,12 +538,13 @@ function update(dt) {
   sky.material.uniforms.uTime.value = t;
   if (water) water.material.uniforms.uTime.value = t;
 
-  handleUIKeys();
+  handleUIKeys(dt);
   // a scene may show another place: light, shadows, grass, people, smoke and sounds follow what the picture is about (SCHEMA §50)
   const cena = game.cena;
-  cena.update(mapOpen || menu.visible || game.modal ? 0 : dt);
+  const parado = espera();
+  cena.update(parado ? 0 : dt);
   const cine = cena.ativa, foco = cine ? _foco.copy(cena.centro) : player.pos, corte = cena.corte, shade = cine ? cena.sombra : SH;
-  const active = started && input.locked && !mapOpen && !(game.dead > 0) && !game.aventura.ocupada && !cine;
+  const active = started && input.live && !mapOpen && !(game.dead > 0) && !game.aventura.ocupada && !cine;
   const basis = orbit.basis();
   player.strokePulse = animator.strokePulse || 0;
   player.climbPace = animator.climbPace || 1;
@@ -591,21 +653,22 @@ function update(dt) {
   if (waterTimer <= 0) { sampleWaterDist(); waterTimer = 0.4; }
   audio.listen(foco, orbit.basis().right);
   audio.muffle(flow.mood);
+  audio.recuar(game.falando ? opt(design.sfx.music?.talk, 0.5) : 1);
   audio.update(dt, { waterDist, speed: player.speed, gust, noite: !!game.tempo?.noite, chuva: game.tempo?.w.chuva || 0 });
 
-  const focus = locations.update(wdt, player.pos, camera.position, { vfx, audio, foco, corte });
+  const focus = locations.update(wdt, player.pos, camera.position, { vfx, audio, foco, corte, descobre: started && !cine });
   const boatPrompt = boats.active ? 'Sair do barco' : boats.near() ? 'Navegar' : null;
   const note = game.aventura.aviso;
   hud.prompt(note ? note.text : active ? boatPrompt || focus?.label || null : null, note ? note.key : input.label('interact'));
-  game.tempo?.update(mapOpen || menu.visible ? 0 : wdt, foco, camera, corte);
+  game.tempo?.update(parado && !game.modal ? 0 : wdt, foco, camera, corte);
   if (game.tempo) hud.tempo(game.tempo.noite, game.tempo.clima, game.tempo.rotulo);
-  game.update(mapOpen || menu.visible || game.modal ? 0 : dt, active);
+  game.update(parado ? 0 : dt, active);
   if (game.modal) game.conversa(dt);
   directView(dt);
-  // the dialog panel takes the lower half: the picture slides up so that who speaks stays in view
-  const lift = game.modal && game.npcs.speaker ? opt(feel.camera?.talkLift, 0.24) : 0;
-  talkLift += (lift - talkLift) * Math.min(1, dt * 6);
-  if (talkLift > 0.002) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * talkLift, innerWidth, innerHeight);
+  // the dialog panel takes the lower half: the picture slides up so that who speaks stays in view; aside, when the panel is a tall list on the left
+  const face = game.modal && game.npcs.speaker, aside = (face && game.ui.aoLado) || 0, lift = face && !aside ? opt(feel.camera?.talkLift, 0.24) : 0;
+  talkLift += (lift - talkLift) * Math.min(1, dt * 6); talkAside += (aside - talkAside) * Math.min(1, dt * 6);
+  if (talkLift > 0.002 || talkAside > 0.002) camera.setViewOffset(innerWidth, innerHeight, -innerWidth * talkAside, innerHeight * talkLift, innerWidth, innerHeight);
   else if (camera.view?.enabled) camera.clearViewOffset();
 
   // the shadows cover the ground around the player, or what a scene shows
@@ -659,7 +722,7 @@ if (demoStep) { started = true; window.__demo = demoStep; }
 function frame() {
   requestAnimationFrame(frame);
   const dt = clock.getDelta();
-  if (!AUTOTEST && menu.settings.autoResolution && governor.push(dt * 1000)) setQuality(governor.ratio, governor.shadowEvery, governor.samples);
+  if (!AUTOTEST && ajustes.v.autoResolution && governor.push(dt * 1000)) setQuality(governor.ratio, governor.shadowEvery, governor.samples);
   renderer.shadowMap.autoUpdate = governor.shadowEvery === 1 || ++frameNo % governor.shadowEvery === 0;
   const step = AUTOTEST ? 0.0001 : Math.min(dt, 1 / 20);
   update(demoStep ? demoStep(step) : step);
@@ -712,13 +775,23 @@ if (AUTOTEST) {
   };
   for (let i = 0; i < secs * 30; i++) { update(1 / 30); if (i % 30 === 29 || i === secs * 30 - 1) log(); }
   grass.update(player.pos, camera.position, Infinity);
-  if (params.get('map')) { mapOpen = true; worldMap.open(player); }
+  if (params.get('map')) { mapOpen = true; worldMap.open(player, input); }
+  if (params.has('titulo')) { abrirTitulo(); update(1 / 30); } // the title screen instead of the game
   setTimeout(() => console.log('[autotest] ready'), 500);
 }
 if (BENCH) {
   started = true; hud.showOverlay(false);
   const { runBench } = await import('./util/bench.js');
   runBench({ update, composer, renderer, player, orbit, locations, game, grass, camera, root: hudRoot, seconds: Number(params.get('bench')) || 6, governor: params.has('auto') ? { push: (ms) => { if (governor.push(ms)) setQuality(governor.ratio, governor.shadowEvery, governor.samples); } } : null });
-} else frame();
+} else if (demoStep || AUTOTEST) frame();
+else { // the first pictures are drawn behind the loading screen: shaders compile there, not in front of the player
+  abrirTitulo();
+  await frameYield(0.95, 'Acendendo a luz');
+  update(1 / 60); composer.render();
+  await frameYield(1);
+  hud.showOverlay(false);
+  clock.getDelta();
+  frame();
+}
 
-window.__game = { props, boats, step: (dt) => update(dt), render: () => composer.render(), orbit, animator, scene, player, hero, afterimages, terrain, design, camera, renderer, composer, waterField, sandField, crown, vfx, bigSplash, wind, waves, locations, collision, input, teleport, game };
+window.__game = { props, boats, step: (dt) => update(dt), render: () => composer.render(), orbit, animator, scene, player, hero, afterimages, terrain, design, camera, renderer, composer, waterField, sandField, crown, vfx, bigSplash, wind, waves, locations, collision, input, teleport, game, menu, ajustes, hud, worldMap, audio, abrirTitulo, pausar, openMap, closeMap };

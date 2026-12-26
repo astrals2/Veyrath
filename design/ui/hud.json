@@ -2,6 +2,27 @@
   "font": "Fraunces, Georgia, serif",
   "textColor": "#fff9e9",
   "shadowColor": "#101732",
+  "titulo": {
+    "nome": "Veyrath",
+    "sub": "A tinta que fugiu",
+    "gotas": 40,
+    "altura": 0.9,
+    "tempo": [
+      2.2,
+      4.4
+    ]
+  },
+  "carga": {
+    "frases": [
+      "Um nome só pode ser escrito uma vez. Leia os sinais antes.",
+      "Esquive no último instante: o mundo fica lento e o próximo corte vale mais.",
+      "Aparar na hora certa tira o equilíbrio de quem bateu.",
+      "Quem não viu você chegar leva o primeiro golpe em dobro. Andando, ninguém ouve.",
+      "Sem a barra dourada, o inimigo fica aberto. É a hora do golpe final.",
+      "Os pontos de teleporte que você acende levam de volta pelo mapa.",
+      "O caderno guarda os sinais que você já leu."
+    ]
+  },
   "stamina": {
     "color": "#ffdf76",
     "lowColor": "#ff694c",
@@ -17,10 +38,6 @@
     "background": "#11203c",
     "opacity": 0.85,
     "accent": "#ffd377"
-  },
-  "overlay": {
-    "background": "#01030a",
-    "opacity": 0.35
   },
   "keycap": {
     "background": "#fff4d8",

@@ -1,4 +1,4 @@
-# Atlas da Aurora · créditos dos arquivos distribuídos
+# Veyrath · créditos dos arquivos distribuídos
 
 Tamanhos em bytes. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) permite adaptação e redistribuição. A fonte Fraunces acompanha sua [licença SIL OFL 1.1](fonts/Fraunces-OFL.txt). As peças originais estão identificadas pelo caminho de produção no projeto.
 
@@ -22,6 +22,7 @@ Arquivo | URL de origem ou fonte local | Autor | Licença | Bytes
 `music/combate.ogg` | [Composição](../blender/cantigas.py) | GameNew | Criação própria (§10) | 952674
 `music/coroa.ogg` | [Composição](../blender/cantigas.py) | GameNew | Criação própria (§10) | 802473
 `music/explorar.ogg` | [Composição](../blender/cantigas.py) | GameNew | Criação própria (§10) | 1767351
+`music/titulo.ogg` | [Composição](../blender/cantigas.py) | GameNew | Criação própria (§10) | 1293909
 `sfx/bainha.wav` | [Síntese](../blender/cantigas.py) | GameNew | Criação própria (§10) | 55084
 `sfx/compra.wav` | [Síntese](../blender/cantigas.py) | GameNew | Criação própria (§10) | 56108
 `sfx/contrato.wav` | [Síntese](../blender/cantigas.py) | GameNew | Criação própria (§10) | 66732

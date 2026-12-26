@@ -2,7 +2,7 @@
 import { BOSS_BY_ANCHOR } from '../src/game/catalog.js';
 
 const LEITURA = 17; // letters a second a subtitle may ask of who reads
-const CENA = ['hora', 'clima', 'volta', 'folga', 'nu', 'laco', 'planos'];
+const CENA = ['hora', 'clima', 'volta', 'folga', 'nu', 'laco', 'musica', 'planos'];
 const PLANO = ['tempo', 'quando', 'em', 'olho', 'alvo', 'alto', 'lente', 'suave', 'passagem', 'texto', 'quem', 'segue', 'entra', 'sai', 'mao', 'livre', 'sombra', 'acoes'];
 const ACAO = ['t', 'som', 'volume', 'efeito', 'onde', 'escala', 'raio', 'tremor', 'hora', 'clima', 'texto', 'quem', 'nome', 'titulo', 'centro', 'creditos', 'chefe', 'dura', 'npc', 'gesto', 'leva', 'heroina'];
 const has = (set, v) => (set.has ? set.has(v) : v in (set || {}));
@@ -10,7 +10,7 @@ const has = (set, v) => (set.has ? set.has(v) : v in (set || {}));
 export function validateCenas({ load, err, num, vec, quando, climas, L, anchors, nomes, sfx, boneNames }) {
   const S = load('design/game/cenas.json', false);
   if (!S) return;
-  const V = load('design/vfx/presets.json', false) || {}, EN = load('design/game/enemies.json', false)?.enemies || {}, NPC = load('design/game/npcs.json', false)?.npcs || {}, clips = load('design/character/hero.json', false)?.animations?.clips || {};
+  const V = load('design/vfx/presets.json', false) || {}, EN = load('design/game/enemies.json', false)?.enemies || {}, NPC = load('design/game/npcs.json', false)?.npcs || {}, clips = load('design/character/hero.json', false)?.animations?.clips || {}, MU = load('design/sfx/sounds.json', false)?.music || {};
   const known = (p, o, list) => { for (const k of Object.keys(o)) if (!list.includes(k)) err(`${p}.${k}`, `campo desconhecido (${list.join(', ')})`); };
   const ref = (p, set, v, what) => { if (!has(set, v)) err(p, `${what} "${v}" não existe`); };
   const clima = (p, v) => { if (v !== undefined && !climas.includes(v)) err(p, `clima "${v}" (${climas.join(', ')})`); };
@@ -19,6 +19,7 @@ export function validateCenas({ load, err, num, vec, quando, climas, L, anchors,
 
   const cena = (p, C, chefe) => {
     known(p, C, CENA); clima(`${p}.clima`, C.clima);
+    if (C.musica !== undefined && !MU[C.musica]?.file) err(`${p}.musica`, `"${C.musica}" não está em sounds.json → music`);
     num(`${p}.hora`, C.hora, { min: 0, max: 24, required: false }); num(`${p}.volta`, C.volta, { min: 0, max: 5, required: false }); num(`${p}.folga`, C.folga, { min: 0, max: 5, required: false });
     if (!C.planos?.length) return err(`${p}.planos`, 'pelo menos um');
     const D = chefe && EN[BOSS_BY_ANCHOR[chefe]], bones = D ? boneNames(D.model) : null;
@@ -57,6 +58,7 @@ export function validateCenas({ load, err, num, vec, quando, climas, L, anchors,
       });
     });
   };
+  if (S.titulo && !(S.titulo.nu && S.titulo.laco)) err('cenas.titulo', 'a tela inicial precisa de "nu" e "laco" (SCHEMA §51)');
   for (const [id, C] of Object.entries(S)) {
     if (C.planos) cena(`cenas.${id}`, C);
     else for (const [k, X] of Object.entries(C)) { if (id === 'chefes' && !(k in BOSS_BY_ANCHOR)) err(`cenas.chefes.${k}`, 'chefe não existe'); cena(`cenas.${id}.${k}`, X, id === 'chefes' ? k : null); }

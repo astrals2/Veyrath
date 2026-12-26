@@ -17,7 +17,7 @@ export class Audio {
     this.ctx = null;
     this.vol = { geral: 1, musica: 1, efeitos: 1, ambiente: 1 };
     this.ear = { x: 0, z: 0, rx: 1, rz: 0 };
-    this.birdTimer = 0; this.dull = 0;
+    this.birdTimer = 0; this.dull = 0; this.fundo = 1;
     this.zoneWant = null; // ambience of the place the player is in; it may be asked for before the sound exists
   }
 
@@ -29,6 +29,15 @@ export class Audio {
     set(this.master, opt(this.cfg.master, 0.8) * this.vol.geral);
     set(this.bus.music, this.vol.musica); set(this.bus.sfx, this.vol.efeitos); set(this.bus.amb, this.vol.ambiente);
   }
+
+  /** Music steps back while somebody speaks: k = share of it that stays. */
+  recuar(k) {
+    if (!this.ctx || k === this.fundo) return;
+    this.fundo = k;
+    this.back.gain.setTargetAtTime(k, this.ctx.currentTime, k < 1 ? 0.25 : 0.9);
+  }
+  /** Nothing sounds while the page is out of sight. */
+  dormir(v) { if (this.ctx) v ? this.ctx.suspend() : this.ctx.resume(); }
 
   /** The listener stands at the hero, turned like the camera (right: its right hand on the ground). */
   listen(pos, right) { const E = this.ear; E.x = pos.x; E.z = pos.z; E.rx = right.x; E.rz = right.z; }
@@ -65,9 +74,11 @@ export class Audio {
     this.bus = {}; this.veil = {};
     for (const [k, v] of [['music', 'musica'], ['sfx', 'efeitos'], ['amb', 'ambiente']]) {
       const g = (this.bus[k] = ctx.createGain()); g.gain.value = this.vol[v];
-      if (k === 'sfx' || !this.cfg.slow) { g.connect(this.master); continue; }
+      let out = this.master;
+      if (k === 'music') { out = this.back = ctx.createGain(); out.connect(this.master); } // steps back under the voices
+      if (k === 'sfx' || !this.cfg.slow) { g.connect(out); continue; }
       const f = (this.veil[k] = ctx.createBiquadFilter()); f.type = 'lowpass'; f.frequency.value = CLEAR; f.Q.value = 0.5;
-      g.connect(f).connect(this.master);
+      g.connect(f).connect(out);
     }
   }
 
@@ -179,7 +190,7 @@ export class Audio {
     setTimeout(() => out.disconnect(), (end - now) * 1000 + 200);
   }
 
-  /** Crossfades to the music loop of a state: 'explore' | 'combat' | 'boss' (sounds.json → music). */
+  /** Crossfades to the music loop of a state: 'explore' | 'combat' | 'boss' | 'titulo' (sounds.json → music). */
   async music(state) {
     const M = this.cfg.music;
     if (!this.ctx || !M || this.musicState === state) return;

@@ -1,4 +1,6 @@
 import { opt } from '../design/loader.js';
+import { stick } from '../core/input.js';
+import { desvia } from './rotulos.js';
 
 const TYPE_NAMES = {
   castle: 'Castelo', temple: 'Templo', statue: 'Estátua', shrine: 'Santuário', village: 'Vila', camp: 'Acampamento',
@@ -6,11 +8,14 @@ const TYPE_NAMES = {
   ruin: 'Ruína', viewpoint: 'Mirante', other: 'Local',
 };
 
+const MAX_ZOOM = 8, SLIDE = 720; // screen px per metre; px/s with the stick all the way
+
 /**
  * World map (fullscreen, pan/zoom, location panel with teleport) and minimap (corner, follows the camera).
  * Base: the terrain's illustrated top-down image (+ structure floors). Drawn on top every frame, in screen space so
  * they stay crisp at any zoom: paths, fog of war (soft clouds), region names, location badges, waypoints,
  * player arrow with view cone, compass and scale bar. Colors from hud.json (map / minimap).
+ * With the mouse the pointer chooses; with a gamepad or the keyboard the map slides under a ring in the middle of the screen (`central`).
  */
 export class WorldMap {
   constructor(root, cfg, terrain, locations) {
@@ -36,7 +41,7 @@ export class WorldMap {
     this.el = document.createElement('div');
     this.el.className = 'hud-map';
     this.el.innerHTML = `<canvas></canvas><div class="title">Mapa</div>
-      <div class="legend">arraste: mover · roda: zoom · clique num ícone: detalhes · <span class="kc">M</span>/<span class="kc">Esc</span> fechar</div>
+      <div class="legend"></div>
       <div class="panel"><div class="type"></div><h3></h3><p></p><div class="btns"></div></div>`;
     root.appendChild(this.el);
     this.cv = this.el.querySelector('canvas');
@@ -44,8 +49,10 @@ export class WorldMap {
     this.isOpen = false;
     this.center = { x: 0, z: 0 };
     this.zoom = 1; // screen px per meter
+    this.central = false; this.anel = 0; // the ring in the middle: in use; how much it has closed around a place (0..1)
     this.onTeleport = null;
-    this.onClose = null;
+    this.onFoco = null; // the ring reached a place
+    this.nomes = {}; // names of the regions: how far each one moved to leave the badges free
     let drag = null;
     this.el.addEventListener('mousedown', (e) => {
       if (e.target !== this.cv) return;
@@ -58,7 +65,9 @@ export class WorldMap {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
         this.center.x = drag.cx - dx / this.zoom; this.center.z = drag.cz - dy / this.zoom;
+        this.conter();
       }
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) this.central = false;
       this.hover = this.pick(e.clientX, e.clientY);
       this.el.style.cursor = drag ? 'grabbing' : this.hover ? 'pointer' : '';
     });
@@ -72,9 +81,10 @@ export class WorldMap {
       e.preventDefault();
       const r = this.cv.getBoundingClientRect();
       const before = this.toWorld(e.clientX - r.left, e.clientY - r.top);
-      this.zoom = Math.min(8, Math.max(this.minZoom(), this.zoom * (e.deltaY > 0 ? 0.85 : 1.18)));
+      this.zoom = clampN(this.zoom * (e.deltaY > 0 ? 0.85 : 1.18), this.minZoom(), MAX_ZOOM);
       const after = this.toWorld(e.clientX - r.left, e.clientY - r.top);
       this.center.x += before.x - after.x; this.center.z += before.z - after.z;
+      this.conter();
     }, { passive: false });
 
     // ---- minimap
@@ -106,29 +116,71 @@ export class WorldMap {
   }
 
   minZoom() { return Math.min(innerWidth, innerHeight) / this.terrain.size * 0.9; }
-  toScreen(x, z) { return { x: (x - this.center.x) * this.zoom + this.cv.width / 2, y: (z - this.center.z) * this.zoom + this.cv.height / 2 }; }
-  toWorld(sx, sy) { return { x: (sx - this.cv.width / 2) / this.zoom + this.center.x, z: (sy - this.cv.height / 2) / this.zoom + this.center.z }; }
+  toScreen(x, z) { return { x: (x - this.center.x) * this.zoom + this.W / 2, y: (z - this.center.z) * this.zoom + this.H / 2 }; }
+  toWorld(sx, sy) { return { x: (sx - this.W / 2) / this.zoom + this.center.x, z: (sy - this.H / 2) / this.zoom + this.center.z }; }
+  /** Keeps the middle of the screen over the world. */
+  conter() { const h = this.terrain.half, C = this.center; C.x = clampN(C.x, -h, h); C.z = clampN(C.z, -h, h); }
+  /** The picture has the pixels of the screen; everything on it is measured in CSS pixels. */
+  medir() {
+    this.W = innerWidth; this.H = innerHeight; this.dpr = Math.min(2, devicePixelRatio || 1);
+    this.cv.width = Math.round(this.W * this.dpr); this.cv.height = Math.round(this.H * this.dpr);
+    this.cv.style.width = `${this.W}px`; this.cv.style.height = `${this.H}px`;
+  }
 
-  open(player) {
+  /** What each button does here, on what the player is holding. */
+  dispositivo(input) {
+    if (!this.isOpen) return;
+    const pad = input.device === 'pad', p = (b) => input.padLabel(b);
+    this.central = pad; this.tecla = pad ? p(0) : 'Enter';
+    const rows = pad ? [[['Analógico esq.'], 'mover'], [[p(6), p(7)], 'zoom'], [[p(3)], 'onde estou'], [[p(0)], 'viajar'], [[p(1)], 'fechar']]
+      : [[[], 'arraste para mover, roda para o zoom'], [['W', 'A', 'S', 'D'], 'mover'], [['Q', 'E'], 'zoom'], [['C'], 'onde estou'], [[input.label('map'), 'Esc'], 'fechar']];
+    this.el.querySelector('.legend').innerHTML = rows.map(([k, t]) => `<span>${k.map((q) => `<span class="kc">${q}</span>`).join('')} ${t}</span>`).join('');
+    this.select(this.sel);
+  }
+
+  /** Gamepad and keyboard over the map, every frame. Returns true when the player wants it closed. */
+  comandos(dt, input, player) {
+    const N = input.nav(), P = input.gamepad(), K = (...c) => (c.some((k) => input.down(k)) ? 1 : 0), D = (b) => (input.padDown(b) ? 1 : 0);
+    if (N.back) return true;
+    const s = P ? stick(P.axes[0], P.axes[1]) : { x: 0, y: 0 };
+    const x = clampN(s.x + K('ArrowRight', 'KeyD') + D(15) - K('ArrowLeft', 'KeyA') - D(14), -1, 1), y = clampN(s.y + K('ArrowDown', 'KeyS') + D(13) - K('ArrowUp', 'KeyW') - D(12), -1, 1);
+    const z = K('KeyE', 'Equal', 'NumpadAdd') + D(7) - K('KeyQ', 'Minus', 'NumpadSubtract') - D(6), C = this.center;
+    if (x || y || z) this.central = true;
+    if (x || y) { C.x += (x * SLIDE * dt) / this.zoom; C.z += (y * SLIDE * dt) / this.zoom; this.conter(); }
+    if (z) this.zoom = clampN(this.zoom * Math.exp(z * 1.7 * dt), this.minZoom(), MAX_ZOOM);
+    if (input.padHit(3) || input.hit('KeyC')) { C.x = player.pos.x; C.z = player.pos.z; this.central = true; }
+    if (this.central) {
+      const at = this.pick(this.W / 2, this.H / 2, 30);
+      if (at?.L !== this.sel?.L) { this.select(at); if (at) this.onFoco?.(); }
+      this.hover = at;
+      this.anel += ((at ? 1 : 0) - this.anel) * Math.min(1, dt * 14);
+      if (at && !x && !y) { const k = Math.min(1, dt * 9); C.x += (at.L.position[0] - C.x) * k; C.z += (at.L.position[1] - C.z) * k; } // the ring settles on it
+    }
+    if (N.ok && this.sel?.wp?.active) this.onTeleport?.(this.sel.wp);
+    return false;
+  }
+
+  open(player, input = null) {
     this.isOpen = true;
     this.el.classList.add('on');
     this.el.parentElement?.classList.add('map-open');
-    this.cv.width = innerWidth; this.cv.height = innerHeight;
+    this.medir();
+    this.hover = null; this.anel = 0; this.novo = true;
     const fit = !!(this.cfg.map || {}).fitWorld;
     this.center = fit ? { x: 0, z: 0 } : { x: player.pos.x, z: player.pos.z };
     this.zoom = fit ? this.minZoom() : Math.max(this.minZoom(), 1.4);
     this.select(null);
+    if (input) this.dispositivo(input);
   }
   close() {
     this.isOpen = false;
     this.el.classList.remove('on');
     this.el.parentElement?.classList.remove('map-open');
-    this.onClose?.();
   }
 
   /** Item under the cursor: { L, wp } or null. */
-  pick(cx, cy) {
-    let best = null, bd = 24;
+  pick(cx, cy, radius = 24) {
+    let best = null, bd = radius;
     for (const L of this.locs.list) {
       const s = this.toScreen(L.position[0], L.position[1]);
       const d = Math.hypot(s.x - cx, s.y - cy);
@@ -151,11 +203,12 @@ export class WorldMap {
     if (wp?.active) {
       const b = document.createElement('button');
       b.className = 'hud-btn primary';
-      b.textContent = 'Teleportar';
+      if (this.central) b.innerHTML = `<span class="kc">${this.tecla}</span>`;
+      b.append('Viajar para cá');
       b.onclick = () => { this.onTeleport?.(wp); };
       btns.appendChild(b);
     } else if (wp) {
-      btns.innerHTML = '<p style="opacity:.7">Ative o ponto de teleporte deste local para viajar até ele.</p>';
+      btns.innerHTML = '<p>Acenda o ponto de teleporte deste lugar para viajar até ele.</p>';
     }
   }
 
@@ -236,7 +289,8 @@ export class WorldMap {
     if (!this.isOpen) return;
     const MP = this.cfg.map || {};
     const ctx = this.cv.getContext('2d');
-    const W = this.cv.width, H = this.cv.height, T = this.terrain, Z = this.zoom;
+    const W = this.W, H = this.H, T = this.terrain, Z = this.zoom;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     // open sea around the world
     ctx.fillStyle = MP.seaColor || shade(MP.waterColor || '#3a6a8a', -0.35);
     ctx.fillRect(0, 0, W, H);
@@ -256,15 +310,22 @@ export class WorldMap {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `600 ${Math.round(clampN(11 + Z * 4, 12, 22))}px ${this.font}`;
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0.22em';
+    const discos = this.locs.list.map((L) => toPx(L.position[0], L.position[1])), postos = [], showNames = Z > 1.3;
+    if (showNames) for (const L of this.locs.list) if (this.locs.isDiscovered(L.id)) { const [x, y] = toPx(L.position[0], L.position[1]); postos.push({ x, y: y + 30, w: L.name.length * 7.4, h: 16 }); }
     for (const r of T.regions) {
       const c = r.circle ? [r.circle.x, r.circle.z] : r.polygon ? centroid(r.polygon) : null;
       if (!c || !r.name) continue;
-      const s = this.toScreen(c[0], c[1]);
+      const s = this.toScreen(c[0], c[1]), name = r.name.toUpperCase(), w = ctx.measureText(name).width, at = desvia(s.x, s.y, w, 18, discos, 22, postos);
+      const D = (this.nomes[r.name] ||= [...at]), e = this.novo ? 1 : 0.2; // glides when the zoom asks for another place
+      D[0] += (at[0] - D[0]) * e; D[1] += (at[1] - D[1]) * e;
+      const x = s.x + D[0], y = s.y + D[1];
+      postos.push({ x: s.x + at[0], y: s.y + at[1], w, h: 18 });
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(20,30,45,0.45)';
-      ctx.strokeText(r.name.toUpperCase(), s.x, s.y);
+      ctx.strokeText(name, x, y);
       ctx.fillStyle = 'rgba(255,250,235,0.92)';
-      ctx.fillText(r.name.toUpperCase(), s.x, s.y);
+      ctx.fillText(name, x, y);
     }
+    this.novo = false;
     ctx.restore();
 
     // waypoints, then location badges (+ names when zoomed in)
@@ -272,7 +333,6 @@ export class WorldMap {
       const s = this.toScreen(wp.pos.x, wp.pos.z);
       drawWaypoint(ctx, s.x + 20, s.y + 14, 8, wp.active, MP.waypointColor || '#80c0ff');
     }
-    const showNames = Z > 1.3;
     for (const L of this.locs.list) {
       const known = this.locs.isDiscovered(L.id);
       const s = this.toScreen(L.position[0], L.position[1]);
@@ -298,6 +358,7 @@ export class WorldMap {
     }
     drawArrow(ctx, p.x, p.y, Math.atan2(Math.cos(player.yaw), Math.sin(player.yaw)), 13, MP.playerColor || '#ffffff');
 
+    if (this.central) drawRing(ctx, W / 2, H / 2, 30 - 6 * this.anel, MP.markerColor || '#ffffff');
     drawCompass(ctx, W - 58, 58, 30, this.font);
     this.drawScale(ctx, W - 40, H - 34);
   }
@@ -406,6 +467,19 @@ export class WorldMap {
     }
     if (text !== this.lastLabel) { this.regionEl.textContent = text; this.lastLabel = text; }
   }
+}
+
+/** The pointer of who has no mouse. */
+function drawRing(ctx, x, y, r, color) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const [w, c] of [[5, 'rgba(12,22,38,0.55)'], [2.2, color]]) {
+    ctx.lineWidth = w; ctx.strokeStyle = c;
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; ctx.moveTo(x + Math.cos(a + 0.32) * r, y + Math.sin(a + 0.32) * r); ctx.arc(x, y, r, a + 0.32, a + 1.25); }
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawMark(ctx, x, y, r, mark, font, rot) {
