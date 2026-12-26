@@ -2,6 +2,7 @@
   "name": "Iara, cartógrafa da aurora",
   "model": {
     "file": "assets/characters/iara.vrm", "rotation": 0, "scale": 1, "castShadow": true, "swimDepth": 1.075, "armOut": 12,
+    "line": { "color": "#271c40", "width": 1.25, "min": 0.00115, "max": 0.016, "back": 0.008, "ratio": 0.3, "error": 0.002 },
     "moods": {
       "calm": {},
       "smile": { "relaxed": 0.6 },

@@ -12,6 +12,12 @@ import { FIGURA_GLSL, figuraUniforms } from '../render/figura.js';
 // The first copy of each material stays alive for good: it holds the compiled shader, so the next enemy of the kind appears without a hitch.
 const KEEP = new WeakMap();
 
+const MIST = `float cell(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float mist(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(cell(i), cell(i + vec3(1,0,0)), f.x), mix(cell(i + vec3(0,1,0)), cell(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(cell(i + vec3(0,0,1)), cell(i + vec3(1,0,1)), f.x), mix(cell(i + vec3(0,1,1)), cell(i + 1.0), f.x), f.y), f.z); }
+        float fades(vec3 p, float gone) { return mist(p * 9.0) * 0.7 + mist(p * 23.0) * 0.3 - gone * 1.1; } // below zero: that point is gone`;
+
 export class Skin {
   constructor(root, look = {}) {
     const F = look.flash || {};
@@ -22,6 +28,7 @@ export class Skin {
       uInk: { value: 0 }, uInkT: { value: Math.random() * 20 }, uInkA: { value: new THREE.Color(look.ink || '#888888') }, uInkB: { value: new THREE.Color(look.inkEdge || '#888888') },
       ...figuraUniforms(look),
     };
+    this.some = { U: { uGone: this.U.uGone }, GLSL: `uniform float uGone;\n${MIST}`, MAIN: 'if (uGone > 0.0 && fades(vRest, uGone) < 0.0) discard;' }; // the line of the body goes with it (render/contorno.js)
     this.inkCover = opt(look.inkCover, 0.85);
     this.glow = [];
     this.mats = [];
@@ -42,10 +49,7 @@ export class Skin {
       Object.assign(s.uniforms, U, { uWet: wet });
       s.vertexShader = `varying vec3 vRest;\n${s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;')}`;
       s.fragmentShader = `varying vec3 vRest; uniform float uFlash, uGone, uHot, uRimK, uInk, uInkT, uWet; uniform vec3 uFlashK; uniform float uFill; uniform vec3 uBorda, uRim, uEdge, uHotColor, uFlashC, uInkA, uInkB;
-        float cell(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-        float mist(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(mix(cell(i), cell(i + vec3(1,0,0)), f.x), mix(cell(i + vec3(0,1,0)), cell(i + vec3(1,1,0)), f.x), f.y),
-            mix(mix(cell(i + vec3(0,0,1)), cell(i + vec3(1,0,1)), f.x), mix(cell(i + vec3(0,1,1)), cell(i + 1.0), f.x), f.y), f.z); }
+        ${MIST}
         ${s.fragmentShader.replace('#include <opaque_fragment>', `
         float side = max(0.0001, 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)))), rimF = pow(side, 2.6);${FIGURA_GLSL}
         if (uInk * uWet > 0.0) { // wet ink running down over the body, broken here and there, with a lit border
@@ -56,7 +60,7 @@ export class Skin {
         }
         outgoingLight += uRim * rimF * uRimK + uHotColor * uHot * (0.03 + rimF * 1.25);
         outgoingLight = mix(outgoingLight, uFlashC * uFlashK.z, uFlash * mix(uFlashK.x, uFlashK.y, smoothstep(0.15, 0.8, side)));
-        if (uGone > 0.0) { float g = mist(vRest * 9.0) * 0.7 + mist(vRest * 23.0) * 0.3 - uGone * 1.1; if (g < 0.0) discard; outgoingLight += uEdge * (1.0 - smoothstep(0.0, 0.09, g)); }
+        if (uGone > 0.0) { float g = fades(vRest, uGone); if (g < 0.0) discard; outgoingLight += uEdge * (1.0 - smoothstep(0.0, 0.09, g)); }
         #include <opaque_fragment>`)}`;
     };
     m.customProgramCacheKey = () => 'fighter-skin';

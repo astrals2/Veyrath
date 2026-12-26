@@ -5,7 +5,8 @@ const _p = new THREE.Vector3();
 
 /**
  * Afterimages: frozen translucent copies of the hero's pose (dash / sprint trail).
- * Each ghost reuses the hero geometry with its own Skeleton whose bone matrices are copied at snapshot time.
+ * Each ghost reuses the hero geometry (the light shell of render/contorno.js when she has one: a single mesh) with its own Skeleton,
+ * whose bone matrices are copied at snapshot time.
  * Settings from vfx/presets.json -> afterimages.<dash|sprint>.
  */
 export class Afterimages {
@@ -15,6 +16,8 @@ export class Afterimages {
     this.live = [];
     this.place = new THREE.Vector3(Infinity, 0, 0); // where the last ghost was left
     heroRoot.traverse((o) => { if (o.isSkinnedMesh && o.visible) this.live.push(o); });
+    const shell = this.live.find((o) => o.userData.casca);
+    if (shell) this.live = [shell];
     this.pools = {};
     for (const [kind, def] of Object.entries(this.cfg)) {
       if (!this.live.length) break;

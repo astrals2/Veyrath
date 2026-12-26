@@ -76,6 +76,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = opt(L.exposure, 1);
 
 const scene = new THREE.Scene();
+scene.matrixAutoUpdate = false; // it never moves; otherwise every frame would tell everything in it that it did
 const viewDistance = opt(map.viewDistance, 600);
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, Math.max(1500, viewDistance * 4));
 if (map.fog) scene.fog = new THREE.FogExp2(new THREE.Color(map.fog.color || '#888888'), opt(map.fog.density, 0.008));

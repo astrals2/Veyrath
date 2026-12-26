@@ -46,6 +46,9 @@ import { Skirt } from '../src/character/skirt.js';
 import { Sole } from '../src/character/sole.js';
 import { Footing } from '../src/character/footing.js';
 import { VILLAGER, react, nextBeat, pauseOf } from '../src/game/villager.js';
+import { casca, cascaPronta, contorno, recorta, traco } from '../src/render/contorno.js';
+import { copies, instanced, lodReady } from '../src/world/lod.js';
+import { still, whenShown } from '../src/util/parado.js';
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
@@ -1264,4 +1267,89 @@ test('changing clips, the hips sink together with the knees: the foot stays near
   const before = run(false), now = run(true); // what is left is the curve of the leg itself (angles and height change along different lines)
   assert.ok(before > 0.4, `sem suavizar o quadril: ${before}`);
   assert.ok(now < 0.12, `pé a ${now} m do chão`);
+});
+
+// ---------------------------------------------------------------- the ink line and the light shadow of the bodies (SCHEMA §52)
+/** A geometry bound to two bones: the first below y = 0, the second above. */
+const bound = (g) => {
+  const P = g.attributes.position, j = new Uint16Array(P.count * 4), w = new Float32Array(P.count * 4);
+  for (let i = 0; i < P.count; i++) { const up = P.getY(i) > 0; j[i * 4] = up ? 1 : 0; j[i * 4 + 1] = up ? 0 : 1; w[i * 4] = 0.75; w[i * 4 + 1] = 0.25; }
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(j, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));
+  return g;
+};
+const inkOf = (r, k = 1) => (i, out) => { out[0] = r; out[1] = out[2] = 0; out[3] = k; };
+
+test('shell: a hard-edged box is welded and its corners point outwards, so the line does not open there', async () => {
+  await cascaPronta;
+  const g = casca([{ geometry: bound(new THREE.BoxGeometry(1, 1, 1)), ink: inkOf(1) }], { ratio: 1, error: 0 }), P = g.attributes.position, N = g.attributes.normal;
+  assert.equal(P.count, 8, 'eight corners instead of twenty-four');
+  assert.equal(g.index.count / 3, 12);
+  for (let i = 0; i < 8; i++) assert.ok(Math.abs(N.getX(i) * Math.sign(P.getX(i)) - 1 / Math.sqrt(3)) < 1e-3 && Math.abs(N.getY(i) * Math.sign(P.getY(i)) - 1 / Math.sqrt(3)) < 1e-3, 'along the diagonal');
+});
+
+test('shell: two pieces become one light mesh that keeps the shape, the bones and the ink of each', async () => {
+  await cascaPronta;
+  const far = new THREE.SphereGeometry(0.5, 48, 32).translate(3, 0, 0), all = 2 * new THREE.SphereGeometry(0.5, 48, 32).index.count / 3;
+  const g = casca([{ geometry: bound(new THREE.SphereGeometry(0.5, 48, 32)), ink: inkOf(1, 1) }, { geometry: bound(far), ink: inkOf(0.2, 0.4) }], { ratio: 0.3, error: 0.02 });
+  const { position: P, normal: N, skinIndex: J, skinWeight: W, aTraco: A } = g.attributes;
+  assert.ok(g.index.count / 3 <= all * 0.31, `${g.index.count / 3} of ${all}`);
+  for (let i = 0; i < P.count; i++) {
+    const two = P.getX(i) > 1.5, x = P.getX(i) - (two ? 3 : 0), r = Math.hypot(x, P.getY(i), P.getZ(i));
+    assert.ok(Math.abs(r - 0.5) < 0.021, 'on the sphere');
+    assert.ok((N.getX(i) * x + N.getY(i) * P.getY(i) + N.getZ(i) * P.getZ(i)) / r > 0.97, 'the normal points out');
+    assert.equal(J.getX(i), P.getY(i) > 0 ? 1 : 0, 'its strongest bone comes first'); assert.ok(Math.abs(W.getX(i) - 0.75) < 1e-6);
+    assert.ok(Math.abs(A.getX(i) - (two ? 0.2 : 1)) < 0.01 && Math.abs(A.getW(i) - (two ? 0.4 : 1)) < 0.01, 'colour and width of its own piece');
+  }
+});
+
+test('shell: cloth cut by its texture is cut in the shell too', () => {
+  const g = recorta(bound(new THREE.PlaneGeometry(1, 1, 4, 4)), (u) => u < 0.6), P = g.attributes.position, W = g.attributes.skinWeight, I = g.index;
+  const v = (i) => new THREE.Vector3().fromBufferAttribute(P, I.getX(i)); let area = 0;
+  for (let i = 0; i < I.count; i += 3) { const t = new THREE.Triangle(v(i), v(i + 1), v(i + 2)); area += t.getArea(); assert.ok(Math.max(t.a.x, t.b.x, t.c.x) < 0.1 + 1 / 32 + 1e-6, 'nothing beyond the cut'); }
+  assert.ok(Math.abs(area - 0.6) < 0.02, `area ${area}`);
+  for (let i = 0; i < W.count; i++) assert.ok(Math.abs(W.getX(i) + W.getY(i) + W.getZ(i) + W.getW(i) - 1) < 1e-6);
+});
+
+test('shell: it follows the skeleton of the body, takes over its shadow and can be left out', async () => {
+  await cascaPronta;
+  const bones = [new THREE.Bone(), new THREE.Bone()], root = new THREE.Group(); bones[0].add(bones[1]); root.add(bones[0]); root.updateMatrixWorld(true);
+  const parts = [0, 2].map((x) => { const m = new THREE.SkinnedMesh(bound(new THREE.BoxGeometry(1, 1, 1).translate(x, 0, 0)), new THREE.MeshStandardMaterial()); m.castShadow = true; root.add(m); m.bind(new THREE.Skeleton(bones), new THREE.Matrix4()); return m; });
+  assert.equal(contorno(root, traco(undefined)), null, 'no numbers, no shell');
+  assert.equal(contorno(root, traco({ width: 1 }, false)), null, 'one kind can go without');
+  assert.ok(parts.every((m) => m.castShadow));
+  const shell = contorno(root, traco({ color: '#102030', ratio: 1, error: 0 }, { width: 2 }));
+  assert.equal(shell.skeleton, parts[0].skeleton); assert.equal(parts[1].skeleton, parts[0].skeleton, 'one skeleton for all');
+  assert.ok(shell.castShadow && parts.every((m) => !m.castShadow));
+  assert.equal(shell.geometry.attributes.position.count, 16);
+  assert.equal(contorno(root, traco({ color: '#102030', ratio: 1, error: 0 }, { width: 5 })).geometry, shell.geometry, 'the same shape is made once');
+});
+
+// ---------------------------------------------------------------- light copies of plants and rocks, and what never moves (SCHEMA §37)
+test('light copies: each step has fewer triangles, and every tree is drawn exactly once, by the copy of its distance', async () => {
+  await lodReady;
+  const tree = new THREE.SphereGeometry(1, 40, 30), far = [{ distance: 40, ratio: 0.4 }, { distance: 90, ratio: 0.1 }], lights = copies(tree, far);
+  const T = (g) => g.index.count / 3; assert.ok(T(lights[0]) < T(tree) * 0.5 && T(lights[1]) < T(lights[0]) * 0.5, `${T(tree)} ${T(lights[0])} ${T(lights[1])}`);
+  const places = Array.from({ length: 30 }, (_, i) => new THREE.Matrix4().makeTranslation(i * 5, 0, 0));
+  const { meshes, lod } = instanced(tree, lights, new THREE.MeshBasicMaterial(), places, null, { far, castShadow: true });
+  const where = () => meshes.map((m) => Array.from({ length: m.count }, (_, i) => m.instanceMatrix.array[i * 16 + 12] / 5));
+  lod.update(new THREE.Vector3(0, 0, 0)); lod.show(true);
+  assert.deepEqual(where().map((w) => w.length), [9, 10, 11], 'nearer than 40 (+2.5), than 90 (+2.5), and the rest');
+  assert.deepEqual(where().flat().sort((a, b) => a - b), places.map((_, i) => i), 'nobody missing, nobody twice');
+  lod.update(new THREE.Vector3(150, 0, 0)); assert.deepEqual(where()[0].slice().sort((a, b) => a - b), [23, 24, 25, 26, 27, 28, 29], 'the near ones are now at the other end (coming back takes 2.5 m more)');
+  lod.update(new THREE.Vector3(1000, 0, 0)); lod.show(true); assert.deepEqual(meshes.map((m) => m.visible), [false, false, true], 'all far: one draw');
+});
+
+test('light copies: a step back of a metre does not swap the copy again', () => {
+  const g = new THREE.BoxGeometry(), one = [new THREE.Matrix4()], { lod } = instanced(g, [g, g], new THREE.MeshBasicMaterial(), one, null, { far: [{ distance: 40 }, { distance: 90 }], castShadow: false });
+  const at = (d) => { lod.update(new THREE.Vector3(d, 0, 0)); return lod.step[0]; };
+  assert.deepEqual([at(30), at(41.5), at(44), at(39), at(36), at(91), at(95), at(88.5), at(80)], [0, 0, 1, 1, 0, 1, 2, 2, 1]);
+});
+
+test('what never moves is left alone; what is hidden waits, and is in place again when it shows', () => {
+  const scene = new THREE.Scene(), rock = new THREE.Group(), stone = new THREE.Object3D(), man = new THREE.Group(), hand = new THREE.Object3D();
+  scene.matrixAutoUpdate = false; rock.add(stone); stone.position.set(1, 2, 3); man.add(hand); hand.position.y = 1; scene.add(still(rock), whenShown(man)); scene.updateMatrixWorld();
+  assert.equal(stone.matrixWorld.elements[13], 2); assert.equal(hand.matrixWorld.elements[13], 1);
+  man.visible = false; man.position.x = 5; stone.position.y = 9; scene.updateMatrixWorld();
+  assert.equal(hand.matrixWorld.elements[12], 0); assert.equal(stone.matrixWorld.elements[13], 2);
+  man.visible = true; scene.updateMatrixWorld(); assert.equal(hand.matrixWorld.elements[12], 5);
 });

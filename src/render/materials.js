@@ -250,7 +250,14 @@ export function addNearFade(mat) {
             keep = min(keep, mix(1.0, smoothstep(0.55, 1.25, off), step(t, 0.92)));
           }
           if (keep < 0.999 && keep < bayer4(gl_FragCoord.xy)) discard;
-        }`);
+        }
+        #ifdef LEAF
+        { // a flat leaf seen from its edge is a dotted thread one pixel wide: it dissolves instead
+          vec3 lx = dFdx(vNFWorld), ly = dFdy(vNFWorld);
+          float edge = abs(dot(normalize(cross(lx, ly)), normalize(vNFWorld - cameraPosition)));
+          if (edge < 0.16 && (edge - 0.04) / 0.12 < bayer4(gl_FragCoord.xy)) discard;
+        }
+        #endif`);
   };
   const key = mat.customProgramCacheKey?.bind(mat);
   mat.customProgramCacheKey = () => `nf|${key ? key() : ''}`;

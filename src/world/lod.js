@@ -1,11 +1,12 @@
 /**
  * Lighter copies of instanced geometry, made while the world loads, and the split of each batch between near (full)
- * and far (light). Used by Props and Cliffs; `"far": { "distance": m, "ratio": 0..1 }` in props.json / cliffs.json (SCHEMA §37).
+ * and far (one or more light copies). Used by Props and Cliffs; `"far": { "distance": m, "ratio": 0..1 }`, or a list of them, in
+ * props.json / cliffs.json (SCHEMA §37).
  */
 import * as THREE from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { opt } from '../design/loader.js';
+import { opt } from '../util/opt.js';
 
 export const lodReady = MeshoptSimplifier.ready;
 
@@ -30,7 +31,7 @@ function pieces(I, P) {
 /** Keeps `ratio` of the leaves and grows them so the crown stays as full. */
 function thin(g, of, n, ratio) {
   const I = g.index.array, P = g.attributes.position, keep = [], centre = Array.from({ length: n }, () => [0, 0, 0, 0]);
-  const stays = (p) => Math.floor((p + 1) * ratio) > Math.floor(p * ratio), grow = Math.min(2, Math.sqrt(1 / ratio));
+  const stays = (p) => Math.floor((p + 1) * ratio) > Math.floor(p * ratio), grow = Math.min(3, Math.sqrt(1 / ratio));
   for (let t = 0; t < I.length; t++) { const p = of[(t / 3) | 0], c = centre[p]; if (!stays(p)) continue; keep.push(I[t]); c[0] += P.getX(I[t]); c[1] += P.getY(I[t]); c[2] += P.getZ(I[t]); c[3]++; }
   const out = new THREE.BufferGeometry(), pos = P.clone(), done = new Uint8Array(P.count);
   for (let t = 0; t < I.length; t++) {
@@ -40,8 +41,13 @@ function thin(g, of, n, ratio) {
   }
   for (const k of Object.keys(g.attributes)) out.setAttribute(k, k === 'position' ? pos : g.attributes[k]);
   out.setIndex(keep);
+  out.userData.leaves = true;
   return out;
 }
+
+const steps = (far) => [far].flat().filter(Boolean);
+/** One lighter copy per step of `far`, from the nearest to the farthest. */
+export const copies = (geometry, far) => steps(far).map((s) => lighter(geometry, opt(s.ratio, 0.3)));
 
 /** A copy with about `ratio` of the triangles. Vertex data is shared with the original whenever it can be. */
 export function lighter(geometry, ratio) {
@@ -60,45 +66,44 @@ export function lighter(geometry, ratio) {
   return out;
 }
 
-const HYST = 2.5; // m: an instance on the border does not flicker between the two
+const HYST = 2.5; // m: an instance on the border does not flicker between two copies
 const _c = new THREE.Vector3();
 
-/** One batch drawn as two InstancedMesh: `full` near the camera, `light` beyond far.distance. */
+/** One batch drawn as several InstancedMesh: meshes[0] whole, near the camera; meshes[k] beyond from[k] metres. */
 export class LodBatch {
-  constructor(full, light, matrices, colors, distance) {
-    Object.assign(this, { full, light, matrices, colors, distance, near: new Uint8Array(matrices.length).fill(1), last: new THREE.Vector3(1e9, 0, 0) });
-    this.sphere = full.boundingSphere;
-    light.boundingSphere = this.sphere;
-    light.count = 0; light.visible = false;
+  constructor(meshes, from, matrices, colors) {
+    Object.assign(this, { meshes, from, matrices, colors, step: new Uint8Array(matrices.length), n: meshes.map((_, k) => (k ? 0 : matrices.length)), last: new THREE.Vector3(1e9, 0, 0) });
+    this.sphere = meshes[0].boundingSphere;
+    for (const m of meshes.slice(1)) { m.boundingSphere = this.sphere; m.count = 0; m.visible = false; }
   }
+
+  /** The copy for something `d` metres away that was drawn with copy `was`. */
+  at(d, was) { let k = 0; while (k + 1 < this.from.length && d > this.from[k + 1] + (was > k ? -HYST : HYST)) k++; return k; }
 
   /** Called with the camera position while the batch is in range. */
   update(cam) {
     const d = cam.distanceTo(this.sphere.center), r = this.sphere.radius;
     if (this.last.distanceToSquared(cam) < 4) return;
     this.last.copy(cam);
-    const all = d + r < this.distance - HYST ? 1 : d - r > this.distance + HYST ? 0 : -1;
+    const low = this.at(d - r, 0), all = low === this.at(d + r, 255) ? low : -1;
     let changed = false;
-    this.near.forEach((was, i) => {
+    this.step.forEach((was, i) => {
       let now = all;
-      if (all < 0) { const e = this.matrices[i].elements; now = _c.set(e[12], e[13], e[14]).distanceTo(cam) < this.distance + (was ? HYST : -HYST) ? 1 : 0; }
-      if (now !== was) { this.near[i] = now; changed = true; }
+      if (all < 0) { const e = this.matrices[i].elements; now = this.at(_c.set(e[12], e[13], e[14]).distanceTo(cam), was); }
+      if (now !== was) { this.step[i] = now; changed = true; }
     });
     if (!changed) return;
-    let a = 0, b = 0;
-    this.matrices.forEach((m, i) => {
-      const [mesh, k] = this.near[i] ? [this.full, a++] : [this.light, b++];
-      mesh.setMatrixAt(k, m); if (this.colors) mesh.setColorAt(k, this.colors[i]);
+    this.n.fill(0);
+    this.matrices.forEach((m, i) => { const s = this.step[i], k = this.n[s]++; this.meshes[s].setMatrixAt(k, m); if (this.colors) this.meshes[s].setColorAt(k, this.colors[i]); });
+    this.meshes.forEach((mesh, s) => {
+      mesh.count = this.n[s]; mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     });
-    for (const [mesh, n] of [[this.full, a], [this.light, b]]) {
-      mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    }
   }
-  show(v) { this.full.visible = v && this.full.count > 0; this.light.visible = v && this.light.count > 0; }
+  show(v) { for (const m of this.meshes) m.visible = v && m.count > 0; }
 }
 
-/** Builds the batch (and its light half when `far` asks for one). Returns { meshes, lod }. */
-export function instanced(geometry, light, material, matrices, colors, { far, castShadow }) {
+/** Builds the batch and its light copies (`copies`). Returns { meshes, lod }. */
+export function instanced(geometry, lights, material, matrices, colors, { far, castShadow }) {
   const make = (g) => {
     const mesh = new THREE.InstancedMesh(g, material, matrices.length);
     mesh.castShadow = castShadow; mesh.receiveShadow = true;
@@ -106,7 +111,7 @@ export function instanced(geometry, light, material, matrices, colors, { far, ca
     return mesh;
   };
   const full = make(geometry); full.computeBoundingSphere();
-  if (!light) return { meshes: [full], lod: null };
-  const b = make(light);
-  return { meshes: [full, b], lod: new LodBatch(full, b, matrices, colors, opt(far.distance, 45)) };
+  if (!lights?.length) return { meshes: [full], lod: null };
+  const meshes = [full, ...lights.map(make)];
+  return { meshes, lod: new LodBatch(meshes, [0, ...steps(far).map((s, i) => opt(s.distance, 45 * (i + 1)))], matrices, colors) };
 }

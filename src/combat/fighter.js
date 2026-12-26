@@ -15,6 +15,8 @@ import { separate, around } from './steer.js';
 import { Senses } from './senses.js';
 import { threatens } from './duel.js';
 import { Skin } from './skin.js';
+import { contorno, prepara, solta, traco } from '../render/contorno.js';
+import { globalUniforms } from '../render/materials.js';
 import { Tinta } from './tinta.js';
 
 const RAD = Math.PI / 180;
@@ -23,6 +25,11 @@ export const CLIP = [0.45, 0.65];
 const LIGHT_KNOCK = 9;           // from this speed on a common enemy leaves the ground
 const BIRTH = 0.8;               // s a body takes to appear out of the ink
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _p = new THREE.Vector3(), _dir = [0, 0, 0];
+
+/** How rough the ink line of a kind may be, in units of its model: the bigger the body, the rougher (SCHEMA §52). */
+const roughness = (D) => Math.max(1, opt(D.height, 1.7) / 1.7) / opt(D.scale, 1);
+/** Work done once per kind while the game loads. */
+export const prepareBody = (gltf, D, look) => prepara(gltf.scene, traco(look.line, D.look?.line), { error: roughness(D) });
 
 export class Fighter {
   /** small: { scale, hp, poise, damage, breakTime } multiplies the stats of the catalog; with `tinta` it is one of those that swallowed a name (SCHEMA §48). */
@@ -75,6 +82,7 @@ export class Fighter {
       m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = !o.isSkinnedMesh; } });
       this.object.add(m);
       this.skin = new Skin(m, { ...this.M.look, ...D.look, ...(this.ink ? this.M.tinta.visual : null) });
+      this.shell = contorno(m, traco(this.M.look.line, D.look?.line), { luz: globalUniforms.uLuz, some: this.skin.some, error: roughness(D) });
       this.bones = {};
       m.traverse((o) => { if (o.isBone) this.bones[o.name] = o; });
       if (gltf.animations?.length) {
@@ -100,7 +108,7 @@ export class Fighter {
     }
   }
 
-  dispose() { this.clearMarks(); this.ink?.clear(); this.M.fx.stop(this.auraFx); this.mixer?.stopAllAction(); this.skin?.dispose(); }
+  dispose() { this.clearMarks(); this.ink?.clear(); this.M.fx.stop(this.auraFx); this.mixer?.stopAllAction(); this.skin?.dispose(); solta(this.shell); }
 
   // ------------------------------------------------------------------ animation
   play(role, { once = false, fade = 0.15, scale = 1, restart = once } = {}) {
@@ -627,7 +635,7 @@ export class Fighter {
     this.walk(dt, null, 0);
     this.gone = Math.max(0, (t - T * 0.6) / (T * 0.4)); this.born = 0;
     if (this.ai.fallBurst && !this.fallen && t >= T * 0.55) { this.fallen = true; this.M.vfx?.emit(this.ai.fallBurst, _v.copy(this.pos).setY(this.pos.y + this.height * 0.2), null, 1, { radius: this.radius * 2 }); this.M.say(this.ai.fallSound || 'explosion', this); this.M.shake(0.8, this.pos); }
-    if (this.gone > 0.3 && !this.unshadowed) { this.unshadowed = true; this.object.traverse((o) => { o.castShadow = false; }); }
+    if (this.gone > (this.shell ? 0.9 : 0.3) && !this.unshadowed) { this.unshadowed = true; this.object.traverse((o) => { o.castShadow = false; }); }
     this.sync(dt);
   }
 

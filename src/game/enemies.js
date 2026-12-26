@@ -9,7 +9,8 @@ import { loadModel } from '../design/assets.js';
 import { opt } from '../design/loader.js';
 import { ENEMIES, ENEMY_DAMAGE, GROUPS, CAMP_BY_TYPE, BOSS_BY_ANCHOR } from './catalog.js';
 import { tierAt, pickWeighted } from './rules.js';
-import { Fighter } from '../combat/fighter.js';
+import { Fighter, prepareBody } from '../combat/fighter.js';
+import { cascaPronta } from '../render/contorno.js';
 import { Turns } from '../combat/brain.js';
 import { prepareMoves } from '../combat/moves.js';
 import { ringSlots } from '../combat/steer.js';
@@ -61,7 +62,7 @@ export class EnemyManager {
   async load() {
     await Promise.all(Object.entries(this.design.enemies || {}).map(async ([id, d]) => {
       if (!d.model || !ENEMIES[id]) return;
-      try { this.models[id] = await loadModel(d.model); } catch (e) { console.error(`[design] inimigo ${id}: ${e.message}`); }
+      try { const g = await loadModel(d.model); await cascaPronta; if (g) prepareBody(g, d, this.look); this.models[id] = g; } catch (e) { console.error(`[design] inimigo ${id}: ${e.message}`); }
     }));
   }
 

@@ -7,12 +7,14 @@ import { Skirt } from '../character/skirt.js';
 import { Footing } from '../character/footing.js';
 import { globalUniforms as GU } from '../render/materials.js';
 import { figura, figuraUniforms } from '../render/figura.js';
+import { cascaPronta, contorno, tinta, traco } from '../render/contorno.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { loadModel } from '../design/assets.js';
 import { opt } from '../design/loader.js';
 import { around } from '../combat/steer.js';
 import { VILLAGER, react, nextBeat, pauseOf } from './villager.js';
+import { whenShown } from '../util/parado.js';
 
 const BODY = new THREE.CapsuleGeometry(0.28, 1.05, 6, 14);
 const HEAD = new THREE.SphereGeometry(0.2, 14, 10);
@@ -48,7 +50,8 @@ export class Npcs {
   }
 
   async load() {
-    const luz = (this.luz = figuraUniforms(this.design.look));
+    const luz = (this.luz = figuraUniforms(this.design.look)), line = traco(this.design.look?.line), ink = line && tinta(line, { luz: GU.uLuz });
+    await cascaPronta;
     await Promise.all(this.list.map(async (n) => {
       const d = n.d;
       let gltf = null;
@@ -59,6 +62,7 @@ export class Npcs {
         const m = cloneSkinned(gltf.scene);
         m.scale.setScalar(opt(d.scale, 1));
         m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = Array.isArray(o.material) ? o.material.map((q) => figura(q, luz)) : figura(o.material, luz); } });
+        contorno(m, line, { material: ink, error: 1 / opt(d.scale, 1) });
         object.add(m);
         n.mixer = new THREE.AnimationMixer(m);
         const clip = (role, name) => {
@@ -84,7 +88,7 @@ export class Npcs {
       object.position.copy(n.pos);
       object.rotation.y = n.yaw;
       n.object = object;
-      this.group.add(object);
+      this.group.add(whenShown(object));
     }));
   }
 

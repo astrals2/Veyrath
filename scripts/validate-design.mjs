@@ -173,6 +173,7 @@ if (hero) {
   const hasModel = !!hero.model;
   if (hasModel) {
     file('hero.model.file', hero.model.file);
+    inkLine('hero.model.line', hero.model.line);
     const A = hero.animations || {};
     for (const [k, v] of Object.entries(A.inertia || {})) num(`hero.animations.inertia["${k}"]`, v, { min: 0.02, max: 1 }); // SCHEMA §46
     for (const [mood, M] of Object.entries(hero.model.moods || {})) { // SCHEMA §38
@@ -571,7 +572,16 @@ function shape(p, s) {
 function boneNames(rel) {
   try { const b = readFileSync(resolve(root, 'design', rel)); return new Set(JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')).nodes.map((n) => n.name)); } catch { return { has: () => true }; } // no model: nothing to check
 }
-function figureLight(p, l) { nums(p, l, { fill: [0, 1], edgeStrength: [0, 1] }); if (l?.edge !== undefined) color(`${p}.edge`, l.edge); } // SCHEMA §24
+function figureLight(p, l) { nums(p, l, { fill: [0, 1], edgeStrength: [0, 1] }); if (l?.edge !== undefined) color(`${p}.edge`, l.edge); inkLine(`${p}.line`, l?.line); } // SCHEMA §24
+/** Ink line and light shadow of a body (SCHEMA §52). */
+function inkLine(p, l) {
+  if (l === undefined || l === false) return;
+  if (!l || typeof l !== 'object' || Array.isArray(l)) return err(p, 'objeto com os números do traço, ou false');
+  if (l.color !== undefined) color(`${p}.color`, l.color);
+  nums(p, l, { tint: [0, 1], shade: [0, 1], width: [0, 6], min: [0, 0.05], max: [0, 0.2], back: [0, 0.2], ratio: [0.05, 1], error: [0, 0.05] });
+  if (l.min > l.max) err(`${p}.min`, 'não pode passar de max');
+  for (const k of Object.keys(l)) if (!['color', 'tint', 'shade', 'width', 'min', 'max', 'back', 'ratio', 'error'].includes(k)) warn(`${p}.${k}`, 'campo desconhecido');
+}
 function senses(p, s) { nums(p, s, { cone: [10, 360], near: [0, 20], quick: [0.01, 5], slow: [0.05, 20], hear: [0, 5], doubt: [0.05, 0.95], decay: [0, 5], wary: [0, 60] }); }
 function fights(p, id, d) {
   const names = Object.keys(d.moves || {}), dmg = ENEMY_DAMAGE[id] || {}, bones = boneNames(d.model);
@@ -615,6 +625,7 @@ function fights(p, id, d) {
 }
 const EN = load('design/game/enemies.json', false);
 for (const [id, d] of Object.entries(EN?.enemies || {})) {
+  inkLine(`enemies.${id}.look.line`, d.look?.line);
   if (!ENEMIES[id]) err(`enemies.${id}`, `inimigo desconhecido; válidos: ${Object.keys(ENEMIES).join(', ')}`);
   body(`enemies.${id}`, d, { dragon: 60000, dragon_young: 40000 }[id]);
   fights(`enemies.${id}`, id, d);
@@ -767,7 +778,14 @@ if (GL) {
 }
 function farLook(at, F) {
   if (F === undefined) return;
-  num(`${at}.distance`, F.distance, { min: 5, max: 500, required: false }); num(`${at}.ratio`, F.ratio, { min: 0.05, max: 1, required: false });
+  const steps = [F].flat();
+  if (steps.length > 3) err(at, 'no máximo 3 cópias leves');
+  steps.forEach((s, i) => {
+    const p = Array.isArray(F) ? `${at}[${i}]` : at;
+    num(`${p}.distance`, s?.distance, { min: 5, max: 500, required: steps.length > 1 }); num(`${p}.ratio`, s?.ratio, { min: 0.03, max: 1, required: steps.length > 1 });
+    if (i && !(s?.distance > steps[i - 1]?.distance)) err(`${p}.distance`, 'cada cópia começa mais longe que a anterior');
+    if (i && !(s?.ratio < steps[i - 1]?.ratio)) err(`${p}.ratio`, 'cada cópia é mais leve que a anterior');
+  });
 }
 const CL = load('design/world/cliffs.json', false);
 if (CL) {

@@ -423,7 +423,7 @@ design/assets/
     "file": "assets/characters/hero.vrm",
     "scale": 1.0,                 // multiplicador
     "rotation": 0,                // graus em Y para olhar para +Z
-    "outline": { "color": "#...", "width": 0.004 },   // (opcional) contorno extra; VRM/MToon já tem o seu
+    "line": { "color": "#271c40", "width": 1.25 },    // (opcional) traço de tinta e sombra leve, §52
     "castShadow": true,
     "swimDepth": 1.0              // metros abaixo da superfície onde fica a origem do modelo ao nadar
   },
@@ -901,7 +901,7 @@ A chave é `<id do local>/<id da âncora npc>` de `locations.json`. Campos de ro
 vizinhas), `stretch` (1,3: quanto o pano cede entre duas tiras) e `wind` (1). O modelo precisa dos ossos `Pano0..7` → `Barra0..7` → `Fim0..7`,
 filhos de `Quadril` (feitos por `romaria.py`), e de `Perna±1`, `Canela±1`, `Sola±1`; sem eles a roupa segue só o clipe. A capa (`Manto`) repousa sobre a saia.
 `look` (na raiz): luz que mantém a pessoa legível na sombra e à noite (`src/render/figura.js`): `fill` (0–1, padrão 0: quanto da própria cor volta no lado escuro), `edge` (cor da
-borda) e `edgeStrength` (0–1). Os mesmos três campos valem em `enemies.json → look` (§35).
+borda) e `edgeStrength` (0–1). Os mesmos três campos valem em `enemies.json → look` (§35). `look.line`: traço de tinta e sombra leve (§52).
 Sons: eventos `npcGreet`, `npcTalk` (uma sílaba), `npcScared`, `npcHelp`, `npcStrike`. Ossos esperados: `Rosto` e `Tronco` (ou `headBone`, `chestBone`).
 `hud.json → game.speechBackground / speechColor` pintam o balão de fala; `feel.json → camera.talkLift` (0,24 da tela) sobe a imagem durante a conversa.
 Painel de alguém com mais de meia tela de altura (loja, texto grande) encosta à esquerda, e a imagem desliza até a pessoa ficar no meio do que sobrou.
@@ -1191,7 +1191,7 @@ Herói, inimigos e chefes usam o mesmo módulo, `src/combat/`. O **dano** de cad
 o inimigo tem um golpe simples. Um golpe passa por `telegraph` → `active` → `recover` (s).
 
 **Raiz**: `turns` (quantos inimigos comuns atacam ao mesmo tempo, padrão 2), `look` (padrão de todos: `warn`, `rim`,
-`rimStrength`, `hot`, `dissolve`, `buffTempo`, e a luz da figura `fill`, `edge`, `edgeStrength` do §24) e `projectiles.<tipo>`: `shape` (`arrow`, `stone`, `drop`, `none`), `color`,
+`rimStrength`, `hot`, `dissolve`, `buffTempo`, a luz da figura `fill`, `edge`, `edgeStrength` do §24 e o traço `line` do §52) e `projectiles.<tipo>`: `shape` (`arrow`, `stone`, `drop`, `none`), `color`,
 `headColor`, `glow`, `size`, `tail` (efeito).
 
 **`moves.<nome>`**
@@ -1282,6 +1282,7 @@ golpe e cortes de inimigo −28 a −25; impactos pesados −20 a −17, com cam
   "window": 45, "patience": 6 }        // opcionais: quadros por medida; medidas boas antes de tentar mais nitidez
 // props.json (por prefab) e cliffs.json
 "far": { "distance": 46, "ratio": 0.36 } // opcional: além de `distance` metros usa uma cópia com essa fração dos triângulos
+"far": [{ "distance": 46, "ratio": 0.36 }, { "distance": 92, "ratio": 0.11 }] // ou uma lista (até 3), da mais perto à mais longe
 ```
 
 - A cópia leve é feita ao carregar (`src/world/lod.js`): em folhagem ficam `ratio` das folhas, maiores, para a copa continuar cheia;
@@ -1669,3 +1670,22 @@ Texto que muda de tamanho usa `calc(<px> * var(--txt, 1))` no CSS.
 continua voltando ao ponto de teleporte. "Novo jogo" não apaga nada: `gn.game.v1` e `gn.world.v1` vão para as mesmas chaves com `.antes`, e "Trazer a viagem anterior" troca as duas.
 
 **Nomes sobre as cabeças** (`src/ui/rotulos.js`): inteiros até 10 m, somem até 24 m, não atravessam parede, e o mais perto fica com o espaço. Os sinais de missão e as falas aparecem sempre.
+
+## 52. Traço de tinta e sombra dos corpos — `look.line` em `enemies.json` e `npcs.json`, `hero.json → model.line`
+
+Cada corpo ganha uma **casca**: uma malha só, feita ao carregar a partir das malhas do modelo (`src/render/contorno.js`), com os vértices soldados, normais lisas e uma
+fração dos triângulos. Ela desenha o traço em volta do corpo, faz a sombra no lugar dele e serve de rastro na esquiva da heroína. Nenhum arquivo novo é necessário.
+
+```jsonc
+"line": { "color": "#1b1326",   // tinta do traço
+  "tint": 0.55, "shade": 0.22,  // 0–1: quanto da cor do próprio corpo entra no traço, e quão escura ela entra (0–1)
+  "width": 1.6,                 // espessura em pixels numa tela de 1080 linhas (0–6)
+  "min": 0.0015, "max": 0.03,   // m: de perto nunca mais fino, de longe nunca mais grosso (de longe o traço some aos poucos)
+  "back": 0.012,                // m: quanto o traço fica atrás do corpo, para não furar a roupa
+  "ratio": 0.35, "error": 0.004 } // fração dos triângulos e quanto a casca pode se afastar da forma (m, num corpo de 1,7 m; em corpos maiores cresce junto)
+```
+
+- Sem o campo não há traço, e o corpo volta a fazer a própria sombra. `enemies.<id>.look.line` muda só os números de um inimigo, e `false` tira o dele.
+- Na heroína a cor e a proporção da espessura vêm de cada material do VRM (MToon); `tint` e `shade` não valem, e `width`, `min` e `max` são os do material mais grosso. O rosto
+  mantém o traço do VRM, que acompanha as expressões. Onde a textura recorta o tecido (`alphaTest`), a casca é recortada junto.
+- O traço escurece à noite com a luz da hora. Num inimigo que se desfaz, somem juntos o corpo, o traço e a sombra.

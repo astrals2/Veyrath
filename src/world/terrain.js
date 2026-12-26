@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { opt, deg } from '../design/loader.js';
 import { createNoise2D, fbm, clamp, lerp, smoothstep, mulberry32 } from '../util/noise.js';
 import { makeFrame, IDENTITY_FRAME } from './frame.js';
+import { still } from '../util/parado.js';
 
 export const SURFACE = { grass: 0, rock: 1, sand: 2, dirt: 3, snow: 4 };
 const SURFACE_NAMES = ['grass', 'rock', 'sand', 'dirt', 'snow'];
@@ -632,7 +633,7 @@ export class Terrain {
       group.add(mesh);
       this.chunks.push({ mesh, geos, center, lo, hi, ext, lod: 0 });
     }
-    this.group = group;
+    this.group = still(group);
     return group;
   }
 

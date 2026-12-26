@@ -7,6 +7,8 @@ import { paceCurve } from '../player/climbPath.js';
 import { ClimbLimbs } from './climbLimbs.js';
 import { Life } from './life.js';
 import { Inercia } from './inercia.js';
+import { cascaPronta, contornoVRM, traco } from '../render/contorno.js';
+import { globalUniforms } from '../render/materials.js';
 
 // Humanoid bones in parent-first order, with the child used to measure the bone direction.
 const HUMANOID = [
@@ -136,6 +138,9 @@ export async function buildModelHero(hero, feel) {
   gltf.scene.traverse((o) => {
     if (o.isMesh) { o.castShadow = opt(hero.model.castShadow, true); o.receiveShadow = true; o.frustumCulled = false; }
   });
+  await cascaPronta;
+  const shell = contornoVRM(gltf.scene, traco(hero.model.line), globalUniforms.uLuz);
+  if (shell) shell.castShadow = opt(hero.model.castShadow, true);
   root.updateMatrixWorld(true);
 
   // target bones (normalized humanoid for VRM, raw bones otherwise)

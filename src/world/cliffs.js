@@ -8,7 +8,8 @@ import { deg, opt, pick } from '../design/loader.js';
 import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cliffSpots, crestHeight } from './cliffSpots.js';
-import { indexed, instanced, lighter, lodReady } from './lod.js';
+import { copies, indexed, instanced, lodReady } from './lod.js';
+import { still } from '../util/parado.js';
 
 const ROCK_CELL = 32; // m: lookup grid of `surfaceHit`
 const CELL = 128; // m: one instanced batch per cell, so off-screen cliffs are culled
@@ -66,8 +67,8 @@ export async function buildCliffs(cfg, terrain, collision) {
   for (const { variant, matrices } of batches.values()) {
     for (const part of variant.meshes) {
       part.solid ||= indexed(part.geometry);
-      if (cfg.far) part.light ||= lighter(part.solid, opt(cfg.far.ratio, 0.3));
-      const { meshes, lod } = instanced(part.solid, part.light, part.material, matrices, null, { far: cfg.far, castShadow: true });
+      if (cfg.far) part.lights ||= copies(part.solid, cfg.far);
+      const { meshes, lod } = instanced(part.solid, part.lights, part.material, matrices, null, { far: cfg.far, castShadow: true });
       group.add(...meshes);
       if (lod) lods.push(lod);
     }
@@ -88,7 +89,7 @@ export async function buildCliffs(cfg, terrain, collision) {
       return !!rock.bvh.raycastFirst(_ray, THREE.FrontSide, 0, Math.max(0.01, c.y + r - y) / rock.scale);
     });
   }
-  return group;
+  return still(group);
 }
 
 /** The visible triangles of a variant, for exact hand and foot holds (the `COL_` proxy is only an envelope). */

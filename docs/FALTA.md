@@ -1,6 +1,7 @@
 # Veyrath: tudo o que ainda falta
 
-Escrito em 2026-12-24 para quem vai continuar o trabalho (pessoa ou IA). Não supõe conhecimento anterior.
+Escrito em 2026-12-24 e atualizado em 2026-12-26 para quem vai continuar o trabalho (pessoa ou IA). Não supõe conhecimento anterior.
+O que a revisão geral achou e mudou está em [AUDITORIA.md](AUDITORIA.md).
 A parte 1 trata das animações, a última etapa feita. A parte 2 junta as outras pendências registradas no projeto, sem nova conferência.
 
 Para a parte de design, há um prompt pronto: [PROMPT-DESIGN-GPT.md](PROMPT-DESIGN-GPT.md). Para refazer do zero as animações, os ataques e a espada: [PROMPT-CODEX-ANIMACOES.md](PROMPT-CODEX-ANIMACOES.md).
@@ -100,15 +101,15 @@ A tentativa de usar outra biblioteca parou porque o site não era acessível do 
 
 **J. Mãos e dedos.** Os dedos têm basicamente aberto e fechado. Faltam poses para gestos, conversa, apoio no chão ao cair e levantar, e escalada.
 
-**K. Rosto.** Existem piscar, olhar e humores simples. Faltam esforço no golpe, dor, medo e boca acompanhando a fala, também nos NPCs.
+**K. Rosto: resolvido na heroína** (esforço, dor e foco na luta). Os NPCs falam por sílabas e gestos; os modelos deles não têm boca que mexa.
 
 **L. Tecido e cabelo.** Usam molas e colisores simples. Conferir saia e cabelo contra o corpo nos giros, na queda e deitada.
 
 **M. Pouca variação.** Há duas dores (frente e costas), duas variações de parada (cabelo e horizonte) e um pouso por altura. Faltam dor pela
 esquerda e direita na heroína, dor leve e forte, mais paradas e variação de passo.
 
-**N. Clipes antigos.** Natação, escalada, planador, barco e deslizar não foram refeitos nesta etapa. Precisam da mesma revisão: folha, medida e
-crítica. As cenas de medição ainda não cobrem esses movimentos; criar em `scripts/anim/laboratorio.js`.
+**N. Clipes antigos.** Natação, escalada, planador e deslizar foram revistos por folha de quadros em 2026-12-26 e estão bons. Faltam o barco e as
+cenas de medição desses movimentos, a criar em `scripts/anim/laboratorio.js`.
 
 ### 1.4 Limpeza técnica
 
@@ -132,8 +133,8 @@ crítica. As cenas de medição ainda não cobrem esses movimentos; criar em `sc
 
 Vêm de documentos anteriores e não foram conferidas de novo agora.
 
-- **Cutscene de 30 a 45 s:** não começou. Pedido completo em `docs/PENDENTE.md`, seção 2. O texto fala do montante de jade, que saiu do jogo:
-  decidir antes qual espada aparece. O vídeo de referência está só no computador do dono do projeto.
+- **Cutscene:** resolvido. Abertura, entrada dos chefes e finais estão em `design/game/cenas.json` (SCHEMA §50). O pedido antigo, com o montante de
+  jade, está em `docs/PENDENTE.md`, seção 2, e só vale se essa espada voltar.
 - **Montante (espada gigante):** saiu do jogo e está na branch `personagem-v2`. A seção 1 de `docs/PENDENTE.md` só vale se ele voltar.
 - **Protagonista:** pele e olhos ainda são os da base; costuras do vestido são pintadas, sem volume (`docs/progresso.md`).
 - **Som:** conferido por análise de sinal. Falta uma pessoa ouvir a mixagem.

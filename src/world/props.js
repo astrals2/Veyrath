@@ -6,7 +6,8 @@ import { clamp } from '../util/noise.js';
 import { loadModel } from '../design/assets.js';
 import { addWind, addNearFade } from '../render/materials.js';
 import { makeFrame } from './frame.js';
-import { indexed, instanced, lighter, lodReady } from './lod.js';
+import { copies, indexed, instanced, lodReady } from './lod.js';
+import { still } from '../util/parado.js';
 
 const TOON_STEPS = (() => {
   const t = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 190, 190, 190, 255, 255, 255, 255, 255]), 3, 1);
@@ -72,6 +73,7 @@ async function buildModelPrefab(def) {
       });
     } else m = mat.clone();
     if (opt(def.sway, 0) > 0) addWind(m);
+    if (m.alphaTest > 0 && m.side === THREE.DoubleSide) m.defines = { ...m.defines, LEAF: '' }; // cards cut by the texture
     out.push({ material: m, geometry: indexed(merged), sway: opt(def.sway, 0) > 0, external: true });
   }
   return { meshes: out, height: maxY };
@@ -217,10 +219,10 @@ export class Props {
         if (!cells.has(k)) cells.set(k, []);
         cells.get(k).push(it);
       }
-      if (def.far) for (const b of built.meshes) b.light = lighter(b.geometry, opt(def.far.ratio, 0.3));
-      for (const list of cells.values()) for (const { material, geometry, light, sway, external } of built.meshes) {
+      if (def.far) for (const b of built.meshes) b.lights = copies(b.geometry, def.far);
+      for (const list of cells.values()) for (const { material, geometry, lights, sway, external } of built.meshes) {
         const surf = addNearFade(external ? material : materials.surface(material, { sway }));
-        const batch = instanced(geometry, light, surf, list.map((q) => q.m), list.map((q) => color.clone().setScalar(1 + q.tint)), { far: def.far, castShadow: opt(def.castShadow, true) });
+        const batch = instanced(geometry, lights, surf, list.map((q) => q.m), list.map((q) => color.clone().setScalar(1 + q.tint)), { far: def.far, castShadow: opt(def.castShadow, true) });
         const mesh = batch.meshes[0];
         this.group.add(...batch.meshes);
         mesh.userData.lod = lod; mesh.userData.batch = batch.lod;
@@ -236,9 +238,11 @@ export class Props {
         }
       }
     }
+    still(this.group);
+    this.all = this.group.children;
   }
 
-  /** Cells farther than their prefab's lodDistance are hidden. */
+  /** Cells farther than their prefab's lodDistance are hidden. The group keeps only what shows: the scene is gone through several times a frame. */
   update(camPos) {
     if (this.lastCam?.distanceToSquared(camPos) < 0.36) return;
     (this.lastCam ||= new THREE.Vector3()).copy(camPos);
@@ -249,6 +253,7 @@ export class Props {
       if (v) b.update(camPos);
       b.show(v);
     }
+    this.group.children = this.all.filter((m) => m.visible);
   }
 }
 const _up = new THREE.Vector3(0, 1, 0);
