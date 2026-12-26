@@ -108,7 +108,7 @@ A tentativa de usar outra biblioteca parou porque o site não era acessível do 
 **M. Pouca variação.** Há duas dores (frente e costas), duas variações de parada (cabelo e horizonte) e um pouso por altura. Faltam dor pela
 esquerda e direita na heroína, dor leve e forte, mais paradas e variação de passo.
 
-**N. Clipes antigos.** Natação, escalada, planador e deslizar foram revistos por folha de quadros em 2026-12-26 e estão bons. Faltam o barco e as
+**N. Clipes antigos.** Natação, escalada, planador, deslizar e barco foram revistos por folha de quadros em 2026-12-26 e estão bons. Faltam as
 cenas de medição desses movimentos, a criar em `scripts/anim/laboratorio.js`.
 
 ### 1.4 Limpeza técnica

@@ -52,7 +52,8 @@ Para pôr o seu nome nos créditos, edite `hud.json → creditos`.
 ## 4. Movimentos antigos, revistos por folha de quadros
 
 Nado (parado, normal e rápido), escalada (subir e de lado), planador (abrir, planar e curva) e deslize: poses contínuas, mãos e pés no lugar, sem estalo visível.
-Não foram refeitos. Faltam medidas de contato para eles em `scripts/anim/laboratorio.js`. O barco não entrou nesta revisão.
+No barco, as mãos ficam no leme, e os seis barcos navegam. Nenhum desses movimentos foi refeito. Faltam medidas de contato para eles em
+`scripts/anim/laboratorio.js`.
 
 ## 5. O que não foi possível provar aqui
 
